@@ -170,4 +170,28 @@ class TimePunchListScreenTest: TestCase() {
         onNodeWithTag(testTag = "time_punch_row_0").assertIsDisplayed()
         onNodeWithTag(testTag = "action_add").assertDoesNotExist()
     }
+
+    /** Verifies that a user without any time punch permission is offered the punch button at the bottom end of the list, which stores a manual time punch of their own and lists it. */
+    @Test
+    fun punchWithoutPermission() = runUITest {
+        val useCases = dependency.get()
+            .getUserDependency(account = FakeData.account)
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.credentials)
+        val (store, sessionStore) = setTimePunchListScreen(useCases = useCases)
+
+        waitUntil { store.state.userUuid == FakeData.user.uuid && sessionStore.state.account != null }
+        val before = store.state.timePunches.map { it.uuid }
+        onNodeWithTag(testTag = "action_add").assertDoesNotExist()
+        val list = onNodeWithTag(testTag = "time_punch_list").fetchSemanticsNode().boundsInRoot
+        val button = onNodeWithTag(testTag = "time_punch_punch").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(actual = button.left > list.center.x && button.top > list.center.y, message = "The punch button is not at the bottom end of the list: $button in $list")
+        onNodeWithTag(testTag = "time_punch_punch").performClick()
+        waitUntil { store.state.timePunches.any { it.uuid !in before } }
+
+        val punched = useCases.timePunchUseCases.observeTimePunches().first { timePunches -> timePunches.any { it.uuid.toString() !in before } }.first { it.uuid.toString() !in before }
+        assertEquals(expected = FakeData.user.uuid, actual = punched.userUuid)
+        assertEquals(expected = TimePunch.Source.MANUAL, actual = punched.source)
+        assertTrue(actual = router.backStack.isEmpty())
+    }
 }
