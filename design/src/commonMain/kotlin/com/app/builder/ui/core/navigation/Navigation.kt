@@ -5,8 +5,11 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.app.builder.ui.LocalTypography
+import com.app.builder.ui.LocalWindowSize
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.button.ButtonStyle
@@ -74,14 +78,14 @@ data class NavigationItem(
  * Navigation bar for a persistent and convenient way to switch between destinations.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
- * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry. Defaults to `5`.
+ * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry. Defaults to as many destinations as the width of [LocalWindowSize] fits.
  * @param moreText The text label of the entry holding the overflowing destinations.
  * @param items An [ImmutableList] of [NavigationItem]s for each navigation tab.
  */
 @Composable
 fun NavigationBar(
     modifier: Modifier = Modifier,
-    maxItems: Int = 5,
+    maxItems: Int = getNavigationBarMaxItems(),
     moreText: String = "More",
     items: ImmutableList<NavigationItem> = persistentListOf(),
 ) {
@@ -134,7 +138,7 @@ fun NavigationBar(
  * @param overlay Whether the bar should overlay the content. Defaults to `false`.
  * @param expanded Whether the bar is expanded. Defaults to `false`.
  * @param expandable Whether the bar can be expanded. Defaults to `false`.
- * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry. Defaults to `7`.
+ * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry. Defaults to `7`. Defaults to as many destinations as the height of [LocalWindowSize] fits.
  * @param moreText The text label of the entry holding the overflowing destinations.
  * @param items An [ImmutableList] of [NavigationItem]s for each navigation tab.
  */
@@ -144,7 +148,7 @@ fun NavigationRail(
     overlay: Boolean = false,
     expanded: Boolean = false,
     expandable: Boolean = false,
-    maxItems: Int = 7,
+    maxItems: Int = getNavigationRailMaxItems(expandable = expandable),
     moreText: String = "More",
     items: ImmutableList<NavigationItem> = persistentListOf(),
 ) {
@@ -223,6 +227,34 @@ fun NavigationRail(
     if (moreExpanded) NavigationOverflowSheet(items = overflowItems, maxItems = 7, onDismissRequest = { moreExpanded = false })
 }
 
+@Composable
+private fun getNavigationBarMaxItems(): Int = (LocalWindowSize.current.width / BarItemMinWidth).toInt().coerceAtLeast(minimumValue = 1)
+
+@Composable
+private fun getNavigationRailMaxItems(expandable: Boolean): Int {
+    val systemBars = WindowInsets.systemBars.asPaddingValues()
+    val height = LocalWindowSize.current.height -
+            systemBars.calculateTopPadding() -
+            systemBars.calculateBottomPadding() -
+            RailTopPadding
+    return (((height - if (expandable) RailHeaderHeight else 0.dp) + RailItemSpacing) / (RailItemHeight + RailItemSpacing)).toInt().coerceAtLeast(minimumValue = 1)
+}
+
+/** The narrowest a [NavigationBar] item gets before destinations overflow. */
+private val BarItemMinWidth = 80.dp
+
+/** The space above the first element of a [NavigationRail]. */
+private val RailTopPadding = 44.dp
+
+/** The height the expand button takes in a [NavigationRail], including the space below it. */
+private val RailHeaderHeight = 88.dp
+
+/** The height of a collapsed [NavigationRail] item. */
+private val RailItemHeight = 64.dp
+
+/** The space between two collapsed [NavigationRail] items. */
+private val RailItemSpacing = 4.dp
+
 /**
  * A [ModalBottomSheet] listing destinations that overflowed a [NavigationBar] or [NavigationRail].
  *
@@ -254,7 +286,7 @@ private fun NavigationOverflowSheet(items: List<NavigationItem>, maxItems: Int, 
  * @return The sample [NavigationItem]s, with the selected one tracked across recompositions.
  */
 @Composable
-private fun getItems(): PersistentList<NavigationItem> {
+private fun getPreviewItems(): PersistentList<NavigationItem> {
     var selectedIndex by remember { mutableIntStateOf(value = 0) }
     val labels = listOf(
         "Home",
@@ -286,7 +318,7 @@ private fun getItems(): PersistentList<NavigationItem> {
 @PreviewLightDark
 @Composable
 private fun NavigationBarPreview() = Preview {
-    NavigationBar(items = getItems())
+    NavigationBar(items = getPreviewItems())
 }
 
 @PreviewLightDark
@@ -296,7 +328,7 @@ private fun NavigationRailPreview() = Preview {
         overlay = false,
         expanded = false,
         expandable = false,
-        items = getItems(),
+        items = getPreviewItems(),
     )
 }
 
@@ -307,7 +339,7 @@ private fun NavigationRailExpandedPreview() = Preview {
         overlay = false,
         expanded = true,
         expandable = false,
-        items = getItems(),
+        items = getPreviewItems(),
     )
 }
 
@@ -318,7 +350,7 @@ private fun NavigationRailExpandablePreview() = Preview {
         overlay = false,
         expanded = false,
         expandable = true,
-        items = getItems(),
+        items = getPreviewItems(),
     )
 }
 
@@ -329,7 +361,7 @@ private fun NavigationRailOverlayPreview() = Preview {
         overlay = true,
         expanded = false,
         expandable = false,
-        items = getItems(),
+        items = getPreviewItems(),
     )
 }
 
@@ -340,7 +372,7 @@ private fun NavigationRailOverlayExpandedPreview() = Preview {
         overlay = true,
         expanded = true,
         expandable = false,
-        items = getItems(),
+        items = getPreviewItems(),
     )
 }
 
@@ -351,6 +383,6 @@ private fun NavigationRailOverlayExpandablePreview() = Preview {
         overlay = true,
         expanded = false,
         expandable = true,
-        items = getItems(),
+        items = getPreviewItems(),
     )
 }
