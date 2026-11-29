@@ -3,6 +3,7 @@ package com.app.builder.ui.component.list
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import com.app.builder.core.security.uuid
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.image.Icon
@@ -25,18 +27,21 @@ import com.app.builder.ui.getDateTime
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param items An [ImmutableList] of [TimePunchItem]s.
+ * @param contentPadding The padding around the rows, scrolled along with them.
  * @param onClick A callback invoked when an item is selected by the user.
  */
 @Composable
 fun TimePunchList(
     modifier: Modifier = Modifier,
     items: ImmutableList<TimePunchItem> = persistentListOf(),
+    contentPadding: PaddingValues = PaddingValues(all = 0.dp),
     onClick: (TimePunchItem) -> Unit = {}
 ) {
     LazyColumn(
         modifier = modifier
             .testTag(tag = "time_punch_list")
             .fillMaxSize(),
+        contentPadding = contentPadding,
         horizontalAlignment = Alignment.Start,
     ) {
         itemsIndexed(items = items, key = { _, item -> item.uuid }) { index, item ->

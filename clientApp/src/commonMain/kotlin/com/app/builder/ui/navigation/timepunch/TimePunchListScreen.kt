@@ -1,9 +1,15 @@
 package com.app.builder.ui.navigation.timepunch
 
 import kotlinx.collections.immutable.persistentListOf
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
@@ -16,6 +22,10 @@ import com.app.builder.ui.component.list.TimePunchList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.core.button.Fab
+import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.core.overlay.Tooltip
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -24,7 +34,7 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The user-facing Time Punch List Screen, showing the list of time punches and the button to punch the clock.
+ * The user-facing Time Punch List Screen, showing the list of time punches and, to a signed-in user, the floating button to punch the clock.
  *
  * @param sessionStore The session store shared by every screen.
  * @param filtersStore The time punch filters shared by every time punch screen.
@@ -51,9 +61,21 @@ fun TimePunchListScreen(
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.TIME_PUNCH) },
+        floatingActionButton = if (state.userUuid != null) {
+            {
+                Tooltip(text = getTranslation(key = "time_punch_punch")) {
+                    Fab(
+                        modifier = Modifier.testTag(tag = "time_punch_punch"),
+                        onClick = { store.send(action = TimePunchListScreenAction.Punch) },
+                        content = { Icon(imageVector = Icons.Default.TouchApp, contentDescription = getTranslation(key = "time_punch_punch")) }
+                    )
+                }
+            }
+        } else null,
     ) {
         TimePunchList(
             items = state.timePunches,
+            contentPadding = PaddingValues(bottom = if (state.userUuid != null) 88.dp else 0.dp),
             onClick = { store.send(action = TimePunchListScreenAction.SelectTimePunch(timePunchUuid = it.uuid)) }
         )
     }

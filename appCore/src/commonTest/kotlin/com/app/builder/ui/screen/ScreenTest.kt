@@ -3,7 +3,12 @@ package com.app.builder.ui.screen
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import com.app.builder.test.TestCase
 import com.app.builder.ui.core.text.Text
@@ -59,6 +64,40 @@ class ScreenTest: TestCase() {
 
         waitForIdle()
         assertNotNull(actual = scaffoldState)
+    }
+
+    /** Verifies that [Screen] displays its floating action button at the bottom end of its content. */
+    @Test
+    fun screenWithFloatingActionButton() = runUITest {
+        setUI {
+            Screen(floatingActionButton = { Text(modifier = Modifier.testTag(tag = "fab"), text = "Fab") }) {
+                Box(modifier = Modifier.testTag(tag = "content").fillMaxSize())
+            }
+        }
+        waitForIdle()
+
+        val content = onNodeWithTag(testTag = "content").fetchSemanticsNode().boundsInRoot
+        val fab = onNodeWithTag(testTag = "fab").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(actual = fab.left > content.center.x && fab.top > content.center.y, message = "The floating action button is not at the bottom end: $fab in $content")
+    }
+
+    /** Verifies that [Screen] keeps its floating action button at the bottom end of its own content while a parent manages the Scaffold. */
+    @Test
+    fun screenWithFloatingActionButtonAndLocalScaffold() = runUITest {
+        setUI(
+            compositionValues = listOf(
+                LocalScaffold provides {}
+            )
+        ) {
+            Screen(floatingActionButton = { Text(modifier = Modifier.testTag(tag = "fab"), text = "Fab") }) {
+                Box(modifier = Modifier.testTag(tag = "content").fillMaxSize())
+            }
+        }
+        waitForIdle()
+
+        val content = onNodeWithTag(testTag = "content").fetchSemanticsNode().boundsInRoot
+        val fab = onNodeWithTag(testTag = "fab").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(actual = fab.left > content.center.x && fab.top > content.center.y, message = "The floating action button is not at the bottom end: $fab in $content")
     }
 
     /** Verifies that [Screen] does not invoke the back click callback until it is triggered. */

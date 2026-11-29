@@ -51,6 +51,7 @@ val LocalScaffold = compositionLocalOf<((ScaffoldState) -> Unit)?> { null }
  * @param topBar Content slot for the top section.
  * @param bottomBar Content slot for the bottom section.
  * @param snackbarHost Container for displaying transient Snackbar notifications.
+ * @param floatingActionButton Content slot for a floating action button at the bottom end of the screen's content. It stays with this screen's content when a parent manages the Scaffold.
  * @param content The main screen content.
  * @see Skeleton
  */
@@ -62,6 +63,7 @@ fun Screen(
     topBar: (@Composable ColumnScope.() -> Unit)? = null,
     bottomBar: (@Composable ColumnScope.() -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
+    floatingActionButton: (@Composable () -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     when (val sink = LocalScaffold.current) {
@@ -72,6 +74,7 @@ fun Screen(
             topBar = topBar,
             bottomBar = bottomBar,
             snackbarHost = snackbarHost,
+            floatingActionButton = floatingActionButton,
             content = content
         )
 
@@ -98,6 +101,15 @@ fun Screen(
                 contentAlignment = contentAlignment
             ) {
                 content()
+                floatingActionButton?.let {
+                    Box(
+                        modifier = Modifier
+                            .align(alignment = Alignment.BottomEnd)
+                            .padding(all = 16.dp)
+                    ) {
+                        it()
+                    }
+                }
             }
         }
     }
@@ -114,6 +126,7 @@ fun Screen(
  * @param topBar Content slot for the top section.
  * @param bottomBar Content slot for the bottom section.
  * @param snackbarHost Container for displaying transient Snackbar notifications.
+ * @param floatingActionButton Content slot for a floating action button at the bottom end of the content, above the bottom bar.
  * @param content The main screen content.
  */
 @Composable
@@ -124,6 +137,7 @@ fun Skeleton(
     topBar: (@Composable ColumnScope.() -> Unit)? = null,
     bottomBar: (@Composable ColumnScope.() -> Unit)? = null,
     snackbarHost: @Composable () -> Unit = {},
+    floatingActionButton: (@Composable () -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     if (onBackClick != null) NavigationHandler(onBack = onBackClick)
@@ -153,7 +167,8 @@ fun Skeleton(
                 }
             }
         },
-        snackbarHost = snackbarHost
+        snackbarHost = snackbarHost,
+        floatingActionButton = { floatingActionButton?.invoke() }
     ) { innerPadding ->
         Box(
             modifier = modifier
