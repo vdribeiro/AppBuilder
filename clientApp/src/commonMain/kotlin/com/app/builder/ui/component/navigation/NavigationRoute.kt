@@ -55,14 +55,13 @@ enum class NavigationRoute(val section: NavigationSection) {
 fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<NavigationRoute> {
     val permissions = account?.permissions ?: return persistentListOf()
     return buildList {
-        if (flags.buildings && permissions[EntityType.BUILDING] != null) add(NavigationRoute.BUILDING)
-        if (flags.equipments && permissions[EntityType.EQUIPMENT] != null) add(NavigationRoute.EQUIPMENT)
+        if (flags.timePunches) add(NavigationRoute.TIME_PUNCH)
         if (flags.materials && permissions[EntityType.MATERIAL] != null) add(NavigationRoute.MATERIAL)
+        if (flags.equipments && permissions[EntityType.EQUIPMENT] != null) add(NavigationRoute.EQUIPMENT)
+        if (flags.buildings && permissions[EntityType.BUILDING] != null) add(NavigationRoute.BUILDING)
         if (flags.users && permissions[EntityType.USER] != null) add(NavigationRoute.USER)
         if (flags.tasks && permissions[EntityType.TASK] != null) add(NavigationRoute.TASK)
-        if (flags.timePunches) add(NavigationRoute.TIME_PUNCH)
         if (flags.registries && permissions[EntityType.REGISTRY] != null) add(NavigationRoute.REGISTRY)
-        if (flags.home) add(NavigationRoute.HOME)
         if (listOf(
                 EntityType.CLIENT_FLAG,
                 EntityType.CLIENT_CONFIG,
@@ -85,5 +84,6 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
                 NavigationRoute.DESIGN_TYPOGRAPHY
             )
         )
+        if (flags.home) add(NavigationRoute.HOME)
     }.toPersistentList()
 }
