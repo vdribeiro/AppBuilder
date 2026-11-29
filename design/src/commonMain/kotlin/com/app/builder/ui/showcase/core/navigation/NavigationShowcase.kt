@@ -5,19 +5,24 @@ import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.app.builder.ui.LocalWindowSize
 import com.app.builder.ui.core.navigation.NavigationBar
 import com.app.builder.ui.core.navigation.NavigationItem
 import com.app.builder.ui.core.navigation.NavigationRail
@@ -79,6 +84,20 @@ private fun getItems(): PersistentList<NavigationItem> {
     )
 }
 
+/**
+ * A row of the given height providing that height as the one of [LocalWindowSize] to its content.
+ *
+ * @param height The height of the row.
+ * @param content The content of the row.
+ */
+@Composable
+private fun RailContainer(height: Dp, content: @Composable RowScope.() -> Unit) {
+    val windowSize = DpSize(width = LocalWindowSize.current.width, height = height)
+    CompositionLocalProvider(value = LocalWindowSize provides windowSize) {
+        Row(modifier = Modifier.height(height = height), content = content)
+    }
+}
+
 @Composable
 private fun NavigationBarPreview() {
     NavigationBar(items = getItems())
@@ -86,7 +105,7 @@ private fun NavigationBarPreview() {
 
 @Composable
 private fun NavigationRailPreview() {
-    Row(modifier = Modifier.height(height = 520.dp)) {
+    RailContainer(height = 520.dp) {
         NavigationRail(
             overlay = false,
             expanded = false,
@@ -98,7 +117,7 @@ private fun NavigationRailPreview() {
 
 @Composable
 private fun NavigationRailExpandedPreview() {
-    Row(modifier = Modifier.height(height = 450.dp)) {
+    RailContainer(height = 450.dp) {
         NavigationRail(
             overlay = false,
             expanded = true,
@@ -110,7 +129,7 @@ private fun NavigationRailExpandedPreview() {
 
 @Composable
 private fun NavigationRailExpandablePreview() {
-    Row(modifier = Modifier.height(height = 620.dp)) {
+    RailContainer(height = 620.dp) {
         NavigationRail(
             overlay = false,
             expanded = false,
@@ -123,7 +142,7 @@ private fun NavigationRailExpandablePreview() {
 
 @Composable
 private fun NavigationRailOverlayPreview() {
-    Row(modifier = Modifier.height(height = 520.dp)) {
+    RailContainer(height = 520.dp) {
         NavigationRail(
             overlay = true,
             expanded = false,
@@ -135,7 +154,7 @@ private fun NavigationRailOverlayPreview() {
 
 @Composable
 private fun NavigationRailOverlayExpandedPreview() {
-    Row(modifier = Modifier.height(height = 450.dp)) {
+    RailContainer(height = 450.dp) {
         NavigationRail(
             overlay = true,
             expanded = true,
@@ -147,7 +166,7 @@ private fun NavigationRailOverlayExpandedPreview() {
 
 @Composable
 private fun NavigationRailOverlayExpandablePreview() {
-    Row(modifier = Modifier.height(height = 620.dp)) {
+    RailContainer(height = 620.dp) {
         NavigationRail(
             overlay = true,
             expanded = false,

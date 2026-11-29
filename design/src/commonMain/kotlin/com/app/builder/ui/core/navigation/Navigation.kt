@@ -138,7 +138,7 @@ fun NavigationBar(
  * @param overlay Whether the bar should overlay the content. Defaults to `false`.
  * @param expanded Whether the bar is expanded. Defaults to `false`.
  * @param expandable Whether the bar can be expanded. Defaults to `false`.
- * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry. Defaults to `7`. Defaults to as many destinations as the height of [LocalWindowSize] fits.
+ * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry. Defaults to as many destinations as the height of [LocalWindowSize] fits.
  * @param moreText The text label of the entry holding the overflowing destinations.
  * @param items An [ImmutableList] of [NavigationItem]s for each navigation tab.
  */
@@ -227,9 +227,20 @@ fun NavigationRail(
     if (moreExpanded) NavigationOverflowSheet(items = overflowItems, maxItems = 7, onDismissRequest = { moreExpanded = false })
 }
 
+/**
+ * Calculates how many [NavigationBar] items the width of [LocalWindowSize] fits.
+ *
+ * @return The number of items, at least `1`.
+ */
 @Composable
 private fun getNavigationBarMaxItems(): Int = (LocalWindowSize.current.width / BarItemMinWidth).toInt().coerceAtLeast(minimumValue = 1)
 
+/**
+ * Calculates how many collapsed [NavigationRail] items the height of [LocalWindowSize] fits, below the system bars and the rail's top padding.
+ *
+ * @param expandable Whether the rail shows the expand button above its items.
+ * @return The number of items, at least `1`.
+ */
 @Composable
 private fun getNavigationRailMaxItems(expandable: Boolean): Int {
     val systemBars = WindowInsets.systemBars.asPaddingValues()
