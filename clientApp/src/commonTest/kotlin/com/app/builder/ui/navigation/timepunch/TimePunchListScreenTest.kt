@@ -1,0 +1,173 @@
+package com.app.builder.ui.navigation.timepunch
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.flow.first
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import com.app.builder.Dependency.getUserDependency
+import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.security.uuid
+import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.TimePunch
+import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.gateway.UseCases
+import com.app.builder.test.FakeData
+import com.app.builder.test.TestCase
+import com.app.builder.test.count
+import com.app.builder.ui.component.filters.FiltersState
+import com.app.builder.ui.component.filters.FiltersStore
+import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.navigation.Router
+import com.app.builder.ui.navigation.Screen
+
+class TimePunchListScreenTest: TestCase() {
+
+    override suspend fun beforeTest() {
+        super.beforeTest()
+        ClientFlags.set { it.copy(http = true, scheduler = true, timePunches = true, tasks = true, buildings = true, equipments = true, materials = true, users = true) }
+    }
+
+    /**
+     * Logs the admin in, then logs in with [credentials].
+     *
+     * @param credentials The credentials to log in with once the admin is logged in.
+     * @return The admin's [UseCases].
+     */
+    private suspend fun loggedInUseCases(credentials: UserCredentials = FakeData.adminCredentials): UseCases {
+        val useCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        if (credentials != FakeData.adminCredentials) useCases.authenticationUseCases.login(credentials = credentials)
+        return useCases
+    }
+
+    /**
+     * Renders the time punch list screen with its filters store, which seeds the preferences the list store waits for, as the time punch entry provider does.
+     *
+     * @param useCases The use cases backing the stores.
+     * @return The [TimePunchListScreenStore] and the [SessionStore] rendered.
+     */
+    private fun ComposeUiTest.setTimePunchListScreen(useCases: UseCases): Pair<TimePunchListScreenStore, SessionStore> {
+        val properties = TimePunch.Property.entries.map { it.name }.toPersistentList()
+        val defaults = AppFile.ActionBarData(
+            search = "",
+            sortProperty = TimePunch.Property.TIME.name,
+            sortAscending = false,
+            visibleProperties = properties,
+            searchableProperties = properties,
+        )
+        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
+        val filtersStore = FiltersStore(
+            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+            storageFile = AppFile.TimePunchPreferences,
+            defaults = defaults
+        )
+        val store = TimePunchListScreenStore(
+            state = TimePunchListScreenState(),
+            router = router,
+            timePunchUseCases = useCases.timePunchUseCases,
+            userUseCases = useCases.userUseCases,
+            authenticationUseCases = useCases.authenticationUseCases
+        )
+
+        setUI {
+            TimePunchListScreen(
+                sessionStore = sessionStore,
+                filtersStore = filtersStore,
+                store = store
+            )
+        }
+
+        return store to sessionStore
+    }
+
+    /** Verifies that the time punch list displays a stored time punch and that tapping its row navigates to its detail screen. */
+    @Test
+    fun timePunchScreen() = runUITest {
+        val useCases = loggedInUseCases()
+        useCases.timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
+        val (store, _) = setTimePunchListScreen(useCases = useCases)
+
+        assertTrue(actual = router.backStack.isEmpty())
+        waitUntil { store.state.timePunches.size == 1 }
+
+        onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
+        onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
+
+        onNodeWithTag(testTag = "time_punch_list").assertIsDisplayed()
+        onNodeWithTag(testTag = "time_punch_list").count(count = 1)
+
+        onNodeWithTag(testTag = "time_punch_row_0").assertIsDisplayed().performClick()
+        val timePunchDetailScreen = Screen.TimePunchDetail(uuid = FakeData.timePunch.uuid.toString())
+        assertEquals(expected = listOf(timePunchDetailScreen), actual = router.backStack.toList())
+        waitUntil { store.state.timePunches.first().selected }
+    }
+
+    /** Verifies that the selected time punch follows the time punch detail screen in the backstack, however it got there. */
+    @Test
+    fun selectionFollowsDetailScreen() = runUITest {
+        val useCases = loggedInUseCases()
+        val otherTimePunch = TimePunch(userUuid = FakeData.adminUser.uuid)
+        useCases.timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
+        useCases.timePunchUseCases.upsertTimePunch(timePunch = otherTimePunch)
+        val (store, _) = setTimePunchListScreen(useCases = useCases)
+
+        waitUntil { store.state.timePunches.size == 2 }
+        fun selectedUuids() = store.state.timePunches.filter { it.selected }.map { it.uuid }
+
+        router.navigate(screen = Screen.TimePunchList)
+        router.navigate(screen = Screen.TimePunchDetail(uuid = otherTimePunch.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
+        waitForIdle()
+        waitUntil { selectedUuids() == listOf(otherTimePunch.uuid.toString()) }
+
+        router.navigate(screen = Screen.TimePunchDetail(uuid = FakeData.timePunch.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
+        waitForIdle()
+        waitUntil { selectedUuids() == listOf(FakeData.timePunch.uuid.toString()) }
+
+        router.navigate(screen = Screen.TimePunchDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST)
+        waitForIdle()
+        waitUntil { selectedUuids().isEmpty() }
+
+        router.navigate(screen = Screen.TimePunchDetail(uuid = otherTimePunch.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
+        waitForIdle()
+        waitUntil { selectedUuids() == listOf(otherTimePunch.uuid.toString()) }
+        router.back()
+        waitForIdle()
+        waitUntil { selectedUuids().isEmpty() }
+    }
+
+    /** Verifies that the add action opens the detail screen of a new time punch without storing it. */
+    @Test
+    fun addTimePunch() = runUITest {
+        val useCases = loggedInUseCases()
+        val (_, sessionStore) = setTimePunchListScreen(useCases = useCases)
+
+        waitUntil { sessionStore.state.account != null }
+        onNodeWithTag(testTag = "action_add").assertIsDisplayed().performClick()
+        waitUntil { router.backStack.isNotEmpty() }
+
+        val screen = assertIs<Screen.TimePunchDetail>(value = router.backStack.single())
+        assertTrue(actual = screen.new)
+        assertTrue(actual = useCases.timePunchUseCases.observeTimePunches().first().none { it.uuid.toString() == screen.uuid })
+    }
+
+    /** Verifies that a user without write permission lists the time punches without the add action. */
+    @Test
+    fun addHiddenWithoutWritePermission() = runUITest {
+        val useCases = loggedInUseCases(credentials = FakeData.credentials)
+        useCases.timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
+        val (store, sessionStore) = setTimePunchListScreen(useCases = useCases)
+
+        waitUntil { store.state.timePunches.size == 1 && sessionStore.state.user?.name == FakeData.user.name }
+        onNodeWithTag(testTag = "time_punch_row_0").assertIsDisplayed()
+        onNodeWithTag(testTag = "action_add").assertDoesNotExist()
+    }
+}

@@ -29,6 +29,7 @@ class SeedUseCasesTest: TestCase() {
         users = listOf(element = seedUser),
         registrations = listOf(element = seedRegistration),
         tasks = listOf(element = FakeData.task),
+        timePunches = listOf(element = FakeData.timePunch),
         equipments = listOf(element = FakeData.equipment),
         buildings = listOf(element = FakeData.building),
         materials = listOf(element = FakeData.material),
@@ -133,6 +134,7 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = seedRegistration.account, actual = useCases.accountUseCases.getAccount(userUuid = seedRegistration.user.uuid).successData())
         assertEquals(expected = seedRegistration.account, actual = useCases.authenticationUseCases.login(credentials = seedRegistration.credentials).authentication().account)
         assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData())
+        assertEquals(expected = FakeData.timePunch, actual = useCases.timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid).successData())
         assertEquals(expected = FakeData.equipment, actual = useCases.equipmentUseCases.getEquipment(uuid = FakeData.equipment.uuid).successData())
         assertEquals(expected = FakeData.building, actual = useCases.buildingUseCases.getBuilding(uuid = FakeData.building.uuid).successData())
         assertEquals(expected = FakeData.material, actual = useCases.materialUseCases.getMaterial(uuid = FakeData.material.uuid).successData())
