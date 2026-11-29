@@ -5,6 +5,10 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import com.app.builder.core.locale.DateTime.clock
 import com.app.builder.core.locale.DateTime.timeSource
 
@@ -52,10 +56,29 @@ fun markNow(): TimeMark = timeSource.markNow()
 fun String.toInstant(): Instant? = runCatching { Instant.parse(input = this) }.getOrNull()
 
 /**
- * Parses an epoch in milliseconds into an [Instant] object.
+ * Converts an epoch in milliseconds into an [Instant].
  *
- * @return The parsed [Instant] object, or null if parsing fails.
+ * @return The [Instant] of the epoch milliseconds.
  */
-fun Long.toInstant(): Instant? = runCatching { Instant.fromEpochMilliseconds(epochMilliseconds = this) }.getOrNull()
+fun Long.toInstant(): Instant = Instant.fromEpochMilliseconds(epochMilliseconds = this)
 
+/**
+ * Returns the device's time zone.
+ *
+ * @return The [TimeZone] of the device.
+ */
+fun timeZone(): TimeZone = TimeZone.currentSystemDefault()
 
+/**
+ * Converts an [Instant] into a [LocalDateTime] in the device's time zone.
+ *
+ * @return The date and time of the [Instant] in the device's time zone.
+ */
+fun Instant.toLocalDateTime(): LocalDateTime = toLocalDateTime(timeZone = timeZone())
+
+/**
+ * Converts a [LocalDateTime] in the device's time zone into an [Instant].
+ *
+ * @return The [Instant] of the date and time in the device's time zone.
+ */
+fun LocalDateTime.toInstant(): Instant = toInstant(timeZone = timeZone())

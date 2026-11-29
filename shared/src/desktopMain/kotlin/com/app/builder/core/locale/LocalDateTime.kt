@@ -4,7 +4,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Instant
 import kotlin.time.toJavaInstant
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toJavaZoneId
 import com.app.builder.core.telemetry.Telemetry
 
@@ -13,7 +12,7 @@ actual fun getLocalDateTime(utc: String, languageIso: String?, parts: DateTimePa
     if (skeleton.isEmpty()) return ""
     DateTimeFormatter.ofLocalizedPattern(skeleton)
         .withLocale(languageIso?.takeIf { it != Locale.getDefault().language }?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault(Locale.Category.FORMAT))
-        .withZone(TimeZone.currentSystemDefault().toJavaZoneId())
+        .withZone(timeZone().toJavaZoneId())
         .format(Instant.parse(input = utc).toJavaInstant())
 }.onFailure {
     Telemetry.error(tag = TAG, message = "Unable to get local date time", throwable = it)

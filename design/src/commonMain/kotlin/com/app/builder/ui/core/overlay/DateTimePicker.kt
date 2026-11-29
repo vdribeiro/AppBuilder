@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.app.builder.core.locale.toInstant
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
@@ -267,12 +268,12 @@ private fun DateTimePickerContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(space = 24.dp)
         ) {
-            MaterialDatePicker(modifier = Modifier.widthIn(max = CALENDAR_MAX_WIDTH), state = dateState)
+            MaterialDatePicker(modifier = Modifier.widthIn(max = 360.dp), state = dateState)
             MaterialTimePicker(modifier = Modifier.padding(end = 24.dp), state = timeState, layoutType = TimePickerLayoutType.Vertical)
         }
     } else {
         Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-            MaterialDatePicker(modifier = Modifier.widthIn(max = CALENDAR_MAX_WIDTH), state = dateState)
+            MaterialDatePicker(modifier = Modifier.widthIn(max = 360.dp), state = dateState)
             TimeInput(modifier = Modifier.padding(horizontal = 24.dp), state = timeState)
         }
     }
@@ -290,10 +291,7 @@ private fun LocalDate.toDateMillis(): Long = atStartOfDayIn(timeZone = TimeZone.
  *
  * @return The date in UTC.
  */
-private fun Long.toLocalDate(): LocalDate = Instant.fromEpochMilliseconds(epochMilliseconds = this).toLocalDateTime(timeZone = TimeZone.UTC).date
-
-/** The maximum width of the calendar grid of a [DateTimePicker]. */
-private val CALENDAR_MAX_WIDTH = 360.dp
+private fun Long.toLocalDate(): LocalDate = toInstant().toLocalDateTime(timeZone = TimeZone.UTC).date
 
 @PreviewLightDark
 @Composable

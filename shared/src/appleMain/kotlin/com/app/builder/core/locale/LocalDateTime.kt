@@ -1,7 +1,6 @@
 package com.app.builder.core.locale
 
 import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toNSDate
 import platform.Foundation.NSDateFormatter
@@ -18,7 +17,7 @@ actual fun getLocalDateTime(utc: String, languageIso: String?, parts: DateTimePa
     val formatter = NSDateFormatter()
     languageIso?.takeIf { it != (NSLocale.preferredLanguages.firstOrNull() as? String)?.substringBefore(delimiter = "-")?.substringBefore(delimiter = "_") }?.let { formatter.locale = NSLocale(localeIdentifier = it) }
     formatter.setLocalizedDateFormatFromTemplate(dateFormatTemplate = skeleton)
-    val secondsFromGmt = TimeZone.currentSystemDefault().offsetAt(instant = instant).totalSeconds
+    val secondsFromGmt = timeZone().offsetAt(instant = instant).totalSeconds
     formatter.timeZone = NSTimeZone.timeZoneForSecondsFromGMT(seconds = secondsFromGmt.toLong())
     formatter.stringFromDate(date = instant.toNSDate())
 }.onFailure {

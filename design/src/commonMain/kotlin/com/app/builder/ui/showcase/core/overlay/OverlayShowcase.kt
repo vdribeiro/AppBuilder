@@ -1,9 +1,6 @@
 package com.app.builder.ui.showcase.core.overlay
 
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.app.builder.core.locale.DateTimeParts
 import com.app.builder.core.locale.now
+import com.app.builder.core.locale.toInstant
+import com.app.builder.core.locale.toLocalDateTime
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.container.Scaffold
 import com.app.builder.ui.core.image.Icon
@@ -88,25 +87,25 @@ private fun LiveCounterBadgePreview() {
 
 @Composable
 private fun DatePickerPreview() {
-    var selected by remember { mutableStateOf(value = now().toLocalDateTime(timeZone = TimeZone.currentSystemDefault())) }
+    var selected by remember { mutableStateOf(value = now().toLocalDateTime()) }
 
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         DatePicker(
             selectedDate = selected.date,
             onDateSelected = { date -> date?.let { selected = it.atTime(time = selected.time) } }
         )
-        Text(text = "Selected: ${getDateTime(utc = selected.toInstant(timeZone = TimeZone.currentSystemDefault()).toString(), parts = DateTimeParts(hour = false, minute = false))}")
+        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString(), parts = DateTimeParts(hour = false, minute = false))}")
     }
 }
 
 @Composable
 private fun DatePickerDialogPreview() {
     var showPicker by remember { mutableStateOf(value = false) }
-    var selected by remember { mutableStateOf(value = now().toLocalDateTime(timeZone = TimeZone.currentSystemDefault())) }
+    var selected by remember { mutableStateOf(value = now().toLocalDateTime()) }
 
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         Button(text = "Pick a date", onClick = { showPicker = true })
-        Text(text = "Selected: ${getDateTime(utc = selected.toInstant(timeZone = TimeZone.currentSystemDefault()).toString(), parts = DateTimeParts(hour = false, minute = false))}")
+        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString(), parts = DateTimeParts(hour = false, minute = false))}")
     }
 
     if (showPicker) DatePicker(
@@ -124,25 +123,25 @@ private fun DatePickerDialogPreview() {
 
 @Composable
 private fun TimePickerPreview() {
-    var selected by remember { mutableStateOf(value = now().toLocalDateTime(timeZone = TimeZone.currentSystemDefault())) }
+    var selected by remember { mutableStateOf(value = now().toLocalDateTime()) }
 
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         TimePicker(
             time = selected.time,
             onTimeSelected = { selected = selected.date.atTime(time = it) }
         )
-        Text(text = "Selected: ${getDateTime(utc = selected.toInstant(timeZone = TimeZone.currentSystemDefault()).toString(), parts = DateTimeParts(year = false, month = false, day = false))}")
+        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString(), parts = DateTimeParts(year = false, month = false, day = false))}")
     }
 }
 
 @Composable
 private fun TimePickerDialogPreview() {
     var showPicker by remember { mutableStateOf(value = false) }
-    var selected by remember { mutableStateOf(value = now().toLocalDateTime(timeZone = TimeZone.currentSystemDefault())) }
+    var selected by remember { mutableStateOf(value = now().toLocalDateTime()) }
 
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         Button(text = "Pick a time", onClick = { showPicker = true })
-        Text(text = "Selected: ${getDateTime(utc = selected.toInstant(timeZone = TimeZone.currentSystemDefault()).toString(), parts = DateTimeParts(year = false, month = false, day = false))}")
+        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString(), parts = DateTimeParts(year = false, month = false, day = false))}")
     }
 
     if (showPicker) TimePicker(
@@ -161,25 +160,25 @@ private fun TimePickerDialogPreview() {
 
 @Composable
 private fun DateTimePickerPreview() {
-    var selected by remember { mutableStateOf(value = now().toLocalDateTime(timeZone = TimeZone.currentSystemDefault())) }
+    var selected by remember { mutableStateOf(value = now().toLocalDateTime()) }
 
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         DateTimePicker(
             selectedDateTime = selected,
             onDateTimeSelected = { dateTime -> dateTime?.let { selected = it } }
         )
-        Text(text = "Selected: ${getDateTime(utc = selected.toInstant(timeZone = TimeZone.currentSystemDefault()).toString())}")
+        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString())}")
     }
 }
 
 @Composable
 private fun DateTimePickerDialogPreview() {
     var showPicker by remember { mutableStateOf(value = false) }
-    var selected by remember { mutableStateOf(value = now().toLocalDateTime(timeZone = TimeZone.currentSystemDefault())) }
+    var selected by remember { mutableStateOf(value = now().toLocalDateTime()) }
 
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         Button(text = "Pick a date and time", onClick = { showPicker = true })
-        Text(text = "Selected: ${getDateTime(utc = selected.toInstant(timeZone = TimeZone.currentSystemDefault()).toString())}")
+        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString())}")
     }
 
     if (showPicker) DateTimePicker(

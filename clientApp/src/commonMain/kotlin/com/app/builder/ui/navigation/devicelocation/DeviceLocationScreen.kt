@@ -180,7 +180,7 @@ fun DeviceLocationScreen(
                     EntityRow(
                         headline = "${fix.latitude.roundTo(decimals = 6)}, ${fix.longitude.roundTo(decimals = 6)}",
                         supporting = details.joinToString(separator = "\n"),
-                        metadata = listOf(fix.fixTime.toInstant()?.toString()?.let { getDateTime(utc = it) }),
+                        metadata = listOf(getDateTime(utc = fix.fixTime.toInstant().toString())),
                         leadingContent = { Icon(imageVector = Icons.Default.LocationOn) }
                     )
                     if (index < locations.lastIndex) Divider()

@@ -1,11 +1,5 @@
 package com.app.builder.ui.component.field
 
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atTime
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.core.locale.DateTimeParts
 import com.app.builder.core.locale.now
+import com.app.builder.core.locale.timeZone
 import com.app.builder.core.locale.toInstant
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
@@ -106,7 +101,7 @@ fun DateTimeField(
     }
 
     if (pickerOpen) {
-        val timeZone = remember { TimeZone.currentSystemDefault() }
+        val timeZone = remember { timeZone() }
         val selected = remember(value) { value?.toInstant()?.toLocalDateTime(timeZone = timeZone) }
         val confirmText = getTranslation(key = confirmLabel)
         val dismissText = getTranslation(key = dismissLabel)
