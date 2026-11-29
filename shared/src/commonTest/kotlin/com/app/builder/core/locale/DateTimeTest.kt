@@ -7,6 +7,10 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import com.app.builder.test.TestCase
 
 class DateTimeTest: TestCase() {
@@ -78,5 +82,32 @@ class DateTimeTest: TestCase() {
     fun toInstantParsesEpochMilliseconds() = runUnitTest {
         assertEquals(expected = Instant.parse(input = "2030-05-05T10:15:00Z"), actual = 1_904_206_500_000L.toInstant())
         assertEquals(expected = Instant.parse(input = "1970-01-01T00:00:00Z"), actual = 0L.toInstant())
+    }
+
+    /** Verifies timeZone returns the device's time zone. */
+    @Test
+    fun timeZoneIsTheDeviceTimeZone() = runUnitTest {
+        assertEquals(expected = TimeZone.currentSystemDefault(), actual = timeZone())
+    }
+
+    /** Verifies toLocalDateTime converts an instant into its date and time in the device's time zone. */
+    @Test
+    fun toLocalDateTimeUsesTheDeviceTimeZone() = runUnitTest {
+        val instant = Instant.parse(input = "2030-05-05T10:15:00Z")
+        assertEquals(expected = instant.toLocalDateTime(timeZone = TimeZone.currentSystemDefault()), actual = instant.toLocalDateTime())
+    }
+
+    /** Verifies toInstant converts a date and time in the device's time zone into its instant. */
+    @Test
+    fun toInstantUsesTheDeviceTimeZone() = runUnitTest {
+        val localDateTime = LocalDateTime(year = 2030, month = 5, day = 5, hour = 10, minute = 15)
+        assertEquals(expected = localDateTime.toInstant(timeZone = TimeZone.currentSystemDefault()), actual = localDateTime.toInstant())
+    }
+
+    /** Verifies an instant survives a round trip through its date and time in the device's time zone. */
+    @Test
+    fun localDateTimeRoundTrip() = runUnitTest {
+        val instant = Instant.parse(input = "2030-05-05T10:15:00Z")
+        assertEquals(expected = instant, actual = instant.toLocalDateTime().toInstant())
     }
 }
