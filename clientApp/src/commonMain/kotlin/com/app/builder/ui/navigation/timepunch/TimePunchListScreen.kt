@@ -1,7 +1,6 @@
 package com.app.builder.ui.navigation.timepunch
 
 import kotlinx.collections.immutable.persistentListOf
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.runtime.Composable
@@ -9,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
@@ -23,6 +21,7 @@ import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.button.Fab
+import com.app.builder.ui.core.container.LocalFloatingActionButtonPadding
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.overlay.Tooltip
 import com.app.builder.ui.getTranslation
@@ -75,7 +74,7 @@ fun TimePunchListScreen(
     ) {
         TimePunchList(
             items = state.timePunches,
-            contentPadding = PaddingValues(bottom = if (state.userUuid != null) 88.dp else 0.dp),
+            contentPadding = LocalFloatingActionButtonPadding.current,
             onClick = { store.send(action = TimePunchListScreenAction.SelectTimePunch(timePunchUuid = it.uuid)) }
         )
     }
