@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.Preview
+import com.app.builder.ui.core.button.FloatingActionButtonSpacing
 import com.app.builder.ui.core.container.Scaffold
 import com.app.builder.ui.navigation.NavigationHandler
 import com.app.builder.ui.navigation.navigationHandler
@@ -105,7 +106,7 @@ fun Screen(
                     Box(
                         modifier = Modifier
                             .align(alignment = Alignment.BottomEnd)
-                            .padding(all = 16.dp)
+                            .padding(all = FloatingActionButtonSpacing)
                     ) {
                         it()
                     }

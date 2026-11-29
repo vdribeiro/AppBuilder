@@ -2,6 +2,7 @@ package com.app.builder.ui.core.button
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
@@ -12,20 +13,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.LocalColorScheme
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.image.Icon
 
-/** The container sizes a [Fab] can be rendered at. */
-enum class FabSize {
+/**
+ * The container sizes a [Fab] can be rendered at.
+ *
+ * @property height The height of the container.
+ */
+enum class FabSize(val height: Dp) {
     /** A compact container, for use when screen space is limited. */
-    SMALL,
+    SMALL(height = 40.dp),
     /** The standard container size. */
-    REGULAR,
+    REGULAR(height = 56.dp),
     /** An enlarged container, for use on larger screens. */
-    LARGE
+    LARGE(height = 96.dp)
 }
+
+/** The space between a floating action button and the edges of the content it floats over. */
+val FloatingActionButtonSpacing: Dp = 16.dp
+
+/** The padding that keeps the last item of a scrolling container clear of a [FabSize.REGULAR] floating action button. */
+val FloatingActionButtonPadding: PaddingValues = PaddingValues(bottom = FabSize.REGULAR.height + FloatingActionButtonSpacing * 2)
 
 /**
  * A floating action button representing the single most important action on a screen.

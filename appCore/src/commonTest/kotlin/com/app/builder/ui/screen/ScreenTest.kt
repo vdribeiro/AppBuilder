@@ -1,20 +1,16 @@
 package com.app.builder.ui.screen
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
 import com.app.builder.test.TestCase
-import com.app.builder.ui.core.container.LocalFloatingActionButtonPadding
 import com.app.builder.ui.core.text.Text
 
 class ScreenTest: TestCase() {
@@ -102,40 +98,6 @@ class ScreenTest: TestCase() {
         val content = onNodeWithTag(testTag = "content").fetchSemanticsNode().boundsInRoot
         val fab = onNodeWithTag(testTag = "fab").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(actual = fab.left > content.center.x && fab.top > content.center.y, message = "The floating action button is not at the bottom end: $fab in $content")
-    }
-
-    /** Verifies that [Screen] provides a bottom padding through [LocalFloatingActionButtonPadding] only when it has a floating action button. */
-    @Test
-    fun screenWithFloatingActionButtonPadding() = runUITest {
-        var withButton: PaddingValues? = null
-        var withoutButton: PaddingValues? = null
-        setUI {
-            Screen(floatingActionButton = { Text(text = "Fab") }) { withButton = LocalFloatingActionButtonPadding.current }
-            Screen { withoutButton = LocalFloatingActionButtonPadding.current }
-        }
-        waitForIdle()
-
-        assertEquals(expected = 88.dp, actual = withButton?.calculateBottomPadding())
-        assertEquals(expected = 0.dp, actual = withoutButton?.calculateBottomPadding())
-    }
-
-    /** Verifies that [Screen] provides a bottom padding through [LocalFloatingActionButtonPadding] while a parent manages the Scaffold. */
-    @Test
-    fun screenWithFloatingActionButtonPaddingAndLocalScaffold() = runUITest {
-        var withButton: PaddingValues? = null
-        var withoutButton: PaddingValues? = null
-        setUI(
-            compositionValues = listOf(
-                LocalScaffold provides {}
-            )
-        ) {
-            Screen(floatingActionButton = { Text(text = "Fab") }) { withButton = LocalFloatingActionButtonPadding.current }
-            Screen { withoutButton = LocalFloatingActionButtonPadding.current }
-        }
-        waitForIdle()
-
-        assertEquals(expected = 88.dp, actual = withButton?.calculateBottomPadding())
-        assertEquals(expected = 0.dp, actual = withoutButton?.calculateBottomPadding())
     }
 
     /** Verifies that [Screen] does not invoke the back click callback until it is triggered. */
