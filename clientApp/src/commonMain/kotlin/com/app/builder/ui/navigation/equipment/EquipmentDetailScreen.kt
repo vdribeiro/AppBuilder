@@ -112,7 +112,6 @@ fun EquipmentDetailScreen(
                 onStatusChange = { key -> Equipment.Status.entries.firstOrNull { it.translationKey == key }?.let { store.send(action = EquipmentDetailScreenAction.ChangeStatus(status = it)) } },
                 links = {
                     if (equipment != null && state.buildingLinks.canRead) LinkSection(
-                        tag = "equipment_buildings",
                         label = "equipment_buildings",
                         items = state.buildings.map { it.toLinkItem() }.toImmutableList(),
                         editing = state.editing && state.buildingLinks.canEdit,
@@ -122,7 +121,6 @@ fun EquipmentDetailScreen(
                         onClick = { item -> router.navigate(screen = Screen.BuildingDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
                     )
                     if (equipment != null && state.userLinks.canRead) LinkSection(
-                        tag = "equipment_users",
                         label = "equipment_users",
                         items = state.users.map { it.toLinkItem() }.toImmutableList(),
                         editing = state.editing && state.userLinks.canEdit,

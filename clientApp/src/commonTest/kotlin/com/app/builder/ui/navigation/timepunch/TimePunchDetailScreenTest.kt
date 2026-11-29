@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
@@ -364,5 +365,25 @@ class TimePunchDetailScreenTest: TestCase() {
 
         assertEquals(expected = listOf<Any>(Screen.TimePunchList), actual = router.backStack.toList())
         assertNull(actual = useCases.timePunchUseCases.observeTimePunch(uuid = timePunchUuid).first())
+    }
+
+    /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
+    @Test
+    fun metadataSectionExpandsAndCollapses() = runUITest {
+        val (store) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
+
+        waitUntil { store.state.timePunch != null }
+        onNodeWithTag(testTag = "section_metadata").assertExists()
+        onNodeWithText(text = stored.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = stored.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = stored.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = stored.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = stored.uuid.toString()).assertDoesNotExist()
     }
 }

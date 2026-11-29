@@ -2,18 +2,15 @@ package com.app.builder.ui.component.field
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
+import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
-import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.getDateTime
 
 /**
- * The read-only data set apart below a divider, with values that can be selected and copied.
+ * The read-only data in a [Section] that starts collapsed, with values that can be selected and copied.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param entries Pairs of label, translated, and value, shown as given, where the entries with a `null` value are hidden.
@@ -26,8 +23,7 @@ fun MetadataSection(
     val visible = entries.filter { it.second != null }
     if (visible.isEmpty()) return
 
-    Column(modifier = modifier) {
-        Divider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    Section(modifier = modifier, label = "section_metadata", expanded = false) {
         visible.forEach { (label, value) ->
             FieldValue(label = label, value = value, maxLines = 1, selectable = true)
         }
@@ -37,6 +33,7 @@ fun MetadataSection(
 @PreviewLightDark
 @Composable
 private fun MetadataSectionPreview() = Preview {
+    InjectTranslations(translations = mapOf("section_metadata" to "Metadata"))
     MetadataSection(
         entries = persistentListOf(
             "UUID" to "6f1c2a8e-0b7d-4c2e-9a51-3f0e6d4b8c21",

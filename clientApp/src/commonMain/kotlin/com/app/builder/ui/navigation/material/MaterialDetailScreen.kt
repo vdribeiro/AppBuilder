@@ -103,7 +103,6 @@ fun MaterialDetailScreen(
                 onDescriptionChange = { store.send(action = MaterialDetailScreenAction.ChangeDescription(description = it)) },
                 links = {
                     if (material != null && state.buildingLinks.canRead) LinkSection(
-                        tag = "material_buildings",
                         label = "material_buildings",
                         items = state.buildings.map { it.toLinkItem() }.toImmutableList(),
                         editing = state.editing && state.buildingLinks.canEdit,

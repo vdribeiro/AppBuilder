@@ -607,4 +607,46 @@ class UserDetailScreenTest: TestCase() {
         val disabled = userStore(useCases = storedUserUseCases()).stateFlow.first { it.userWritable }
         assertTrue(actual = disabled.let { it.buildingLinks == LinkPermissions() && it.equipmentLinks == LinkPermissions() })
     }
+
+    /** Verifies that a link section starts expanded, and that its expand button and its header row each collapse and expand its linked entities. */
+    @Test
+    fun linkSectionCollapsesAndExpands() = runUITest {
+        val useCases = storedUserUseCases()
+        useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
+        useCases.buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser)
+        val (store) = setUserDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.buildings.isNotEmpty() && store.state.buildingLinks.canRead }
+        onNodeWithTag(testTag = "user_buildings_${FakeData.building.uuid}").assertExists()
+
+        onNodeWithTag(testTag = "user_buildings_expand").performScrollTo().performClick()
+        onNodeWithTag(testTag = "user_buildings_${FakeData.building.uuid}").assertDoesNotExist()
+        onNodeWithTag(testTag = "user_buildings_expand").performScrollTo().performClick()
+        onNodeWithTag(testTag = "user_buildings_${FakeData.building.uuid}").assertExists()
+
+        onNodeWithTag(testTag = "user_buildings_header").performScrollTo().performClick()
+        onNodeWithTag(testTag = "user_buildings_${FakeData.building.uuid}").assertDoesNotExist()
+        onNodeWithTag(testTag = "user_buildings_header").performScrollTo().performClick()
+        onNodeWithTag(testTag = "user_buildings_${FakeData.building.uuid}").assertExists()
+    }
+
+    /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
+    @Test
+    fun metadataSectionExpandsAndCollapses() = runUITest {
+        val (store) = setUserDetailScreen(useCases = storedUserUseCases())
+
+        waitUntil { store.state.user != null }
+        onNodeWithTag(testTag = "section_metadata").assertExists()
+        onNodeWithText(text = FakeData.user.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.user.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.user.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.user.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.user.uuid.toString()).assertDoesNotExist()
+    }
 }

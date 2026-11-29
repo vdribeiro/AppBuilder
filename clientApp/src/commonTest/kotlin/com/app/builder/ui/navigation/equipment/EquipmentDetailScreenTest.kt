@@ -570,4 +570,46 @@ class EquipmentDetailScreenTest: TestCase() {
         val disabled = equipmentStore(useCases = storedEquipmentUseCases()).stateFlow.first { it.writable }
         assertTrue(actual = disabled.let { it.buildingLinks == LinkPermissions() && it.userLinks == LinkPermissions() })
     }
+
+    /** Verifies that a link section starts expanded, and that its expand button and its header row each collapse and expand its linked entities. */
+    @Test
+    fun linkSectionCollapsesAndExpands() = runUITest {
+        val useCases = storedEquipmentUseCases()
+        useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
+        useCases.buildingEquipmentUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment)
+        val (store) = setEquipmentDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.buildings.isNotEmpty() && store.state.buildingLinks.canRead }
+        onNodeWithTag(testTag = "equipment_buildings_${FakeData.building.uuid}").assertExists()
+
+        onNodeWithTag(testTag = "equipment_buildings_expand").performScrollTo().performClick()
+        onNodeWithTag(testTag = "equipment_buildings_${FakeData.building.uuid}").assertDoesNotExist()
+        onNodeWithTag(testTag = "equipment_buildings_expand").performScrollTo().performClick()
+        onNodeWithTag(testTag = "equipment_buildings_${FakeData.building.uuid}").assertExists()
+
+        onNodeWithTag(testTag = "equipment_buildings_header").performScrollTo().performClick()
+        onNodeWithTag(testTag = "equipment_buildings_${FakeData.building.uuid}").assertDoesNotExist()
+        onNodeWithTag(testTag = "equipment_buildings_header").performScrollTo().performClick()
+        onNodeWithTag(testTag = "equipment_buildings_${FakeData.building.uuid}").assertExists()
+    }
+
+    /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
+    @Test
+    fun metadataSectionExpandsAndCollapses() = runUITest {
+        val (store) = setEquipmentDetailScreen(useCases = storedEquipmentUseCases())
+
+        waitUntil { store.state.equipment != null }
+        onNodeWithTag(testTag = "section_metadata").assertExists()
+        onNodeWithText(text = FakeData.equipment.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.equipment.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.equipment.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.equipment.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.equipment.uuid.toString()).assertDoesNotExist()
+    }
 }

@@ -23,7 +23,6 @@ import com.app.builder.ui.core.text.Text
  * A dialog taking up the whole screen to pick items from a list, with a top action bar showing a close button, the title, a save button with a check icon and room for list filters.
  *
  * @param modifier The [Modifier] to be applied to the dialog's content.
- * @param tag The prefix of the test tags of this dialog and its buttons.
  * @param title The title of the dialog, translated.
  * @param onSave Callback for when the save button is clicked.
  * @param onDismiss Callback for when the dialog is closed without saving.
@@ -34,7 +33,6 @@ import com.app.builder.ui.core.text.Text
 @Composable
 fun PickerDialog(
     modifier: Modifier = Modifier,
-    tag: String = "picker",
     title: String = "",
     onSave: () -> Unit = {},
     onDismiss: () -> Unit = {},
@@ -43,7 +41,7 @@ fun PickerDialog(
     content: @Composable () -> Unit = {},
 ) {
     FullScreenDialog(
-        modifier = modifier.testTag(tag = tag),
+        modifier = modifier,
         onDismissRequest = onDismiss,
     ) {
         Scaffold(

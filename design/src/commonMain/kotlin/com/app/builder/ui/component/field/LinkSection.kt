@@ -24,7 +24,6 @@ import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Button
-import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.text.Input
 import com.app.builder.ui.core.text.Text
@@ -61,13 +60,12 @@ data class LinkItem(
 )
 
 /**
- * The entities linked to the one being shown, set apart below a divider.
+ * The entities linked to the one being shown, in a [Section] that starts expanded.
  * While [editing], each linked entity shows a remove button, and a link button calls [onLinkClick].
  * A linked entity with a [LinkItem.extra] shows it after its name, editable while [editing].
  *
  * @param modifier The [Modifier] to be applied to the root layout.
- * @param tag The prefix of the test tags of this section and its rows.
- * @param label The label of the section, translated.
+ * @param label The label of the section, translated. Its key is the test tag of this section, and the prefix of the test tags of its header row, expand button and rows.
  * @param items The linked entities.
  * @param editing Whether linked entities can be added and removed.
  * @param linkLabel The label of the link button, translated.
@@ -79,7 +77,6 @@ data class LinkItem(
 @Composable
 fun LinkSection(
     modifier: Modifier = Modifier,
-    tag: String = "link",
     label: String = "",
     items: ImmutableList<LinkItem> = persistentListOf(),
     editing: Boolean = false,
@@ -91,19 +88,12 @@ fun LinkSection(
 ) {
     val typography = LocalTypography.current
 
-    Column(modifier = modifier.testTag(tag = tag)) {
-        Divider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        Text(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            text = getTranslation(key = label),
-            maxLines = 1,
-            style = typography.labelMedium
-        )
+    Section(modifier = modifier, label = label) {
         if (items.isEmpty()) FieldValue(value = null)
         items.forEach { item ->
             Row(
                 modifier = Modifier
-                    .testTag(tag = "${tag}_${item.uuid}")
+                    .testTag(tag = "${label}_${item.uuid}")
                     .fillMaxWidth()
                     .then(if (!editing && onClick != null) Modifier.clickable { onClick(item) } else Modifier)
                     .padding(start = 16.dp, end = 4.dp),
@@ -119,7 +109,7 @@ fun LinkSection(
                 when (val extra = item.extra) {
                     is LinkExtra.Number -> if (editing) Input(
                         modifier = Modifier
-                            .testTag(tag = "${tag}_extra_${item.uuid}")
+                            .testTag(tag = "${label}_extra_${item.uuid}")
                             .width(width = 96.dp)
                             .padding(vertical = 4.dp),
                         value = extra.value,
@@ -129,7 +119,7 @@ fun LinkSection(
                         isError = extra.error
                     ) else Text(
                         modifier = Modifier
-                            .testTag(tag = "${tag}_extra_${item.uuid}")
+                            .testTag(tag = "${label}_extra_${item.uuid}")
                             .padding(start = 8.dp, end = 12.dp),
                         text = extra.value,
                         style = typography.bodyLarge
@@ -138,7 +128,7 @@ fun LinkSection(
                     null -> Unit
                 }
                 if (editing) Button(
-                    modifier = Modifier.testTag(tag = "${tag}_remove_${item.uuid}"),
+                    modifier = Modifier.testTag(tag = "${label}_remove_${item.uuid}"),
                     content = { Icon(imageVector = Icons.Filled.Close, contentDescription = "remove") },
                     onClick = { onRemove(item) }
                 )
@@ -146,7 +136,7 @@ fun LinkSection(
         }
         if (editing && onLinkClick != null) Button(
             modifier = Modifier
-                .testTag(tag = "${tag}_link")
+                .testTag(tag = "${label}_link")
                 .padding(horizontal = 16.dp, vertical = 4.dp),
             text = getTranslation(key = linkLabel),
             content = { Icon(imageVector = Icons.Filled.Add) },

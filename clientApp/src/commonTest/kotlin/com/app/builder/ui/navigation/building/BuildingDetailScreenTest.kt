@@ -949,4 +949,46 @@ class BuildingDetailScreenTest: TestCase() {
         val disabled = buildingStore(useCases = storedBuildingUseCases()).stateFlow.first { it.writable }
         assertTrue(actual = disabled.let { it.equipmentLinks == LinkPermissions() && it.materialLinks == LinkPermissions() && it.userLinks == LinkPermissions() })
     }
+
+    /** Verifies that a link section starts expanded, and that its expand button and its header row each collapse and expand its linked entities. */
+    @Test
+    fun linkSectionCollapsesAndExpands() = runUITest {
+        val useCases = storedBuildingUseCases()
+        useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
+        useCases.buildingEquipmentUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment)
+        val (store) = setBuildingDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.equipments.isNotEmpty() && store.state.equipmentLinks.canRead }
+        onNodeWithTag(testTag = "building_equipments_${FakeData.equipment.uuid}").assertExists()
+
+        onNodeWithTag(testTag = "building_equipments_expand").performScrollTo().performClick()
+        onNodeWithTag(testTag = "building_equipments_${FakeData.equipment.uuid}").assertDoesNotExist()
+        onNodeWithTag(testTag = "building_equipments_expand").performScrollTo().performClick()
+        onNodeWithTag(testTag = "building_equipments_${FakeData.equipment.uuid}").assertExists()
+
+        onNodeWithTag(testTag = "building_equipments_header").performScrollTo().performClick()
+        onNodeWithTag(testTag = "building_equipments_${FakeData.equipment.uuid}").assertDoesNotExist()
+        onNodeWithTag(testTag = "building_equipments_header").performScrollTo().performClick()
+        onNodeWithTag(testTag = "building_equipments_${FakeData.equipment.uuid}").assertExists()
+    }
+
+    /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
+    @Test
+    fun metadataSectionExpandsAndCollapses() = runUITest {
+        val (store) = setBuildingDetailScreen(useCases = storedBuildingUseCases())
+
+        waitUntil { store.state.building != null }
+        onNodeWithTag(testTag = "section_metadata").assertExists()
+        onNodeWithText(text = FakeData.building.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.building.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.building.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.building.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.building.uuid.toString()).assertDoesNotExist()
+    }
 }

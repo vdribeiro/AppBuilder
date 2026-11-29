@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
@@ -355,5 +356,25 @@ class TaskDetailScreenTest: TestCase() {
 
         val saved = useCases.taskUseCases.observeTask(uuid = FakeData.task.uuid).first { it?.state == Task.State.COMPLETE }
         assertEquals(expected = Task.State.COMPLETE, actual = saved?.state)
+    }
+
+    /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
+    @Test
+    fun metadataSectionExpandsAndCollapses() = runUITest {
+        val (store) = setTaskDetailScreen(useCases = storedTaskUseCases())
+
+        waitUntil { store.state.task != null }
+        onNodeWithTag(testTag = "section_metadata").assertExists()
+        onNodeWithText(text = FakeData.task.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.task.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.task.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.task.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.task.uuid.toString()).assertDoesNotExist()
     }
 }

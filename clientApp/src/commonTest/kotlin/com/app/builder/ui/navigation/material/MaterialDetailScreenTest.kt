@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
@@ -511,5 +512,47 @@ class MaterialDetailScreenTest: TestCase() {
         ClientFlags.set { it.copy(buildingMaterials = false) }
         val disabled = materialStore(useCases = storedMaterialUseCases()).stateFlow.first { it.writable }
         assertTrue(actual = disabled.let { it.buildingLinks == LinkPermissions() })
+    }
+
+    /** Verifies that a link section starts expanded, and that its expand button and its header row each collapse and expand its linked entities. */
+    @Test
+    fun linkSectionCollapsesAndExpands() = runUITest {
+        val useCases = storedMaterialUseCases()
+        useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
+        useCases.buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial)
+        val (store) = setMaterialDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.buildings.isNotEmpty() && store.state.buildingLinks.canRead }
+        onNodeWithTag(testTag = "material_buildings_${FakeData.building.uuid}").assertExists()
+
+        onNodeWithTag(testTag = "material_buildings_expand").performScrollTo().performClick()
+        onNodeWithTag(testTag = "material_buildings_${FakeData.building.uuid}").assertDoesNotExist()
+        onNodeWithTag(testTag = "material_buildings_expand").performScrollTo().performClick()
+        onNodeWithTag(testTag = "material_buildings_${FakeData.building.uuid}").assertExists()
+
+        onNodeWithTag(testTag = "material_buildings_header").performScrollTo().performClick()
+        onNodeWithTag(testTag = "material_buildings_${FakeData.building.uuid}").assertDoesNotExist()
+        onNodeWithTag(testTag = "material_buildings_header").performScrollTo().performClick()
+        onNodeWithTag(testTag = "material_buildings_${FakeData.building.uuid}").assertExists()
+    }
+
+    /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
+    @Test
+    fun metadataSectionExpandsAndCollapses() = runUITest {
+        val (store) = setMaterialDetailScreen(useCases = storedMaterialUseCases())
+
+        waitUntil { store.state.material != null }
+        onNodeWithTag(testTag = "section_metadata").assertExists()
+        onNodeWithText(text = FakeData.material.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.material.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.material.uuid.toString()).assertDoesNotExist()
+
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.material.uuid.toString()).assertExists()
+        onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
+        onNodeWithText(text = FakeData.material.uuid.toString()).assertDoesNotExist()
     }
 }

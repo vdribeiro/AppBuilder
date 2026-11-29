@@ -142,7 +142,6 @@ fun BuildingDetailScreen(
                 } else null,
                 links = {
                     if (building != null && state.equipmentLinks.canRead) LinkSection(
-                        tag = "building_equipments",
                         label = "building_equipments",
                         items = state.equipments.map { it.toLinkItem() }.toImmutableList(),
                         editing = state.editing && state.equipmentLinks.canEdit,
@@ -152,7 +151,6 @@ fun BuildingDetailScreen(
                         onClick = { item -> router.navigate(screen = Screen.EquipmentDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
                     )
                     if (building != null && state.materialLinks.canRead) LinkSection(
-                        tag = "building_materials",
                         label = "building_materials",
                         items = state.materials.map { it.toLinkItem() }.toImmutableList(),
                         editing = state.editing && state.materialLinks.canEdit,
@@ -167,7 +165,6 @@ fun BuildingDetailScreen(
                         onClick = { item -> router.navigate(screen = Screen.MaterialDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
                     )
                     if (building != null && state.userLinks.canRead) LinkSection(
-                        tag = "building_users",
                         label = "building_users",
                         items = state.users.map { it.toLinkItem() }.toImmutableList(),
                         editing = state.editing && state.userLinks.canEdit,

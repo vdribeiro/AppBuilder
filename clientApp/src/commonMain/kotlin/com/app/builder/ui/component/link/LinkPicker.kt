@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.toUuid
@@ -24,18 +25,18 @@ import com.app.builder.ui.store.previewStore
  *
  * @param T The type of the entities to pick from.
  * @param Item The type of the rows showing them.
+ * @param modifier The [Modifier] to be applied to the dialog's content.
  * @param store Provides the link picker state and receives its actions.
  * @param filtersStore The list filters of the entities.
- * @param tag The test tag of the dialog.
  * @param title The title of the dialog, translated.
  * @param onConfirm Callback for when the dialog is saved, with the ticked entities.
  * @param list Shows the rows, calling its second parameter with the unique identifier of a clicked row.
  */
 @Composable
 fun <T, Item> LinkPicker(
+    modifier: Modifier = Modifier,
     store: Store<LinkPickerState<T, Item>, LinkPickerAction>,
     filtersStore: Store<FiltersState, FiltersAction>,
-    tag: String = "picker",
     title: String = "",
     onConfirm: (List<T>) -> Unit = {},
     list: @Composable (items: ImmutableList<Item>, onClick: (String) -> Unit) -> Unit,
@@ -45,7 +46,7 @@ fun <T, Item> LinkPicker(
 
     val filters by filtersStore.stateFlow.collectAsStateWithLifecycle()
     PickerDialog(
-        tag = tag,
+        modifier = modifier,
         title = title,
         onSave = {
             onConfirm(state.pickedCandidates)

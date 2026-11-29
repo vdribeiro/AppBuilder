@@ -138,7 +138,6 @@ fun UserDetailScreen(
                 onPermissionToggled = { store.send(action = UserDetailScreenAction.TogglePermission(permission = it)) },
                 links = {
                     if (user != null && state.buildingLinks.canRead) LinkSection(
-                        tag = "user_buildings",
                         label = "user_buildings",
                         items = state.buildings.map { it.toLinkItem() }.toImmutableList(),
                         editing = state.editing && state.buildingLinks.canEdit,
@@ -148,7 +147,6 @@ fun UserDetailScreen(
                         onClick = { item -> router.navigate(screen = Screen.BuildingDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
                     )
                     if (user != null && state.equipmentLinks.canRead) LinkSection(
-                        tag = "user_equipments",
                         label = "user_equipments",
                         items = state.equipments.map { it.toLinkItem() }.toImmutableList(),
                         editing = state.editing && state.equipmentLinks.canEdit,

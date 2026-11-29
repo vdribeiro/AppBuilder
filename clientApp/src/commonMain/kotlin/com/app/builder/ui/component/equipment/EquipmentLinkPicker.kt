@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Equipment
@@ -59,9 +61,9 @@ fun EquipmentLinkPicker(
     onConfirm: (ImmutableList<Link>) -> Unit = {},
 ) {
     LinkPicker(
+        modifier = Modifier.testTag(tag = "equipment_picker"),
         store = store,
         filtersStore = filtersStore,
-        tag = "equipment_picker",
         title = title,
         onConfirm = { equipments -> onConfirm(equipments.map { Link(uuid = it.uuid, name = it.name) }.toImmutableList()) },
     ) { items, onClick ->
