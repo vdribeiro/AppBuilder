@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS Session (
     userUuid TEXT AS Uuid NOT NULL PRIMARY KEY,
     username TEXT NOT NULL,
     salt TEXT NOT NULL,
-    verifier TEXT NOT NULL,
+    verifier TEXT,
     accessToken TEXT NOT NULL,
     refreshToken TEXT NOT NULL,
     expiredAt TEXT AS Instant
@@ -26,11 +26,16 @@ SET accessToken = :accessToken,
     refreshToken = :refreshToken
 WHERE userUuid = :userUuid;
 
-updateSessionVerifier:
+resetSessionVerifier:
 UPDATE Session
 SET salt = :salt,
-    verifier = :verifier
+    verifier = NULL
 WHERE userUuid = :userUuid;
+
+setSessionVerifier:
+UPDATE Session
+SET verifier = :verifier
+WHERE userUuid = :userUuid AND salt = :salt AND verifier IS NULL;
 
 expireSession:
 UPDATE Session

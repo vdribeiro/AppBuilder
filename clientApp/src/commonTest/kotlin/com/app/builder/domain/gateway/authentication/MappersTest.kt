@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -32,14 +33,13 @@ class MappersTest: TestCase() {
         assertTrue(actual = schema.toAccount().permissions.isEmpty())
     }
 
-    /** Verifies that a user session maps to a session schema whose bearer token matches the session tokens. */
+    /** Verifies that a user session maps to a session schema without a verifier, whose bearer token matches the session tokens. */
     @Test
     fun sessionToBearerToken() = runUnitTest {
         val session = UserSession(
             user = FakeData.adminUser,
             account = FakeData.adminAccount,
             salt = "salt",
-            verifier = "verifier",
             accessToken = FakeData.adminBearerToken.accessToken,
             refreshToken = FakeData.adminBearerToken.refreshToken
         )
@@ -47,6 +47,7 @@ class MappersTest: TestCase() {
 
         assertEquals(expected = FakeData.adminUser.uuid, actual = schema.userUuid)
         assertEquals(expected = session.account.username, actual = schema.username)
+        assertNull(actual = schema.verifier)
         assertEquals(expected = FakeData.adminBearerToken, actual = schema.toBearerToken())
 
         val bearerTokens = FakeData.adminBearerToken.toBearerTokens()

@@ -7,7 +7,13 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientFlags
@@ -113,7 +119,7 @@ class AuthenticationUseCasesTest: TestCase() {
             .sessionQueries
 
         assertIs<LoginResult.Success>(value = authenticationUseCases.login(credentials = FakeData.adminCredentials))
-        val session = assertNotNull(actual = sessionDao.getSession(userUuid = FakeData.adminUser.uuid).awaitAsOneOrNull())
+        val session = awaitVerifier(userUuid = FakeData.adminUser.uuid)
 
         ClientFlags.set { it.copy(http = false) }
         authenticationUseCases.logout(userUuid = FakeData.adminUser.uuid)
@@ -188,6 +194,78 @@ class AuthenticationUseCasesTest: TestCase() {
         .getJobsByState(states = Job.State.entries)
         .awaitAsList()
 
+    /** Verifies that an online login stores the session's verifier in the background, after which the same credentials log in offline. */
+    @Test
+    fun loginStoresVerifierInBackground() = runUnitTest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+
+        assertIs<LoginResult.Success>(value = authenticationUseCases.login(credentials = FakeData.adminCredentials))
+        val session = awaitVerifier(userUuid = FakeData.adminUser.uuid)
+        assertEquals(expected = deriveKey(password = FakeData.adminCredentials.password, salt = session.salt), actual = session.verifier)
+
+        ClientFlags.set { it.copy(http = false) }
+        assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.login(credentials = FakeData.adminCredentials))
+    }
+
+    /** Verifies that a session without a verifier refuses an offline login, even with the right password. */
+    @Test
+    fun loginOfflineWithoutVerifier() = runUnitTest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        val encryptedBearer = assertNotNull(actual = FakeData.adminBearerToken.encrypt())
+        dependency.get().database.userQueries.upsertUser(User = FakeData.adminUser.toUserSchema())
+        dependency.get().database.sessionQueries.upsertSession(
+            SessionSchema(
+                userUuid = FakeData.adminUser.uuid,
+                username = FakeData.adminCredentials.username,
+                salt = uuid().toString(),
+                verifier = null,
+                accessToken = encryptedBearer.accessToken,
+                refreshToken = encryptedBearer.refreshToken,
+                expiredAt = null
+            )
+        )
+
+        ClientFlags.set { it.copy(http = false) }
+        assertEquals(expected = LoginResult.NoConnection, actual = authenticationUseCases.login(credentials = FakeData.adminCredentials))
+    }
+
+    /** Verifies that a verifier is stored only in a session that still has the salt it was derived for and no verifier yet. */
+    @Test
+    fun verifierIsStoredOnlyForItsSalt() = runUnitTest {
+        val sessionDao = dependency.get()
+            .database
+            .sessionQueries
+        val encryptedBearer = assertNotNull(actual = FakeData.adminBearerToken.encrypt())
+        val userUuid = FakeData.adminUser.uuid
+        sessionDao.upsertSession(
+            SessionSchema(
+                userUuid = userUuid,
+                username = FakeData.adminCredentials.username,
+                salt = "current_salt",
+                verifier = null,
+                accessToken = encryptedBearer.accessToken,
+                refreshToken = encryptedBearer.refreshToken,
+                expiredAt = null
+            )
+        )
+
+        assertEquals(expected = 0L, actual = sessionDao.setSessionVerifier(verifier = "stale", userUuid = userUuid, salt = "previous_salt"))
+        assertEquals(expected = 1L, actual = sessionDao.setSessionVerifier(verifier = "current", userUuid = userUuid, salt = "current_salt"))
+        assertEquals(expected = 0L, actual = sessionDao.setSessionVerifier(verifier = "late", userUuid = userUuid, salt = "current_salt"))
+        assertEquals(expected = "current", actual = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()?.verifier)
+
+        sessionDao.resetSessionVerifier(salt = "new_salt", userUuid = userUuid)
+        val reset = assertNotNull(actual = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull())
+        assertEquals(expected = "new_salt", actual = reset.salt)
+        assertNull(actual = reset.verifier)
+    }
+
     /** Verifies that changing the password with the current one replaces the session's salt and verifier with ones derived from the new password, keeping its tokens. */
     @Test
     fun changePassword() = runUnitTest {
@@ -203,11 +281,11 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = PasswordResult.Failed, actual = authenticationUseCases.changePassword(userUuid = userUuid, currentPassword = FakeData.adminCredentials.password, newPassword = "new_password"))
 
         assertIs<LoginResult.Success>(value = authenticationUseCases.login(credentials = FakeData.adminCredentials))
-        val session = assertNotNull(actual = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull())
+        val session = awaitVerifier(userUuid = userUuid)
 
         assertEquals(expected = PasswordResult.Success(data = Unit), actual = authenticationUseCases.changePassword(userUuid = userUuid, currentPassword = FakeData.adminCredentials.password, newPassword = "new_password"))
 
-        val updatedSession = assertNotNull(actual = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull())
+        val updatedSession = awaitVerifier(userUuid = userUuid)
         assertNotEquals(illegal = session.salt, actual = updatedSession.salt)
         assertEquals(expected = deriveKey(password = "new_password", salt = updatedSession.salt), actual = updatedSession.verifier)
         assertEquals(expected = session.copy(salt = updatedSession.salt, verifier = updatedSession.verifier), actual = updatedSession)
@@ -262,5 +340,23 @@ class AuthenticationUseCasesTest: TestCase() {
         authenticationUseCases.logout(userUuid = FakeData.adminUser.uuid)
         assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull())
         assertNull(actual = authenticationUseCases.observeCurrentAccount().firstOrNull())
+    }
+
+    /**
+     * Waits, in real time, until the session of [userUuid] has a verifier.
+     *
+     * @param userUuid The unique identifier of the user whose session to wait for.
+     * @return The session, with its verifier.
+     */
+    private suspend fun awaitVerifier(userUuid: Uuid): SessionSchema = withContext(context = Dispatchers.Default) {
+        withTimeout(timeout = 10.seconds) {
+            val sessionDao = dependency.get().database.sessionQueries
+            var session = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
+            while (session?.verifier == null) {
+                delay(timeMillis = 10)
+                session = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
+            }
+            session
+        }
     }
 }

@@ -1,6 +1,9 @@
 package com.app.builder.domain.gateway.authentication
 
+import kotlin.time.measureTimedValue
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -11,6 +14,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpStatusCode
@@ -62,6 +66,8 @@ class AuthenticationGateway(
     private val sessionDao = database.sessionQueries
     /** Query interface for the accounts table. */
     private val accountDao = database.accountQueries
+    /** Scope the session verifiers are derived in, outliving the screen that logged in. */
+    private val scope = CoroutineScope(context = SupervisorJob())
 
     override fun observeCurrentUser(): Flow<User?> =
         observeCurrentUserUuid()
@@ -138,18 +144,19 @@ class AuthenticationGateway(
         }
 
         Telemetry.info(tag = TAG, message = "Successfully logged in")
-        val userSession = getUserSession(credentials = credentials, result = result) ?: run {
+        val userSession = getUserSession(result = result) ?: run {
             Telemetry.error(tag = TAG, message = "Unable to get user session")
             return@withContext LoginResult.Failed
         }
-        database.safeTransaction {
+        val user = database.safeTransaction {
             saveUserAndSession(userSession = userSession)
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to save user and session", throwable = it)
         }.getOrNull()
-            .also { swapUser(userUuid = result.user.uuid.toString()) }
-            ?.let { LoginResult.Success(user = it) }
-            ?: LoginResult.Failed
+        swapUser(userUuid = result.user.uuid.toString())
+        user ?: return@withContext LoginResult.Failed
+        storeVerifier(credentials = credentials, userUuid = user.uuid, salt = userSession.salt)
+        LoginResult.Success(user = user)
     }
 
     override suspend fun logout(userUuid: Uuid) = withContext(context = Dispatcher.IO) {
@@ -194,15 +201,12 @@ class AuthenticationGateway(
         Telemetry.info(tag = TAG, message = "Successfully changed the password of user $userUuid")
 
         val salt = uuid().toString()
-        val verifier = UserCredentials(username = session.username, password = newPassword).deriveVerifier(salt = salt) ?: run {
-            Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
-            return@withContext PasswordResult.Success(data = Unit)
-        }
         database.safeTransaction {
-            sessionDao.updateSessionVerifier(salt = salt, verifier = verifier, userUuid = userUuid)
+            sessionDao.resetSessionVerifier(salt = salt, userUuid = userUuid)
         }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to update session verifier", throwable = it)
+            Telemetry.error(tag = TAG, message = "Unable to reset session verifier", throwable = it)
         }
+        storeVerifier(credentials = UserCredentials(username = session.username, password = newPassword), userUuid = userUuid, salt = salt)
         PasswordResult.Success(data = Unit)
     }
 
@@ -315,7 +319,7 @@ class AuthenticationGateway(
 
     /**
      * Performs a local identity verification lookup using a deterministic credential combination.
-     * Looks the session up by username and checks the password against the stored verifier.
+     * Looks the session up by username and checks the password against the stored verifier. A session without a verifier matches no password.
      * A match cancels the user's pending logout on the [Scheduler], which keeps the stored session, and sets the user as the current one.
      *
      * @param credentials The user's login credentials to verify against the local database.
@@ -323,11 +327,12 @@ class AuthenticationGateway(
      */
     private suspend fun loginOffline(credentials: UserCredentials): User? {
         val session = sessionDao.getSessionByUsername(username = credentials.username).awaitAsOneOrNull() ?: return null
-        val verifier = credentials.deriveVerifier(salt = session.salt) ?: run {
-            Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
+        val storedVerifier = session.verifier ?: run {
+            Telemetry.info(tag = TAG, message = "No verifier stored for the session of user ${session.userUuid}")
             return null
         }
-        if (verifier != session.verifier) return null
+        val verifier = deriveVerifier(credentials = credentials, salt = session.salt) ?: return null
+        if (verifier != storedVerifier) return null
         val user = getUserByUsername(username = credentials.username) ?: return null
         val job = Job(
             userUuid = user.uuid,
@@ -340,20 +345,48 @@ class AuthenticationGateway(
     }
 
     /**
-     * Get a [UserSession], performing cryptographic transformations:
-     * - Derives a verifier from the password under a fresh random salt.
-     * - Encrypts sensitive access and refresh token blocks.
+     * Derives the verifier of [credentials] under [salt] in [scope], and stores it in the session of [userUuid] if that session still has [salt] and no verifier.
+     * The derivation outlives the caller; if the app stops first, the session keeps no verifier.
      *
-     * @param credentials The user's login credentials, used to derive the verifier.
+     * @param credentials The credentials the verifier is derived from.
+     * @param userUuid The unique identifier of the user whose session stores the verifier.
+     * @param salt The salt of the session the verifier is derived for.
+     */
+    private fun storeVerifier(credentials: UserCredentials, userUuid: Uuid, salt: String) {
+        scope.launch(context = Dispatcher.Default) {
+            val verifier = deriveVerifier(credentials = credentials, salt = salt) ?: return@launch
+            val stored = database.safeTransaction {
+                sessionDao.setSessionVerifier(verifier = verifier, userUuid = userUuid, salt = salt) > 0
+            }.onFailure {
+                Telemetry.error(tag = TAG, message = "Unable to store session verifier", throwable = it)
+            }.getOrDefault(defaultValue = false)
+            if (stored) Telemetry.info(tag = TAG, message = "Stored session verifier for user $userUuid")
+            else Telemetry.info(tag = TAG, message = "Session of user $userUuid changed before its verifier was stored")
+        }
+    }
+
+    /**
+     * Derives the verifier of [credentials] under [salt], logging how long the derivation took.
+     *
+     * @param credentials The credentials the verifier is derived from.
+     * @param salt The salt to derive with.
+     * @return The derived verifier, or `null` if derivation failed.
+     */
+    private suspend fun deriveVerifier(credentials: UserCredentials, salt: String): String? {
+        val (verifier, duration) = measureTimedValue { credentials.deriveVerifier(salt = salt) }
+        if (verifier == null) Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
+        else Telemetry.info(tag = TAG, message = "Derived the credentials verifier in ${duration.inWholeMilliseconds} ms")
+        return verifier
+    }
+
+    /**
+     * Get a [UserSession] under a fresh random salt, encrypting the access and refresh tokens.
+     *
      * @param result The successful authentication result containing user details and tokens.
      * @return The [UserSession] instance if successful, or null if encryption fails.
      */
-    private suspend fun getUserSession(credentials: UserCredentials, result: Authentication): UserSession? {
+    private suspend fun getUserSession(result: Authentication): UserSession? {
         val salt = uuid().toString()
-        val verifier = credentials.deriveVerifier(salt = salt) ?: run {
-            Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
-            return null
-        }
         val encryptedBearer = result.bearer.encrypt() ?: run {
             Telemetry.error(tag = TAG, message = "Unable to encrypt tokens")
             return null
@@ -362,7 +395,6 @@ class AuthenticationGateway(
             user = result.user,
             account = result.account,
             salt = salt,
-            verifier = verifier,
             accessToken = encryptedBearer.accessToken,
             refreshToken = encryptedBearer.refreshToken
         )
