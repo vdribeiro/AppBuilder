@@ -112,6 +112,11 @@
     "text_field_show_password": { "en": "Show password", "pt": "Mostrar palavra-passe" },
     "text_field_hide_password": { "en": "Hide password", "pt": "Ocultar palavra-passe" }
   },
+  "section": {
+    "section_metadata": { "en": "Metadata", "pt": "Metadados" },
+    "section_expand":   { "en": "Expand", "pt": "Expandir" },
+    "section_collapse": { "en": "Collapse", "pt": "Recolher" }
+  },
   "date_time_field": {
     "date_time_field_date":      { "en": "Date", "pt": "Data" },
     "date_time_field_time":      { "en": "Time", "pt": "Hora" },
