@@ -81,7 +81,7 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Connects to [tag] and reads its NDEF status and message.
+     * Connects to [tag], reads its NDEF status and message, sends the read tag to [TagProvider] and ends the session.
      *
      * @param tag The tag to read.
      * @param session The active reader session.
@@ -138,7 +138,7 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Connects to [tag] and writes [records] to it.
+     * Connects to [tag], writes [records] to it and ends the session.
      *
      * @param tag The tag to write to.
      * @param session The active reader session.
@@ -210,7 +210,7 @@ internal class AppleNfcController: NfcController() {
     /**
      * Core NFC reader-session delegate.
      *
-     * @property onTag Called with the detected tag and its session whenever [readerSession] fires.
+     * @property onTag Called with the first detected tag and its session whenever the session detects tags.
      * @property onInvalidate Called with the session once Core NFC invalidates it.
      */
     private class ReaderDelegate(
@@ -234,7 +234,7 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Extracts this tag's serial number by checking each concrete Core NFC tag subtype in turn since [NFCNDEFTagProtocol] itself exposes no generic accessor.
+     * Extracts this tag's serial number from its concrete Core NFC tag subtype.
      *
      * @return The identifier or an empty string if the concrete type isn't recognized, or exposes no serial number.
      */
@@ -263,7 +263,7 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Converts a Core NFC [NFCNDEFPayload] read from a tag to an [NfcRecord].
+     * Converts a Core NFC [NFCNDEFPayload] read from a tag to an [NfcRecord], if it carries this app's mime type and decodes successfully.
      *
      * @return The decoded [NfcRecord], or null if this isn't a matching/valid record.
      */

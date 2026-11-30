@@ -31,8 +31,11 @@ internal class AndroidNfcController: NfcController() {
     private val mutex = Mutex()
     /** The device's NFC adapter, or null if the device has no NFC hardware. */
     private val adapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(applicationContext)
-    /** The current foreground activity. */
+    /** The current foreground activity, or null while none is attached. */
     private var activity: Activity? = null
+    /** Handles the tags detected during the active scan or write session, or null while there is none. */
+    @Volatile
+    private var onTag: ((Tag) -> Unit)? = null
 
     override val available: Boolean = adapter != null && adapter.isEnabled
 
@@ -43,40 +46,73 @@ internal class AndroidNfcController: NfcController() {
 
     override fun platformStop() {
         super.platformStop()
-        val activity = this.activity ?: error(message = "No activity")
-        val nfcAdapter = adapter ?: error(message = "No adapter")
-        nfcAdapter.disableReaderMode(activity)
+        onTag = null
     }
 
     override fun platformRead(onResult: (Result) -> Unit) {
         super.platformRead(onResult = onResult)
-        scan(onTag = { readTag(tag = it, onResult = onResult) })
+        onTag = { readTag(tag = it, onResult = onResult) }
     }
 
     override fun platformWrite(records: List<NfcRecord>, onResult: (Result) -> Unit) {
         super.platformWrite(records = records, onResult = onResult)
-        scan(onTag = { writeTag(tag = it, records = records, onResult = onResult) })
+        onTag = { writeTag(tag = it, records = records, onResult = onResult) }
     }
 
     /**
-     * Enables reader mode against the current foreground activity, targeting NDEF-capable tag technologies.
-     *
-     * @param onTag Invoked with each tag detected while reader mode is enabled.
+     * Enables reader mode against the current foreground activity for NFC-A, NFC-B, NFC-F and NFC-V tags, without the NDEF check.
+     * Each detected tag goes to the active scan or write session, or to [TagProvider] while there is none.
+     * Does nothing without an attached activity or an adapter.
      */
-    private fun scan(onTag: (Tag) -> Unit) {
-        val activity = this.activity ?: error(message = "No activity")
-        val nfcAdapter = adapter ?: error(message = "No adapter")
+    internal fun onForeground() {
+        val activity = this.activity ?: return
+        val nfcAdapter = adapter ?: return
         val flags = NfcAdapter.FLAG_READER_NFC_A or
                 NfcAdapter.FLAG_READER_NFC_B or
                 NfcAdapter.FLAG_READER_NFC_F or
                 NfcAdapter.FLAG_READER_NFC_V or
                 NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
-        val readerCallback = NfcAdapter.ReaderCallback { tag -> onTag(tag) }
-        nfcAdapter.enableReaderMode(activity, readerCallback, flags, null)
+        val readerCallback = NfcAdapter.ReaderCallback { tag -> onTag?.let { it(tag) } ?: sendTag(tag = tag) }
+        runCatching {
+            nfcAdapter.enableReaderMode(activity, readerCallback, flags, null)
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to enable reader mode", throwable = it)
+        }
+    }
+
+    /** Stops the active session and disables reader mode against the current foreground activity. */
+    internal fun onBackground() {
+        stop()
+        val activity = this.activity ?: return
+        val nfcAdapter = adapter ?: return
+        runCatching {
+            nfcAdapter.disableReaderMode(activity)
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to disable reader mode", throwable = it)
+        }
     }
 
     /**
-     * Reads [tag]'s NDEF content.
+     * Reads [tag]'s NDEF content and sends it to [TagProvider]. The tag is ignored while another tag is being handled.
+     *
+     * @param tag The tag to read.
+     */
+    private fun sendTag(tag: Tag) {
+        if (!mutex.tryLock()) return
+        scope.launch(context = Dispatcher.IO) {
+            try {
+                val nfcTag = tag.toNfcTag()
+                TagProvider.sendTag(tag = nfcTag)
+            } catch (throwable: Throwable) {
+                Telemetry.error(tag = TAG, message = "Unable to read tag", throwable = throwable)
+            } finally {
+                mutex.unlock()
+            }
+        }
+    }
+
+    /**
+     * Reads [tag]'s NDEF content, sends it to [TagProvider] and stops the session. The tag is ignored while another tag is being handled.
      *
      * @param tag The tag to read.
      * @param onResult Invoked with the outcome of the read.
@@ -99,7 +135,7 @@ internal class AndroidNfcController: NfcController() {
     }
 
     /**
-     * Writes [records] to [tag], formatting it first if it isn't already NDEF-formatted.
+     * Writes [records] to [tag], formatting it first if it isn't already NDEF-formatted, and stops the session. The tag is ignored while another tag is being handled.
      *
      * @param tag The tag to write to.
      * @param records The records to write.
@@ -163,19 +199,26 @@ internal class AndroidNfcController: NfcController() {
         private const val TAG = "AndroidNfcController"
 
         /**
-         * Reads this [Tag]'s NDEF content into an [NfcTag].
+         * Reads this [Tag]'s NDEF content, technologies, size and writable flag into an [NfcTag].
          *
-         * @return The decoded [NfcTag].
+         * @return The decoded [NfcTag], without records if this tag isn't NDEF-formatted.
          */
         internal suspend fun Tag.toNfcTag(): NfcTag = withContext(context = Dispatcher.IO) {
-            val records = when (val ndef = Ndef.get(this@toNfcTag)) {
-                null -> emptyList()
-                else -> ndef.use {
-                    it.connect()
-                    it.ndefMessage?.records?.mapNotNull { record -> record.toNfcRecord() } ?: emptyList()
-                }
-            }
-            NfcTag(id = id.toHex(), records = records)
+            val ndef = Ndef.get(this@toNfcTag)
+            val size = ndef?.maxSize
+            val writable = ndef?.isWritable
+            val records = ndef?.use {
+                it.connect()
+                it.ndefMessage?.records?.toList()
+            } ?: emptyList()
+            NfcTag(
+                id = id.toHex(),
+                records = records.mapNotNull { it.toNfcRecord() },
+                contents = records.mapNotNull { NfcContent.from(format = it.tnf.toInt(), type = it.type, payload = it.payload) },
+                technologies = techList.map { it.substringAfterLast(delimiter = '.') },
+                size = size,
+                writable = writable
+            )
         }
 
         /**
