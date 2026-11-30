@@ -183,7 +183,6 @@
     "nfc_scan_tag":           { "en": "Hold your device near an NFC tag.", "pt": "Aproxime o dispositivo de uma tag NFC." },
     "nfc_tag_read":           { "en": "Tag read.", "pt": "Tag lida." },
     "nfc_tag_written":        { "en": "Tag written.", "pt": "Tag escrita." },
-    "nfc_tag_empty":          { "en": "This tag has no instructions for this app.", "pt": "Esta tag não tem instruções para esta aplicação." },
     "nfc_tag_read_failed":    { "en": "Unable to read the tag.", "pt": "Não foi possível ler a tag." },
     "nfc_tag_write_failed":   { "en": "Unable to write the tag.", "pt": "Não foi possível escrever a tag." },
     "nfc_status_unavailable": { "en": "NFC is not available on this device.", "pt": "O NFC não está disponível neste dispositivo." },
