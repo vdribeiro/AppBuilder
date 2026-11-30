@@ -9,6 +9,7 @@ import platform.CoreNFC.NFCNDEFMessage
 import platform.CoreNFC.NFCNDEFPayload
 import platform.CoreNFC.NFCNDEFReaderSession
 import platform.CoreNFC.NFCNDEFReaderSessionDelegateProtocol
+import platform.CoreNFC.NFCNDEFStatusReadWrite
 import platform.CoreNFC.NFCNDEFTagProtocol
 import platform.CoreNFC.NFCTypeNameFormatMedia
 import platform.Foundation.NSData
@@ -80,7 +81,7 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Connects to [tag] and reads its NDEF message.
+     * Connects to [tag] and reads its NDEF status and message.
      *
      * @param tag The tag to read.
      * @param session The active reader session.
@@ -103,26 +104,35 @@ internal class AppleNfcController: NfcController() {
                 return@connectToTag
             }
 
-            tag.readNDEFWithCompletionHandler { message, readError ->
-                if (readError != null) {
-                    invalidateSession(
-                        session = session,
-                        message = "Unable to read tag",
-                        error = readError,
-                        onResult = onResult,
-                        result = Result.ReadFailed
+            tag.queryNDEFStatusWithCompletionHandler { status, capacity, statusError ->
+                tag.readNDEFWithCompletionHandler { message, readError ->
+                    if (readError != null) {
+                        invalidateSession(
+                            session = session,
+                            message = "Unable to read tag",
+                            error = readError,
+                            onResult = onResult,
+                            result = Result.ReadFailed
+                        )
+                        return@readNDEFWithCompletionHandler
+                    }
+
+                    val payloads = message?.records?.filterIsInstance<NFCNDEFPayload>() ?: emptyList()
+                    val nfcTag = NfcTag(
+                        id = tag.serialNumber(),
+                        records = payloads.mapNotNull { it.toNfcRecord() },
+                        contents = payloads.mapNotNull { NfcContent.from(format = it.typeNameFormat.toInt(), type = it.type.toByteArray(), payload = it.payload.toByteArray()) },
+                        technologies = listOfNotNull(tag.technology()),
+                        size = capacity.toInt().takeIf { statusError == null },
+                        writable = (status == NFCNDEFStatusReadWrite).takeIf { statusError == null }
                     )
-                    return@readNDEFWithCompletionHandler
+                    TagProvider.sendTag(tag = nfcTag)
+                    onResult(Result.Read(tag = nfcTag))
+
+                    session.alertMessage = "nfc_tag_read"
+                    session.invalidateSession()
+                    stop()
                 }
-
-                val records = message?.records?.mapNotNull { record -> (record as? NFCNDEFPayload)?.toNfcRecord() } ?: emptyList()
-                val nfcTag = NfcTag(id = tag.serialNumber(), records = records)
-                TagProvider.sendTag(tag = nfcTag)
-                onResult(Result.Read(tag = nfcTag))
-
-                session.alertMessage = "nfc_tag_read"
-                session.invalidateSession()
-                stop()
             }
         }
     }
@@ -237,6 +247,19 @@ internal class AppleNfcController: NfcController() {
             else -> null
         }
         return identifier?.toByteArray()?.toHex().orEmpty()
+    }
+
+    /**
+     * Names this tag's technology from its concrete Core NFC tag subtype.
+     *
+     * @return The technology, or null if the concrete type isn't recognized.
+     */
+    private fun NFCNDEFTagProtocol.technology(): String? = when (this) {
+        is NFCMiFareTagProtocol -> "MIFARE"
+        is NFCISO7816TagProtocol -> "ISO 7816"
+        is NFCISO15693TagProtocol -> "ISO 15693"
+        is NFCFeliCaTagProtocol -> "FeliCa"
+        else -> null
     }
 
     /**

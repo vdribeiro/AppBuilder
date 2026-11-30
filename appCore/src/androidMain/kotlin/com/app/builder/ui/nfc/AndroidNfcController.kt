@@ -14,7 +14,10 @@ internal actual fun RegisterNfcControllerLifecycle(nfcController: NfcController)
     Register(
         androidNfcController,
         onBackground = {
-            androidNfcController.stop()
+            androidNfcController.onBackground()
+        },
+        onForeground = {
+            androidNfcController.onForeground()
         },
         onDispose = {
             androidNfcController.dispose()
