@@ -69,7 +69,7 @@ open class NfcController {
         }
     }
 
-    /** Stops any active session and releases nfc resources. */
+    /** Stops observing the client feature flag, stops any active session and releases nfc resources. */
     fun dispose() {
         scope.cancel()
         stop()
@@ -91,7 +91,7 @@ open class NfcController {
     }
 
     /**
-     * Starts scanning for a tag to read. Transitions to [State.Scanning].
+     * Stops any active session and starts scanning for a tag to read. Transitions to [State.Scanning].
      *
      * @param onResult Invoked once with the outcome if the session reaches a tag.
      */
@@ -108,7 +108,7 @@ open class NfcController {
     }
 
     /**
-     * Starts scanning for a tag to write [records] to. Transitions to [State.Writing].
+     * Stops any active session and starts scanning for a tag to write [records] to. Transitions to [State.Writing].
      *
      * @param records The records to write to the tag.
      * @param onResult Invoked once with the outcome if the session reaches a tag.
@@ -152,7 +152,7 @@ open class NfcController {
         /**
          * Creates a [NfcController].
          *
-         * @return [NfcController] instance.
+         * @return The [NfcController], or a base [NfcController] reporting NFC as unavailable if the platform one can't be created.
          */
         internal fun create(): NfcController = runCatching {
             createNfcController().also { Telemetry.info(tag = TAG, message = "NFC controller created") }
