@@ -31,13 +31,15 @@ import com.app.builder.ui.store.previewStore
  * Creates the store of a material picker, picking from every material that is not deleted, with the material list filters.
  *
  * @param materialUseCases Use cases used to observe every material.
+ * @param single Whether at most one material is ticked.
  * @return The material picker store.
  */
-internal fun materialLinkPickerStore(materialUseCases: MaterialUseCases): LinkPickerStore<Material, MaterialItem> = LinkPickerStore(
+internal fun materialLinkPickerStore(materialUseCases: MaterialUseCases, single: Boolean = false): LinkPickerStore<Material, MaterialItem> = LinkPickerStore(
     state = LinkPickerState(filters = materialFilterDefaults),
     candidates = materialUseCases.observeMaterials().map { materials -> materials.filter { it.deletedAt == null } },
     filters = flow { emitAll(flow = AppFile.MaterialPreferences.cache().map { it ?: materialFilterDefaults }) },
     uuid = { it.uuid },
+    single = single,
     toItems = { candidates, filters, picked ->
         candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { material ->
             material.toMaterialItem(visibilityProperties = filters.visibleProperties, selectedUuid = null).copy(checked = material.uuid in picked)

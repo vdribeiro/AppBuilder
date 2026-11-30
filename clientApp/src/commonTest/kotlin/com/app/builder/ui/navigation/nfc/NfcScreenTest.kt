@@ -8,20 +8,34 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
+import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.nfc.NfcController
 import com.app.builder.core.nfc.NfcRecord
+import com.app.builder.core.nfc.NfcTag
+import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.LocalNfcController
+import com.app.builder.ui.component.building.buildingLinkPickerStore
+import com.app.builder.ui.component.equipment.equipmentLinkPickerStore
+import com.app.builder.ui.component.filters.FiltersState
+import com.app.builder.ui.component.filters.FiltersStore
+import com.app.builder.ui.component.link.LinkPickerStore
+import com.app.builder.ui.component.list.BuildingItem
+import com.app.builder.ui.component.material.materialLinkPickerStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.component.user.userLinkPickerStore
 
 /**
  * Reports the given availability and records what it is asked to write, without reaching any platform NFC API.
@@ -35,90 +49,211 @@ private class FakeNfcController(override val available: Boolean): NfcController(
     override fun platformWrite(records: List<NfcRecord>) {
         written += records
     }
+
+    /**
+     * Ends the session with [result], as a platform session that reached a tag does.
+     *
+     * @param result The outcome of the session.
+     */
+    fun finish(result: Result) {
+        report(result = result)
+        stop()
+    }
 }
 
 class NfcScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, nfc = true) }
+        ClientFlags.set { it.copy(http = true, scheduler = true, nfc = true, buildings = true, equipments = true, materials = true, users = true) }
     }
 
     /**
-     * Logs in with [credentials] and renders the NFC screen backed by the given controller.
+     * The stores a test drives and inspects.
+     *
+     * @property store The NFC screen store.
+     * @property buildingPickerStore The building picker store.
+     */
+    private data class NfcStores(
+        val store: NfcScreenStore,
+        val buildingPickerStore: LinkPickerStore<Building, BuildingItem>,
+    )
+
+    /**
+     * Logs in with [credentials], stores [FakeData.building] and renders the NFC screen backed by the given controller, with single pickers, as the NFC entry provider does.
      *
      * @param nfcController The controller the screen drives.
      * @param credentials The credentials to log in with.
+     * @return The stores backing the screen.
      */
-    private suspend fun ComposeUiTest.setUpScreen(nfcController: NfcController, credentials: UserCredentials = FakeData.adminCredentials) {
-        val authenticationUseCases = dependency.get()
-            .userGraph
+    private suspend fun ComposeUiTest.setUpScreen(nfcController: NfcController, credentials: UserCredentials = FakeData.adminCredentials): NfcStores {
+        val useCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
             .useCases
-            .authenticationUseCases
-        authenticationUseCases.login(credentials = credentials)
+        useCases.authenticationUseCases.login(credentials = credentials)
+        useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
 
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases)
-        val store = NfcScreenStore(state = NfcScreenState(), authenticationUseCases = authenticationUseCases)
+        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
+        val store = NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases)
+        val buildingPickerStore = buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, single = true)
+        val equipmentPickerStore = equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true)
+        val materialPickerStore = materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true)
+        val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases, single = true)
+        val buildingFiltersStore = FiltersStore(state = FiltersState())
+        val equipmentFiltersStore = FiltersStore(state = FiltersState())
+        val materialFiltersStore = FiltersStore(state = FiltersState())
+        val userFiltersStore = FiltersStore(state = FiltersState())
 
         setUI {
             CompositionLocalProvider(LocalNfcController provides nfcController) {
-                NfcScreen(sessionStore = sessionStore, store = store)
+                NfcScreen(
+                    sessionStore = sessionStore,
+                    buildingFiltersStore = buildingFiltersStore,
+                    buildingPickerStore = buildingPickerStore,
+                    equipmentFiltersStore = equipmentFiltersStore,
+                    equipmentPickerStore = equipmentPickerStore,
+                    materialFiltersStore = materialFiltersStore,
+                    materialPickerStore = materialPickerStore,
+                    userFiltersStore = userFiltersStore,
+                    userPickerStore = userPickerStore,
+                    store = store
+                )
             }
         }
+        return NfcStores(store = store, buildingPickerStore = buildingPickerStore)
     }
 
-    /** Verifies that without an NFC adapter neither scanning nor writing can be started. */
+    /** Verifies that without an NFC adapter the status says so and neither scanning nor writing can be started. */
     @Test
     fun unavailable() = runUITest {
-        setUpScreen(nfcController = FakeNfcController(available = false))
+        val (store, _) = setUpScreen(nfcController = FakeNfcController(available = false))
 
-        onNodeWithText(text = "false").assertIsDisplayed()
-        onNodeWithText(text = "Start Scan").assertIsNotEnabled()
-        onNodeWithText(text = "Stop").assertIsNotEnabled()
-        onNodeWithText(text = "Write Tag").assertIsNotEnabled()
+        waitUntil { store.state.writable }
+        onNodeWithTag(testTag = "nfc_status").assertTextEquals("nfc_status_unavailable")
+        onNodeWithText(text = "nfc_scan_start").assertIsNotEnabled()
+        onNodeWithText(text = "nfc_stop").assertIsNotEnabled()
+        onNodeWithTag(testTag = "nfc_write_tag").assertIsNotEnabled()
     }
 
-    /** Verifies that the scan controls follow the controller from idle to scanning and back. */
+    /** Verifies that the status and the scan controls follow the controller from idle to scanning and back. */
     @Test
     fun scan() = runUITest {
         val nfcController = FakeNfcController(available = true)
         setUpScreen(nfcController = nfcController)
 
-        onNodeWithText(text = "Start Scan").assertIsEnabled()
-        onNodeWithText(text = "Stop").assertIsNotEnabled()
+        onNodeWithTag(testTag = "nfc_status").assertTextEquals("nfc_status_idle")
+        onNodeWithText(text = "nfc_scan_start").assertIsEnabled()
+        onNodeWithText(text = "nfc_stop").assertIsNotEnabled()
 
-        onNodeWithText(text = "Start Scan").performClick()
+        onNodeWithText(text = "nfc_scan_start").performClick()
         waitUntil { nfcController.state.value == NfcController.State.Scanning }
 
-        onNodeWithText(text = "Start Scan").assertIsNotEnabled()
-        onNodeWithText(text = "Stop").assertIsEnabled().performClick()
+        onNodeWithTag(testTag = "nfc_status").assertTextEquals("nfc_scan_tag")
+        onNodeWithText(text = "nfc_scan_start").assertIsNotEnabled()
+        onNodeWithText(text = "nfc_stop").assertIsEnabled().performClick()
         waitUntil { nfcController.state.value == NfcController.State.Idle }
 
-        onNodeWithText(text = "Start Scan").assertIsEnabled()
+        onNodeWithText(text = "nfc_scan_start").assertIsEnabled()
     }
 
-    /** Verifies that a malformed entity uuid blocks writing, and that a valid one writes an open record for it until the write is canceled. */
+    /** Verifies that the outcome of a scan shows in a snackbar: a read tag, a tag without instructions and a failed read. */
+    @Test
+    fun scanResult() = runUITest {
+        val nfcController = FakeNfcController(available = true)
+        setUpScreen(nfcController = nfcController)
+        waitForIdle()
+
+        nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = listOf(NfcRecord.Open(entityType = EntityType.TASK)))))
+        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read")).fetchSemanticsNodes().isNotEmpty() }
+
+        nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = emptyList())))
+        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_empty")).fetchSemanticsNodes().isNotEmpty() }
+
+        nfcController.finish(result = NfcController.Result.ReadFailed)
+        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read_failed")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Verifies that the write button writes the open instruction of the default entity type until the write is canceled. */
     @Test
     fun write() = runUITest {
         val nfcController = FakeNfcController(available = true)
-        setUpScreen(nfcController = nfcController)
+        val (store, _) = setUpScreen(nfcController = nfcController)
 
-        onNodeWithText(text = "Write Tag").assertIsEnabled()
-
-        onNode(matcher = hasSetTextAction()).performTextReplacement(text = "invalid")
-        onNodeWithText(text = "Write Tag").assertIsNotEnabled()
-
-        onNode(matcher = hasSetTextAction()).performTextReplacement(text = FakeData.task.uuid.toString())
-        onNodeWithText(text = "Write Tag").assertIsEnabled().performClick()
+        waitUntil { store.state.writable }
+        onNodeWithTag(testTag = "nfc_entity_pick").assertDoesNotExist()
+        onNodeWithTag(testTag = "nfc_write_tag").assertIsEnabled().performClick()
         waitUntil { nfcController.state.value == NfcController.State.Writing }
 
-        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Open(entityType = EntityType.TASK, entityUuid = FakeData.task.uuid))), actual = nfcController.written)
+        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Open(entityType = EntityType.TASK))), actual = nfcController.written)
+        onNodeWithTag(testTag = "nfc_status").assertTextEquals("nfc_status_writing")
 
-        onNodeWithText(text = "Cancel Write").assertIsDisplayed().performClick()
+        onNodeWithTag(testTag = "nfc_write_cancel").assertIsDisplayed().performClick()
         waitUntil { nfcController.state.value == NfcController.State.Idle }
 
-        onNodeWithText(text = "Cancel Write").assertDoesNotExist()
+        onNodeWithTag(testTag = "nfc_write_cancel").assertDoesNotExist()
         assertTrue(actual = nfcController.written.size == 1)
+    }
+
+    /** Verifies that the outcome of a write shows in a snackbar: a written tag and a failed write. */
+    @Test
+    fun writeResult() = runUITest {
+        val nfcController = FakeNfcController(available = true)
+        val (store, _) = setUpScreen(nfcController = nfcController)
+
+        waitUntil { store.state.writable }
+        onNodeWithTag(testTag = "nfc_write_tag").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        nfcController.finish(result = NfcController.Result.Written)
+        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_written")).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag(testTag = "nfc_write_cancel").assertDoesNotExist()
+
+        nfcController.finish(result = NfcController.Result.WriteFailed)
+        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_write_failed")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Verifies that the create instruction is written for the entity type alone, without an entity to pick. */
+    @Test
+    fun writeUpsert() = runUITest {
+        val nfcController = FakeNfcController(available = true)
+        val (store, _) = setUpScreen(nfcController = nfcController)
+
+        waitUntil { store.state.writable }
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.TIME_PUNCH))
+        onNodeWithText(text = "nfc_record_upsert").performClick()
+        waitUntil { store.state.kind == NfcRecordKind.UPSERT }
+        onNodeWithTag(testTag = "nfc_entity_pick").assertDoesNotExist()
+        onNodeWithTag(testTag = "nfc_write_tag").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Writing }
+
+        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH))), actual = nfcController.written)
+    }
+
+    /** Verifies that a building picked in the picker and confirmed is the entity the open instruction is written for, until it is cleared. */
+    @Test
+    fun writeOpenForPickedEntity() = runUITest {
+        val nfcController = FakeNfcController(available = true)
+        val (store, buildingPickerStore) = setUpScreen(nfcController = nfcController)
+        val building = FakeData.building
+
+        waitUntil { store.state.writable }
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
+        waitUntil { buildingPickerStore.state.items.any { it.uuid == building.uuid.toString() } }
+        onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any").performClick()
+        waitUntil { buildingPickerStore.state.open }
+        onNodeWithTag(testTag = "building_row_${buildingPickerStore.state.items.indexOfFirst { it.uuid == building.uuid.toString() }}").performClick()
+        waitUntil { buildingPickerStore.state.picked.toSet() == setOf(element = building.uuid) }
+        onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "building_picker"))).performClick()
+        waitUntil { !buildingPickerStore.state.open && store.state.entity?.uuid == building.uuid }
+
+        onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals(building.name)
+        onNodeWithTag(testTag = "nfc_write_tag").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Open(entityType = EntityType.BUILDING, entityUuid = building.uuid))), actual = nfcController.written)
+
+        onNodeWithTag(testTag = "nfc_entity_clear").performClick()
+        waitUntil { store.state.entity == null }
+        onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any")
+        onNodeWithTag(testTag = "nfc_entity_clear").assertDoesNotExist()
     }
 
     /** Verifies that the write section is hidden without NFC write permission, while scanning stays available. */
@@ -126,7 +261,7 @@ class NfcScreenTest: TestCase() {
     fun writeWithoutPermission() = runUITest {
         setUpScreen(nfcController = FakeNfcController(available = true), credentials = FakeData.credentials)
 
-        onNodeWithText(text = "Start Scan").assertIsEnabled()
-        onNodeWithText(text = "Write Tag").assertDoesNotExist()
+        onNodeWithText(text = "nfc_scan_start").assertIsEnabled()
+        onNodeWithTag(testTag = "nfc_write_tag").assertDoesNotExist()
     }
 }

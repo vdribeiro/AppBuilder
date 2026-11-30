@@ -1,0 +1,115 @@
+package com.app.builder.ui.navigation.nfc
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.nfc.NfcRecord
+import com.app.builder.domain.EntityType
+import com.app.builder.domain.UserCredentials
+import com.app.builder.test.FakeData
+import com.app.builder.test.TestCase
+import com.app.builder.ui.component.link.Link
+
+class NfcScreenStoreTest: TestCase() {
+
+    override suspend fun beforeTest() {
+        super.beforeTest()
+        ClientFlags.set { it.copy(http = true) }
+    }
+
+    /** A building to pick. */
+    private val building = Link(uuid = FakeData.building.uuid, name = FakeData.building.name)
+
+    /**
+     * Logs in with [credentials] and creates the store.
+     *
+     * @param credentials The credentials to log in with.
+     * @return The NFC screen store.
+     */
+    private suspend fun store(credentials: UserCredentials = FakeData.adminCredentials): NfcScreenStore {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        authenticationUseCases.login(credentials = credentials)
+        return NfcScreenStore(state = NfcScreenState(), authenticationUseCases = authenticationUseCases)
+    }
+
+    /** Verifies that a user with NFC write permission can write tags, starting with an instruction to open the task list. */
+    @Test
+    fun writableWithPermission() = runUnitTest {
+        val state = store().stateFlow.first { it.writable }
+
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.TASK), actual = state.record)
+        assertFalse(actual = state.entityPickable)
+    }
+
+    /** Verifies that a user without NFC write permission cannot write tags. */
+    @Test
+    fun notWritableWithoutPermission() = runUnitTest {
+        val store = store(credentials = FakeData.credentials)
+
+        assertFalse(actual = store.stateFlow.value.writable)
+    }
+
+    /** Verifies that an entity picked for an entity type with a picker becomes the entity the open instruction opens. */
+    @Test
+    fun changeEntity() = runUnitTest {
+        val store = store()
+
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
+        assertTrue(actual = store.stateFlow.value.entityPickable)
+        store.send(action = NfcScreenAction.ChangeEntity(entity = building))
+
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.BUILDING, entityUuid = building.uuid), actual = store.stateFlow.value.record)
+
+        store.send(action = NfcScreenAction.ChangeEntity(entity = null))
+
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.BUILDING), actual = store.stateFlow.value.record)
+    }
+
+    /** Verifies that an entity is not kept for an entity type without a picker. */
+    @Test
+    fun changeEntityWithoutPicker() = runUnitTest {
+        val store = store()
+
+        store.send(action = NfcScreenAction.ChangeEntity(entity = building))
+
+        assertNull(actual = store.stateFlow.value.entity)
+    }
+
+    /** Verifies that changing the entity type clears the picked entity, and that an entity type that cannot be written is ignored. */
+    @Test
+    fun changeEntityType() = runUnitTest {
+        val store = store()
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
+        store.send(action = NfcScreenAction.ChangeEntity(entity = building))
+
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.EQUIPMENT))
+
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.EQUIPMENT), actual = store.stateFlow.value.record)
+
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.REGISTRY))
+
+        assertEquals(expected = EntityType.EQUIPMENT, actual = store.stateFlow.value.entityType)
+    }
+
+    /** Verifies that the create instruction acts on the entity type alone, clearing the picked entity. */
+    @Test
+    fun changeKind() = runUnitTest {
+        val store = store()
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
+        store.send(action = NfcScreenAction.ChangeEntity(entity = building))
+
+        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.UPSERT))
+
+        val state = store.stateFlow.value
+        assertFalse(actual = state.entityPickable)
+        assertNull(actual = state.entity)
+        assertEquals(expected = NfcRecord.Upsert(entityType = EntityType.BUILDING), actual = state.record)
+    }
+}

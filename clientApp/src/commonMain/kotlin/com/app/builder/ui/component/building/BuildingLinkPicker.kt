@@ -31,13 +31,15 @@ import com.app.builder.ui.store.previewStore
  * Creates the store of a building picker, picking from every building that is not deleted, with the building list filters.
  *
  * @param buildingUseCases Use cases used to observe every building.
+ * @param single Whether at most one building is ticked.
  * @return The building picker store.
  */
-internal fun buildingLinkPickerStore(buildingUseCases: BuildingUseCases): LinkPickerStore<Building, BuildingItem> = LinkPickerStore(
+internal fun buildingLinkPickerStore(buildingUseCases: BuildingUseCases, single: Boolean = false): LinkPickerStore<Building, BuildingItem> = LinkPickerStore(
     state = LinkPickerState(filters = buildingFilterDefaults),
     candidates = buildingUseCases.observeBuildings().map { buildings -> buildings.filter { it.deletedAt == null } },
     filters = flow { emitAll(flow = AppFile.BuildingPreferences.cache().map { it ?: buildingFilterDefaults }) },
     uuid = { it.uuid },
+    single = single,
     toItems = { candidates, filters, picked ->
         candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { building ->
             building.toBuildingItem(visibilityProperties = filters.visibleProperties, selectedUuid = null).copy(checked = building.uuid in picked)

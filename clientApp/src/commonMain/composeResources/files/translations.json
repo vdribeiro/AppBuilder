@@ -180,9 +180,29 @@
     "audio_shuffle":     { "en": "Shuffle", "pt": "Aleatório" }
   },
   "nfc": {
-    "nfc_scan_tag":    { "en": "Hold your device near an NFC tag.", "pt": "Aproxime o dispositivo de uma tag NFC." },
-    "nfc_tag_read":    { "en": "Tag read.", "pt": "Tag lida." },
-    "nfc_tag_written": { "en": "Tag written.", "pt": "Tag escrita." }
+    "nfc_scan_tag":           { "en": "Hold your device near an NFC tag.", "pt": "Aproxime o dispositivo de uma tag NFC." },
+    "nfc_tag_read":           { "en": "Tag read.", "pt": "Tag lida." },
+    "nfc_tag_written":        { "en": "Tag written.", "pt": "Tag escrita." },
+    "nfc_tag_empty":          { "en": "This tag has no instructions for this app.", "pt": "Esta tag não tem instruções para esta aplicação." },
+    "nfc_tag_read_failed":    { "en": "Unable to read the tag.", "pt": "Não foi possível ler a tag." },
+    "nfc_tag_write_failed":   { "en": "Unable to write the tag.", "pt": "Não foi possível escrever a tag." },
+    "nfc_status_unavailable": { "en": "NFC is not available on this device.", "pt": "O NFC não está disponível neste dispositivo." },
+    "nfc_status_idle":        { "en": "NFC is ready.", "pt": "O NFC está pronto." },
+    "nfc_status_writing":     { "en": "Hold your device near the tag to write.", "pt": "Aproxime o dispositivo da tag a escrever." },
+    "nfc_scan":               { "en": "Scan", "pt": "Ler" },
+    "nfc_scan_start":         { "en": "Start scan", "pt": "Iniciar leitura" },
+    "nfc_stop":               { "en": "Stop", "pt": "Parar" },
+    "nfc_write":              { "en": "Write", "pt": "Escrever" },
+    "nfc_record":             { "en": "Instruction", "pt": "Instrução" },
+    "nfc_record_open":        { "en": "Open", "pt": "Abrir" },
+    "nfc_record_upsert":      { "en": "Create", "pt": "Criar" },
+    "nfc_entity_type":        { "en": "Type", "pt": "Tipo" },
+    "nfc_entity":             { "en": "Item", "pt": "Item" },
+    "nfc_entity_any":         { "en": "None (opens the list)", "pt": "Nenhum (abre a lista)" },
+    "nfc_entity_clear":       { "en": "Clear", "pt": "Limpar" },
+    "nfc_pick_entity":        { "en": "Pick an item", "pt": "Escolher um item" },
+    "nfc_write_tag":          { "en": "Write tag", "pt": "Escrever tag" },
+    "nfc_write_cancel":       { "en": "Cancel", "pt": "Cancelar" }
   },
   "camera": {
     "camera_not_supported": { "en": "Not supported", "pt": "Não suportado" }

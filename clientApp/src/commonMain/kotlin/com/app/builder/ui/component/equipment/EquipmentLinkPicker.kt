@@ -31,13 +31,15 @@ import com.app.builder.ui.store.previewStore
  * Creates the store of a equipment picker, picking from every equipment that is not deleted, with the equipment list filters.
  *
  * @param equipmentUseCases Use cases used to observe every equipment.
+ * @param single Whether at most one equipment is ticked.
  * @return The equipment picker store.
  */
-internal fun equipmentLinkPickerStore(equipmentUseCases: EquipmentUseCases): LinkPickerStore<Equipment, EquipmentItem> = LinkPickerStore(
+internal fun equipmentLinkPickerStore(equipmentUseCases: EquipmentUseCases, single: Boolean = false): LinkPickerStore<Equipment, EquipmentItem> = LinkPickerStore(
     state = LinkPickerState(filters = equipmentFilterDefaults),
     candidates = equipmentUseCases.observeEquipments().map { equipments -> equipments.filter { it.deletedAt == null } },
     filters = flow { emitAll(flow = AppFile.EquipmentPreferences.cache().map { it ?: equipmentFilterDefaults }) },
     uuid = { it.uuid },
+    single = single,
     toItems = { candidates, filters, picked ->
         candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { equipment ->
             equipment.toEquipmentItem(visibilityProperties = filters.visibleProperties, selectedUuid = null).copy(checked = equipment.uuid in picked)
