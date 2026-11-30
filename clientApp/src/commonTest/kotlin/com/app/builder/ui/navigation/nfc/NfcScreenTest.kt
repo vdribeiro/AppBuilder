@@ -35,6 +35,7 @@ import com.app.builder.ui.component.list.BuildingItem
 import com.app.builder.ui.component.material.materialLinkPickerStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.component.task.taskLinkPickerStore
 import com.app.builder.ui.component.user.userLinkPickerStore
 
 /**
@@ -65,7 +66,7 @@ class NfcScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, scheduler = true, nfc = true, buildings = true, equipments = true, materials = true, users = true) }
+        ClientFlags.set { it.copy(http = true, scheduler = true, nfc = true, tasks = true, buildings = true, equipments = true, materials = true, users = true) }
     }
 
     /**
@@ -98,10 +99,12 @@ class NfcScreenTest: TestCase() {
         val buildingPickerStore = buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, single = true)
         val equipmentPickerStore = equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true)
         val materialPickerStore = materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true)
+        val taskPickerStore = taskLinkPickerStore(taskUseCases = useCases.taskUseCases, single = true)
         val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases, single = true)
         val buildingFiltersStore = FiltersStore(state = FiltersState())
         val equipmentFiltersStore = FiltersStore(state = FiltersState())
         val materialFiltersStore = FiltersStore(state = FiltersState())
+        val taskFiltersStore = FiltersStore(state = FiltersState())
         val userFiltersStore = FiltersStore(state = FiltersState())
 
         setUI {
@@ -114,6 +117,8 @@ class NfcScreenTest: TestCase() {
                     equipmentPickerStore = equipmentPickerStore,
                     materialFiltersStore = materialFiltersStore,
                     materialPickerStore = materialPickerStore,
+                    taskFiltersStore = taskFiltersStore,
+                    taskPickerStore = taskPickerStore,
                     userFiltersStore = userFiltersStore,
                     userPickerStore = userPickerStore,
                     store = store
@@ -180,7 +185,7 @@ class NfcScreenTest: TestCase() {
         val (store, _) = setUpScreen(nfcController = nfcController)
 
         waitUntil { store.state.writable }
-        onNodeWithTag(testTag = "nfc_entity_pick").assertDoesNotExist()
+        onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any")
         onNodeWithTag(testTag = "nfc_write_tag").assertIsEnabled().performClick()
         waitUntil { nfcController.state.value == NfcController.State.Writing }
 

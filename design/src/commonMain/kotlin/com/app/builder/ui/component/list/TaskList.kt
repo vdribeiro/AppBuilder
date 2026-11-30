@@ -46,6 +46,7 @@ fun TaskList(
                     .clickable { onClick(item) },
                 selected = item.selected,
                 deleted = item.deleted,
+                checked = item.checked,
                 headline = item.title,
                 supporting = item.description,
                 metadata = listOf(
@@ -65,6 +66,7 @@ fun TaskList(
  * @property uuid A unique identifier of the task. Defaults to a random UUID.
  * @property selected Whether the task is the one currently open.
  * @property deleted Whether the task is deleted.
+ * @property checked Whether the task is ticked in a picker, or `null` outside a picker.
  * @property uuidVisible Whether the UUID is shown on the row.
  * @property modifiedAt The timestamp indicating when this task was last updated, as a UTC ISO-8601 string shown as a localized date-time.
  * @property deletedAt The timestamp indicating when this task was last deleted, as a UTC ISO-8601 string shown as a localized date-time.
@@ -77,6 +79,7 @@ data class TaskItem(
     val uuid: String = uuid().toString(),
     val selected: Boolean = false,
     val deleted: Boolean = false,
+    val checked: Boolean? = null,
     val uuidVisible: Boolean = false,
     val modifiedAt: String? = null,
     val deletedAt: String? = null,

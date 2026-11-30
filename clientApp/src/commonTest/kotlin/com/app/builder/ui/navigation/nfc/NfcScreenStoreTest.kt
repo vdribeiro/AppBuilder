@@ -45,7 +45,7 @@ class NfcScreenStoreTest: TestCase() {
         val state = store().stateFlow.first { it.writable }
 
         assertEquals(expected = NfcRecord.Open(entityType = EntityType.TASK), actual = state.record)
-        assertFalse(actual = state.entityPickable)
+        assertTrue(actual = state.entityPickable)
     }
 
     /** Verifies that a user without NFC write permission cannot write tags. */
@@ -76,6 +76,7 @@ class NfcScreenStoreTest: TestCase() {
     @Test
     fun changeEntityWithoutPicker() = runUnitTest {
         val store = store()
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.TIME_PUNCH))
 
         store.send(action = NfcScreenAction.ChangeEntity(entity = building))
 

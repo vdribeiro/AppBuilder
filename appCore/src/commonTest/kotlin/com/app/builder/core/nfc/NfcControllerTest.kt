@@ -3,6 +3,8 @@ package com.app.builder.core.nfc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
@@ -40,6 +42,13 @@ class NfcControllerTest: TestCase() {
         override fun platformDispose() {
             events.add(element = "dispose")
         }
+
+        /**
+         * Reports [result] as a platform session would.
+         *
+         * @param result The outcome to report.
+         */
+        fun finish(result: Result) = report(result = result)
     }
 
     /** Verifies that a new [NfcController] starts in the idle state. */
@@ -95,6 +104,29 @@ class NfcControllerTest: TestCase() {
 
         assertEquals(expected = listOf("stop", "write"), actual = reader.events)
         assertEquals(expected = NfcController.State.Writing, actual = reader.state.value)
+    }
+
+    /** Verifies that a reported outcome reaches a collector of the results. */
+    @Test
+    fun reportedResultReachesTheCollector() = runUnitTest {
+        val reader = RecordingNfcController()
+        val result = async(start = CoroutineStart.UNDISPATCHED) { reader.results.first() }
+
+        reader.finish(result = NfcController.Result.Written)
+
+        assertEquals(expected = NfcController.Result.Written, actual = result.await())
+    }
+
+    /** Verifies that an outcome reported while nothing collects the results is dropped. */
+    @Test
+    fun reportedResultWithoutCollectorIsDropped() = runUnitTest {
+        val reader = RecordingNfcController()
+        reader.finish(result = NfcController.Result.WriteFailed)
+        val result = async(start = CoroutineStart.UNDISPATCHED) { reader.results.first() }
+
+        reader.finish(result = NfcController.Result.ReadFailed)
+
+        assertEquals(expected = NfcController.Result.ReadFailed, actual = result.await())
     }
 
     /** Verifies that disabling the NFC feature flag forces the reader back to idle. */
