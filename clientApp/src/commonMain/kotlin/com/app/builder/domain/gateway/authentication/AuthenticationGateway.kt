@@ -330,7 +330,10 @@ class AuthenticationGateway(
             Telemetry.info(tag = TAG, message = "No verifier stored for the session of user ${session.userUuid}")
             return null
         }
-        val verifier = deriveVerifier(credentials = credentials, salt = session.salt) ?: return null
+        val verifier = credentials.deriveVerifier(salt = session.salt) ?: run {
+            Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
+            return null
+        }
         if (verifier != storedVerifier) return null
         val user = getUserByUsername(username = credentials.username) ?: return null
         val job = Job(
@@ -353,7 +356,10 @@ class AuthenticationGateway(
      */
     private fun storeVerifier(credentials: UserCredentials, userUuid: Uuid, salt: String) {
         scope.launch(context = Dispatcher.Default) {
-            val verifier = deriveVerifier(credentials = credentials, salt = salt) ?: return@launch
+            val verifier = credentials.deriveVerifier(salt = salt) ?: run {
+                Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
+                return@launch
+            }
             val stored = database.safeTransaction {
                 sessionDao.setSessionVerifier(verifier = verifier, userUuid = userUuid, salt = salt) > 0
             }.onFailure {
@@ -362,19 +368,6 @@ class AuthenticationGateway(
             if (stored) Telemetry.info(tag = TAG, message = "Stored session verifier for user $userUuid")
             else Telemetry.info(tag = TAG, message = "Session of user $userUuid changed before its verifier was stored")
         }
-    }
-
-    /**
-     * Derives the verifier of [credentials] under [salt], logging how long the derivation took.
-     *
-     * @param credentials The credentials the verifier is derived from.
-     * @param salt The salt to derive with.
-     * @return The derived verifier, or `null` if derivation failed.
-     */
-    private suspend fun deriveVerifier(credentials: UserCredentials, salt: String): String? {
-        val verifier = credentials.deriveVerifier(salt = salt)
-        if (verifier == null) Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
-        return verifier
     }
 
     /**
