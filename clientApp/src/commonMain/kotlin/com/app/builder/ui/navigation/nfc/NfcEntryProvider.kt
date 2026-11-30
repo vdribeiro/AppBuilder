@@ -13,6 +13,8 @@ import com.app.builder.ui.component.material.materialLinkPickerStore
 import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.component.task.taskFiltersStore
 import com.app.builder.ui.component.task.taskLinkPickerStore
+import com.app.builder.ui.component.timepunch.timePunchFiltersStore
+import com.app.builder.ui.component.timepunch.timePunchLinkPickerStore
 import com.app.builder.ui.component.user.userFiltersStore
 import com.app.builder.ui.component.user.userLinkPickerStore
 import com.app.builder.ui.lifecycle.hostViewModel
@@ -35,6 +37,15 @@ fun EntryProviderScope<NavKey>.nfcProvider(useCases: UseCases) {
             materialPickerStore = viewModel(key = "material_picker") { materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true) },
             taskFiltersStore = taskFiltersStore(),
             taskPickerStore = viewModel(key = "task_picker") { taskLinkPickerStore(taskUseCases = useCases.taskUseCases, single = true) },
+            timePunchFiltersStore = timePunchFiltersStore(),
+            timePunchPickerStore = viewModel(key = "time_punch_picker") {
+                timePunchLinkPickerStore(
+                    timePunchUseCases = useCases.timePunchUseCases,
+                    userUseCases = useCases.userUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases,
+                    single = true
+                )
+            },
             userFiltersStore = userFiltersStore(),
             userPickerStore = viewModel(key = "user_picker") { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) },
             store = viewModel { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases) },

@@ -51,6 +51,7 @@ fun TimePunchList(
                     .clickable { onClick(item) },
                 selected = item.selected,
                 deleted = item.deleted,
+                checked = item.checked,
                 headline = item.time?.let { getDateTime(utc = it) },
                 supporting = item.userName,
                 metadata = listOf(
@@ -78,6 +79,7 @@ fun TimePunchList(
  * @property userUuid The UUID of the user that punched the clock. Defaults to `null`.
  * @property userName The name of the user that punched the clock. Defaults to `null`.
  * @property nfc Whether the time punch came from an NFC tag, or `null` to hide its source. Defaults to `null`.
+ * @property checked Whether the time punch is ticked in a picker, or `null` outside a picker.
  */
 @Stable
 data class TimePunchItem(
@@ -90,7 +92,8 @@ data class TimePunchItem(
     val time: String? = null,
     val userUuid: String? = null,
     val userName: String? = null,
-    val nfc: Boolean? = null
+    val nfc: Boolean? = null,
+    val checked: Boolean? = null,
 )
 
 @PreviewLightDark

@@ -1,7 +1,7 @@
 package com.app.builder.ui.navigation.nfc
 
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,47 +11,70 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.nfc.NfcController
-import com.app.builder.core.nfc.NfcRecord
-import com.app.builder.core.security.toUuid
+import com.app.builder.core.security.uuid
+import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
-import com.app.builder.ui.LocalColorScheme
+import com.app.builder.domain.Equipment
+import com.app.builder.domain.Material
+import com.app.builder.domain.Task
+import com.app.builder.domain.User
+import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalNfcController
+import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
+import com.app.builder.ui.component.building.BuildingLinkPicker
+import com.app.builder.ui.component.equipment.EquipmentLinkPicker
+import com.app.builder.ui.component.field.ChoiceField
+import com.app.builder.ui.component.filters.FiltersAction
+import com.app.builder.ui.component.filters.FiltersState
+import com.app.builder.ui.component.link.Link
+import com.app.builder.ui.component.link.LinkPickerAction
+import com.app.builder.ui.component.link.LinkPickerState
+import com.app.builder.ui.component.list.BuildingItem
+import com.app.builder.ui.component.list.EquipmentItem
+import com.app.builder.ui.component.list.MaterialItem
+import com.app.builder.ui.component.list.TaskItem
+import com.app.builder.ui.component.list.TimePunchItem
+import com.app.builder.ui.component.list.UserItem
+import com.app.builder.ui.component.material.MaterialLinkPicker
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.component.task.TaskLinkPicker
+import com.app.builder.ui.component.timepunch.NamedTimePunch
+import com.app.builder.ui.component.timepunch.TimePunchLinkPicker
+import com.app.builder.ui.component.user.UserLinkPicker
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.button.ButtonGroup
 import com.app.builder.ui.core.button.ButtonGroupItem
 import com.app.builder.ui.core.button.ButtonGroupVariant
 import com.app.builder.ui.core.button.ButtonStyle
-import com.app.builder.ui.core.button.Dropdown
-import com.app.builder.ui.core.button.DropdownItem
+import com.app.builder.ui.core.button.Chip
 import com.app.builder.ui.core.card.Card
-import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.progress.ProgressIndicator
-import com.app.builder.ui.core.text.Input
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -61,35 +84,64 @@ import com.app.builder.ui.store.previewStore
 import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
 
 /**
- * The Nfc Screen.
+ * The user-facing NFC Screen, showing the state of the NFC session, scanning tags, and writing an instruction to a tag for a user that can write them.
+ * The outcome of each scan and write shows in a snackbar.
  *
  * @param sessionStore The session store shared by every screen.
- * @param store The store for the NFC screen.
+ * @param buildingFiltersStore The building list filters, shown in the building picker.
+ * @param buildingPickerStore Provides the building picker state and receives its actions.
+ * @param equipmentFiltersStore The equipment list filters, shown in the equipment picker.
+ * @param equipmentPickerStore Provides the equipment picker state and receives its actions.
+ * @param materialFiltersStore The material list filters, shown in the material picker.
+ * @param materialPickerStore Provides the material picker state and receives its actions.
+ * @param taskFiltersStore The task list filters, shown in the task picker.
+ * @param taskPickerStore Provides the task picker state and receives its actions.
+ * @param timePunchFiltersStore The time punch list filters, shown in the time punch picker.
+ * @param timePunchPickerStore Provides the time punch picker state and receives its actions.
+ * @param userFiltersStore The user list filters, shown in the user picker.
+ * @param userPickerStore Provides the user picker state and receives its actions.
+ * @param store Provides the NFC screen state and receives its actions.
  */
 @Composable
 fun NfcScreen(
     sessionStore: Store<SessionState, Unit>,
-    store: Store<NfcScreenState, Unit>,
+    buildingFiltersStore: Store<FiltersState, FiltersAction>,
+    buildingPickerStore: Store<LinkPickerState<Building, BuildingItem>, LinkPickerAction>,
+    equipmentFiltersStore: Store<FiltersState, FiltersAction>,
+    equipmentPickerStore: Store<LinkPickerState<Equipment, EquipmentItem>, LinkPickerAction>,
+    materialFiltersStore: Store<FiltersState, FiltersAction>,
+    materialPickerStore: Store<LinkPickerState<Material, MaterialItem>, LinkPickerAction>,
+    taskFiltersStore: Store<FiltersState, FiltersAction>,
+    taskPickerStore: Store<LinkPickerState<Task, TaskItem>, LinkPickerAction>,
+    timePunchFiltersStore: Store<FiltersState, FiltersAction>,
+    timePunchPickerStore: Store<LinkPickerState<NamedTimePunch, TimePunchItem>, LinkPickerAction>,
+    userFiltersStore: Store<FiltersState, FiltersAction>,
+    userPickerStore: Store<LinkPickerState<User, UserItem>, LinkPickerAction>,
+    store: Store<NfcScreenState, NfcScreenAction>,
 ) {
     val router = LocalRouter.current
     val nfc = LocalNfcController.current
-    val colorScheme = LocalColorScheme.current
+    val typography = LocalTypography.current
 
     val nfcState by nfc.state.collectAsStateWithLifecycle()
     val state by store.stateFlow.collectAsStateWithLifecycle()
 
     var snackbarMessage by remember { mutableStateOf<String?>(value = null) }
-
-    var recordKind by remember { mutableStateOf(value = NfcRecordKind.OPEN) }
-    var recordKindExpanded by remember { mutableStateOf(value = false) }
-    var entityType by remember { mutableStateOf(value = EntityType.TASK) }
-    var entityTypeExpanded by remember { mutableStateOf(value = false) }
-    var entityUuidText by remember { mutableStateOf(value = "") }
+    val onResult: (NfcController.Result) -> Unit = { result ->
+        snackbarMessage = when (result) {
+            is NfcController.Result.Read -> if (result.tag.records.isEmpty()) "nfc_tag_empty" else "nfc_tag_read"
+            is NfcController.Result.Written -> "nfc_tag_written"
+            NfcController.Result.ReadFailed -> "nfc_tag_read_failed"
+            NfcController.Result.WriteFailed -> "nfc_tag_write_failed"
+        }
+    }
+    DisposableEffect(key1 = nfc) {
+        onDispose { nfc.stop() }
+    }
 
     val available = nfc.available
-    val entityUuid = entityUuidText.toUuid()
-    val entityUuidError = entityUuidText.isNotBlank() && entityUuid == null
-    val canWrite = available && !entityUuidError
+    val picked = setOfNotNull(element = state.entity?.uuid)
+    val onPicked: (List<Link>) -> Unit = { store.send(action = NfcScreenAction.ChangeEntity(entity = it.firstOrNull())) }
 
     Screen(
         onBackClick = { router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR) },
@@ -97,7 +149,11 @@ fun NfcScreen(
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.NFC) },
         snackbarHost = {
             snackbarMessage?.let {
-                Snackbar(message = it, onDismiss = { snackbarMessage = null })
+                Snackbar(
+                    modifier = Modifier.testTag(tag = "nfc_result"),
+                    message = getTranslation(key = it),
+                    onDismiss = { snackbarMessage = null }
+                )
             }
         }
     ) {
@@ -107,36 +163,26 @@ fun NfcScreen(
         ) {
             item(key = "status") {
                 Card {
-                    Column(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(all = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(space = 8.dp)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(space = 12.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (available) Icons.Default.Nfc else Icons.Default.Block,
-                                tint = if (available) colorScheme.primary else colorScheme.error
+                        Icon(imageVector = if (available) Icons.Default.Nfc else Icons.Default.Block)
+                        Text(
+                            modifier = Modifier.weight(weight = 1f).testTag(tag = "nfc_status"),
+                            text = getTranslation(
+                                key = when {
+                                    !available -> "nfc_status_unavailable"
+                                    nfcState == NfcController.State.Scanning -> "nfc_scan_tag"
+                                    nfcState == NfcController.State.Writing -> "nfc_status_writing"
+                                    else -> "nfc_status_idle"
+                                }
                             )
-                            Column {
-                                Text(text = "Availability", fontWeight = FontWeight.Bold)
-                                Text(text = available.toString())
-                            }
-                        }
-                        Divider()
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
-                        ) {
-                            if (nfcState != NfcController.State.Idle) ProgressIndicator(modifier = Modifier.size(size = 16.dp))
-                            Column {
-                                Text(text = "State", fontWeight = FontWeight.Bold)
-                                Text(text = nfcState.toString())
-                            }
-                        }
+                        )
+                        if (nfcState != NfcController.State.Idle) ProgressIndicator(modifier = Modifier.size(size = 16.dp))
                     }
                 }
             }
@@ -149,19 +195,19 @@ fun NfcScreen(
                             .padding(all = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(space = 12.dp)
                     ) {
-                        Text(text = "Scan", fontWeight = FontWeight.Bold)
+                        Text(text = getTranslation(key = "nfc_scan"), fontWeight = FontWeight.Bold)
                         ButtonGroup(
                             variant = ButtonGroupVariant.STANDARD,
                             items = persistentListOf(
                                 ButtonGroupItem(
                                     enabled = available && nfcState != NfcController.State.Scanning,
-                                    text = "Start Scan",
+                                    text = getTranslation(key = "nfc_scan_start"),
                                     icon = Icons.Default.PlayArrow,
-                                    onClick = { nfc.read() }
+                                    onClick = { nfc.read(onResult = onResult) }
                                 ),
                                 ButtonGroupItem(
                                     enabled = nfcState != NfcController.State.Idle,
-                                    text = "Stop",
+                                    text = getTranslation(key = "nfc_stop"),
                                     icon = Icons.Default.Stop,
                                     onClick = { nfc.stop() }
                                 )
@@ -176,69 +222,85 @@ fun NfcScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(all = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(space = 12.dp)
+                            .padding(vertical = 16.dp),
                     ) {
-                        Text(text = "Write", fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(space = 12.dp)) {
-                            Column {
-                                Button(text = recordKind.name, onClick = { recordKindExpanded = true })
-                                Dropdown(
-                                    expanded = recordKindExpanded,
-                                    onDismissRequest = { recordKindExpanded = false },
-                                    items = NfcRecordKind.entries.map { candidate ->
-                                        DropdownItem(
-                                            text = candidate.name,
-                                            onClick = {
-                                                recordKindExpanded = false
-                                                recordKind = candidate
-                                            },
-                                            leadingIcon = { if (candidate == recordKind) Icon(imageVector = Icons.Default.Check) }
-                                        )
-                                    }.toPersistentList()
+                        Text(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            text = getTranslation(key = "nfc_write"),
+                            fontWeight = FontWeight.Bold
+                        )
+                        ChoiceField(
+                            label = "nfc_record",
+                            selected = state.kind.translationKey,
+                            options = NfcRecordKind.entries.map { it.translationKey }.toImmutableList(),
+                            editing = true,
+                            onSelect = { key -> NfcRecordKind.entries.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeKind(kind = it)) } },
+                        )
+                        ChoiceField(
+                            label = "nfc_entity_type",
+                            selected = state.entityType.translationKey,
+                            options = NfcScreenState.entityTypes.map { it.translationKey }.toImmutableList(),
+                            editing = true,
+                            onSelect = { key -> NfcScreenState.entityTypes.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeEntityType(entityType = it)) } },
+                        )
+                        if (state.entityPickable) Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                        ) {
+                            Text(
+                                text = getTranslation(key = "nfc_entity"),
+                                maxLines = 1,
+                                style = typography.labelMedium
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
+                            ) {
+                                Chip(
+                                    modifier = Modifier.testTag(tag = "nfc_entity_pick"),
+                                    text = state.entity?.name ?: getTranslation(key = "nfc_entity_any"),
+                                    onClick = {
+                                        val action = LinkPickerAction.Open(picked = picked)
+                                        when (state.entityType) {
+                                            EntityType.BUILDING -> buildingPickerStore.send(action = action)
+                                            EntityType.EQUIPMENT -> equipmentPickerStore.send(action = action)
+                                            EntityType.MATERIAL -> materialPickerStore.send(action = action)
+                                            EntityType.TASK -> taskPickerStore.send(action = action)
+                                            EntityType.TIME_PUNCH -> timePunchPickerStore.send(action = action)
+                                            EntityType.USER -> userPickerStore.send(action = action)
+                                            else -> Unit
+                                        }
+                                    }
                                 )
-                            }
-                            Column {
-                                Button(text = entityType.name, onClick = { entityTypeExpanded = true })
-                                Dropdown(
-                                    expanded = entityTypeExpanded,
-                                    onDismissRequest = { entityTypeExpanded = false },
-                                    items = EntityType.entries.map { candidate ->
-                                        DropdownItem(
-                                            text = candidate.name,
-                                            onClick = {
-                                                entityTypeExpanded = false
-                                                entityType = candidate
-                                            },
-                                            leadingIcon = { if (candidate == entityType) Icon(imageVector = Icons.Default.Check) }
-                                        )
-                                    }.toPersistentList()
-                                )
+                                if (state.entity != null) Button(
+                                    modifier = Modifier.testTag(tag = "nfc_entity_clear"),
+                                    style = ButtonStyle.TEXT,
+                                    text = getTranslation(key = "nfc_entity_clear"),
+                                    content = { Icon(imageVector = Icons.Default.Close) }
+                                ) {
+                                    store.send(action = NfcScreenAction.ChangeEntity(entity = null))
+                                }
                             }
                         }
-                        Input(
-                            modifier = Modifier.fillMaxWidth(),
-                            value = entityUuidText,
-                            onValueChange = { entityUuidText = it },
-                            maxLines = 1,
-                            isError = entityUuidError
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(space = 12.dp)) {
+                        Row(
+                            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(space = 12.dp)
+                        ) {
                             Button(
+                                modifier = Modifier.testTag(tag = "nfc_write_tag"),
                                 style = ButtonStyle.FILLED,
-                                enabled = canWrite,
-                                text = "Write Tag",
+                                enabled = available,
+                                text = getTranslation(key = "nfc_write_tag"),
                                 content = { Icon(imageVector = Icons.AutoMirrored.Filled.Send) }
                             ) {
-                                val record = when (recordKind) {
-                                    NfcRecordKind.OPEN -> NfcRecord.Open(entityType = entityType, entityUuid = entityUuid)
-                                    NfcRecordKind.UPSERT -> NfcRecord.Upsert(entityType = entityType, entityUuid = entityUuid)
-                                }
-                                nfc.write(records = listOf(record))
+                                nfc.write(records = listOf(state.record), onResult = onResult)
                             }
                             if (nfcState == NfcController.State.Writing) Button(
+                                modifier = Modifier.testTag(tag = "nfc_write_cancel"),
                                 style = ButtonStyle.TEXT,
-                                text = "Cancel Write",
+                                text = getTranslation(key = "nfc_write_cancel"),
                                 content = { Icon(imageVector = Icons.Default.Close) }
                             ) {
                                 nfc.stop()
@@ -249,16 +311,53 @@ fun NfcScreen(
             }
         }
     }
+
+    BuildingLinkPicker(store = buildingPickerStore, filtersStore = buildingFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
+    EquipmentLinkPicker(store = equipmentPickerStore, filtersStore = equipmentFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
+    MaterialLinkPicker(store = materialPickerStore, filtersStore = materialFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
+    TaskLinkPicker(store = taskPickerStore, filtersStore = taskFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
+    TimePunchLinkPicker(store = timePunchPickerStore, filtersStore = timePunchFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
+    UserLinkPicker(store = userPickerStore, filtersStore = userFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
 }
 
-/** The kind of [NfcRecord] to write. */
-private enum class NfcRecordKind { OPEN, UPSERT }
+/** The translation key of the entity type's label. */
+private val EntityType.translationKey: String
+    get() = "navigation_${name.lowercase()}"
 
 @PreviewLightDark
 @Composable
 private fun NfcScreenPreview() = Preview {
+    InjectTranslations(
+        translations = mapOf(
+            "nfc_status_unavailable" to "NFC is not available on this device.",
+            "nfc_scan" to "Scan",
+            "nfc_scan_start" to "Start scan",
+            "nfc_stop" to "Stop",
+            "nfc_write" to "Write",
+            "nfc_record" to "Instruction",
+            "nfc_record_open" to "Open",
+            "nfc_record_upsert" to "Create",
+            "nfc_entity_type" to "Type",
+            "nfc_entity" to "Item",
+            "nfc_entity_clear" to "Clear",
+            "nfc_write_tag" to "Write tag",
+            "navigation_building" to "Buildings"
+        )
+    )
     NfcScreen(
         sessionStore = previewStore(initialState = SessionState()),
-        store = previewStore(initialState = NfcScreenState(writable = true)),
+        buildingFiltersStore = previewStore(initialState = FiltersState()),
+        buildingPickerStore = previewStore(initialState = LinkPickerState()),
+        equipmentFiltersStore = previewStore(initialState = FiltersState()),
+        equipmentPickerStore = previewStore(initialState = LinkPickerState()),
+        materialFiltersStore = previewStore(initialState = FiltersState()),
+        materialPickerStore = previewStore(initialState = LinkPickerState()),
+        taskFiltersStore = previewStore(initialState = FiltersState()),
+        taskPickerStore = previewStore(initialState = LinkPickerState()),
+        timePunchFiltersStore = previewStore(initialState = FiltersState()),
+        timePunchPickerStore = previewStore(initialState = LinkPickerState()),
+        userFiltersStore = previewStore(initialState = FiltersState()),
+        userPickerStore = previewStore(initialState = LinkPickerState()),
+        store = previewStore(initialState = NfcScreenState(writable = true, entityType = EntityType.BUILDING, entity = Link(uuid = uuid(), name = "Headquarters"))),
     )
 }

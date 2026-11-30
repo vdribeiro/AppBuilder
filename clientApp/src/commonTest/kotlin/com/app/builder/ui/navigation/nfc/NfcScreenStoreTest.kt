@@ -56,7 +56,7 @@ class NfcScreenStoreTest: TestCase() {
         assertFalse(actual = store.stateFlow.value.writable)
     }
 
-    /** Verifies that an entity picked for an entity type with a picker becomes the entity the open instruction opens. */
+    /** Verifies that an entity picked for an open instruction becomes the entity it opens. */
     @Test
     fun changeEntity() = runUnitTest {
         val store = store()
@@ -72,11 +72,11 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = NfcRecord.Open(entityType = EntityType.BUILDING), actual = store.stateFlow.value.record)
     }
 
-    /** Verifies that an entity is not kept for an entity type without a picker. */
+    /** Verifies that an entity is not kept for a create instruction. */
     @Test
-    fun changeEntityWithoutPicker() = runUnitTest {
+    fun changeEntityWhileCreating() = runUnitTest {
         val store = store()
-        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.TIME_PUNCH))
+        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.UPSERT))
 
         store.send(action = NfcScreenAction.ChangeEntity(entity = building))
 

@@ -39,6 +39,7 @@ import com.app.builder.ui.component.material.materialLinkPickerStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.component.task.taskLinkPickerStore
+import com.app.builder.ui.component.timepunch.timePunchLinkPickerStore
 import com.app.builder.ui.component.user.userLinkPickerStore
 
 /**
@@ -115,11 +116,18 @@ class NfcScreenTest: TestCase() {
         val equipmentPickerStore = equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true)
         val materialPickerStore = materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true)
         val taskPickerStore = taskLinkPickerStore(taskUseCases = useCases.taskUseCases, single = true)
+        val timePunchPickerStore = timePunchLinkPickerStore(
+            timePunchUseCases = useCases.timePunchUseCases,
+            userUseCases = useCases.userUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            single = true
+        )
         val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases, single = true)
         val buildingFiltersStore = FiltersStore(state = FiltersState())
         val equipmentFiltersStore = FiltersStore(state = FiltersState())
         val materialFiltersStore = FiltersStore(state = FiltersState())
         val taskFiltersStore = FiltersStore(state = FiltersState())
+        val timePunchFiltersStore = FiltersStore(state = FiltersState())
         val userFiltersStore = FiltersStore(state = FiltersState())
 
         setUI {
@@ -134,6 +142,8 @@ class NfcScreenTest: TestCase() {
                     materialPickerStore = materialPickerStore,
                     taskFiltersStore = taskFiltersStore,
                     taskPickerStore = taskPickerStore,
+                    timePunchFiltersStore = timePunchFiltersStore,
+                    timePunchPickerStore = timePunchPickerStore,
                     userFiltersStore = userFiltersStore,
                     userPickerStore = userPickerStore,
                     store = store
