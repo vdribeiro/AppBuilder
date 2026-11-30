@@ -120,9 +120,10 @@ class NfcControllerTest: TestCase() {
         val results = mutableListOf<NfcController.Result>()
         reader.write(records = listOf(fillerRecord), onResult = { results.add(element = it) })
 
-        reader.onResult?.invoke(NfcController.Result.Written)
+        val written = NfcController.Result.Written(tag = NfcTag(id = "tag", records = listOf(fillerRecord)))
+        reader.onResult?.invoke(written)
 
-        assertEquals(expected = listOf<NfcController.Result>(NfcController.Result.Written), actual = results)
+        assertEquals(expected = listOf<NfcController.Result>(written), actual = results)
     }
 
     /** Verifies that disabling the NFC feature flag forces the reader back to idle. */

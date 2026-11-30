@@ -116,8 +116,9 @@ internal class AppleNfcController: NfcController() {
                 }
 
                 val records = message?.records?.mapNotNull { record -> (record as? NFCNDEFPayload)?.toNfcRecord() } ?: emptyList()
-                TagProvider.sendTag(tag = NfcTag(id = tag.serialNumber(), records = records))
-                onResult(Result.Read)
+                val nfcTag = NfcTag(id = tag.serialNumber(), records = records)
+                TagProvider.sendTag(tag = nfcTag)
+                onResult(Result.Read(tag = nfcTag))
 
                 session.alertMessage = "nfc_tag_read"
                 session.invalidateSession()
@@ -165,7 +166,8 @@ internal class AppleNfcController: NfcController() {
                     return@writeNDEF
                 }
 
-                onResult(Result.Written)
+                val nfcTag = NfcTag(id = tag.serialNumber(), records = records)
+                onResult(Result.Written(tag = nfcTag))
                 session.alertMessage = "nfc_tag_written"
                 session.invalidateSession()
                 stop()

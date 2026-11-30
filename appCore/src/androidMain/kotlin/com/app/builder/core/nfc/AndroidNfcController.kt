@@ -85,8 +85,9 @@ internal class AndroidNfcController: NfcController() {
         if (!mutex.tryLock()) return
         scope.launch(context = Dispatcher.IO) {
             try {
-                TagProvider.sendTag(tag = tag.toNfcTag())
-                onResult(Result.Read)
+                val nfcTag = tag.toNfcTag()
+                TagProvider.sendTag(tag = nfcTag)
+                onResult(Result.Read(tag = nfcTag))
             } catch (throwable: Throwable) {
                 Telemetry.error(tag = TAG, message = "Unable to read tag", throwable = throwable)
                 onResult(Result.ReadFailed)
@@ -122,7 +123,8 @@ internal class AndroidNfcController: NfcController() {
                         it.writeNdefMessage(message)
                     }
                 }
-                onResult(Result.Written)
+                val nfcTag = NfcTag(id = tag.id.toHex(), records = records)
+                onResult(Result.Written(tag = nfcTag))
             } catch (throwable: Throwable) {
                 Telemetry.error(tag = TAG, message = "Unable to write tag", throwable = throwable)
                 onResult(Result.WriteFailed)

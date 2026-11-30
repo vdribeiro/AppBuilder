@@ -27,6 +27,26 @@ open class NfcController {
         data object Writing: State
     }
 
+    /** Outcome of a scan or write session that reached a tag. */
+    sealed interface Result {
+        /**
+         * A tag was read.
+         *
+         * @property tag The tag that was read.
+         */
+        data class Read(val tag: NfcTag): Result
+        /**
+         * The records were written to a tag.
+         *
+         * @property tag The tag with the records written to it.
+         */
+        data class Written(val tag: NfcTag): Result
+        /** A tag was detected but could not be read. */
+        data object ReadFailed: Result
+        /** A tag was detected but could not be written to. */
+        data object WriteFailed: Result
+    }
+
     /** If the nfc adapter is available on this device. */
     open val available: Boolean = false
 
@@ -69,12 +89,16 @@ open class NfcController {
         _state.update { State.Idle }
     }
 
-    /** Starts scanning for a tag to read. Transitions to [State.Scanning]. */
-    fun read() {
+    /**
+     * Starts scanning for a tag to read. Transitions to [State.Scanning].
+     *
+     * @param onResult Invoked once with the outcome if the session reaches a tag.
+     */
+    fun read(onResult: (Result) -> Unit) {
         runCatching {
             if (!ClientFlags.value.nfc || !available) return@runCatching stop()
             stop()
-            platformRead()
+            platformRead(onResult = onResult)
             _state.update { State.Scanning }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Error starting read", throwable = it)
@@ -86,12 +110,13 @@ open class NfcController {
      * Starts scanning for a tag to write [records] to. Transitions to [State.Writing].
      *
      * @param records The records to write to the tag.
+     * @param onResult Invoked once with the outcome if the session reaches a tag.
      */
-    fun write(records: List<NfcRecord>) {
+    fun write(records: List<NfcRecord>, onResult: (Result) -> Unit) {
         runCatching {
             if (!ClientFlags.value.nfc || !available) return@runCatching stop()
             stop()
-            platformWrite(records = records)
+            platformWrite(records = records, onResult = onResult)
             _state.update { State.Writing }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Error starting write", throwable = it)
@@ -105,15 +130,20 @@ open class NfcController {
     /** Stops the platform scan or write session. */
     protected open fun platformStop() {}
 
-    /** Starts the platform scan session. */
-    protected open fun platformRead() {}
+    /**
+     * Starts the platform scan session.
+     *
+     * @param onResult Invoked once with the outcome if the session reaches a tag.
+     */
+    protected open fun platformRead(onResult: (Result) -> Unit) {}
 
     /**
      * Starts the platform write session for [records].
      *
      * @param records The records to write to the tag.
+     * @param onResult Invoked once with the outcome if the session reaches a tag.
      */
-    protected open fun platformWrite(records: List<NfcRecord>) {}
+    protected open fun platformWrite(records: List<NfcRecord>, onResult: (Result) -> Unit) {}
 
     companion object {
         private const val TAG = "NfcController"
