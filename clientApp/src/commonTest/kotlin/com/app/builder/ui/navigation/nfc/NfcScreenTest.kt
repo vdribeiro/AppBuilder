@@ -4,6 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -46,9 +49,20 @@ import com.app.builder.ui.component.user.userLinkPickerStore
 private class FakeNfcController(override val available: Boolean): NfcController() {
     /** Records handed to every write session, in order. */
     val written = mutableListOf<List<NfcRecord>>()
+    /** The callback handed to the active session. */
+    private var onResult: ((Result) -> Unit)? = null
 
-    override fun platformWrite(records: List<NfcRecord>) {
+    override fun platformRead(onResult: (Result) -> Unit) {
+        this.onResult = onResult
+    }
+
+    override fun platformWrite(records: List<NfcRecord>, onResult: (Result) -> Unit) {
         written += records
+        this.onResult = onResult
+    }
+
+    override fun platformStop() {
+        onResult = null
     }
 
     /**
@@ -57,7 +71,7 @@ private class FakeNfcController(override val available: Boolean): NfcController(
      * @param result The outcome of the session.
      */
     fun finish(result: Result) {
-        report(result = result)
+        onResult?.invoke(result)
         stop()
     }
 }
@@ -85,9 +99,10 @@ class NfcScreenTest: TestCase() {
      *
      * @param nfcController The controller the screen drives.
      * @param credentials The credentials to log in with.
+     * @param visible If the screen is in the composition.
      * @return The stores backing the screen.
      */
-    private suspend fun ComposeUiTest.setUpScreen(nfcController: NfcController, credentials: UserCredentials = FakeData.adminCredentials): NfcStores {
+    private suspend fun ComposeUiTest.setUpScreen(nfcController: NfcController, credentials: UserCredentials = FakeData.adminCredentials, visible: () -> Boolean = { true }): NfcStores {
         val useCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -109,7 +124,7 @@ class NfcScreenTest: TestCase() {
 
         setUI {
             CompositionLocalProvider(LocalNfcController provides nfcController) {
-                NfcScreen(
+                if (visible()) NfcScreen(
                     sessionStore = sessionStore,
                     buildingFiltersStore = buildingFiltersStore,
                     buildingPickerStore = buildingPickerStore,
@@ -140,6 +155,20 @@ class NfcScreenTest: TestCase() {
         onNodeWithTag(testTag = "nfc_write_tag").assertIsNotEnabled()
     }
 
+    /** Verifies that leaving the screen stops the session it started. */
+    @Test
+    fun stopOnLeave() = runUITest {
+        val nfcController = FakeNfcController(available = true)
+        var visible by mutableStateOf(value = true)
+        setUpScreen(nfcController = nfcController, visible = { visible })
+
+        onNodeWithText(text = "nfc_scan_start").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+
+        visible = false
+        waitUntil { nfcController.state.value == NfcController.State.Idle }
+    }
+
     /** Verifies that the status and the scan controls follow the controller from idle to scanning and back. */
     @Test
     fun scan() = runUITest {
@@ -166,14 +195,19 @@ class NfcScreenTest: TestCase() {
     fun scanResult() = runUITest {
         val nfcController = FakeNfcController(available = true)
         setUpScreen(nfcController = nfcController)
-        waitForIdle()
 
+        onNodeWithText(text = "nfc_scan_start").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = listOf(NfcRecord.Open(entityType = EntityType.TASK)))))
         waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read")).fetchSemanticsNodes().isNotEmpty() }
 
+        onNodeWithText(text = "nfc_scan_start").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = emptyList())))
         waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_empty")).fetchSemanticsNodes().isNotEmpty() }
 
+        onNodeWithText(text = "nfc_scan_start").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(result = NfcController.Result.ReadFailed)
         waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read_failed")).fetchSemanticsNodes().isNotEmpty() }
     }
@@ -212,6 +246,8 @@ class NfcScreenTest: TestCase() {
         waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_written")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(testTag = "nfc_write_cancel").assertDoesNotExist()
 
+        onNodeWithTag(testTag = "nfc_write_tag").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Writing }
         nfcController.finish(result = NfcController.Result.WriteFailed)
         waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_write_failed")).fetchSemanticsNodes().isNotEmpty() }
     }

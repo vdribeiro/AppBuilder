@@ -4,7 +4,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.ui.component.building.buildingFiltersStore
+import com.app.builder.ui.component.building.buildingLinkPickerStore
+import com.app.builder.ui.component.equipment.equipmentFiltersStore
+import com.app.builder.ui.component.equipment.equipmentLinkPickerStore
+import com.app.builder.ui.component.material.materialFiltersStore
+import com.app.builder.ui.component.material.materialLinkPickerStore
 import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.component.task.taskFiltersStore
+import com.app.builder.ui.component.task.taskLinkPickerStore
+import com.app.builder.ui.component.user.userFiltersStore
+import com.app.builder.ui.component.user.userLinkPickerStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.Screen
 
@@ -17,6 +27,16 @@ fun EntryProviderScope<NavKey>.nfcProvider(useCases: UseCases) {
     entry<Screen.NFC> {
         NfcScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
+            buildingFiltersStore = buildingFiltersStore(),
+            buildingPickerStore = viewModel(key = "building_picker") { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, single = true) },
+            equipmentFiltersStore = equipmentFiltersStore(),
+            equipmentPickerStore = viewModel(key = "equipment_picker") { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true) },
+            materialFiltersStore = materialFiltersStore(),
+            materialPickerStore = viewModel(key = "material_picker") { materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true) },
+            taskFiltersStore = taskFiltersStore(),
+            taskPickerStore = viewModel(key = "task_picker") { taskLinkPickerStore(taskUseCases = useCases.taskUseCases, single = true) },
+            userFiltersStore = userFiltersStore(),
+            userPickerStore = viewModel(key = "user_picker") { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) },
             store = viewModel { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases) },
         )
     }
