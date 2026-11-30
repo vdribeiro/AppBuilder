@@ -18,8 +18,11 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import io.ktor.http.HttpStatusCode
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
+import com.app.builder.contentEqualsInConstantTime
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
+import com.app.builder.core.security.decrypt
+import com.app.builder.core.security.encrypt
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
@@ -200,10 +203,18 @@ class AuthenticationGateway(
         Telemetry.info(tag = TAG, message = "Successfully changed the password of user $userUuid")
 
         val salt = uuid().toString()
-        database.safeTransaction {
-            sessionDao.resetSessionVerifier(salt = salt, userUuid = userUuid)
+        val reset = database.safeTransaction {
+            sessionDao.resetSessionVerifier(salt = salt, userUuid = userUuid) > 0
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to reset session verifier", throwable = it)
+        }.getOrDefault(defaultValue = false)
+        if (!reset) {
+            database.safeTransaction {
+                deleteSession(userUuid = userUuid)
+            }.onFailure {
+                Telemetry.error(tag = TAG, message = "Unable to delete the session of user $userUuid after its verifier could not be reset", throwable = it)
+            }
+            return@withContext PasswordResult.Success(data = Unit)
         }
         storeVerifier(credentials = UserCredentials(username = session.username, password = newPassword), userUuid = userUuid, salt = salt)
         PasswordResult.Success(data = Unit)
@@ -318,7 +329,7 @@ class AuthenticationGateway(
 
     /**
      * Performs a local identity verification lookup using a deterministic credential combination.
-     * Looks the session up by username and checks the password against the stored verifier. A session without a verifier matches no password.
+     * Looks the session up by username and checks the password against the decrypted stored verifier, in constant time. A session without a verifier matches no password.
      * A match cancels the user's pending logout on the [Scheduler], which keeps the stored session, and sets the user as the current one.
      *
      * @param credentials The user's login credentials to verify against the local database.
@@ -330,11 +341,12 @@ class AuthenticationGateway(
             Telemetry.info(tag = TAG, message = "No verifier stored for the session of user ${session.userUuid}")
             return null
         }
+        val decryptedVerifier = decrypt(content = storedVerifier) ?: return null
         val verifier = credentials.deriveVerifier(salt = session.salt) ?: run {
             Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
             return null
         }
-        if (verifier != storedVerifier) return null
+        if (!verifier.contentEqualsInConstantTime(other = decryptedVerifier)) return null
         val user = getUserByUsername(username = credentials.username) ?: return null
         val job = Job(
             userUuid = user.uuid,
@@ -347,7 +359,7 @@ class AuthenticationGateway(
     }
 
     /**
-     * Derives the verifier of [credentials] under [salt] in [scope], and stores it in the session of [userUuid] if that session still has [salt] and no verifier.
+     * Derives the verifier of [credentials] under [salt] in [scope], and stores it encrypted in the session of [userUuid] if that session still has [salt] and no verifier.
      * The derivation outlives the caller; if the app stops first, the session keeps no verifier.
      *
      * @param credentials The credentials the verifier is derived from.
@@ -360,8 +372,9 @@ class AuthenticationGateway(
                 Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
                 return@launch
             }
+            val encryptedVerifier = encrypt(content = verifier) ?: return@launch
             val stored = database.safeTransaction {
-                sessionDao.setSessionVerifier(verifier = verifier, userUuid = userUuid, salt = salt) > 0
+                sessionDao.setSessionVerifier(verifier = encryptedVerifier, userUuid = userUuid, salt = salt) > 0
             }.onFailure {
                 Telemetry.error(tag = TAG, message = "Unable to store session verifier", throwable = it)
             }.getOrDefault(defaultValue = false)

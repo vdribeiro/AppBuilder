@@ -62,6 +62,7 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
         if (flags.users && permissions[EntityType.USER] != null) add(NavigationRoute.USER)
         if (flags.tasks && permissions[EntityType.TASK] != null) add(NavigationRoute.TASK)
         if (flags.registries && permissions[EntityType.REGISTRY] != null) add(NavigationRoute.REGISTRY)
+        if (flags.home) add(NavigationRoute.HOME)
         if (listOf(
                 EntityType.CLIENT_FLAG,
                 EntityType.CLIENT_CONFIG,
@@ -78,12 +79,11 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
         if (flags.deviceFiles) add(NavigationRoute.DEVICE_FILE)
         if (flags.design) addAll(
             elements = listOf(
-                NavigationRoute.DESIGN_COMPONENTS,
                 NavigationRoute.DESIGN_COLORS,
                 NavigationRoute.DESIGN_SHAPES,
-                NavigationRoute.DESIGN_TYPOGRAPHY
+                NavigationRoute.DESIGN_TYPOGRAPHY,
+                NavigationRoute.DESIGN_COMPONENTS,
             )
         )
-        if (flags.home) add(NavigationRoute.HOME)
     }.toPersistentList()
 }

@@ -49,6 +49,7 @@ interface AuthenticationUseCases {
 
     /**
      * Changes the password of a user's account, which requires a connection, and ends the account's sessions on other devices.
+     * When the session's previous verifier can't be cleared after the change, the local session is deleted.
      *
      * @param userUuid The unique identifier of the user whose password to change.
      * @param currentPassword The current password of the account.

@@ -17,7 +17,9 @@ import kotlinx.coroutines.withTimeout
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.security.decrypt
 import com.app.builder.core.security.deriveKey
+import com.app.builder.core.security.encrypt
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.SessionSchema
 import com.app.builder.domain.PasswordFailure
@@ -91,7 +93,7 @@ class AuthenticationUseCasesTest: TestCase() {
                 userUuid = FakeData.adminUser.uuid,
                 username = username,
                 salt = salt,
-                verifier = deriveKey(password = FakeData.adminCredentials.password, salt = salt)!!,
+                verifier = encrypt(content = deriveKey(password = FakeData.adminCredentials.password, salt = salt)!!)!!,
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
                 expiredAt = null
@@ -169,7 +171,7 @@ class AuthenticationUseCasesTest: TestCase() {
                 userUuid = FakeData.adminUser.uuid,
                 username = credentials.username,
                 salt = salt,
-                verifier = deriveKey(password = credentials.password, salt = salt)!!,
+                verifier = encrypt(content = deriveKey(password = credentials.password, salt = salt)!!)!!,
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
                 expiredAt = null
@@ -194,7 +196,7 @@ class AuthenticationUseCasesTest: TestCase() {
         .getJobsByState(states = Job.State.entries)
         .awaitAsList()
 
-    /** Verifies that an online login stores the session's verifier in the background, after which the same credentials log in offline. */
+    /** Verifies that an online login stores the session's verifier, encrypted, in the background, after which the same credentials log in offline. */
     @Test
     fun loginStoresVerifierInBackground() = runUnitTest {
         val authenticationUseCases = dependency.get()
@@ -204,7 +206,7 @@ class AuthenticationUseCasesTest: TestCase() {
 
         assertIs<LoginResult.Success>(value = authenticationUseCases.login(credentials = FakeData.adminCredentials))
         val session = awaitVerifier(userUuid = FakeData.adminUser.uuid)
-        assertEquals(expected = deriveKey(password = FakeData.adminCredentials.password, salt = session.salt), actual = session.verifier)
+        assertEquals(expected = deriveKey(password = FakeData.adminCredentials.password, salt = session.salt), actual = decrypt(content = session.verifier!!))
 
         ClientFlags.set { it.copy(http = false) }
         assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.login(credentials = FakeData.adminCredentials))
@@ -287,7 +289,7 @@ class AuthenticationUseCasesTest: TestCase() {
 
         val updatedSession = awaitVerifier(userUuid = userUuid)
         assertNotEquals(illegal = session.salt, actual = updatedSession.salt)
-        assertEquals(expected = deriveKey(password = "new_password", salt = updatedSession.salt), actual = updatedSession.verifier)
+        assertEquals(expected = deriveKey(password = "new_password", salt = updatedSession.salt), actual = decrypt(content = updatedSession.verifier!!))
         assertEquals(expected = session.copy(salt = updatedSession.salt, verifier = updatedSession.verifier), actual = updatedSession)
     }
 
