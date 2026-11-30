@@ -120,7 +120,7 @@ class NfcControllerTest: TestCase() {
         val results = mutableListOf<NfcController.Result>()
         reader.write(records = listOf(fillerRecord), onResult = { results.add(element = it) })
 
-        val written = NfcController.Result.Written(tag = NfcTag(id = "tag", records = listOf(fillerRecord)))
+        val written = NfcController.Result.Written(id = "tag", records = listOf(fillerRecord))
         reader.onResult?.invoke(written)
 
         assertEquals(expected = listOf<NfcController.Result>(written), actual = results)

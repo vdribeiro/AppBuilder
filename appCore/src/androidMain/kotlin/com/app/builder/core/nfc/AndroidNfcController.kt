@@ -159,8 +159,7 @@ internal class AndroidNfcController: NfcController() {
                         it.writeNdefMessage(message)
                     }
                 }
-                val nfcTag = NfcTag(id = tag.id.toHex(), records = records)
-                onResult(Result.Written(tag = nfcTag))
+                onResult(Result.Written(id = tag.id.toHex(), records = records))
             } catch (throwable: Throwable) {
                 Telemetry.error(tag = TAG, message = "Unable to write tag", throwable = throwable)
                 onResult(Result.WriteFailed)

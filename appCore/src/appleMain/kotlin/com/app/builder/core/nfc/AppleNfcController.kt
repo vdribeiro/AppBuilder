@@ -176,8 +176,7 @@ internal class AppleNfcController: NfcController() {
                     return@writeNDEF
                 }
 
-                val nfcTag = NfcTag(id = tag.serialNumber(), records = records)
-                onResult(Result.Written(tag = nfcTag))
+                onResult(Result.Written(id = tag.serialNumber(), records = records))
                 session.alertMessage = "nfc_tag_written"
                 session.invalidateSession()
                 stop()

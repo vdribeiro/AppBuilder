@@ -38,9 +38,10 @@ open class NfcController {
         /**
          * The records were written to a tag.
          *
-         * @property tag The tag with the records written to it.
+         * @property id The serial number of the tag, or an empty string if the tag's type exposes none.
+         * @property records The records written to the tag.
          */
-        data class Written(val tag: NfcTag): Result
+        data class Written(val id: String, val records: List<NfcRecord>): Result
         /** A tag was detected but could not be read. */
         data object ReadFailed: Result
         /** A tag was detected but could not be written to. */

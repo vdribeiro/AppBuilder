@@ -6,10 +6,10 @@ import kotlinx.serialization.Serializable
 import com.app.builder.domain.EntityType
 
 /**
- * An NFC tag that was read or written to. A tag that was written to carries only its [id] and the written [records].
+ * An NFC tag that was read.
  *
  * @property id The tag's serial number, or an empty string if the tag's type exposes none.
- * @property records The [NfcRecord]s decoded from the tag's NDEF message, or the ones written to it.
+ * @property records The [NfcRecord]s decoded from the tag's NDEF message.
  * @property contents The non-empty records of the tag's NDEF message, as text.
  * @property technologies The technologies of the tag, empty if its type isn't recognized.
  * @property size The maximum size of the tag's NDEF message in bytes, or null if the tag doesn't report it.

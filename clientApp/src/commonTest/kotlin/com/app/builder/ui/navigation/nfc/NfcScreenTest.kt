@@ -286,7 +286,7 @@ class NfcScreenTest: TestCase() {
         waitUntil { store.state.writable }
         onNodeWithTag(testTag = "nfc_write_tag").performClick()
         waitUntil { nfcController.state.value == NfcController.State.Writing }
-        nfcController.finish(result = NfcController.Result.Written(tag = NfcTag(id = "tag", records = nfcController.written.last())))
+        nfcController.finish(result = NfcController.Result.Written(id = "tag", records = nfcController.written.last()))
         waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_written")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(testTag = "nfc_write_cancel").assertDoesNotExist()
 
