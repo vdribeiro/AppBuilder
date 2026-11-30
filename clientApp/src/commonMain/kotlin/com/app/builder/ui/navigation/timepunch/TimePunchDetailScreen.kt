@@ -37,7 +37,7 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The user-facing Time Punch Detail Screen, showing a single time punch and editing its time, and its user while it is new.
+ * The user-facing Time Punch Detail Screen, showing a single time punch and editing its user and time.
  *
  * @param sessionStore The session store shared by every screen.
  * @param filtersStore The time punch filters shared by every time punch screen, shown when the time punch list is beside this screen.
@@ -95,9 +95,9 @@ fun TimePunchDetailScreen(
                 deletedAt = timePunch?.deletedAt?.toString(),
                 userUuid = timePunch?.userUuid?.toString(),
                 userName = timePunch?.let { state.userNames[it.userUuid] },
-                onUserClick = if (timePunch != null && state.new) {
-                    { userPickerStore.send(action = LinkPickerAction.Open(picked = setOf(element = timePunch.userUuid))) }
-                } else null,
+                onUserClick = timePunch?.let {
+                    { userPickerStore.send(action = LinkPickerAction.Open(picked = setOf(element = it.userUuid))) }
+                },
                 time = timePunch?.time?.toString(),
                 onTimeChange = { utc -> utc.toInstant()?.let { store.send(action = TimePunchDetailScreenAction.ChangeTime(time = it)) } },
                 source = timePunch?.source?.translationKey,

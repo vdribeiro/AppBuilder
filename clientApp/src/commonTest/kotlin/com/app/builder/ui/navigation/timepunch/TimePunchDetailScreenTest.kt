@@ -174,7 +174,7 @@ class TimePunchDetailScreenTest: TestCase() {
         waitUntil { store.state.timePunch?.time == time }
     }
 
-    /** Verifies that the edit button swaps the buttons, keeps the user fixed, and makes the time open its picker, which changes the time when confirmed and keeps it when dismissed. */
+    /** Verifies that the edit button swaps the buttons, opens the user to picking, and makes the time open its picker, which changes the time when confirmed and keeps it when dismissed. */
     @Test
     fun editTime() = runUITest {
         val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
@@ -189,7 +189,7 @@ class TimePunchDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
         onNodeWithTag(testTag = "action_save").assertIsDisplayed()
         onNodeWithTag(testTag = "action_cancel").assertIsDisplayed()
-        onNodeWithTag(testTag = "time_punch_user_pick").assertDoesNotExist()
+        onNodeWithTag(testTag = "time_punch_user_pick").assertIsDisplayed()
 
         onNodeWithTag(testTag = "time_punch_time").performClick()
         onNodeWithText(text = "time_punch_picker_cancel").assertIsDisplayed().performClick()
@@ -346,6 +346,34 @@ class TimePunchDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "time_punch_user_pick").assertDoesNotExist()
         onNodeWithText(text = other.name).assertIsDisplayed()
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
+    }
+
+    /** Verifies that a user picked in the picker and confirmed while editing becomes the user of a stored time punch once saved. */
+    @Test
+    fun saveTimePunchForPickedUser() = runUITest {
+        val useCases = storedTimePunchUseCases()
+        val other = FakeData.user.copy(uuid = uuid(), name = "Jane Doe")
+        useCases.userUseCases.upsertUser(user = other)
+        val (store, sessionStore, userPickerStore) = setTimePunchDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.timePunch != null && sessionStore.state.account != null && userPickerStore.state.items.any { it.uuid == other.uuid.toString() } }
+        onNodeWithTag(testTag = "action_edit").performClick()
+        waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "time_punch_user_pick").performClick()
+        waitUntil { userPickerStore.state.open }
+        assertEquals(expected = setOf(element = stored.userUuid), actual = userPickerStore.state.picked.toSet())
+        onNodeWithTag(testTag = "user_row_${userPickerStore.state.items.indexOfFirst { it.uuid == other.uuid.toString() }}").performClick()
+        waitUntil { userPickerStore.state.picked.toSet() == setOf(element = other.uuid) }
+        onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "user_picker"))).performClick()
+        waitUntil { !userPickerStore.state.open && store.state.timePunch?.userUuid == other.uuid }
+
+        onNodeWithTag(testTag = "action_save").performClick()
+        waitUntil { !store.state.editing }
+
+        val saved = useCases.timePunchUseCases.observeTimePunch(uuid = stored.uuid).first { it?.userUuid == other.uuid }
+        assertEquals(expected = stored.time, actual = saved?.time)
+        onNodeWithTag(testTag = "time_punch_user_pick").assertDoesNotExist()
+        onNodeWithText(text = other.name).assertIsDisplayed()
     }
 
     /** Verifies that canceling a new time punch leaves the screen without storing it. */
