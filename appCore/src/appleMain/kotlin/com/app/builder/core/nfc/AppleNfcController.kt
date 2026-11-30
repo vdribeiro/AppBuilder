@@ -31,8 +31,6 @@ internal class AppleNfcController: NfcController() {
     private var session: NFCNDEFReaderSession? = null
     /** The delegate backing [session], kept alive for the session's lifetime since [NFCNDEFReaderSession.delegate] is a weak reference. */
     private var delegate: ReaderDelegate? = null
-    /** Records queued for the next tag detected while [State.Writing]. */
-    private var pendingRecords: List<NfcRecord>? = null
 
     override val available: Boolean = NFCNDEFReaderSession.readingAvailable
 
@@ -40,7 +38,6 @@ internal class AppleNfcController: NfcController() {
         super.platformDispose()
         session = null
         delegate = null
-        pendingRecords = null
     }
 
     override fun platformStop() {
@@ -48,24 +45,28 @@ internal class AppleNfcController: NfcController() {
         session?.invalidateSession()
         session = null
         delegate = null
-        pendingRecords = null
     }
 
-    override fun platformRead() {
-        super.platformRead()
-        pendingRecords = null
-        scan()
+    override fun platformRead(onResult: (Result) -> Unit) {
+        super.platformRead(onResult = onResult)
+        scan(onTag = { tag, session -> readTag(tag = tag, session = session, onResult = onResult) })
     }
 
-    override fun platformWrite(records: List<NfcRecord>) {
-        super.platformWrite(records = records)
-        pendingRecords = records
-        scan()
+    override fun platformWrite(records: List<NfcRecord>, onResult: (Result) -> Unit) {
+        super.platformWrite(records = records, onResult = onResult)
+        scan(onTag = { tag, session -> writeTag(tag = tag, session = session, records = records, onResult = onResult) })
     }
 
-    /** Begins a new [NFCNDEFReaderSession], replacing [session]/[delegate] with the new instances. */
-    private fun scan() {
-        val newDelegate = ReaderDelegate(onTag = ::handleTag)
+    /**
+     * Begins a new [NFCNDEFReaderSession], replacing [session]/[delegate] with the new instances.
+     *
+     * @param onTag Invoked with each tag the session detects and the session itself.
+     */
+    private fun scan(onTag: (NFCNDEFTagProtocol, NFCNDEFReaderSession) -> Unit) {
+        val newDelegate = ReaderDelegate(
+            onTag = onTag,
+            onInvalidate = { session -> if (this.session === session) stop() }
+        )
         val newSession = NFCNDEFReaderSession(
             delegate = newDelegate,
             queue = null,
@@ -79,40 +80,44 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Routes a detected tag to [readTag] or [writeTag] depending on the current [State], or invalidates [session] if neither is active.
-     *
-     * @param tag The detected tag.
-     * @param session The active reader session.
-     */
-    private fun handleTag(tag: NFCNDEFTagProtocol, session: NFCNDEFReaderSession) {
-        when (state.value) {
-            State.Scanning -> readTag(tag = tag, session = session)
-            State.Writing -> writeTag(tag = tag, session = session)
-            State.Idle -> stop()
-        }
-    }
-
-    /**
      * Connects to [tag] and reads its NDEF message.
      *
      * @param tag The tag to read.
      * @param session The active reader session.
+     * @param onResult Invoked with the read tag or the failure.
      */
-    private fun readTag(tag: NFCNDEFTagProtocol, session: NFCNDEFReaderSession) {
+    private fun readTag(
+        tag: NFCNDEFTagProtocol,
+        session: NFCNDEFReaderSession,
+        onResult: (Result) -> Unit
+    ) {
         session.connectToTag(tag = tag) { connectError ->
             if (connectError != null) {
-                invalidateSession(session = session, message = "Unable to connect to tag", error = connectError)
+                invalidateSession(
+                    session = session,
+                    message = "Unable to connect to tag",
+                    error = connectError,
+                    onResult = onResult,
+                    result = Result.ReadFailed
+                )
                 return@connectToTag
             }
 
             tag.readNDEFWithCompletionHandler { message, readError ->
                 if (readError != null) {
-                    invalidateSession(session = session, message = "Unable to read tag", error = readError)
+                    invalidateSession(
+                        session = session,
+                        message = "Unable to read tag",
+                        error = readError,
+                        onResult = onResult,
+                        result = Result.ReadFailed
+                    )
                     return@readNDEFWithCompletionHandler
                 }
 
                 val records = message?.records?.mapNotNull { record -> (record as? NFCNDEFPayload)?.toNfcRecord() } ?: emptyList()
                 TagProvider.sendTag(tag = NfcTag(id = tag.serialNumber(), records = records))
+                onResult(Result.Read)
 
                 session.alertMessage = "nfc_tag_read"
                 session.invalidateSession()
@@ -122,30 +127,45 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Connects to [tag] and writes [pendingRecords] to it.
+     * Connects to [tag] and writes [records] to it.
      *
      * @param tag The tag to write to.
      * @param session The active reader session.
+     * @param records The records to write.
+     * @param onResult Invoked once the records are written or the write fails.
      */
-    private fun writeTag(tag: NFCNDEFTagProtocol, session: NFCNDEFReaderSession) {
-        val records = pendingRecords ?: run {
-            invalidateSession(session = session, message = "No pending records")
-            return
-        }
-
+    private fun writeTag(
+        tag: NFCNDEFTagProtocol,
+        session: NFCNDEFReaderSession,
+        records: List<NfcRecord>,
+        onResult: (Result) -> Unit
+    ) {
         session.connectToTag(tag = tag) { connectError ->
             if (connectError != null) {
-                invalidateSession(session = session, message = "Unable to connect to tag", error = connectError)
+                invalidateSession(
+                    session = session,
+                    message = "Unable to connect to tag",
+                    error = connectError,
+                    onResult = onResult,
+                    result = Result.WriteFailed
+                )
                 return@connectToTag
             }
 
             val message = NFCNDEFMessage(nDEFRecords = records.mapNotNull { it.toNdefPayload() })
             tag.writeNDEF(ndefMessage = message) { writeError ->
                 if (writeError != null) {
-                    invalidateSession(session = session, message = "Unable to write tag", error = writeError)
+                    invalidateSession(
+                        session = session,
+                        message = "Unable to write tag",
+                        error = writeError,
+                        onResult = onResult,
+                        result = Result.WriteFailed
+                    )
                     return@writeNDEF
                 }
 
+                onResult(Result.Written)
                 session.alertMessage = "nfc_tag_written"
                 session.invalidateSession()
                 stop()
@@ -154,15 +174,24 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Logs [error] under [message], invalidates [session] with the same message shown to the user, and returns to [State.Idle].
+     * Logs [error] under [message], invalidates [session] with the same message shown to the user, reports [result] and returns to [State.Idle].
      *
      * @param session The session to invalidate.
      * @param message Shown to the user and logged alongside [error].
      * @param error The underlying Core NFC error.
+     * @param onResult Invoked with [result].
+     * @param result The failure to report.
      */
-    private fun invalidateSession(session: NFCNDEFReaderSession, message: String, error: NSError? = null) {
+    private fun invalidateSession(
+        session: NFCNDEFReaderSession,
+        message: String,
+        error: NSError? = null,
+        onResult: (Result) -> Unit,
+        result: Result
+    ) {
         Telemetry.error(tag = TAG, message = message, throwable = error?.let { Throwable(message = it.localizedDescription) })
         session.invalidateSessionWithErrorMessage(errorMessage = message)
+        onResult(result)
         stop()
     }
 
@@ -170,9 +199,11 @@ internal class AppleNfcController: NfcController() {
      * Core NFC reader-session delegate.
      *
      * @property onTag Called with the detected tag and its session whenever [readerSession] fires.
+     * @property onInvalidate Called with the session once Core NFC invalidates it.
      */
     private class ReaderDelegate(
         private val onTag: (NFCNDEFTagProtocol, NFCNDEFReaderSession) -> Unit,
+        private val onInvalidate: (NFCNDEFReaderSession) -> Unit,
     ): NSObject(), NFCNDEFReaderSessionDelegateProtocol {
 
         @ObjCSignatureOverride
@@ -186,6 +217,7 @@ internal class AppleNfcController: NfcController() {
 
         override fun readerSession(session: NFCNDEFReaderSession, didInvalidateWithError: NSError) {
             Telemetry.error(tag = TAG, message = "NFC session invalidated: ${didInvalidateWithError.localizedDescription}")
+            onInvalidate(session)
         }
     }
 
