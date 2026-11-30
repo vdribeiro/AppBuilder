@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.authentication
 
-import kotlin.time.measureTimedValue
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -373,9 +372,8 @@ class AuthenticationGateway(
      * @return The derived verifier, or `null` if derivation failed.
      */
     private suspend fun deriveVerifier(credentials: UserCredentials, salt: String): String? {
-        val (verifier, duration) = measureTimedValue { credentials.deriveVerifier(salt = salt) }
+        val verifier = credentials.deriveVerifier(salt = salt)
         if (verifier == null) Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
-        else Telemetry.info(tag = TAG, message = "Derived the credentials verifier in ${duration.inWholeMilliseconds} ms")
         return verifier
     }
 

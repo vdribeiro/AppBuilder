@@ -848,6 +848,7 @@ A user who logged out can log back in without a connection, as long as their ses
 * **It is tried only when the server gives no answer**: no connection, the network disabled or a timeout. Once the server answers, a refused login fails without the local check, whatever the status, so a changed password or a server error can't be bypassed with what the device remembers.
 * **A match cancels the user's pending logout**, so the session they already had carries on and their queued work syncs when the connection returns.
 * **It opens no new session.** A session that is [expired](#tokens--refresh) stays expired until the user logs in online.
+* **It needs the verifier of the last online login.** An online login or a password change saves the session with a new salt and no verifier, then derives the verifier in the background, in memory only. Until that finishes, a few seconds on slow phones, offline login refuses; if the app closes first, it refuses until the next online login.
 
 ### Account Deletion
 
@@ -1087,6 +1088,7 @@ Without a secret store it falls back to the machine identity (`machine-id`, `Mac
 This is the layer [`StorageFile`](#persisted-storage) builds on to make encryption at rest a per-file boolean.
 
 **[Offline login](#offline-login)** uses `deriveKey`, a PBKDF2-HMAC-SHA256 derivation. The local `Session` table stores a `username`, a random per-session `salt` and a `verifier = deriveKey(password, salt)`.
+The verifier is derived after the session is saved and stored only if the session still has the salt it was derived for, so a logout, a new login or a password change in the meantime discards it.
 The username ties a match to one user, so two accounts with the same password can't log each other in; the per-session salt means identical passwords look different on disk and no precomputed table breaks every install.
 The verifier only authenticates the offline login and is never used as a key.
 The same row keeps the session's access and refresh tokens, encrypted with `encrypt`, and `expiredAt`, set once the server refuses the session (see [Tokens & Refresh](#tokens--refresh)).
