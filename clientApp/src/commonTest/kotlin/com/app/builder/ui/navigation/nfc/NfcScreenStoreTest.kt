@@ -7,7 +7,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcRecord
+import com.app.builder.core.nfc.NfcTag
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
@@ -97,6 +99,17 @@ class NfcScreenStoreTest: TestCase() {
         store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.REGISTRY))
 
         assertEquals(expected = EntityType.EQUIPMENT, actual = store.stateFlow.value.entityType)
+    }
+
+    /** Verifies that a read tag becomes the last tag read. */
+    @Test
+    fun changeTag() = runUnitTest {
+        val store = store()
+        val tag = NfcTag(id = "tag", records = emptyList(), contents = listOf(NfcContent(type = "text", value = "Hello")))
+
+        store.send(action = NfcScreenAction.ChangeTag(tag = tag))
+
+        assertEquals(expected = tag, actual = store.stateFlow.value.tag)
     }
 
     /** Verifies that the create instruction acts on the entity type alone, clearing the picked entity. */

@@ -202,7 +202,15 @@
     "nfc_entity_clear":       { "en": "Clear", "pt": "Limpar" },
     "nfc_pick_entity":        { "en": "Pick an item", "pt": "Escolher um item" },
     "nfc_write_tag":          { "en": "Write tag", "pt": "Escrever tag" },
-    "nfc_write_cancel":       { "en": "Cancel", "pt": "Cancelar" }
+    "nfc_write_cancel":       { "en": "Cancel", "pt": "Cancelar" },
+    "nfc_tag":                { "en": "Last tag read", "pt": "Última tag lida" },
+    "nfc_tag_id":             { "en": "Identifier", "pt": "Identificador" },
+    "nfc_tag_technologies":   { "en": "Technology", "pt": "Tecnologia" },
+    "nfc_tag_size":           { "en": "Capacity (bytes)", "pt": "Capacidade (bytes)" },
+    "nfc_tag_writable":       { "en": "Writable", "pt": "Gravável" },
+    "nfc_tag_writable_yes":   { "en": "Yes", "pt": "Sim" },
+    "nfc_tag_writable_no":    { "en": "No", "pt": "Não" },
+    "nfc_tag_contents":       { "en": "Contents", "pt": "Conteúdo" }
   },
   "camera": {
     "camera_not_supported": { "en": "Not supported", "pt": "Não suportado" }

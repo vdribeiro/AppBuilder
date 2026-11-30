@@ -59,6 +59,40 @@ class NfcTagTest: TestCase() {
         )
     }
 
+    /** Verifies that a text record shows its text without the status byte and language code, in UTF-8 and in UTF-16. */
+    @Test
+    fun textRecordContent() = runUnitTest {
+        val utf8 = byteArrayOf(0x02) + "en".encodeToByteArray() + "Olá".encodeToByteArray()
+        val utf16 = byteArrayOf(0x82.toByte()) + "en".encodeToByteArray() + byteArrayOf(0x00, 0x48, 0x00, 0x69)
+
+        assertEquals(expected = NfcContent(type = "text", value = "Olá"), actual = NfcContent.from(format = 1, type = "T".encodeToByteArray(), payload = utf8))
+        assertEquals(expected = NfcContent(type = "text", value = "Hi"), actual = NfcContent.from(format = 1, type = "T".encodeToByteArray(), payload = utf16))
+    }
+
+    /** Verifies that a URI record shows its address with the prefix of its identifier code, and an absolute URI record the address in its type. */
+    @Test
+    fun uriRecordContent() = runUnitTest {
+        val payload = byteArrayOf(0x04) + "example.com".encodeToByteArray()
+
+        assertEquals(expected = NfcContent(type = "uri", value = "https://example.com"), actual = NfcContent.from(format = 1, type = "U".encodeToByteArray(), payload = payload))
+        assertEquals(expected = NfcContent(type = "uri", value = "https://example.com"), actual = NfcContent.from(format = 3, type = "https://example.com".encodeToByteArray(), payload = byteArrayOf()))
+    }
+
+    /** Verifies that any other record shows under its type, with its text where it is readable and its bytes in hexadecimal otherwise. */
+    @Test
+    fun otherRecordContent() = runUnitTest {
+        val type = "application/json".encodeToByteArray()
+
+        assertEquals(expected = NfcContent(type = "application/json", value = "{\"a\":1}"), actual = NfcContent.from(format = 2, type = type, payload = "{\"a\":1}".encodeToByteArray()))
+        assertEquals(expected = NfcContent(type = "application/json", value = "00FF10"), actual = NfcContent.from(format = 2, type = type, payload = byteArrayOf(0x00, 0xFF.toByte(), 0x10)))
+    }
+
+    /** Verifies that an empty record has no content. */
+    @Test
+    fun emptyRecordContent() = runUnitTest {
+        assertNull(actual = NfcContent.from(format = 0, type = byteArrayOf(), payload = byteArrayOf()))
+    }
+
     /** Verifies that a payload with an unknown record type decodes to null instead of throwing. */
     @Test
     fun unknownRecordTypeDecodesToNull() = runUnitTest {
