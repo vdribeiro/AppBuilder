@@ -14,7 +14,6 @@ import android.nfc.tech.Ndef
 import android.nfc.tech.NdefFormatable
 import com.app.builder.NfcInfo
 import com.app.builder.applicationContext
-import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.decode
@@ -34,39 +33,37 @@ internal class AndroidNfcController: NfcController() {
     private val adapter: NfcAdapter? = NfcAdapter.getDefaultAdapter(applicationContext)
     /** The current foreground activity. */
     private var activity: Activity? = null
-    /** Records queued for the next tag detected while [State.Writing]. */
-    private var pendingRecords: List<NfcRecord>? = null
 
     override val available: Boolean = adapter != null && adapter.isEnabled
 
     override fun platformDispose() {
         super.platformDispose()
         activity = null
-        pendingRecords = null
     }
 
     override fun platformStop() {
         super.platformStop()
-        pendingRecords = null
         val activity = this.activity ?: error(message = "No activity")
         val nfcAdapter = adapter ?: error(message = "No adapter")
         nfcAdapter.disableReaderMode(activity)
     }
 
-    override fun platformRead() {
-        super.platformRead()
-        pendingRecords = null
-        scan()
+    override fun platformRead(onResult: (Result) -> Unit) {
+        super.platformRead(onResult = onResult)
+        scan(onTag = { readTag(tag = it, onResult = onResult) })
     }
 
-    override fun platformWrite(records: List<NfcRecord>) {
-        super.platformWrite(records = records)
-        pendingRecords = records
-        scan()
+    override fun platformWrite(records: List<NfcRecord>, onResult: (Result) -> Unit) {
+        super.platformWrite(records = records, onResult = onResult)
+        scan(onTag = { writeTag(tag = it, records = records, onResult = onResult) })
     }
 
-    /** Enables reader mode against the current foreground activity, targeting NDEF-capable tag technologies. */
-    private fun scan() {
+    /**
+     * Enables reader mode against the current foreground activity, targeting NDEF-capable tag technologies.
+     *
+     * @param onTag Invoked with each tag detected while reader mode is enabled.
+     */
+    private fun scan(onTag: (Tag) -> Unit) {
         val activity = this.activity ?: error(message = "No activity")
         val nfcAdapter = adapter ?: error(message = "No adapter")
         val flags = NfcAdapter.FLAG_READER_NFC_A or
@@ -74,35 +71,25 @@ internal class AndroidNfcController: NfcController() {
                 NfcAdapter.FLAG_READER_NFC_F or
                 NfcAdapter.FLAG_READER_NFC_V or
                 NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
-        val readerCallback = NfcAdapter.ReaderCallback { tag -> handleTag(tag = tag) }
+        val readerCallback = NfcAdapter.ReaderCallback { tag -> onTag(tag) }
         nfcAdapter.enableReaderMode(activity, readerCallback, flags, null)
-    }
-
-    /**
-     * Routes a newly discovered [tag] to the read or write path.
-     *
-     * @param tag The tag delivered by the foreground dispatch intent.
-     */
-    private fun handleTag(tag: Tag) {
-        when (state.value) {
-            State.Scanning -> readTag(tag = tag)
-            State.Writing -> writeTag(tag = tag)
-            State.Idle -> stop()
-        }
     }
 
     /**
      * Reads [tag]'s NDEF content.
      *
      * @param tag The tag to read.
+     * @param onResult Invoked with the outcome of the read.
      */
-    private fun readTag(tag: Tag) {
+    private fun readTag(tag: Tag, onResult: (Result) -> Unit) {
         if (!mutex.tryLock()) return
         scope.launch(context = Dispatcher.IO) {
             try {
                 TagProvider.sendTag(tag = tag.toNfcTag())
+                onResult(Result.Read)
             } catch (throwable: Throwable) {
                 Telemetry.error(tag = TAG, message = "Unable to read tag", throwable = throwable)
+                onResult(Result.ReadFailed)
             } finally {
                 stop()
                 mutex.unlock()
@@ -111,15 +98,16 @@ internal class AndroidNfcController: NfcController() {
     }
 
     /**
-     * Writes [pendingRecords] to [tag], formatting it first if it isn't already NDEF-formatted.
+     * Writes [records] to [tag], formatting it first if it isn't already NDEF-formatted.
      *
      * @param tag The tag to write to.
+     * @param records The records to write.
+     * @param onResult Invoked with the outcome of the write.
      */
-    private fun writeTag(tag: Tag) {
+    private fun writeTag(tag: Tag, records: List<NfcRecord>, onResult: (Result) -> Unit) {
         if (!mutex.tryLock()) return
         scope.launch(context = Dispatcher.IO) {
             try {
-                val records = pendingRecords ?: error(message = "No pending records to write")
                 val message = NdefMessage(records.mapNotNull { it.toNdefRecord() }.toTypedArray())
                 when (val ndef = Ndef.get(tag)) {
                     null -> NdefFormatable.get(tag)?.use {
@@ -134,8 +122,10 @@ internal class AndroidNfcController: NfcController() {
                         it.writeNdefMessage(message)
                     }
                 }
+                onResult(Result.Written)
             } catch (throwable: Throwable) {
                 Telemetry.error(tag = TAG, message = "Unable to write tag", throwable = throwable)
+                onResult(Result.WriteFailed)
             } finally {
                 stop()
                 mutex.unlock()
@@ -150,27 +140,6 @@ internal class AndroidNfcController: NfcController() {
      */
     internal fun set(activity: Activity?) {
         this.activity = activity
-    }
-
-    /** Stop scan while the host activity is not in the foreground. */
-    internal fun onBackground() {
-        runCatching {
-            val activity = this.activity ?: error(message = "No activity")
-            val nfcAdapter = adapter ?: error(message = "No adapter")
-            nfcAdapter.disableReaderMode(activity)
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to pause NFC scan", throwable = it)
-        }
-    }
-
-    /** Resume scan so foreground taps are handled in-app instead of falling through to the system's NFC tag dispatch/notification. */
-    internal fun onForeground() {
-        runCatching {
-            if (!ClientFlags.value.nfc || !available) return@runCatching stop()
-            scan()
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to resume NFC scan", throwable = it)
-        }
     }
 
     /**
