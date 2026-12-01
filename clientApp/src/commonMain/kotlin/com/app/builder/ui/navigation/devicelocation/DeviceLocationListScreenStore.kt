@@ -51,6 +51,8 @@ class DeviceLocationListScreenStore(
         when (action) {
             is DeviceLocationListScreenAction.SelectDeviceLocation -> selectDeviceLocation(action = action)
             DeviceLocationListScreenAction.RecordDeviceLocation -> recordDeviceLocation(state = state)
+            DeviceLocationListScreenAction.LocationPermissionDenied -> updateState { it.copy(message = "device_location_permission_denied") }
+            DeviceLocationListScreenAction.DismissMessage -> updateState { it.copy(message = null) }
         }
     }
 
@@ -119,14 +121,17 @@ class DeviceLocationListScreenStore(
     }
 
     /**
-     * Stores the last known location of this device for the current user, when there is one.
+     * Stores the last known location of this device for the current user, or shows a message when there is none.
      *
      * @param state Device location list state at the time the location was requested.
      * @return The [Job] representing this execution.
      */
     private fun recordDeviceLocation(state: DeviceLocationListScreenState): Job = launch(id = "recordDeviceLocation") {
         val userUuid = state.userUuid ?: return@launch
-        val deviceLocation = lastKnownLocation() ?: return@launch
+        val deviceLocation = lastKnownLocation() ?: run {
+            updateState { it.copy(message = "device_location_unavailable") }
+            return@launch
+        }
         deviceLocationUseCases.upsertDeviceLocation(deviceLocation = deviceLocation.toDeviceLocation(userUuid = userUuid))
     }
 

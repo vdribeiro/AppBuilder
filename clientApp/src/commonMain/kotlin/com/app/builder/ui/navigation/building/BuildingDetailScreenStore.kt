@@ -112,6 +112,8 @@ class BuildingDetailScreenStore(
             is BuildingDetailScreenAction.ChangeLatitude -> updateState { it.copy(latitude = action.latitude) }
             is BuildingDetailScreenAction.ChangeLongitude -> updateState { it.copy(longitude = action.longitude) }
             BuildingDetailScreenAction.UseLocation -> useLocation()
+            BuildingDetailScreenAction.LocationPermissionDenied -> updateState { it.copy(message = "device_location_permission_denied") }
+            BuildingDetailScreenAction.DismissMessage -> updateState { it.copy(message = null) }
             is BuildingDetailScreenAction.SetEquipments -> updateState { it.copy(equipments = action.equipments) }
             is BuildingDetailScreenAction.RemoveEquipment -> updateState { current ->
                 current.copy(equipments = current.equipments.filter { it.uuid != action.equipmentUuid }.toImmutableList())
@@ -292,12 +294,15 @@ class BuildingDetailScreenStore(
     private fun Double.rounded(): Double = round(x = this * 1_000_000) / 1_000_000
 
     /**
-     * Fills both coordinates with the last known location of this device, when there is one.
+     * Fills both coordinates with the last known location of this device, or shows a message when there is none.
      *
      * @return The [Job] representing this execution.
      */
     private fun useLocation(): Job = launch(id = "useLocation") {
-        val location = lastKnownLocation() ?: return@launch
+        val location = lastKnownLocation() ?: run {
+            updateState { it.copy(message = "device_location_unavailable") }
+            return@launch
+        }
         updateState { it.copy(latitude = location.latitude.rounded().toString(), longitude = location.longitude.rounded().toString()) }
     }
 

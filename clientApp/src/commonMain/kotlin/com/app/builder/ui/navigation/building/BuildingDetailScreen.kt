@@ -40,7 +40,9 @@ import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.user.UserLinkPicker
+import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -112,6 +114,11 @@ fun BuildingDetailScreen(
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.BUILDING) },
+        snackbarHost = {
+            state.message?.let {
+                Snackbar(message = getTranslation(key = it), onDismiss = { store.send(action = BuildingDetailScreenAction.DismissMessage) })
+            }
+        }
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             BuildingCard(
@@ -134,8 +141,8 @@ fun BuildingDetailScreen(
                 onUseLocationClick = if (deviceLocationProvider.available) {
                     {
                         coroutineScope.launch {
-                            if (!permissionManager.grantPermission(permission = Permission.LOCATION)) return@launch
-                            store.send(action = BuildingDetailScreenAction.UseLocation)
+                            val granted = permissionManager.grantPermission(permission = Permission.LOCATION)
+                            store.send(action = if (granted) BuildingDetailScreenAction.UseLocation else BuildingDetailScreenAction.LocationPermissionDenied)
                         }
                     }
                 } else null,

@@ -165,4 +165,29 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         val recorded = useCases.deviceLocationUseCases.observeDeviceLocations().first { it.isNotEmpty() }.single()
         assertEquals(expected = fix.uuid to FakeData.adminUser.uuid, actual = recorded.uuid to recorded.userUuid)
     }
+
+    /** Verifies that recording a device location without a last known location stores nothing and shows a message, which is dismissed on request. */
+    @Test
+    fun recordDeviceLocationWithoutALocationShowsAMessage() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val store = store(useCases = useCases)
+        store.stateFlow.first { it.userUuid != null }
+
+        store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation)
+        assertEquals(expected = "device_location_unavailable", actual = store.stateFlow.first { it.message != null }.message)
+        assertEquals(expected = emptyList(), actual = useCases.deviceLocationUseCases.observeDeviceLocations().first())
+
+        store.send(action = DeviceLocationListScreenAction.DismissMessage)
+        store.stateFlow.first { it.message == null }
+    }
+
+    /** Verifies that a denied location permission shows a message. */
+    @Test
+    fun locationPermissionDeniedShowsAMessage() = runUnitTest {
+        val store = store(useCases = loggedInUseCases())
+
+        store.send(action = DeviceLocationListScreenAction.LocationPermissionDenied)
+
+        assertEquals(expected = "device_location_permission_denied", actual = store.stateFlow.first { it.message != null }.message)
+    }
 }

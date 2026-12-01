@@ -41,6 +41,10 @@ sealed interface BuildingDetailScreenAction {
     data class ChangeLongitude(val longitude: String): BuildingDetailScreenAction
     /** Fills both coordinates with the last known location of this device. */
     data object UseLocation: BuildingDetailScreenAction
+    /** Reports that the location permission was denied. */
+    data object LocationPermissionDenied: BuildingDetailScreenAction
+    /** Dismisses the message currently shown to the user. */
+    data object DismissMessage: BuildingDetailScreenAction
     /**
      * Sets the equipments linked to the edited building.
      *
@@ -115,6 +119,7 @@ sealed interface BuildingDetailScreenAction {
  * @property equipmentLinks What the current user can do with the links to the equipments of the building.
  * @property materialLinks What the current user can do with the links to the materials of the building.
  * @property userLinks What the current user can do with the links to the users of the building.
+ * @property message Translation key of the message shown to the user, or `null` when there is nothing to report.
  */
 data class BuildingDetailScreenState(
     val building: Building? = null,
@@ -133,6 +138,7 @@ data class BuildingDetailScreenState(
     val equipmentLinks: LinkPermissions = LinkPermissions(),
     val materialLinks: LinkPermissions = LinkPermissions(),
     val userLinks: LinkPermissions = LinkPermissions(),
+    val message: String? = null,
 ) {
     /** Whether [latitude] is not a number within ±90, or is missing while [longitude] is set. */
     val latitudeError: Boolean

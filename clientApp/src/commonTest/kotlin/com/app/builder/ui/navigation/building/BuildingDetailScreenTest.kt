@@ -535,6 +535,32 @@ class BuildingDetailScreenTest: TestCase() {
         store.stateFlow.first { it.latitude == "41.123457" && it.longitude == "-8.987654" }
     }
 
+    /** Verifies that using the device location without a last known location, or with the location permission denied, shows a message, which is dismissed on request. */
+    @Test
+    fun useLocationFailureShowsAMessage() = runUnitTest {
+        val useCases = storedBuildingUseCases()
+        val store = BuildingDetailScreenStore(
+            state = BuildingDetailScreenState(),
+            router = router,
+            buildingUseCases = useCases.buildingUseCases,
+            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+            buildingUserUseCases = useCases.buildingUserUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            buildingUuid = FakeData.building.uuid.toString(),
+            lastKnownLocation = { null }
+        )
+        store.stateFlow.first { it.building != null }
+
+        store.send(action = BuildingDetailScreenAction.UseLocation)
+        assertEquals(expected = "device_location_unavailable", actual = store.stateFlow.first { it.message != null }.message)
+        store.send(action = BuildingDetailScreenAction.DismissMessage)
+        store.stateFlow.first { it.message == null }
+
+        store.send(action = BuildingDetailScreenAction.LocationPermissionDenied)
+        assertEquals(expected = "device_location_permission_denied", actual = store.stateFlow.first { it.message != null }.message)
+    }
+
     /** Verifies that the use-my-location button is hidden when the device can't provide a location. */
     @Test
     fun useLocationHiddenWithoutProvider() = runUITest {

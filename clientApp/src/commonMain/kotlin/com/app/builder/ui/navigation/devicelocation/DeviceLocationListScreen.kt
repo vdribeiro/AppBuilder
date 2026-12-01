@@ -25,6 +25,7 @@ import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.button.Fab
 import com.app.builder.ui.core.button.FloatingActionButtonPadding
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.overlay.Tooltip
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.getTranslation
@@ -39,6 +40,7 @@ import com.app.builder.ui.store.previewStore
 
 /**
  * The user-facing Device Location List Screen, showing the list of device locations and, to a signed-in user on a device with a location provider, the floating button to record the location of this device.
+ * A denied location permission and a missing location show in a snackbar.
  *
  * @param sessionStore The session store shared by every screen.
  * @param filtersStore The device location filters shared by every device location screen.
@@ -69,8 +71,8 @@ fun DeviceLocationListScreen(
                         modifier = Modifier.testTag(tag = "device_location_record"),
                         onClick = {
                             coroutineScope.launch {
-                                if (!permissionManager.grantPermission(permission = Permission.LOCATION)) return@launch
-                                store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation)
+                                val granted = permissionManager.grantPermission(permission = Permission.LOCATION)
+                                store.send(action = if (granted) DeviceLocationListScreenAction.RecordDeviceLocation else DeviceLocationListScreenAction.LocationPermissionDenied)
                             }
                         },
                         content = { Icon(imageVector = Icons.Default.AddLocationAlt, contentDescription = getTranslation(key = "device_location_record")) }
@@ -78,6 +80,11 @@ fun DeviceLocationListScreen(
                 }
             }
         } else null,
+        snackbarHost = {
+            state.message?.let {
+                Snackbar(message = getTranslation(key = it), onDismiss = { store.send(action = DeviceLocationListScreenAction.DismissMessage) })
+            }
+        }
     ) {
         DeviceLocationList(
             items = state.deviceLocations,

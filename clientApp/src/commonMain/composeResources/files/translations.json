@@ -284,6 +284,8 @@
   },
   "device_location": {
     "device_location_record":      { "en": "Record location", "pt": "Registar localização" },
+    "device_location_unavailable": { "en": "Unable to get the device location", "pt": "Não foi possível obter a localização do dispositivo" },
+    "device_location_permission_denied": { "en": "Location permission denied", "pt": "Permissão de localização recusada" },
     "device_location_user_name":   { "en": "User Name", "pt": "Nome do Utilizador" },
     "device_location_user_uuid":   { "en": "User UUID", "pt": "UUID do Utilizador" },
     "device_location_device_time": { "en": "Device time", "pt": "Hora do dispositivo" },
