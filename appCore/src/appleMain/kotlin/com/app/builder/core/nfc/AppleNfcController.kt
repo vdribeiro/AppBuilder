@@ -12,8 +12,12 @@ import platform.CoreNFC.NFCNDEFReaderSessionDelegateProtocol
 import platform.CoreNFC.NFCNDEFStatusReadWrite
 import platform.CoreNFC.NFCNDEFTagProtocol
 import platform.CoreNFC.NFCTypeNameFormatMedia
+import platform.CoreNFC.NFCTypeNameFormatNFCWellKnown
+import platform.CoreNFC.wellKnownTypeTextPayloadWithString
 import platform.Foundation.NSData
 import platform.Foundation.NSError
+import platform.Foundation.NSLocale
+import platform.Foundation.currentLocale
 import platform.darwin.NSObject
 import com.app.builder.NfcInfo
 import com.app.builder.core.telemetry.Telemetry
@@ -32,6 +36,8 @@ internal class AppleNfcController: NfcController() {
     private var session: NFCNDEFReaderSession? = null
     /** The delegate backing [session], kept alive for the session's lifetime since [NFCNDEFReaderSession.delegate] is a weak reference. */
     private var delegate: ReaderDelegate? = null
+    /** The texts shown on the system NFC sheet. */
+    private var messages: Messages = Messages()
 
     override val available: Boolean = NFCNDEFReaderSession.readingAvailable
 
@@ -50,20 +56,21 @@ internal class AppleNfcController: NfcController() {
 
     override fun platformRead(onResult: (Result) -> Unit) {
         super.platformRead(onResult = onResult)
-        scan(onTag = { tag, session -> readTag(tag = tag, session = session, onResult = onResult) })
+        scan(message = messages.scanning, onTag = { tag, session -> readTag(tag = tag, session = session, onResult = onResult) })
     }
 
     override fun platformWrite(records: List<NfcRecord>, onResult: (Result) -> Unit) {
         super.platformWrite(records = records, onResult = onResult)
-        scan(onTag = { tag, session -> writeTag(tag = tag, session = session, records = records, onResult = onResult) })
+        scan(message = messages.writing, onTag = { tag, session -> writeTag(tag = tag, session = session, records = records, onResult = onResult) })
     }
 
     /**
      * Begins a new [NFCNDEFReaderSession], replacing [session]/[delegate] with the new instances.
      *
+     * @param message The text the session shows while it waits for a tag.
      * @param onTag Invoked with each tag the session detects and the session itself.
      */
-    private fun scan(onTag: (NFCNDEFTagProtocol, NFCNDEFReaderSession) -> Unit) {
+    private fun scan(message: String, onTag: (NFCNDEFTagProtocol, NFCNDEFReaderSession) -> Unit) {
         val newDelegate = ReaderDelegate(
             onTag = onTag,
             onInvalidate = { session -> if (this.session === session) stop() }
@@ -73,7 +80,7 @@ internal class AppleNfcController: NfcController() {
             queue = null,
             invalidateAfterFirstRead = false
         ).apply {
-            alertMessage = "nfc_scan_tag"
+            alertMessage = message
             beginSession()
         }
         session = newSession
@@ -129,7 +136,7 @@ internal class AppleNfcController: NfcController() {
                     TagProvider.sendTag(tag = nfcTag)
                     onResult(Result.Read(tag = nfcTag))
 
-                    session.alertMessage = "nfc_tag_read"
+                    session.alertMessage = messages.read
                     session.invalidateSession()
                     stop()
                 }
@@ -177,7 +184,7 @@ internal class AppleNfcController: NfcController() {
                 }
 
                 onResult(Result.Written(id = tag.serialNumber(), records = records))
-                session.alertMessage = "nfc_tag_written"
+                session.alertMessage = messages.written
                 session.invalidateSession()
                 stop()
             }
@@ -185,10 +192,10 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Logs [error] under [message], invalidates [session] with the same message shown to the user, reports [result] and returns to [State.Idle].
+     * Logs [error] under [message], invalidates [session] showing the user the failure text of [result] from [messages], reports [result] and returns to [State.Idle].
      *
      * @param session The session to invalidate.
-     * @param message Shown to the user and logged alongside [error].
+     * @param message Logged alongside [error].
      * @param error The underlying Core NFC error.
      * @param onResult Invoked with [result].
      * @param result The failure to report.
@@ -201,10 +208,38 @@ internal class AppleNfcController: NfcController() {
         result: Result
     ) {
         Telemetry.error(tag = TAG, message = message, throwable = error?.let { Throwable(message = it.localizedDescription) })
-        session.invalidateSessionWithErrorMessage(errorMessage = message)
+        session.invalidateSessionWithErrorMessage(errorMessage = if (result == Result.WriteFailed) messages.writeFailed else messages.readFailed)
         onResult(result)
         stop()
     }
+
+    /**
+     * Sets the texts shown on the system NFC sheet.
+     *
+     * @param messages The texts to show.
+     */
+    internal fun set(messages: Messages) {
+        this.messages = messages
+    }
+
+    /**
+     * The texts shown on the system NFC sheet.
+     *
+     * @property scanning Shown while a scan waits for a tag.
+     * @property writing Shown while a write waits for a tag.
+     * @property read Shown once a tag is read.
+     * @property written Shown once a tag is written.
+     * @property readFailed Shown when a tag can't be read.
+     * @property writeFailed Shown when a tag can't be written.
+     */
+    internal data class Messages(
+        val scanning: String = "",
+        val writing: String = "",
+        val read: String = "",
+        val written: String = "",
+        val readFailed: String = "",
+        val writeFailed: String = "",
+    )
 
     /**
      * Core NFC reader-session delegate.
@@ -262,11 +297,14 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Converts a Core NFC [NFCNDEFPayload] read from a tag to an [NfcRecord], if it carries this app's mime type and decodes successfully.
+     * Converts a Core NFC [NFCNDEFPayload] read from a tag to an [NfcRecord], if it is a text record or it carries this app's mime type and decodes successfully.
      *
      * @return The decoded [NfcRecord], or null if this isn't a matching/valid record.
      */
     private fun NFCNDEFPayload.toNfcRecord(): NfcRecord? = runCatching {
+        if (typeNameFormat == NFCTypeNameFormatNFCWellKnown && type.toByteArray().decodeToString() == "T") {
+            return NfcContent.from(format = typeNameFormat.toInt(), type = type.toByteArray(), payload = payload.toByteArray())?.let { NfcRecord.Text(text = it.value) }
+        }
         if (typeNameFormat != NFCTypeNameFormatMedia) return null
         if (type.toByteArray().decodeToString() != NfcInfo.NFC_ACTION_MIME_TYPE) return null
         decode<NfcRecord>(value = payload.toByteArray().decodeToString())
@@ -275,11 +313,12 @@ internal class AppleNfcController: NfcController() {
     }.getOrNull()
 
     /**
-     * Converts an [NfcRecord] to a Core NFC [NFCNDEFPayload].
+     * Converts an [NfcRecord] to a Core NFC [NFCNDEFPayload]: a text payload for a [NfcRecord.Text], a payload of this app's mime type otherwise.
      *
      * @return The converted [NFCNDEFPayload], or null on error.
      */
     private fun NfcRecord.toNdefPayload(): NFCNDEFPayload? = runCatching {
+        if (this is NfcRecord.Text) return@runCatching NFCNDEFPayload.wellKnownTypeTextPayloadWithString(text = text, locale = NSLocale.currentLocale)
         val json = encode(value = this) ?: error(message = "Unable to encode NfcAction")
         NFCNDEFPayload(
             format = NFCTypeNameFormatMedia,
