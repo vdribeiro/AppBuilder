@@ -73,8 +73,7 @@ fun DeviceLocationCard(
                     FieldValue(
                         modifier = Modifier.testTag(tag = label),
                         label = label,
-                        value = it,
-                        selectable = true
+                        value = it
                     )
                 }
             }
@@ -95,8 +94,7 @@ fun DeviceLocationCard(
                     FieldValue(
                         modifier = Modifier.testTag(tag = label),
                         label = label,
-                        value = it,
-                        selectable = true
+                        value = it
                     )
                 }
             }

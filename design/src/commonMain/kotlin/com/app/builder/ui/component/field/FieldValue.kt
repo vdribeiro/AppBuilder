@@ -14,7 +14,7 @@ import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 
 /**
- * The read-only presentation shared by every field: a small muted label above its value.
+ * The read-only presentation shared by every field: a small muted label above its value, which can be selected and copied.
  * A blank value shows as a dash, so the field keeps its place in the layout.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
@@ -29,7 +29,7 @@ fun FieldValue(
     label: String = "",
     value: String? = null,
     maxLines: Int = Int.MAX_VALUE,
-    selectable: Boolean = false,
+    selectable: Boolean = true,
 ) {
     val typography = LocalTypography.current
 

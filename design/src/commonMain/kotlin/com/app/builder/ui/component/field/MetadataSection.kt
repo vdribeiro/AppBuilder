@@ -10,7 +10,7 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.getDateTime
 
 /**
- * The read-only data in a [Section] that starts collapsed, with values that can be selected and copied.
+ * The read-only data in a [Section] that starts collapsed.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param entries Pairs of label, translated, and value, shown as given, where the entries with a `null` value are hidden.
@@ -25,7 +25,7 @@ fun MetadataSection(
 
     Section(modifier = modifier, label = "section_metadata", expanded = false) {
         visible.forEach { (label, value) ->
-            FieldValue(label = label, value = value, maxLines = 1, selectable = true)
+            FieldValue(label = label, value = value, maxLines = 1)
         }
     }
 }
