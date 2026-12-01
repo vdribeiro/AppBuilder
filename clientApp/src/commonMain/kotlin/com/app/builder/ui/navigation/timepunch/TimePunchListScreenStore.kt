@@ -8,11 +8,15 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
+import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
+import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
+import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
 import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.component.timepunch.filtered
@@ -28,15 +32,19 @@ import com.app.builder.ui.store.Store
  * @param state Initial time punch list state.
  * @property router The router used for navigation.
  * @property timePunchUseCases Use cases used to observe and create time punches.
+ * @property deviceLocationUseCases Use cases used to record the location of this device.
  * @property userUseCases Use cases used to observe the users that punched the clock.
  * @property authenticationUseCases Use cases used to observe the current user.
+ * @property lastKnownLocation Returns the last known location of this device, or `null` when there is none.
  */
 class TimePunchListScreenStore(
     state: TimePunchListScreenState,
     private val router: Router,
     private val timePunchUseCases: TimePunchUseCases,
+    private val deviceLocationUseCases: DeviceLocationUseCases,
     private val userUseCases: UserUseCases,
-    private val authenticationUseCases: AuthenticationUseCases
+    private val authenticationUseCases: AuthenticationUseCases,
+    private val lastKnownLocation: suspend () -> DeviceLocationFix? = ::getLastKnownLocation
 ): Store<TimePunchListScreenState, TimePunchListScreenAction>(initialState = state) {
     init {
         setup()
@@ -47,6 +55,7 @@ class TimePunchListScreenStore(
         when (action) {
             is TimePunchListScreenAction.SelectTimePunch -> selectTimePunch(action = action)
             TimePunchListScreenAction.Punch -> punch(state = state)
+            TimePunchListScreenAction.RecordDeviceLocation -> recordDeviceLocation(state = state)
         }
     }
 
@@ -123,6 +132,18 @@ class TimePunchListScreenStore(
     private fun punch(state: TimePunchListScreenState): Job = launch(id = "punch") {
         val userUuid = state.userUuid ?: return@launch
         timePunchUseCases.upsertTimePunch(timePunch = TimePunch(userUuid = userUuid))
+    }
+
+    /**
+     * Stores the last known location of this device for the current user, when there is one.
+     *
+     * @param state Time punch list state at the time the location was requested.
+     * @return The [Job] representing this execution.
+     */
+    private fun recordDeviceLocation(state: TimePunchListScreenState): Job = launch(id = "recordDeviceLocation") {
+        val userUuid = state.userUuid ?: return@launch
+        val deviceLocation = lastKnownLocation() ?: return@launch
+        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = deviceLocation.toDeviceLocation(userUuid = userUuid))
     }
 
     companion object {

@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.devicelocation.DeviceLocation
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.Equipment
@@ -499,7 +500,7 @@ class BuildingDetailScreenTest: TestCase() {
         assertNull(actual = saved?.longitude)
     }
 
-    /** Verifies that filling the coordinates, such as from the device location, rounds them to six decimal places. */
+    /** Verifies that using the device location fills the coordinates with the last known location, rounded to six decimal places. */
     @Test
     fun filledCoordinatesAreRounded() = runUnitTest {
         val useCases = storedBuildingUseCases()
@@ -511,11 +512,25 @@ class BuildingDetailScreenTest: TestCase() {
             buildingMaterialUseCases = useCases.buildingMaterialUseCases,
             buildingUserUseCases = useCases.buildingUserUseCases,
             authenticationUseCases = useCases.authenticationUseCases,
-            buildingUuid = FakeData.building.uuid.toString()
+            buildingUuid = FakeData.building.uuid.toString(),
+            lastKnownLocation = {
+                DeviceLocation(
+                    uuid = uuid(),
+                    provider = "gps",
+                    fixTime = 1_600_000_000_000,
+                    deviceTime = 1_600_000_001_000,
+                    latitude = 41.123456789,
+                    longitude = -8.987654321,
+                    altitude = null,
+                    accuracy = 5.0,
+                    bearing = null,
+                    speed = null,
+                )
+            }
         )
         store.stateFlow.first { it.building != null }
         store.send(action = BuildingDetailScreenAction.Edit)
-        store.send(action = BuildingDetailScreenAction.ChangeCoordinates(latitude = 41.123456789, longitude = -8.987654321))
+        store.send(action = BuildingDetailScreenAction.UseLocation)
 
         store.stateFlow.first { it.latitude == "41.123457" && it.longitude == "-8.987654" }
     }

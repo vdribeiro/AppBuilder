@@ -35,6 +35,7 @@ import com.app.builder.ui.store.previewStore
 
 /**
  * The user-facing Time Punch List Screen, showing the list of time punches and, to a signed-in user, the floating button to punch the clock.
+ * A punch also asks for the location of this device to be recorded.
  *
  * @param sessionStore The session store shared by every screen.
  * @param filtersStore The time punch filters shared by every time punch screen.
@@ -66,7 +67,10 @@ fun TimePunchListScreen(
                 Tooltip(text = getTranslation(key = "time_punch_punch")) {
                     Fab(
                         modifier = Modifier.testTag(tag = "time_punch_punch"),
-                        onClick = { store.send(action = TimePunchListScreenAction.Punch) },
+                        onClick = {
+                            store.send(action = TimePunchListScreenAction.Punch)
+                            store.send(action = TimePunchListScreenAction.RecordDeviceLocation)
+                        },
                         content = { Icon(imageVector = Icons.Default.TouchApp, contentDescription = getTranslation(key = "time_punch_punch")) }
                     )
                 }
