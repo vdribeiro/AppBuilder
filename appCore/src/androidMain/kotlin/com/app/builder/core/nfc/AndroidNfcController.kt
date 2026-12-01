@@ -61,7 +61,7 @@ internal class AndroidNfcController: NfcController() {
     }
 
     /**
-     * Enables reader mode against the current foreground activity for NFC-A, NFC-B, NFC-F and NFC-V tags, without the NDEF check.
+     * Enables reader mode against the current foreground activity for NFC-A, NFC-B, NFC-F and NFC-V tags.
      * Each detected tag goes to the active scan or write session, or to [TagProvider] while there is none.
      * Does nothing without an attached activity or an adapter.
      */
@@ -71,8 +71,7 @@ internal class AndroidNfcController: NfcController() {
         val flags = NfcAdapter.FLAG_READER_NFC_A or
                 NfcAdapter.FLAG_READER_NFC_B or
                 NfcAdapter.FLAG_READER_NFC_F or
-                NfcAdapter.FLAG_READER_NFC_V or
-                NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
+                NfcAdapter.FLAG_READER_NFC_V
         val readerCallback = NfcAdapter.ReaderCallback { tag -> onTag?.let { it(tag) } ?: sendTag(tag = tag) }
         runCatching {
             nfcAdapter.enableReaderMode(activity, readerCallback, flags, null)
