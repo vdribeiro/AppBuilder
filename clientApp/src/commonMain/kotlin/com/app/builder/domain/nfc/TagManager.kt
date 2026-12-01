@@ -93,7 +93,7 @@ class TagManager(
                 when (record) {
                     is NfcRecord.Open -> DeepLink.send(deepLink = DeepLink.Entity(entityUuid = record.entityUuid, entityType = record.entityType))
                     is NfcRecord.Upsert -> upsert(record = record)
-                    is NfcRecord.Text -> Unit
+                    is NfcRecord.Raw -> Unit
                 }
             }
         }.onFailure {
