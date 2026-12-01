@@ -6,6 +6,7 @@ import kotlin.test.assertTrue
 import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.data.http.HttpRequest
@@ -27,7 +28,7 @@ class DeviceLocationTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ServerFlags.set { it.copy(deviceLocation = true) }
+        ServerFlags.set { it.copy(deviceLocations = true) }
     }
 
     /**
@@ -138,7 +139,7 @@ class DeviceLocationTest: TestCase() {
         assertEquals(expected = 2, actual = adminClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().size)
     }
 
-    /** Verifies that a user without device location write permission can send its own device location again unchanged, but can't change it or create one for another user. */
+    /** Verifies that a user without device location write permission can send its own device location again unchanged, but can't change it, delete it or create one for another user. */
     @Test
     fun userWithoutPermissionOnlyCreatesItsOwnDeviceLocation() = runServerTest {
         installRouting()
@@ -149,6 +150,7 @@ class DeviceLocationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = FakeData.deviceLocation).status)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.deviceLocation.copy(latitude = 0.0)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.deviceLocation.copy(deletedAt = now())).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = adminDeviceLocation).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
@@ -173,7 +175,7 @@ class DeviceLocationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = readerClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation.copy(uuid = uuid(), userUuid = readerAuth.user.uuid)).status)
     }
 
-    /** Verifies that a user with device location write permission changes and creates the device locations of another user. */
+    /** Verifies that a user with device location write permission changes, deletes and creates the device locations of another user. */
     @Test
     fun userWithWritePermissionWritesEveryDeviceLocation() = runServerTest {
         installRouting()
@@ -187,6 +189,11 @@ class DeviceLocationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = editedDeviceLocation).status)
         val stored = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").body<DeviceLocation>()
         assertEquals(expected = listOf(editedDeviceLocation), actual = listOf(stored).unstamped())
+
+        val deletedDeviceLocation = editedDeviceLocation.copy(deletedAt = now())
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = deletedDeviceLocation).status)
+        val deleted = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").body<DeviceLocation>()
+        assertEquals(expected = deletedDeviceLocation.deletedAt?.toEpochMilliseconds(), actual = deleted.deletedAt?.toEpochMilliseconds())
 
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = FakeData.deviceLocation.copy(uuid = uuid())).status)
     }

@@ -37,6 +37,14 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         deviceTime = Instant.parse(input = "2021-06-01T18:00:00Z"),
     )
 
+    /** A deleted device location of the admin user, which the list only shows on request. */
+    private val deleted = FakeData.deviceLocation.copy(
+        uuid = uuid(),
+        userUuid = FakeData.adminUser.uuid,
+        deviceTime = Instant.parse(input = "2019-01-01T09:00:00Z"),
+        deletedAt = Instant.parse(input = "2021-01-01T00:00:00Z"),
+    )
+
     /** Every [Property] name, so every property is searchable and visible unless a test narrows it. */
     private val allProperties = Property.entries.map { it.name }
 
@@ -67,11 +75,11 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         authenticationUseCases = useCases.authenticationUseCases
     )
 
-    /** Verifies that the list sorts by device time and shows the user name and provider of each device location. */
+    /** Verifies that the list sorts by device time, hides the deleted device locations and shows the user name and provider of each device location. */
     @Test
     fun listsDeviceLocationsNewestFirst() = runUnitTest {
         val useCases = loggedInUseCases()
-        listOf(early, late).forEach { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
+        listOf(early, late, deleted).forEach { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
         AppFile.DeviceLocationPreferences.save {
             AppFile.ActionBarData(sortProperty = Property.DEVICE_TIME.name, sortAscending = false, searchableProperties = allProperties, visibleProperties = allProperties)
         }

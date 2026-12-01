@@ -10,12 +10,12 @@ import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 class MappersTest: TestCase() {
 
-    /** Verifies that a device location survives a round trip through its database schema, with and without its optional readings. */
+    /** Verifies that a device location survives a round trip through its database schema, with and without its optional readings and deletion. */
     @Test
     fun deviceLocationRoundTrip() = runUnitTest {
         assertEquals(expected = FakeData.deviceLocation, actual = FakeData.deviceLocation.toDeviceLocationSchema().toDeviceLocation())
 
-        val partial = FakeData.deviceLocation.copy(altitude = null, bearing = null, speed = null)
+        val partial = FakeData.deviceLocation.copy(deletedAt = FakeData.deviceLocation.modifiedAt, altitude = null, bearing = null, speed = null)
         assertEquals(expected = partial, actual = partial.toDeviceLocationSchema().toDeviceLocation())
     }
 

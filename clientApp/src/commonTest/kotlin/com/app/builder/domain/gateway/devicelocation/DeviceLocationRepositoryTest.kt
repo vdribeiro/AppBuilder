@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
@@ -151,7 +152,7 @@ class DeviceLocationRepositoryTest: TestCase() {
         assertNull(actual = deviceLocationUseCases.observeDeviceLocation(uuid = adminDeviceLocation.uuid).firstOrNull())
     }
 
-    /** Verifies that an upsert job of a user without device location write permission succeeds for its own device location, and fails for one of another user. */
+    /** Verifies that an upsert job of a user without device location write permission succeeds for its own device location, and fails for a deleted one or one of another user. */
     @Test
     fun executeUpsertDeviceLocationWithoutWritePermission() = runUnitTest {
         val deviceLocationRepository = dependency.get()
@@ -161,6 +162,7 @@ class DeviceLocationRepositoryTest: TestCase() {
         val job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.POST)
 
         assertTrue(actual = deviceLocationRepository.executeUpsertDeviceLocation(job = job.copy(payload = encode(value = FakeData.deviceLocation))) is JobResult.Success)
+        assertTrue(actual = deviceLocationRepository.executeUpsertDeviceLocation(job = job.copy(payload = encode(value = FakeData.deviceLocation.copy(deletedAt = now())))) is JobResult.Error)
         assertTrue(actual = deviceLocationRepository.executeUpsertDeviceLocation(job = job.copy(payload = encode(value = FakeData.deviceLocation.copy(userUuid = FakeData.adminUser.uuid)))) is JobResult.Error)
     }
 
