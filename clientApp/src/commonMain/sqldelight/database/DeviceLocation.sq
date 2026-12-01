@@ -3,6 +3,8 @@ import kotlin.uuid.Uuid;
 
 CREATE TABLE IF NOT EXISTS DeviceLocation (
     uuid TEXT AS Uuid NOT NULL PRIMARY KEY,
+    modifiedAt TEXT AS Instant NOT NULL,
+    deletedAt TEXT AS Instant,
     userUuid TEXT AS Uuid NOT NULL,
     provider TEXT NOT NULL,
     fixTime TEXT AS Instant NOT NULL,
@@ -15,5 +17,26 @@ CREATE TABLE IF NOT EXISTS DeviceLocation (
     speed REAL
 );
 
+CREATE INDEX IF NOT EXISTS device_location_user_uuid ON DeviceLocation(userUuid);
+
 upsertDeviceLocation:
 INSERT OR REPLACE INTO DeviceLocation VALUES ?;
+
+getDeviceLocations:
+SELECT *
+FROM DeviceLocation;
+
+getDeviceLocationsOfUser:
+SELECT *
+FROM DeviceLocation
+WHERE userUuid = :userUuid;
+
+getDeviceLocationsByUuids:
+SELECT *
+FROM DeviceLocation
+WHERE uuid IN :deviceLocationUuids;
+
+getDeviceLocation:
+SELECT *
+FROM DeviceLocation
+WHERE uuid = :deviceLocationUuid;

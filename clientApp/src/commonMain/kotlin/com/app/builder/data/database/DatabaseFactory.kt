@@ -64,6 +64,8 @@ class DatabaseFactory(driver: SqlDriver) {
         ),
         DeviceLocationAdapter = DeviceLocation.Adapter(
             uuidAdapter = UuidColumnAdapter,
+            modifiedAtAdapter = InstantColumnAdapter,
+            deletedAtAdapter = InstantColumnAdapter,
             userUuidAdapter = UuidColumnAdapter,
             fixTimeAdapter = InstantColumnAdapter,
             deviceTimeAdapter = InstantColumnAdapter
