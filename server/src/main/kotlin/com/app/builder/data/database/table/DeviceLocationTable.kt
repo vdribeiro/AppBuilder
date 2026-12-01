@@ -7,6 +7,10 @@ import org.jetbrains.exposed.v1.datetime.timestamp
 object DeviceLocationTable: Table(name = "device_location") {
     /** The unique identifier of this fix, generated on-device so retried deliveries stay idempotent. */
     val uuid = uuid(name = "uuid")
+    /** The timestamp indicating when this fix was last stored. */
+    val modifiedAt = timestamp(name = "modified_at")
+    /** The timestamp indicating when this fix was last deleted. */
+    val deletedAt = timestamp(name = "deleted_at").nullable()
     /** The unique identifier of the user who owns the device that reported this fix. */
     val userUuid = uuid(name = "user_uuid")
     /** The source of the fix, e.g. "gps", "network", "fused". */
@@ -31,6 +35,7 @@ object DeviceLocationTable: Table(name = "device_location") {
     override val primaryKey = PrimaryKey(firstColumn = uuid)
 
     init {
-        index(isUnique = false, userUuid, deviceTime, uuid)
+        index(isUnique = false, modifiedAt, uuid)
+        index(isUnique = false, userUuid, modifiedAt, uuid)
     }
 }

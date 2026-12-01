@@ -295,6 +295,10 @@
     "device_location_speed":       { "en": "Speed", "pt": "Velocidade" },
     "device_location_provider":    { "en": "Provider", "pt": "Fornecedor" },
     "device_location_modified_at": { "en": "Modified At", "pt": "Modificado em" },
+    "device_location_deleted_at":  { "en": "Deleted At", "pt": "Eliminado em" },
+    "device_location_pick_user":   { "en": "Pick user", "pt": "Escolher utilizador" },
+    "device_location_picker_apply":  { "en": "Apply", "pt": "Aplicar" },
+    "device_location_picker_cancel": { "en": "Cancel", "pt": "Cancelar" },
     "device_location_uuid":        { "en": "UUID", "pt": "UUID" }
   },
   "registry": {

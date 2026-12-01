@@ -31,7 +31,7 @@ enum class NavigationRoute(val section: NavigationSection) {
     BUILDING(section = NavigationSection.MAIN),
     USER(section = NavigationSection.MAIN),
     REGISTRY(section = NavigationSection.MAIN),
-    DEVICE_LOCATION(section = NavigationSection.SYSTEM),
+    DEVICE_LOCATION(section = NavigationSection.MAIN),
     NFC(section = NavigationSection.SYSTEM),
     CAMERA(section = NavigationSection.SYSTEM),
     DEVICE_FILE(section = NavigationSection.SYSTEM),
@@ -61,8 +61,10 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
         if (flags.buildings && permissions[EntityType.BUILDING] != null) add(NavigationRoute.BUILDING)
         if (flags.users && permissions[EntityType.USER] != null) add(NavigationRoute.USER)
         if (flags.tasks && permissions[EntityType.TASK] != null) add(NavigationRoute.TASK)
+        if (flags.deviceLocations) add(NavigationRoute.DEVICE_LOCATION)
         if (flags.registries && permissions[EntityType.REGISTRY] != null) add(NavigationRoute.REGISTRY)
         if (flags.home) add(NavigationRoute.HOME)
+
         if (listOf(
                 EntityType.CLIENT_FLAG,
                 EntityType.CLIENT_CONFIG,
@@ -72,11 +74,11 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
         ) add(NavigationRoute.CONFIG)
         if (permissions[EntityType.TRANSLATION] != null) add(NavigationRoute.TRANSLATION)
         if (flags.notifications && permissions[EntityType.NOTIFICATION] != null) add(NavigationRoute.NOTIFICATION)
-        if (flags.locationCapture && permissions[EntityType.DEVICE_LOCATION] != null) add(NavigationRoute.DEVICE_LOCATION)
         if (flags.nfc && permissions[EntityType.NFC] != null) add(NavigationRoute.NFC)
         if (flags.camera) add(NavigationRoute.CAMERA)
         if (flags.music) add(NavigationRoute.AUDIO)
         if (flags.deviceFiles) add(NavigationRoute.DEVICE_FILE)
+
         if (flags.design) addAll(
             elements = listOf(
                 NavigationRoute.DESIGN_COLORS,
