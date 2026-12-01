@@ -243,9 +243,7 @@ internal class AndroidNfcController: NfcController() {
                     0x13 -> 0xE3
                     else -> return null
                 }
-                val locks = it.readPages(2)
                 val firstProtectedPage = it.readPages(configPage)[3].toInt() and 0xFF
-                Telemetry.info(tag = TAG, message = "Tag version ${version.toHex()}, lock bytes ${locks.copyOfRange(2, 4).toHex()}, first protected page $firstProtectedPage of $configPage")
                 firstProtectedPage < configPage
             }
         }.getOrNull()
