@@ -10,6 +10,8 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.ui.AppState
+import com.app.builder.ui.LocalAppState
 import com.app.builder.ui.lifecycle.HostViewModelStoreOwner
 import com.app.builder.ui.navigation.audio.audioProvider
 import com.app.builder.ui.navigation.building.buildingProvider
@@ -144,11 +146,13 @@ fun AuthenticatedNavigation(
     }
 }
 
-/** Register deep links. */
+/** Applies each deep link to the current router while the user is authenticated. A deep link sent before that is applied once the user is authenticated. */
 @Composable
 fun DeepLinks() {
     val router = LocalRouter.current
-    LaunchedEffect(key1 = Unit) {
+    val appState = LocalAppState.current
+    LaunchedEffect(key1 = router, key2 = appState) {
+        if (appState != AppState.AUTHENTICATED) return@LaunchedEffect
         DeepLink.deepLinks.collect { deepLink ->
             when (deepLink) {
                 is DeepLink.Entity -> setBackStack(
@@ -173,7 +177,6 @@ private fun setBackStack(
     entityType: EntityType,
     entityUuid: Uuid?
 ) {
-    // TODO - check app state
     val backStack = when (entityType) {
         EntityType.CLIENT_FLAG,
         EntityType.CLIENT_CONFIG,

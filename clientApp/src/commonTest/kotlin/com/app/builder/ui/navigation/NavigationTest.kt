@@ -7,6 +7,10 @@ import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.navigation3.runtime.NavBackStack
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -24,6 +28,8 @@ import com.app.builder.domain.gateway.registry.toRegistrySchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.count
+import com.app.builder.ui.AppState
+import com.app.builder.ui.LocalAppState
 import com.app.builder.ui.LocalSplitScreen
 
 class NavigationTest: TestCase() {
@@ -507,7 +513,9 @@ class NavigationTest: TestCase() {
         router.navigate(screen = Screen.Home)
 
         setUI {
-            DeepLinks()
+            CompositionLocalProvider(LocalAppState provides AppState.AUTHENTICATED) {
+                DeepLinks()
+            }
         }
 
         expectations.forEach { (deepLink, backStack) ->
@@ -516,5 +524,31 @@ class NavigationTest: TestCase() {
             DeepLink.send(deepLink = deepLink)
             waitUntil { router.backStack.toList() == backStack }
         }
+    }
+
+    /** Verifies that a deep link sent before the user is authenticated waits, and is applied to the router of the authenticated navigation. */
+    @Test
+    fun deepLinkWaitsForTheAuthenticatedRouter() = runUITest {
+        val authenticatedRouter: Router = Navigator(backStack = NavBackStack())
+        var appState by mutableStateOf(value = AppState.LOADING)
+        router.navigate(screen = Screen.Home)
+        authenticatedRouter.navigate(screen = Screen.Home)
+
+        setUI {
+            CompositionLocalProvider(
+                LocalAppState provides appState,
+                LocalRouter provides if (appState == AppState.AUTHENTICATED) authenticatedRouter else router
+            ) {
+                DeepLinks()
+            }
+        }
+
+        DeepLink.send(deepLink = DeepLink.Entity(entityUuid = null, entityType = EntityType.TASK))
+        waitForIdle()
+        assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
+
+        appState = AppState.AUTHENTICATED
+        waitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.TaskList) }
+        assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
     }
 }
