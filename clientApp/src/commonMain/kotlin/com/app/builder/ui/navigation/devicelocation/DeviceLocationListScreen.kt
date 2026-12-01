@@ -1,10 +1,18 @@
 package com.app.builder.ui.navigation.devicelocation
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.core.security.uuid
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.filters.FiltersAction
@@ -14,15 +22,23 @@ import com.app.builder.ui.component.list.DeviceLocationList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.core.button.Fab
+import com.app.builder.ui.core.button.FloatingActionButtonPadding
+import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.core.overlay.Tooltip
+import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
+import com.app.builder.ui.permission.LocalPermissionManager
+import com.app.builder.ui.permission.Permission
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The user-facing Device Location List Screen, showing the list of device locations.
+ * The user-facing Device Location List Screen, showing the list of device locations and, to a signed-in user on a device with a location provider, the floating button to record the location of this device.
  *
  * @param sessionStore The session store shared by every screen.
  * @param filtersStore The device location filters shared by every device location screen.
@@ -37,14 +53,36 @@ fun DeviceLocationListScreen(
     val state by store.stateFlow.collectAsStateWithLifecycle()
 
     val router = LocalRouter.current
+    val permissionManager = LocalPermissionManager.current
+    val deviceLocationProvider = LocalDeviceLocationProvider.current
+    val coroutineScope = rememberCoroutineScope()
+    val recordable = state.userUuid != null && deviceLocationProvider.available
 
     Screen(
         onBackClick = { router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR) },
         topBar = { ActionBar(sessionStore = sessionStore, filtersStore = filtersStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.DEVICE_LOCATION) },
+        floatingActionButton = if (recordable) {
+            {
+                Tooltip(text = getTranslation(key = "device_location_record")) {
+                    Fab(
+                        modifier = Modifier.testTag(tag = "device_location_record"),
+                        onClick = {
+                            coroutineScope.launch {
+                                if (!permissionManager.grantPermission(permission = Permission.LOCATION)) return@launch
+                                val deviceLocation = deviceLocationProvider.getLastKnownLocation() ?: return@launch
+                                store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation(deviceLocation = deviceLocation))
+                            }
+                        },
+                        content = { Icon(imageVector = Icons.Default.AddLocationAlt, contentDescription = getTranslation(key = "device_location_record")) }
+                    )
+                }
+            }
+        } else null,
     ) {
         DeviceLocationList(
             items = state.deviceLocations,
+            contentPadding = if (recordable) FloatingActionButtonPadding else PaddingValues(),
             onClick = { store.send(action = DeviceLocationListScreenAction.SelectDeviceLocation(deviceLocationUuid = it.uuid)) }
         )
     }
@@ -60,7 +98,8 @@ private fun DeviceLocationListScreenPreview() = Preview {
             initialState = DeviceLocationListScreenState(
                 deviceLocations = persistentListOf(
                     DeviceLocationItem(deviceTime = "2026-11-09T09:00:00Z", userName = "Vitor Ribeiro", latitude = "38.7223", longitude = "-9.1393")
-                )
+                ),
+                userUuid = uuid()
             )
         )
     )

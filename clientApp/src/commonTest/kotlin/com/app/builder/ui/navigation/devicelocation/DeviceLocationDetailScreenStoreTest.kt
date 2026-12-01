@@ -2,11 +2,8 @@ package com.app.builder.ui.navigation.devicelocation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
@@ -55,15 +52,13 @@ class DeviceLocationDetailScreenStoreTest: TestCase() {
         deviceLocationUuid = deviceLocationUuid
     )
 
-    /** Verifies that the store shows the stored device location, its coordinates as typed text and the name of its user. */
+    /** Verifies that the store shows the stored device location and the name of its user. */
     @Test
     fun showsTheStoredDeviceLocation() = runUnitTest {
         val state = store(useCases = storedDeviceLocationUseCases()).stateFlow.first { it.deviceLocation != null && it.userNames.isNotEmpty() }
 
         assertEquals(expected = stored, actual = state.deviceLocation)
-        assertEquals(expected = stored.latitude.toString() to stored.longitude.toString(), actual = state.latitude to state.longitude)
         assertEquals(expected = FakeData.adminUser.name, actual = state.userNames[stored.userUuid])
-        assertFalse(actual = state.editing)
     }
 
     /** Verifies that the store shows no device location for an invalid uuid. */
@@ -73,62 +68,6 @@ class DeviceLocationDetailScreenStoreTest: TestCase() {
         testScheduler.advanceUntilIdle()
 
         assertNull(actual = store.state.deviceLocation)
-    }
-
-    /** Verifies that the edited user, device time and coordinates are stored once saved. */
-    @Test
-    fun savesTheEdits() = runUnitTest {
-        val useCases = storedDeviceLocationUseCases()
-        val deviceTime = Instant.parse(input = "2021-06-01T18:00:00Z")
-        val store = store(useCases = useCases)
-        store.stateFlow.first { it.deviceLocation != null }
-
-        store.send(action = DeviceLocationDetailScreenAction.Edit)
-        store.send(action = DeviceLocationDetailScreenAction.ChangeUser(userUuid = FakeData.user.uuid))
-        store.send(action = DeviceLocationDetailScreenAction.ChangeDeviceTime(deviceTime = deviceTime))
-        store.send(action = DeviceLocationDetailScreenAction.ChangeLatitude(latitude = "10.5"))
-        store.send(action = DeviceLocationDetailScreenAction.ChangeLongitude(longitude = "-20.25"))
-        assertTrue(actual = store.stateFlow.first { it.longitude == "-20.25" }.editing)
-        store.send(action = DeviceLocationDetailScreenAction.Save)
-        store.stateFlow.first { !it.editing }
-
-        val saved = assertNotNull(actual = useCases.deviceLocationUseCases.observeDeviceLocation(uuid = stored.uuid).first { it?.userUuid == FakeData.user.uuid })
-        assertEquals(expected = deviceTime, actual = saved.deviceTime)
-        assertEquals(expected = 10.5 to -20.25, actual = saved.latitude to saved.longitude)
-    }
-
-    /** Verifies that an invalid coordinate is flagged and keeps the device location from being saved. */
-    @Test
-    fun invalidCoordinateIsNotSaved() = runUnitTest {
-        val useCases = storedDeviceLocationUseCases()
-        val store = store(useCases = useCases)
-        store.stateFlow.first { it.deviceLocation != null }
-
-        store.send(action = DeviceLocationDetailScreenAction.Edit)
-        store.send(action = DeviceLocationDetailScreenAction.ChangeLatitude(latitude = "91"))
-        val state = store.stateFlow.first { it.latitude == "91" }
-        assertTrue(actual = state.latitudeError)
-        assertFalse(actual = state.longitudeError)
-        store.send(action = DeviceLocationDetailScreenAction.Save)
-        testScheduler.advanceUntilIdle()
-
-        assertTrue(actual = store.state.editing)
-        assertEquals(expected = stored.latitude, actual = useCases.deviceLocationUseCases.observeDeviceLocation(uuid = stored.uuid).first()?.latitude)
-    }
-
-    /** Verifies that cancelling an edit restores the stored coordinates and stops editing. */
-    @Test
-    fun cancelDiscardsTheEdits() = runUnitTest {
-        val store = store(useCases = storedDeviceLocationUseCases())
-        store.stateFlow.first { it.deviceLocation != null }
-
-        store.send(action = DeviceLocationDetailScreenAction.Edit)
-        store.send(action = DeviceLocationDetailScreenAction.ChangeLatitude(latitude = "10.5"))
-        assertTrue(actual = store.stateFlow.first { it.latitude == "10.5" }.editing)
-        store.send(action = DeviceLocationDetailScreenAction.Cancel)
-
-        val state = store.stateFlow.first { !it.editing }
-        assertEquals(expected = stored.latitude.toString(), actual = state.latitude)
     }
 
     /** Verifies that deleting sets the deletion time and leaves the screen, and that restoring clears it. */

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.DeviceLocation.Property
 import com.app.builder.domain.gateway.UseCases
@@ -135,5 +136,30 @@ class DeviceLocationListScreenStoreTest: TestCase() {
 
         store.stateFlow.first { router.backStack.isNotEmpty() }
         assertEquals(expected = listOf<Any>(Screen.DeviceLocationDetail(uuid = early.uuid.toString())), actual = router.backStack.toList())
+    }
+
+    /** Verifies that recording a device location stores the fix for the current user. */
+    @Test
+    fun recordDeviceLocationStoresTheFixForTheCurrentUser() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val store = store(useCases = useCases)
+        store.stateFlow.first { it.userUuid != null }
+        val fix = DeviceLocationFix(
+            uuid = uuid(),
+            provider = "gps",
+            fixTime = 1_600_000_000_000,
+            deviceTime = 1_600_000_001_000,
+            latitude = 38.7223,
+            longitude = -9.1393,
+            altitude = null,
+            accuracy = 5.0,
+            bearing = null,
+            speed = null,
+        )
+
+        store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation(deviceLocation = fix))
+
+        val recorded = useCases.deviceLocationUseCases.observeDeviceLocations().first { it.isNotEmpty() }.single()
+        assertEquals(expected = fix.uuid to FakeData.adminUser.uuid, actual = recorded.uuid to recorded.userUuid)
     }
 }

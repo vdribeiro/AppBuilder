@@ -13,6 +13,7 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
+import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.component.devicelocation.filtered
 import com.app.builder.ui.component.devicelocation.named
@@ -26,7 +27,7 @@ import com.app.builder.ui.store.Store
  *
  * @param state Initial device location list state.
  * @property router The router used for navigation.
- * @property deviceLocationUseCases Use cases used to observe device locations.
+ * @property deviceLocationUseCases Use cases used to observe and record device locations.
  * @property userUseCases Use cases used to observe the users of the devices.
  * @property authenticationUseCases Use cases used to observe the current user.
  */
@@ -45,11 +46,12 @@ class DeviceLocationListScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is DeviceLocationListScreenAction.SelectDeviceLocation -> selectDeviceLocation(action = action)
+            is DeviceLocationListScreenAction.RecordDeviceLocation -> recordDeviceLocation(state = state, action = action)
         }
     }
 
     /**
-     * Observes the device locations and their users, and keeps the displayed list in sync.
+     * Observes the current user and the device locations, and keeps the displayed list in sync.
      *
      * @return The [Job] representing this execution.
      */
@@ -57,6 +59,10 @@ class DeviceLocationListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val currentUserFlow = authenticationUseCases.observeCurrentUser().toStateFlow(initialValue = null)
+        currentUserFlow.observe(id = "currentUser") { user ->
+            updateState { it.copy(userUuid = user?.uuid) }
+        }
+
         val deviceLocationsFlow = deviceLocationUseCases.observeDeviceLocations().toStateFlow(initialValue = emptyList())
         val usersFlow = userUseCases.observeUsers().toStateFlow(initialValue = emptyList())
         val actionBarDataFlow = AppFile.DeviceLocationPreferences.cache()
@@ -106,6 +112,18 @@ class DeviceLocationListScreenStore(
      */
     private fun selectDeviceLocation(action: DeviceLocationListScreenAction.SelectDeviceLocation): Job = launch(id = "selectDeviceLocation") {
         router.navigate(screen = Screen.DeviceLocationDetail(uuid = action.deviceLocationUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Stores the location of this device for the current user.
+     *
+     * @param state Device location list state at the time the location was sent.
+     * @param action Action carrying the location fix of this device.
+     * @return The [Job] representing this execution.
+     */
+    private fun recordDeviceLocation(state: DeviceLocationListScreenState, action: DeviceLocationListScreenAction.RecordDeviceLocation): Job = launch(id = "recordDeviceLocation") {
+        val userUuid = state.userUuid ?: return@launch
+        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = action.deviceLocation.toDeviceLocation(userUuid = userUuid))
     }
 
     companion object {
