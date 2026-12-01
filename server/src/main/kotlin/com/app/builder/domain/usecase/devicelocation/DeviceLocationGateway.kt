@@ -2,6 +2,7 @@ package com.app.builder.domain.usecase.devicelocation
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -33,7 +34,7 @@ class DeviceLocationGateway(
 ): DeviceLocationUseCases {
 
     override suspend fun getDeviceLocations(
-        userUuid: Uuid,
+        userUuid: Uuid?,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,
@@ -44,28 +45,46 @@ class DeviceLocationGateway(
             DeviceLocationTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = (DeviceLocationTable.userUuid eq userUuid) and (DeviceLocationTable.deviceTime greaterEq lastSyncUtc)
-                    when {
+                    val sinceLastSync = DeviceLocationTable.modifiedAt greaterEq lastSyncUtc
+                    val page = when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((DeviceLocationTable.deviceTime less cursorUtc) or ((DeviceLocationTable.deviceTime eq cursorUtc) and (DeviceLocationTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((DeviceLocationTable.modifiedAt less cursorUtc) or ((DeviceLocationTable.modifiedAt eq cursorUtc) and (DeviceLocationTable.uuid less cursorUuid)))
                     }
+                    if (userUuid == null) page else page and (DeviceLocationTable.userUuid eq userUuid)
                 }
-                .orderBy(DeviceLocationTable.deviceTime to SortOrder.DESC, DeviceLocationTable.uuid to SortOrder.DESC)
+                .orderBy(DeviceLocationTable.modifiedAt to SortOrder.DESC, DeviceLocationTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toDeviceLocation() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
-            Telemetry.error(tag = TAG, message = "Unable to get device locations of user $userUuid since $lastSyncUtc", throwable = it)
+            Telemetry.error(tag = TAG, message = "Unable to get device locations since $lastSyncUtc", throwable = it)
             Outcome.Error
         }
     }
 
-    override suspend fun upsertDeviceLocation(userUuid: Uuid, deviceLocation: DeviceLocation): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+    override suspend fun getDeviceLocation(uuid: Uuid): Outcome<DeviceLocation> = withContext(context = Dispatcher.IO) {
+        database.safeTransaction {
+            DeviceLocationTable
+                .selectAll()
+                .where { DeviceLocationTable.uuid eq uuid }
+                .firstOrNull()
+                ?.toDeviceLocation()
+                ?.let { Outcome.Success(data = it) }
+                ?: Outcome.NotFound
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to get device location $uuid", throwable = it)
+            Outcome.Error
+        }
+    }
+
+    override suspend fun upsertDeviceLocation(deviceLocation: DeviceLocation): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             DeviceLocationTable.upsert {
                 it[DeviceLocationTable.uuid] = deviceLocation.uuid
-                it[DeviceLocationTable.userUuid] = userUuid
+                it[DeviceLocationTable.modifiedAt] = deviceLocation.modifiedAt
+                it[DeviceLocationTable.deletedAt] = deviceLocation.deletedAt
+                it[DeviceLocationTable.userUuid] = deviceLocation.userUuid
                 it[DeviceLocationTable.provider] = deviceLocation.provider
                 it[DeviceLocationTable.fixTime] = deviceLocation.fixTime
                 it[DeviceLocationTable.deviceTime] = deviceLocation.deviceTime
@@ -77,7 +96,7 @@ class DeviceLocationGateway(
                 it[DeviceLocationTable.speed] = deviceLocation.speed
             }.insertedCount > 0
         }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to record location for user $userUuid", throwable = it)
+            Telemetry.error(tag = TAG, message = "Unable to upsert device location ${deviceLocation.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
     }
 
@@ -89,6 +108,8 @@ class DeviceLocationGateway(
      */
     private fun ResultRow.toDeviceLocation(): DeviceLocation = DeviceLocation(
         uuid = this[DeviceLocationTable.uuid],
+        modifiedAt = this[DeviceLocationTable.modifiedAt],
+        deletedAt = this[DeviceLocationTable.deletedAt],
         userUuid = this[DeviceLocationTable.userUuid],
         provider = this[DeviceLocationTable.provider],
         fixTime = this[DeviceLocationTable.fixTime],
