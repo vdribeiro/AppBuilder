@@ -54,9 +54,9 @@ internal class AppleNfcController: NfcController() {
         delegate = null
     }
 
-    override fun platformRead(onResult: (Result) -> Unit) {
-        super.platformRead(onResult = onResult)
-        scan(message = messages.scanning, onTag = { tag, session -> readTag(tag = tag, session = session, onResult = onResult) })
+    override fun platformRead(dispatch: Boolean, onResult: (Result) -> Unit) {
+        super.platformRead(dispatch = dispatch, onResult = onResult)
+        scan(message = messages.scanning, onTag = { tag, session -> readTag(tag = tag, session = session, dispatch = dispatch, onResult = onResult) })
     }
 
     override fun platformWrite(records: List<NfcRecord>, onResult: (Result) -> Unit) {
@@ -88,15 +88,17 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Connects to [tag], reads its NDEF status and message, sends the read tag to [TagProvider] and ends the session.
+     * Connects to [tag], reads its NDEF status and message, sends the read tag to [TagProvider] if [dispatch] is true and ends the session.
      *
      * @param tag The tag to read.
      * @param session The active reader session.
+     * @param dispatch Whether the read tag is sent to [TagProvider].
      * @param onResult Invoked with the read tag or the failure.
      */
     private fun readTag(
         tag: NFCNDEFTagProtocol,
         session: NFCNDEFReaderSession,
+        dispatch: Boolean,
         onResult: (Result) -> Unit
     ) {
         session.connectToTag(tag = tag) { connectError ->
@@ -133,7 +135,7 @@ internal class AppleNfcController: NfcController() {
                         size = capacity.toInt().takeIf { statusError == null },
                         writable = (status == NFCNDEFStatusReadWrite).takeIf { statusError == null }
                     )
-                    TagProvider.sendTag(tag = nfcTag)
+                    if (dispatch) TagProvider.sendTag(tag = nfcTag)
                     onResult(Result.Read(tag = nfcTag))
 
                     session.alertMessage = messages.read

@@ -50,9 +50,9 @@ internal class AndroidNfcController: NfcController() {
         onTag = null
     }
 
-    override fun platformRead(onResult: (Result) -> Unit) {
-        super.platformRead(onResult = onResult)
-        onTag = { readTag(tag = it, onResult = onResult) }
+    override fun platformRead(dispatch: Boolean, onResult: (Result) -> Unit) {
+        super.platformRead(dispatch = dispatch, onResult = onResult)
+        onTag = { readTag(tag = it, dispatch = dispatch, onResult = onResult) }
     }
 
     override fun platformWrite(records: List<NfcRecord>, onResult: (Result) -> Unit) {
@@ -112,17 +112,18 @@ internal class AndroidNfcController: NfcController() {
     }
 
     /**
-     * Reads [tag]'s NDEF content, sends it to [TagProvider] and stops the session. The tag is ignored while another tag is being handled.
+     * Reads [tag]'s NDEF content, sends it to [TagProvider] if [dispatch] is true and stops the session. The tag is ignored while another tag is being handled.
      *
      * @param tag The tag to read.
+     * @param dispatch Whether the read tag is sent to [TagProvider].
      * @param onResult Invoked with the outcome of the read.
      */
-    private fun readTag(tag: Tag, onResult: (Result) -> Unit) {
+    private fun readTag(tag: Tag, dispatch: Boolean, onResult: (Result) -> Unit) {
         if (!mutex.tryLock()) return
         scope.launch(context = Dispatcher.IO) {
             try {
                 val nfcTag = tag.toNfcTag()
-                TagProvider.sendTag(tag = nfcTag)
+                if (dispatch) TagProvider.sendTag(tag = nfcTag)
                 onResult(Result.Read(tag = nfcTag))
             } catch (throwable: Throwable) {
                 Telemetry.error(tag = TAG, message = "Unable to read tag", throwable = throwable)

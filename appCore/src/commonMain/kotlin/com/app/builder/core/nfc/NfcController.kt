@@ -93,13 +93,14 @@ open class NfcController {
     /**
      * Stops any active session and starts scanning for a tag to read. Transitions to [State.Scanning].
      *
+     * @param dispatch Whether the read tag is sent to the [TagProvider].
      * @param onResult Invoked once with the outcome if the session reaches a tag.
      */
-    fun read(onResult: (Result) -> Unit) {
+    fun read(dispatch: Boolean, onResult: (Result) -> Unit) {
         runCatching {
             if (!ClientFlags.value.nfc || !available) return@runCatching stop()
             stop()
-            platformRead(onResult = onResult)
+            platformRead(dispatch = dispatch, onResult = onResult)
             _state.update { State.Scanning }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Error starting read", throwable = it)
@@ -134,9 +135,10 @@ open class NfcController {
     /**
      * Starts the platform scan session.
      *
+     * @param dispatch Whether the read tag is sent to the [TagProvider].
      * @param onResult Invoked once with the outcome if the session reaches a tag.
      */
-    protected open fun platformRead(onResult: (Result) -> Unit) {}
+    protected open fun platformRead(dispatch: Boolean, onResult: (Result) -> Unit) {}
 
     /**
      * Starts the platform write session for [records].

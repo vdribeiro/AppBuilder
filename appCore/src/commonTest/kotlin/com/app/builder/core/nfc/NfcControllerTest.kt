@@ -24,11 +24,14 @@ class NfcControllerTest: TestCase() {
         val events = mutableListOf<String>()
         /** The callback handed to the latest read or write session. */
         var onResult: ((Result) -> Unit)? = null
+        /** Whether the latest read session sends its tag to [TagProvider], or null before any read. */
+        var dispatch: Boolean? = null
 
         override val available: Boolean = true
 
-        override fun platformRead(onResult: (Result) -> Unit) {
+        override fun platformRead(dispatch: Boolean, onResult: (Result) -> Unit) {
             events.add(element = "read")
+            this.dispatch = dispatch
             this.onResult = onResult
         }
 
@@ -58,7 +61,7 @@ class NfcControllerTest: TestCase() {
     fun readTransitionsToScanning() = runUnitTest {
         val reader = RecordingNfcController()
 
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
 
         assertEquals(expected = listOf("stop", "read"), actual = reader.events)
         assertEquals(expected = NfcController.State.Scanning, actual = reader.state.value)
@@ -68,7 +71,7 @@ class NfcControllerTest: TestCase() {
     @Test
     fun stopTransitionsToIdle() = runUnitTest {
         val reader = RecordingNfcController()
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
         reader.events.clear()
 
         reader.stop()
@@ -92,7 +95,7 @@ class NfcControllerTest: TestCase() {
     @Test
     fun writeStopsAnActiveScanBeforeWriting() = runUnitTest {
         val reader = RecordingNfcController()
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
         reader.events.clear()
 
         reader.write(records = listOf(fillerRecord), onResult = {})
@@ -106,11 +109,23 @@ class NfcControllerTest: TestCase() {
     fun readHandsTheCallbackToThePlatform() = runUnitTest {
         val reader = RecordingNfcController()
         val results = mutableListOf<NfcController.Result>()
-        reader.read(onResult = { results.add(element = it) })
+        reader.read(dispatch = false, onResult = { results.add(element = it) })
 
         reader.onResult?.invoke(NfcController.Result.ReadFailed)
 
         assertEquals(expected = listOf<NfcController.Result>(NfcController.Result.ReadFailed), actual = results)
+    }
+
+    /** Verifies that a read hands the platform session whether the tag is sent to [TagProvider]. */
+    @Test
+    fun readHandsTheDispatchFlagToThePlatform() = runUnitTest {
+        val reader = RecordingNfcController()
+
+        reader.read(dispatch = true, onResult = {})
+        assertEquals(expected = true, actual = reader.dispatch)
+
+        reader.read(dispatch = false, onResult = {})
+        assertEquals(expected = false, actual = reader.dispatch)
     }
 
     /** Verifies that a write hands its callback to the platform session. */
@@ -130,11 +145,11 @@ class NfcControllerTest: TestCase() {
     @Test
     fun disabledFlagForcesIdle() = runUnitTest {
         val reader = RecordingNfcController()
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
         assertEquals(expected = NfcController.State.Scanning, actual = reader.state.value)
 
         ClientFlags.set { it.copy(nfc = false) }
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
 
         assertEquals(expected = NfcController.State.Idle, actual = reader.state.value)
     }
@@ -143,7 +158,7 @@ class NfcControllerTest: TestCase() {
     @Test
     fun disabledFlagStopsTheActiveSession() = runUnitTest {
         val reader = RecordingNfcController()
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
         assertEquals(expected = NfcController.State.Scanning, actual = reader.state.value)
 
         ClientFlags.set { it.copy(nfc = false) }
@@ -170,7 +185,7 @@ class NfcControllerTest: TestCase() {
             override val available: Boolean = true
         }
 
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
         assertEquals(expected = NfcController.State.Scanning, actual = reader.state.value)
 
         reader.write(records = listOf(fillerRecord), onResult = {})
@@ -182,7 +197,7 @@ class NfcControllerTest: TestCase() {
     fun unavailableControllerIgnoresActions() = runUnitTest {
         val reader = NfcController()
 
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
         reader.write(records = listOf(fillerRecord), onResult = {})
 
         assertEquals(expected = NfcController.State.Idle, actual = reader.state.value)
@@ -192,7 +207,7 @@ class NfcControllerTest: TestCase() {
     @Test
     fun disposeStopsSessionAndReleasesPlatformResources() = runUnitTest {
         val reader = RecordingNfcController()
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
         reader.events.clear()
 
         reader.dispose()
@@ -210,7 +225,7 @@ class NfcControllerTest: TestCase() {
                 throw IllegalStateException("boom")
             }
         }
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
 
         reader.dispose()
 
@@ -222,12 +237,12 @@ class NfcControllerTest: TestCase() {
     fun exceptionFromPlatformReadForceStopsSession() = runUnitTest {
         val reader = object: NfcController() {
             override val available: Boolean = true
-            override fun platformRead(onResult: (Result) -> Unit) {
+            override fun platformRead(dispatch: Boolean, onResult: (Result) -> Unit) {
                 throw IllegalStateException("boom")
             }
         }
 
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
 
         assertEquals(expected = NfcController.State.Idle, actual = reader.state.value)
     }
@@ -252,7 +267,7 @@ class NfcControllerTest: TestCase() {
     fun platformNfcControllerHandlesEveryCallWithoutThrowing() = runUnitTest {
         val reader = createNfcController()
 
-        reader.read(onResult = {})
+        reader.read(dispatch = false, onResult = {})
         reader.write(records = listOf(fillerRecord), onResult = {})
         reader.stop()
         reader.dispose()
