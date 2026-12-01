@@ -7,6 +7,8 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.devicelocation.DeviceLocation
+import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.TimePunch.Property
@@ -67,6 +69,7 @@ class TimePunchListScreenStoreTest: TestCase() {
         state = TimePunchListScreenState(),
         router = router,
         timePunchUseCases = useCases.timePunchUseCases,
+        deviceLocationUseCases = useCases.deviceLocationUseCases,
         userUseCases = useCases.userUseCases,
         authenticationUseCases = useCases.authenticationUseCases
     )
@@ -117,5 +120,32 @@ class TimePunchListScreenStoreTest: TestCase() {
         val created = useCases.timePunchUseCases.observeTimePunches().first { it.isNotEmpty() }.single()
         assertEquals(expected = FakeData.adminUser.uuid, actual = created.userUuid)
         assertEquals(expected = TimePunch.Source.MANUAL, actual = created.source)
+    }
+
+    /** Verifies that recording a device location stores the fix for the current user. */
+    @Test
+    fun recordDeviceLocationStoresTheFixForTheCurrentUser() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val store = store(useCases = useCases)
+        store.stateFlow.first { it.userUuid != null }
+        val fix = DeviceLocation(
+            uuid = uuid(),
+            provider = "gps",
+            fixTime = 1_600_000_000_000,
+            deviceTime = 1_600_000_001_000,
+            latitude = 38.7223,
+            longitude = -9.1393,
+            altitude = null,
+            accuracy = 5.0,
+            bearing = null,
+            speed = null,
+        )
+
+        store.send(action = TimePunchListScreenAction.RecordDeviceLocation(deviceLocation = fix))
+
+        val recorded = useCases.deviceLocationUseCases.observeDeviceLocations().first { it.isNotEmpty() }.single()
+        assertEquals(expected = fix.uuid, actual = recorded.uuid)
+        assertEquals(expected = FakeData.adminUser.uuid, actual = recorded.userUuid)
+        assertEquals(expected = fix.latitude to fix.longitude, actual = recorded.latitude to recorded.longitude)
     }
 }

@@ -11,7 +11,7 @@
     "navigation_system":            { "en": "System", "pt": "Sistema" },
     "navigation_app":               { "en": "App", "pt": "App" },
     "navigation_registry":          { "en": "Registry", "pt": "Registos" },
-    "navigation_device_location":   { "en": "Device Location", "pt": "Localização do Dispositivo" },
+    "navigation_device_location":   { "en": "Device Locations", "pt": "Localizações do Dispositivo" },
     "navigation_nfc":               { "en": "NFC", "pt": "NFC" },
     "navigation_camera":            { "en": "Camera", "pt": "Câmara" },
     "navigation_device_file":       { "en": "Files", "pt": "Ficheiros" },
@@ -217,7 +217,13 @@
     "nfc_tag_no":                 { "en": "No", "pt": "Não" },
     "nfc_tag_contents":           { "en": "Contents", "pt": "Conteúdo" },
     "nfc_tag_content_text":       { "en": "Text", "pt": "Texto" },
-    "nfc_tag_content_uri":        { "en": "Link", "pt": "Ligação" }
+    "nfc_tag_content_uri":        { "en": "Link", "pt": "Ligação" },
+    "nfc_tag_description":        { "en": "What it does", "pt": "O que faz" },
+    "nfc_tag_action_open_list":   { "en": "Opens the %1$s list", "pt": "Abre a lista de %1$s" },
+    "nfc_tag_action_open":        { "en": "Opens an item in %1$s", "pt": "Abre um item de %1$s" },
+    "nfc_tag_action_upsert":      { "en": "Creates an item in %1$s", "pt": "Cria um item em %1$s" },
+    "nfc_tag_action_text":        { "en": "Text only, nothing to run", "pt": "Apenas texto, nada a executar" },
+    "nfc_tag_action_unknown":     { "en": "Not recognised by this app", "pt": "Não reconhecido por esta aplicação" }
   },
   "camera": {
     "camera_not_supported": { "en": "Not supported", "pt": "Não suportado" }
@@ -275,6 +281,21 @@
     "time_punch_modified_at":   { "en": "Modified At", "pt": "Modificado em" },
     "time_punch_deleted_at":    { "en": "Deleted At", "pt": "Eliminado em" },
     "time_punch_uuid":          { "en": "UUID", "pt": "UUID" }
+  },
+  "device_location": {
+    "device_location_user_name":   { "en": "User Name", "pt": "Nome do Utilizador" },
+    "device_location_user_uuid":   { "en": "User UUID", "pt": "UUID do Utilizador" },
+    "device_location_device_time": { "en": "Device time", "pt": "Hora do dispositivo" },
+    "device_location_fix_time":    { "en": "Fix time", "pt": "Hora da localização" },
+    "device_location_latitude":    { "en": "Latitude", "pt": "Latitude" },
+    "device_location_longitude":   { "en": "Longitude", "pt": "Longitude" },
+    "device_location_altitude":    { "en": "Altitude", "pt": "Altitude" },
+    "device_location_accuracy":    { "en": "Accuracy", "pt": "Precisão" },
+    "device_location_bearing":     { "en": "Bearing", "pt": "Direção" },
+    "device_location_speed":       { "en": "Speed", "pt": "Velocidade" },
+    "device_location_provider":    { "en": "Provider", "pt": "Fornecedor" },
+    "device_location_modified_at": { "en": "Modified At", "pt": "Modificado em" },
+    "device_location_uuid":        { "en": "UUID", "pt": "UUID" }
   },
   "registry": {
     "registry_request_uuid":     { "en": "Request UUID", "pt": "UUID do Pedido" },

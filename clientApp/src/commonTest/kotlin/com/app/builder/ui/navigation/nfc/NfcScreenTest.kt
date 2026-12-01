@@ -241,6 +241,26 @@ class NfcScreenTest: TestCase() {
         onNodeWithText(text = "nfc_scan_start").assertIsEnabled()
     }
 
+    /** Verifies that the last tag read is described by what each of its instructions does. */
+    @Test
+    fun scanDescribesTheInstructions() = runUITest {
+        val nfcController = FakeNfcController(available = true)
+        setUpScreen(nfcController = nfcController)
+        val records = listOf(
+            NfcRecord.Open(entityType = EntityType.TASK),
+            NfcRecord.Open(entityType = EntityType.BUILDING, entityUuid = FakeData.building.uuid),
+            NfcRecord.Upsert(entityType = EntityType.MATERIAL),
+            NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH),
+        )
+
+        onNodeWithText(text = "nfc_scan_start").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+        nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = records, contents = records.map { NfcContent(type = "mime", value = "") })))
+
+        val description = "nfc_tag_action_open_list\nnfc_tag_action_open\nnfc_tag_action_upsert\nnfc_tag_action_upsert"
+        waitUntil { onAllNodes(matcher = hasText(text = description)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
     /** Verifies that the outcome of a scan shows in a snackbar: a read tag, a tag with a text but no instructions and a failed read. */
     @Test
     fun scanResult() = runUITest {
@@ -263,12 +283,12 @@ class NfcScreenTest: TestCase() {
         waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read_failed")).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Verifies that the values of the last tag read are always shown: empty before a scan, then the identifier, technology, capacity, writable and password protection flags and every record of the read tag, including the ones of other apps. */
+    /** Verifies that the values of the last tag read are always shown: empty before a scan, then the identifier, technology, capacity, writable and password protection flags, every record of the read tag, including the ones of other apps, and what they do. */
     @Test
     fun scanShowsTheTag() = runUITest {
         val nfcController = FakeNfcController(available = true)
         setUpScreen(nfcController = nfcController)
-        listOf("nfc_tag_id", "nfc_tag_technologies", "nfc_tag_size", "nfc_tag_writable", "nfc_tag_protected", "nfc_tag_contents").forEach {
+        listOf("nfc_tag_id", "nfc_tag_technologies", "nfc_tag_size", "nfc_tag_writable", "nfc_tag_protected", "nfc_tag_contents", "nfc_tag_description").forEach {
             onNode(matcher = hasText(text = it) and hasAnyAncestor(matcher = hasTestTag(testTag = "nfc_tag"))).assertExists()
         }
 
@@ -278,7 +298,7 @@ class NfcScreenTest: TestCase() {
             result = NfcController.Result.Read(
                 tag = NfcTag(
                     id = "04A1B2",
-                    records = emptyList(),
+                    records = listOf(NfcRecord.Text(text = "Hello")),
                     contents = listOf(NfcContent(type = "text", value = "Hello"), NfcContent(type = "uri", value = "https://example.com")),
                     technologies = listOf("NfcA", "Ndef"),
                     size = 137,
@@ -289,7 +309,7 @@ class NfcScreenTest: TestCase() {
         )
         waitUntil { onAllNodes(matcher = hasText(text = "04A1B2")).fetchSemanticsNodes().isNotEmpty() }
 
-        listOf("04A1B2", "NfcA, Ndef", "137", "nfc_tag_yes", "nfc_tag_no", "nfc_tag_contents", "nfc_tag_content_text: Hello\nnfc_tag_content_uri: https://example.com").forEach {
+        listOf("04A1B2", "NfcA, Ndef", "137", "nfc_tag_yes", "nfc_tag_no", "nfc_tag_contents", "nfc_tag_content_text: Hello\nnfc_tag_content_uri: https://example.com", "nfc_tag_action_text\nnfc_tag_action_unknown").forEach {
             onNode(matcher = hasText(text = it) and hasAnyAncestor(matcher = hasTestTag(testTag = "nfc_tag"))).assertExists()
         }
     }

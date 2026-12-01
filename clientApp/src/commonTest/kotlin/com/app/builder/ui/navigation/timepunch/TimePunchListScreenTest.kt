@@ -74,6 +74,7 @@ class TimePunchListScreenTest: TestCase() {
             state = TimePunchListScreenState(),
             router = router,
             timePunchUseCases = useCases.timePunchUseCases,
+            deviceLocationUseCases = useCases.deviceLocationUseCases,
             userUseCases = useCases.userUseCases,
             authenticationUseCases = useCases.authenticationUseCases
         )

@@ -1,0 +1,131 @@
+package com.app.builder.ui.navigation.devicelocation
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
+import com.app.builder.Dependency.getUserDependency
+import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.security.uuid
+import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.DeviceLocation.Property
+import com.app.builder.domain.gateway.UseCases
+import com.app.builder.test.FakeData
+import com.app.builder.test.TestCase
+import com.app.builder.ui.navigation.Screen
+
+class DeviceLocationListScreenStoreTest: TestCase() {
+
+    override suspend fun beforeTest() {
+        super.beforeTest()
+        ClientFlags.set { it.copy(http = true, scheduler = true) }
+    }
+
+    /** A device location of the admin user, in 2020. */
+    private val early = FakeData.deviceLocation.copy(
+        uuid = uuid(),
+        userUuid = FakeData.adminUser.uuid,
+        deviceTime = Instant.parse(input = "2020-01-01T09:00:00Z"),
+    )
+
+    /** A device location of the admin user, in 2021. */
+    private val late = FakeData.deviceLocation.copy(
+        uuid = uuid(),
+        userUuid = FakeData.adminUser.uuid,
+        provider = "network",
+        deviceTime = Instant.parse(input = "2021-06-01T18:00:00Z"),
+    )
+
+    /** Every [Property] name, so every property is searchable and visible unless a test narrows it. */
+    private val allProperties = Property.entries.map { it.name }
+
+    /**
+     * Logs the admin user in.
+     *
+     * @return The use cases of the admin user.
+     */
+    private suspend fun loggedInUseCases(): UseCases {
+        val useCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        return useCases
+    }
+
+    /**
+     * Creates the store of the given [useCases].
+     *
+     * @param useCases The use cases the store reads with.
+     * @return The device location list store.
+     */
+    private fun store(useCases: UseCases): DeviceLocationListScreenStore = DeviceLocationListScreenStore(
+        state = DeviceLocationListScreenState(),
+        router = router,
+        deviceLocationUseCases = useCases.deviceLocationUseCases,
+        userUseCases = useCases.userUseCases,
+        authenticationUseCases = useCases.authenticationUseCases
+    )
+
+    /** Verifies that the list sorts by device time and shows the user name and provider of each device location. */
+    @Test
+    fun listsDeviceLocationsNewestFirst() = runUnitTest {
+        val useCases = loggedInUseCases()
+        listOf(early, late).forEach { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
+        AppFile.DeviceLocationPreferences.save {
+            AppFile.ActionBarData(sortProperty = Property.DEVICE_TIME.name, sortAscending = false, searchableProperties = allProperties, visibleProperties = allProperties)
+        }
+
+        val items = store(useCases = useCases).stateFlow.first { state -> state.deviceLocations.size == 2 && state.deviceLocations.all { it.userName != null } }.deviceLocations
+
+        assertEquals(expected = listOf(late.uuid.toString(), early.uuid.toString()), actual = items.map { it.uuid })
+        assertEquals(expected = listOf(FakeData.adminUser.name, FakeData.adminUser.name), actual = items.map { it.userName })
+        assertEquals(expected = listOf(late.userUuid.toString(), early.userUuid.toString()), actual = items.map { it.userUuid })
+        assertEquals(expected = listOf("network", "gps"), actual = items.map { it.provider })
+    }
+
+    /** Verifies that the list keeps only the device locations matching the search. */
+    @Test
+    fun searchesDeviceLocations() = runUnitTest {
+        val useCases = loggedInUseCases()
+        listOf(early, late).forEach { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
+        AppFile.DeviceLocationPreferences.save {
+            AppFile.ActionBarData(search = "network", sortProperty = Property.DEVICE_TIME.name, searchableProperties = listOf(Property.PROVIDER.name), visibleProperties = allProperties)
+        }
+
+        val items = store(useCases = useCases).stateFlow.first { it.deviceLocations.size == 1 }.deviceLocations
+
+        assertEquals(expected = listOf(late.uuid.toString()), actual = items.map { it.uuid })
+    }
+
+    /** Verifies that the list hides the properties that are not visible. */
+    @Test
+    fun hidesInvisibleProperties() = runUnitTest {
+        val useCases = loggedInUseCases()
+        useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = early)
+        AppFile.DeviceLocationPreferences.save {
+            AppFile.ActionBarData(sortProperty = Property.DEVICE_TIME.name, searchableProperties = allProperties, visibleProperties = listOf(Property.DEVICE_TIME.name))
+        }
+
+        val item = store(useCases = useCases).stateFlow.first { it.deviceLocations.size == 1 }.deviceLocations.single()
+
+        assertEquals(expected = early.deviceTime.toString(), actual = item.deviceTime)
+        assertNull(actual = item.userUuid)
+        assertNull(actual = item.userName)
+        assertNull(actual = item.provider)
+        assertNull(actual = item.latitude)
+        assertNull(actual = item.accuracy)
+    }
+
+    /** Verifies that selecting a device location navigates to its detail screen. */
+    @Test
+    fun selectNavigatesToTheDetailScreen() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val store = store(useCases = useCases)
+
+        store.send(action = DeviceLocationListScreenAction.SelectDeviceLocation(deviceLocationUuid = early.uuid.toString()))
+
+        store.stateFlow.first { router.backStack.isNotEmpty() }
+        assertEquals(expected = listOf<Any>(Screen.DeviceLocationDetail(uuid = early.uuid.toString())), actual = router.backStack.toList())
+    }
+}

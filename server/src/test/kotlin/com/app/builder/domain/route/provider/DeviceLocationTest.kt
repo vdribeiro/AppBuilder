@@ -2,54 +2,202 @@ package com.app.builder.domain.route.provider
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.security.uuid
+import com.app.builder.data.database.reset
 import com.app.builder.data.http.HttpRequest
+import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
+import com.app.builder.data.http.get
 import com.app.builder.data.http.post
+import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import io.ktor.client.request.get as ktorGet
 
 class DeviceLocationTest: TestCase() {
+
+    /** A device location of the admin user. */
+    private val adminDeviceLocation = FakeData.deviceLocation.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
 
     override suspend fun beforeTest() {
         super.beforeTest()
         ServerFlags.set { it.copy(deviceLocation = true) }
     }
 
-    /** Verifies that reporting a device location requires authentication, rejects invalid bodies and out-of-range coordinates, and succeeds otherwise. */
+    /**
+     * Sets the `modifiedAt` of each device location to the same value, since the server sets its own when it stores a fix.
+     *
+     * @return The device locations with the `modifiedAt` of [FakeData.deviceLocation].
+     */
+    private fun List<DeviceLocation>.unstamped(): List<DeviceLocation> = map { it.copy(modifiedAt = FakeData.deviceLocation.modifiedAt) }
+
+    /** Verifies that fetching device locations requires authentication and reflects previously posted device locations. */
+    @Test
+    fun getDeviceLocations() = runServerTest {
+        installRouting()
+
+        val client = createClient(token = null)
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.get(request = HttpRequest(url = URL.DeviceLocations)).status)
+
+        val authenticatedClient = createClient(token = adminBearerToken.accessToken)
+        val deviceLocationsRequest = HttpRequest(url = URL.DeviceLocations, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z"))
+
+        val emptyResponse = authenticatedClient.get(request = deviceLocationsRequest)
+        assertEquals(expected = HttpStatusCode.OK, actual = emptyResponse.status)
+        assertTrue(actual = emptyResponse.body<List<DeviceLocation>>().isEmpty())
+
+        authenticatedClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
+        val listResponse = authenticatedClient.get(request = deviceLocationsRequest)
+        assertEquals(expected = HttpStatusCode.OK, actual = listResponse.status)
+        assertEquals(expected = listOf(adminDeviceLocation), actual = listResponse.body<List<DeviceLocation>>().unstamped())
+    }
+
+    /** Verifies that reporting a device location requires authentication, rejects invalid bodies and out-of-range coordinates, and returns the stored fix otherwise. */
     @Test
     fun upsertDeviceLocation() = runServerTest {
         installRouting()
 
         val client = createClient(token = null)
-        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.DeviceLocations), body = FakeData.deviceLocation).status)
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation).status)
 
-        val authenticatedClient = createClient(token = bearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = authenticatedClient.post(request = HttpRequest(url = URL.DeviceLocations), body = "invalid body").status)
+        val authenticatedClient = createClient(token = adminBearerToken.accessToken)
+        val request = HttpRequest(url = URL.DeviceLocations)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = authenticatedClient.post(request = request, body = "invalid body").status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = authenticatedClient.post(request = request, body = adminDeviceLocation.copy(uuid = uuid(), latitude = 200.0)).status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = authenticatedClient.post(request = request, body = adminDeviceLocation.copy(uuid = uuid(), longitude = -200.0)).status)
 
-        val invalidLatitude = FakeData.deviceLocation.copy(uuid = uuid(), latitude = 200.0)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = authenticatedClient.post(request = HttpRequest(url = URL.DeviceLocations), body = invalidLatitude).status)
-
-        val invalidLongitude = FakeData.deviceLocation.copy(uuid = uuid(), longitude = -200.0)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = authenticatedClient.post(request = HttpRequest(url = URL.DeviceLocations), body = invalidLongitude).status)
-
-        val response = authenticatedClient.post(request = HttpRequest(url = URL.DeviceLocations), body = FakeData.deviceLocation)
+        val response = authenticatedClient.post(request = request, body = adminDeviceLocation)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
+        assertEquals(expected = listOf(adminDeviceLocation), actual = listOf(response.body<DeviceLocation>()).unstamped())
     }
 
-    /** Verifies that reporting a device location is forbidden for a user without device location write permission. */
+    /** Verifies fetching a single device location by uuid: returns the device location, 404s when missing, and 400s on a malformed uuid. */
     @Test
-    fun upsertDeviceLocationRequiresWritePermission() = runServerTest {
+    fun getDeviceLocation() = runServerTest {
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.ktorGet(urlString = "${URL.DeviceLocations.path}/not-a-uuid").status)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = client.ktorGet(urlString = "${URL.DeviceLocations.path}/${uuid()}").status)
+
+        client.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
+        val response = client.ktorGet(urlString = "${URL.DeviceLocations.path}/${adminDeviceLocation.uuid}")
+        assertEquals(expected = HttpStatusCode.OK, actual = response.status)
+        assertEquals(expected = listOf(adminDeviceLocation), actual = listOf(response.body<DeviceLocation>()).unstamped())
+    }
+
+    /** Verifies that fetching device locations paginates using the modifiedAt/uuid cursor. */
+    @Test
+    fun getDeviceLocationsPaginated() = runServerTest {
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+
+        val posted = listOf(adminDeviceLocation.copy(uuid = uuid()), adminDeviceLocation.copy(uuid = uuid()))
+        posted.forEach { client.post(request = HttpRequest(url = URL.DeviceLocations), body = it) }
+
+        val firstPageRequest = HttpRequest(url = URL.DeviceLocations, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))
+        val firstPageResponse = client.get(request = firstPageRequest).body<List<DeviceLocation>>()
+        assertEquals(expected = 1, actual = firstPageResponse.size)
+
+        val secondPageRequest = HttpRequest(
+            url = URL.DeviceLocations,
+            queryMap = mapOf(
+                Query.LastSyncUtc to "1970-01-01T00:00:00Z",
+                Query.PageSize to "1",
+                Query.CursorUtc to firstPageResponse.last().modifiedAt.toString(),
+                Query.CursorUuid to firstPageResponse.last().uuid.toString()
+            )
+        )
+        val secondPageResponse = client.get(request = secondPageRequest).body<List<DeviceLocation>>()
+        assertEquals(expected = 1, actual = secondPageResponse.size)
+        assertEquals(expected = posted.map { it.uuid }.toSet(), actual = (firstPageResponse + secondPageResponse).map { it.uuid }.toSet())
+    }
+
+    /** Verifies that a user without any device location permission creates its own device location and reads it back, alone, from the list and by uuid. */
+    @Test
+    fun userWithoutPermissionReachesItsOwnDeviceLocations() = runServerTest {
         installRouting()
 
-        val readOnlyAuth = seedUser(registrationForm = registrationForm(username = "readonly_device_location", permissions = mapOf(EntityType.DEVICE_LOCATION to Permission.READ)))
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        adminClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
 
-        val client = createClient(token = readOnlyAuth.bearer.accessToken)
-        val response = client.post(request = HttpRequest(url = URL.DeviceLocations), body = FakeData.deviceLocation)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = response.status)
+        // FakeData.account has no device location permission, and owns FakeData.deviceLocation.
+        val userClient = createClient(token = bearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = HttpRequest(url = URL.DeviceLocations), body = FakeData.deviceLocation).status)
+
+        assertEquals(expected = listOf(FakeData.deviceLocation), actual = userClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().unstamped())
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${adminDeviceLocation.uuid}").status)
+
+        assertEquals(expected = 2, actual = adminClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().size)
+    }
+
+    /** Verifies that a user without device location write permission can send its own device location again unchanged, but can't change it or create one for another user. */
+    @Test
+    fun userWithoutPermissionOnlyCreatesItsOwnDeviceLocation() = runServerTest {
+        installRouting()
+
+        val userClient = createClient(token = bearerToken.accessToken)
+        val request = HttpRequest(url = URL.DeviceLocations)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = FakeData.deviceLocation).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = FakeData.deviceLocation).status)
+
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.deviceLocation.copy(latitude = 0.0)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = adminDeviceLocation).status)
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val stored = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").body<DeviceLocation>()
+        assertEquals(expected = listOf(FakeData.deviceLocation), actual = listOf(stored).unstamped())
+    }
+
+    /** Verifies that a user with device location read permission reads the device locations of every user, but still only creates its own. */
+    @Test
+    fun userWithReadPermissionReadsEveryDeviceLocation() = runServerTest {
+        installRouting()
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        adminClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
+
+        val readerAuth = seedUser(registrationForm = registrationForm(username = "device_location_reader", permissions = mapOf(EntityType.DEVICE_LOCATION to Permission.READ)))
+        val readerClient = createClient(token = readerAuth.bearer.accessToken)
+
+        assertEquals(expected = listOf(adminDeviceLocation), actual = readerClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().unstamped())
+        assertEquals(expected = HttpStatusCode.OK, actual = readerClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${adminDeviceLocation.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = readerClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation.copy(latitude = 0.0)).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = readerClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation.copy(uuid = uuid(), userUuid = readerAuth.user.uuid)).status)
+    }
+
+    /** Verifies that a user with device location write permission changes and creates the device locations of another user. */
+    @Test
+    fun userWithWritePermissionWritesEveryDeviceLocation() = runServerTest {
+        installRouting()
+
+        val userClient = createClient(token = bearerToken.accessToken)
+        userClient.post(request = HttpRequest(url = URL.DeviceLocations), body = FakeData.deviceLocation)
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val request = HttpRequest(url = URL.DeviceLocations)
+        val editedDeviceLocation = FakeData.deviceLocation.copy(latitude = 0.0)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = editedDeviceLocation).status)
+        val stored = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").body<DeviceLocation>()
+        assertEquals(expected = listOf(editedDeviceLocation), actual = listOf(stored).unstamped())
+
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = FakeData.deviceLocation.copy(uuid = uuid())).status)
+    }
+
+    /** Verifies that a database failure while listing device locations answers 500 rather than an empty list, so a client never takes it as having nothing new to sync. */
+    @Test
+    fun getDeviceLocationsDatabaseFailure() = runServerTest {
+        installRouting()
+        val authenticatedClient = createClient(token = adminBearerToken.accessToken)
+        dependency.get().database.reset()
+
+        assertEquals(expected = HttpStatusCode.InternalServerError, actual = authenticatedClient.get(request = HttpRequest(url = URL.DeviceLocations)).status)
     }
 }
