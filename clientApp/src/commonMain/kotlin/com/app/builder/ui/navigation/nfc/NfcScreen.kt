@@ -246,7 +246,12 @@ fun NfcScreen(
                                 FieldValue(label = "nfc_tag_size", value = tag?.size?.toString(), selectable = true)
                                 FieldValue(
                                     label = "nfc_tag_writable",
-                                    value = tag?.writable?.let { getTranslation(key = if (it) "nfc_tag_writable_yes" else "nfc_tag_writable_no") },
+                                    value = tag?.writable?.let { getTranslation(key = if (it) "nfc_tag_yes" else "nfc_tag_no") },
+                                    selectable = true
+                                )
+                                FieldValue(
+                                    label = "nfc_tag_protected",
+                                    value = tag?.passwordProtected?.let { getTranslation(key = if (it) "nfc_tag_yes" else "nfc_tag_no") },
                                     selectable = true
                                 )
                                 if (tag?.contents.isNullOrEmpty()) FieldValue(label = "nfc_tag_contents")

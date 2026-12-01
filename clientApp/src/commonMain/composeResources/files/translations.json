@@ -212,8 +212,9 @@
     "nfc_tag_technologies":       { "en": "Technology", "pt": "Tecnologia" },
     "nfc_tag_size":               { "en": "Capacity (bytes)", "pt": "Capacidade (bytes)" },
     "nfc_tag_writable":           { "en": "Writable", "pt": "Gravável" },
-    "nfc_tag_writable_yes":       { "en": "Yes", "pt": "Sim" },
-    "nfc_tag_writable_no":        { "en": "No", "pt": "Não" },
+    "nfc_tag_protected":          { "en": "Password protected", "pt": "Protegida por palavra-passe" },
+    "nfc_tag_yes":                { "en": "Yes", "pt": "Sim" },
+    "nfc_tag_no":                 { "en": "No", "pt": "Não" },
     "nfc_tag_contents":           { "en": "Contents", "pt": "Conteúdo" },
     "nfc_tag_content_text":       { "en": "Text", "pt": "Texto" },
     "nfc_tag_content_uri":        { "en": "Link", "pt": "Ligação" }

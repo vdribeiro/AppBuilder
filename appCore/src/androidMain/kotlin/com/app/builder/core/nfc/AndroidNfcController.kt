@@ -10,6 +10,7 @@ import android.nfc.NdefMessage
 import android.nfc.NdefRecord
 import android.nfc.NfcAdapter
 import android.nfc.Tag
+import android.nfc.tech.MifareUltralight
 import android.nfc.tech.Ndef
 import android.nfc.tech.NdefFormatable
 import com.app.builder.NfcInfo
@@ -197,9 +198,11 @@ internal class AndroidNfcController: NfcController() {
 
     companion object {
         private const val TAG = "AndroidNfcController"
+        /** The NTAG21x and MIFARE Ultralight EV1 command that returns the version of the tag. */
+        private const val GET_VERSION: Byte = 0x60
 
         /**
-         * Reads this [Tag]'s NDEF content, technologies, size and writable flag into an [NfcTag].
+         * Reads this [Tag]'s NDEF content, technologies, size, writable flag and password protection into an [NfcTag].
          *
          * @return The decoded [NfcTag], without records if this tag isn't NDEF-formatted.
          */
@@ -217,9 +220,35 @@ internal class AndroidNfcController: NfcController() {
                 contents = records.mapNotNull { NfcContent.from(format = it.tnf.toInt(), type = it.type, payload = it.payload) },
                 technologies = techList.map { it.substringAfterLast(delimiter = '.') },
                 size = size,
-                writable = writable
+                writable = writable,
+                passwordProtected = passwordProtected()
             )
         }
+
+        /**
+         * Reads whether writing to this tag's memory requires a password, from the configuration pages of an NTAG21x or MIFARE Ultralight EV1 tag.
+         *
+         * @return Whether a password is required, or null if this tag isn't one of those types or its configuration can't be read.
+         */
+        private fun Tag.passwordProtected(): Boolean? = runCatching {
+            val ultralight = MifareUltralight.get(this) ?: return null
+            ultralight.use {
+                it.connect()
+                val version = it.transceive(byteArrayOf(GET_VERSION))
+                val configPage = when (version.getOrNull(index = 6)?.toInt()) {
+                    0x0B -> 0x10
+                    0x0E -> 0x25
+                    0x0F -> 0x29
+                    0x11 -> 0x83
+                    0x13 -> 0xE3
+                    else -> return null
+                }
+                val locks = it.readPages(2)
+                val firstProtectedPage = it.readPages(configPage)[3].toInt() and 0xFF
+                Telemetry.info(tag = TAG, message = "Tag version ${version.toHex()}, lock bytes ${locks.copyOfRange(2, 4).toHex()}, first protected page $firstProtectedPage of $configPage")
+                firstProtectedPage < configPage
+            }
+        }.getOrNull()
 
         /**
          * Converts a NDEF record to a [NfcRecord], if it is a text record or it carries this app's mime type and decodes successfully.

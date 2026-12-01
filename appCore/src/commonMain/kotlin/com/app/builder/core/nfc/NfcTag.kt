@@ -14,6 +14,7 @@ import com.app.builder.domain.EntityType
  * @property technologies The technologies of the tag, empty if its type isn't recognized.
  * @property size The maximum size of the tag's NDEF message in bytes, or null if the tag doesn't report it.
  * @property writable Whether the tag can be written to, or null if the tag doesn't report it.
+ * @property passwordProtected Whether writing to the tag requires a password, or null if it can't be determined.
  */
 data class NfcTag(
     val id: String,
@@ -22,6 +23,7 @@ data class NfcTag(
     val technologies: List<String> = emptyList(),
     val size: Int? = null,
     val writable: Boolean? = null,
+    val passwordProtected: Boolean? = null,
 )
 
 /**

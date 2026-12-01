@@ -259,12 +259,12 @@ class NfcScreenTest: TestCase() {
         waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read_failed")).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Verifies that the values of the last tag read are always shown: empty before a scan, then the identifier, technology, capacity and every record of the read tag, including the ones of other apps. */
+    /** Verifies that the values of the last tag read are always shown: empty before a scan, then the identifier, technology, capacity, writable and password protection flags and every record of the read tag, including the ones of other apps. */
     @Test
     fun scanShowsTheTag() = runUITest {
         val nfcController = FakeNfcController(available = true)
         setUpScreen(nfcController = nfcController)
-        listOf("nfc_tag_id", "nfc_tag_technologies", "nfc_tag_size", "nfc_tag_writable", "nfc_tag_contents").forEach {
+        listOf("nfc_tag_id", "nfc_tag_technologies", "nfc_tag_size", "nfc_tag_writable", "nfc_tag_protected", "nfc_tag_contents").forEach {
             onNode(matcher = hasText(text = it) and hasAnyAncestor(matcher = hasTestTag(testTag = "nfc_tag"))).assertExists()
         }
 
@@ -278,14 +278,15 @@ class NfcScreenTest: TestCase() {
                     contents = listOf(NfcContent(type = "uri", value = "https://example.com")),
                     technologies = listOf("NfcA", "Ndef"),
                     size = 137,
-                    writable = true
+                    writable = true,
+                    passwordProtected = false
                 )
             )
         )
         waitUntil { onAllNodes(matcher = hasText(text = "04A1B2")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText(text = "nfc_tag_contents").assertDoesNotExist()
 
-        listOf("04A1B2", "NfcA, Ndef", "137", "nfc_tag_writable_yes", "nfc_tag_content_uri", "https://example.com").forEach {
+        listOf("04A1B2", "NfcA, Ndef", "137", "nfc_tag_yes", "nfc_tag_no", "nfc_tag_content_uri", "https://example.com").forEach {
             onNode(matcher = hasText(text = it) and hasAnyAncestor(matcher = hasTestTag(testTag = "nfc_tag"))).assertExists()
         }
     }
