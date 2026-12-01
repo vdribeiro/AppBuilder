@@ -39,13 +39,8 @@ sealed interface BuildingDetailScreenAction {
      * @param longitude The new longitude text.
      */
     data class ChangeLongitude(val longitude: String): BuildingDetailScreenAction
-    /**
-     * Fills both coordinates, such as with the device location.
-     *
-     * @param latitude The new latitude in degrees.
-     * @param longitude The new longitude in degrees.
-     */
-    data class ChangeCoordinates(val latitude: Double, val longitude: Double): BuildingDetailScreenAction
+    /** Fills both coordinates with the last known location of this device. */
+    data object UseLocation: BuildingDetailScreenAction
     /**
      * Sets the equipments linked to the edited building.
      *

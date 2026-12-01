@@ -7,6 +7,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.devicelocation.DeviceLocation
+import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
@@ -39,6 +41,7 @@ import com.app.builder.ui.store.Store
  * @property authenticationUseCases Use cases used to observe the current account.
  * @property buildingUuid UUID of the building being displayed.
  * @property new Whether the building is new and not stored yet, starting it in edit mode.
+ * @property lastKnownLocation Returns the last known location of this device, or `null` when there is none.
  */
 class BuildingDetailScreenStore(
     state: BuildingDetailScreenState,
@@ -49,7 +52,8 @@ class BuildingDetailScreenStore(
     private val buildingUserUseCases: BuildingUserUseCases,
     private val authenticationUseCases: AuthenticationUseCases,
     private val buildingUuid: String,
-    private val new: Boolean = false
+    private val new: Boolean = false,
+    private val lastKnownLocation: suspend () -> DeviceLocation? = ::getLastKnownLocation
 ): Store<BuildingDetailScreenState, BuildingDetailScreenAction>(initialState = state) {
     init {
         setup()
@@ -107,7 +111,7 @@ class BuildingDetailScreenStore(
             is BuildingDetailScreenAction.ChangeAddress -> updateState { it.copy(building = it.building?.copy(address = action.address)) }
             is BuildingDetailScreenAction.ChangeLatitude -> updateState { it.copy(latitude = action.latitude) }
             is BuildingDetailScreenAction.ChangeLongitude -> updateState { it.copy(longitude = action.longitude) }
-            is BuildingDetailScreenAction.ChangeCoordinates -> updateState { it.copy(latitude = action.latitude.rounded().toString(), longitude = action.longitude.rounded().toString()) }
+            BuildingDetailScreenAction.UseLocation -> useLocation()
             is BuildingDetailScreenAction.SetEquipments -> updateState { it.copy(equipments = action.equipments) }
             is BuildingDetailScreenAction.RemoveEquipment -> updateState { current ->
                 current.copy(equipments = current.equipments.filter { it.uuid != action.equipmentUuid }.toImmutableList())
@@ -286,6 +290,16 @@ class BuildingDetailScreenStore(
      * @return The rounded coordinate.
      */
     private fun Double.rounded(): Double = round(x = this * 1_000_000) / 1_000_000
+
+    /**
+     * Fills both coordinates with the last known location of this device, when there is one.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun useLocation(): Job = launch(id = "useLocation") {
+        val location = lastKnownLocation() ?: return@launch
+        updateState { it.copy(latitude = location.latitude.rounded().toString(), longitude = location.longitude.rounded().toString()) }
+    }
 
     companion object {
         private const val TAG = "BuildingDetailScreenStore"

@@ -135,8 +135,7 @@ fun BuildingDetailScreen(
                     {
                         coroutineScope.launch {
                             if (!permissionManager.grantPermission(permission = Permission.LOCATION)) return@launch
-                            val location = deviceLocationProvider.getLastKnownLocation() ?: return@launch
-                            store.send(action = BuildingDetailScreenAction.ChangeCoordinates(latitude = location.latitude, longitude = location.longitude))
+                            store.send(action = BuildingDetailScreenAction.UseLocation)
                         }
                     }
                 } else null,
