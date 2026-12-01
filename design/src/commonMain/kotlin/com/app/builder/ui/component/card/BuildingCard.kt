@@ -5,24 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
+import com.app.builder.ui.component.field.AddressField
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.field.MetadataSection
 import com.app.builder.ui.component.field.TextField
-import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.card.Card
-import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.getDateTime
-import com.app.builder.ui.getTranslation
 
 /**
  * A building card, showing only the properties that are not `null`.
@@ -96,44 +90,21 @@ fun BuildingCard(
                     maxLines = Int.MAX_VALUE
                 )
             }
-            address?.let {
-                TextField(
-                    label = "building_address",
-                    value = it,
-                    editing = enabled,
-                    onValueChange = onAddressChange,
-                    maxLines = Int.MAX_VALUE
-                )
-            }
-            latitude?.let {
-                TextField(
-                    modifier = Modifier.testTag(tag = "building_latitude"),
-                    label = "building_latitude",
-                    value = it,
-                    editing = enabled,
-                    onValueChange = onLatitudeChange,
-                    keyboardType = KeyboardType.Decimal,
-                    isError = latitudeError
-                )
-            }
-            longitude?.let {
-                TextField(
-                    modifier = Modifier.testTag(tag = "building_longitude"),
-                    label = "building_longitude",
-                    value = it,
-                    editing = enabled,
-                    onValueChange = onLongitudeChange,
-                    keyboardType = KeyboardType.Decimal,
-                    isError = longitudeError
-                )
-            }
-            if (enabled && onUseLocationClick != null) Button(
-                modifier = Modifier
-                    .testTag(tag = "building_use_location")
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                text = getTranslation(key = "building_use_location"),
-                content = { Icon(imageVector = Icons.Filled.MyLocation) },
-                onClick = { onUseLocationClick() }
+            AddressField(
+                editing = enabled,
+                addressLabel = "building_address",
+                address = address,
+                onAddressChange = onAddressChange,
+                latitudeLabel = "building_latitude",
+                latitude = latitude,
+                onLatitudeChange = onLatitudeChange,
+                latitudeError = latitudeError,
+                longitudeLabel = "building_longitude",
+                longitude = longitude,
+                onLongitudeChange = onLongitudeChange,
+                longitudeError = longitudeError,
+                useLocationLabel = "building_use_location",
+                onUseLocationClick = onUseLocationClick
             )
             links()
             MetadataSection(

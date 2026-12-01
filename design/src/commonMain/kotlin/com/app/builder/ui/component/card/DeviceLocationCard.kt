@@ -11,6 +11,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
+import com.app.builder.ui.component.field.AddressField
 import com.app.builder.ui.component.field.FieldValue
 import com.app.builder.ui.component.field.MetadataSection
 import com.app.builder.ui.core.card.Card
@@ -67,8 +68,23 @@ fun DeviceLocationCard(
                 "device_location_user_name" to userName,
                 "device_location_device_time" to deviceTime?.let { getDateTime(utc = it) },
                 "device_location_fix_time" to fixTime?.let { getDateTime(utc = it) },
-                "device_location_latitude" to latitude,
-                "device_location_longitude" to longitude,
+            ).forEach { (label, value) ->
+                value?.let {
+                    FieldValue(
+                        modifier = Modifier.testTag(tag = label),
+                        label = label,
+                        value = it,
+                        selectable = true
+                    )
+                }
+            }
+            AddressField(
+                latitudeLabel = "device_location_latitude",
+                latitude = latitude,
+                longitudeLabel = "device_location_longitude",
+                longitude = longitude
+            )
+            listOf(
                 "device_location_accuracy" to accuracy?.let { "±$it m" },
                 "device_location_altitude" to altitude?.let { "$it m" },
                 "device_location_bearing" to bearing?.let { "$it°" },
