@@ -46,6 +46,10 @@ object AppFile {
             TIME_PUNCHES_LAST_SYNC_UTC,
             /** The UTC instant when the time punches of the current user alone were last synchronized. */
             OWN_TIME_PUNCHES_LAST_SYNC_UTC,
+            /** The UTC instant when the device locations of every user were last synchronized. */
+            DEVICE_LOCATIONS_LAST_SYNC_UTC,
+            /** The UTC instant when the device locations of the current user alone were last synchronized. */
+            OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC,
             /** The UTC instant when buildings were last synchronized. */
             BUILDINGS_LAST_SYNC_UTC,
             /** The UTC instant when equipments were last synchronized. */
@@ -135,6 +139,11 @@ object AppFile {
         override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
     }
 
+    /** Device location preferences. */
+    data object DeviceLocationPreferences: StorageFile<ActionBarData>(path = "device_location_preferences", encrypted = false) {
+        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
+    }
+
     /** Building preferences. */
     data object BuildingPreferences: StorageFile<ActionBarData>(path = "building_preferences", encrypted = false) {
         override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
@@ -157,6 +166,7 @@ object AppFile {
         UserPreferences,
         TaskPreferences,
         TimePunchPreferences,
+        DeviceLocationPreferences,
         BuildingPreferences,
         EquipmentPreferences,
         MaterialPreferences,
