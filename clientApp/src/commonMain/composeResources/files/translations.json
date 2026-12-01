@@ -283,6 +283,7 @@
     "time_punch_uuid":          { "en": "UUID", "pt": "UUID" }
   },
   "device_location": {
+    "device_location_record":      { "en": "Record location", "pt": "Registar localização" },
     "device_location_user_name":   { "en": "User Name", "pt": "Nome do Utilizador" },
     "device_location_user_uuid":   { "en": "User UUID", "pt": "UUID do Utilizador" },
     "device_location_device_time": { "en": "Device time", "pt": "Hora do dispositivo" },
