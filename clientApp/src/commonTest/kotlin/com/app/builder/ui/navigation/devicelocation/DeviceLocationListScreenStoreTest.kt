@@ -66,14 +66,16 @@ class DeviceLocationListScreenStoreTest: TestCase() {
      * Creates the store of the given [useCases].
      *
      * @param useCases The use cases the store reads with.
+     * @param lastKnownLocation The last known location of this device, or `null` when there is none.
      * @return The device location list store.
      */
-    private fun store(useCases: UseCases): DeviceLocationListScreenStore = DeviceLocationListScreenStore(
+    private fun store(useCases: UseCases, lastKnownLocation: DeviceLocationFix? = null): DeviceLocationListScreenStore = DeviceLocationListScreenStore(
         state = DeviceLocationListScreenState(),
         router = router,
         deviceLocationUseCases = useCases.deviceLocationUseCases,
         userUseCases = useCases.userUseCases,
-        authenticationUseCases = useCases.authenticationUseCases
+        authenticationUseCases = useCases.authenticationUseCases,
+        lastKnownLocation = { lastKnownLocation }
     )
 
     /** Verifies that the list sorts by device time, hides the deleted device locations and shows the user name and provider of each device location. */
@@ -138,12 +140,10 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         assertEquals(expected = listOf<Any>(Screen.DeviceLocationDetail(uuid = early.uuid.toString())), actual = router.backStack.toList())
     }
 
-    /** Verifies that recording a device location stores the fix for the current user. */
+    /** Verifies that recording a device location stores the last known location of this device for the current user. */
     @Test
     fun recordDeviceLocationStoresTheFixForTheCurrentUser() = runUnitTest {
         val useCases = loggedInUseCases()
-        val store = store(useCases = useCases)
-        store.stateFlow.first { it.userUuid != null }
         val fix = DeviceLocationFix(
             uuid = uuid(),
             provider = "gps",
@@ -157,7 +157,10 @@ class DeviceLocationListScreenStoreTest: TestCase() {
             speed = null,
         )
 
-        store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation(deviceLocation = fix))
+        val store = store(useCases = useCases, lastKnownLocation = fix)
+        store.stateFlow.first { it.userUuid != null }
+
+        store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation)
 
         val recorded = useCases.deviceLocationUseCases.observeDeviceLocations().first { it.isNotEmpty() }.single()
         assertEquals(expected = fix.uuid to FakeData.adminUser.uuid, actual = recorded.uuid to recorded.userUuid)

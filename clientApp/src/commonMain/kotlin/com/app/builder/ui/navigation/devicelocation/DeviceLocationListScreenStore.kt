@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
+import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
@@ -30,13 +32,15 @@ import com.app.builder.ui.store.Store
  * @property deviceLocationUseCases Use cases used to observe and record device locations.
  * @property userUseCases Use cases used to observe the users of the devices.
  * @property authenticationUseCases Use cases used to observe the current user.
+ * @property lastKnownLocation Returns the last known location of this device, or `null` when there is none.
  */
 class DeviceLocationListScreenStore(
     state: DeviceLocationListScreenState,
     private val router: Router,
     private val deviceLocationUseCases: DeviceLocationUseCases,
     private val userUseCases: UserUseCases,
-    private val authenticationUseCases: AuthenticationUseCases
+    private val authenticationUseCases: AuthenticationUseCases,
+    private val lastKnownLocation: suspend () -> DeviceLocationFix? = ::getLastKnownLocation
 ): Store<DeviceLocationListScreenState, DeviceLocationListScreenAction>(initialState = state) {
     init {
         setup()
@@ -46,7 +50,7 @@ class DeviceLocationListScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is DeviceLocationListScreenAction.SelectDeviceLocation -> selectDeviceLocation(action = action)
-            is DeviceLocationListScreenAction.RecordDeviceLocation -> recordDeviceLocation(state = state, action = action)
+            DeviceLocationListScreenAction.RecordDeviceLocation -> recordDeviceLocation(state = state)
         }
     }
 
@@ -115,15 +119,15 @@ class DeviceLocationListScreenStore(
     }
 
     /**
-     * Stores the location of this device for the current user.
+     * Stores the last known location of this device for the current user, when there is one.
      *
-     * @param state Device location list state at the time the location was sent.
-     * @param action Action carrying the location fix of this device.
+     * @param state Device location list state at the time the location was requested.
      * @return The [Job] representing this execution.
      */
-    private fun recordDeviceLocation(state: DeviceLocationListScreenState, action: DeviceLocationListScreenAction.RecordDeviceLocation): Job = launch(id = "recordDeviceLocation") {
+    private fun recordDeviceLocation(state: DeviceLocationListScreenState): Job = launch(id = "recordDeviceLocation") {
         val userUuid = state.userUuid ?: return@launch
-        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = action.deviceLocation.toDeviceLocation(userUuid = userUuid))
+        val deviceLocation = lastKnownLocation() ?: return@launch
+        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = deviceLocation.toDeviceLocation(userUuid = userUuid))
     }
 
     companion object {

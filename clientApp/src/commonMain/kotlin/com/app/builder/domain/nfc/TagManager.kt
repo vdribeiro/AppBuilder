@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.app.builder.Dependency
 import com.app.builder.Dependency.getUserGraph
+import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.runSuspendCatching
 import com.app.builder.core.locale.getLocalDateTime
@@ -29,6 +30,8 @@ import com.app.builder.domain.TimePunch
 import com.app.builder.domain.User
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 /**
  * Manager implementation for NFC tags processing.
@@ -36,10 +39,12 @@ import com.app.builder.domain.gateway.UseCases
  *
  * @property appGraph dependency index.
  * @property tags The tag reads to process.
+ * @property lastKnownLocation Returns the last known location of this device, or `null` when there is none.
  */
 class TagManager(
     private val appGraph: Dependency.AppGraph,
     private val tags: Flow<NfcTag> = TagProvider.tags,
+    private val lastKnownLocation: suspend () -> DeviceLocationFix? = ::getLastKnownLocation,
 ): TagService {
 
     /** An isolated scope for the manager's coroutine operations. */
@@ -110,6 +115,11 @@ class TagManager(
             EntityType.TASK -> useCases.taskUseCases.upsertTask(task = Task(uuid = uuid, title = dateTime))
             EntityType.TIME_PUNCH -> useCases.authenticationUseCases.observeCurrentUser().first()?.let { user ->
                 useCases.timePunchUseCases.upsertTimePunch(timePunch = TimePunch(userUuid = user.uuid, source = TimePunch.Source.NFC))
+                lastKnownLocation()?.let { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it.toDeviceLocation(userUuid = user.uuid)) }
+            }
+
+            EntityType.DEVICE_LOCATION -> useCases.authenticationUseCases.observeCurrentUser().first()?.let { user ->
+                lastKnownLocation()?.let { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it.toDeviceLocation(userUuid = user.uuid)) }
             }
 
             EntityType.BUILDING -> useCases.buildingUseCases.upsertBuilding(building = Building(uuid = uuid, name = dateTime))
@@ -124,7 +134,6 @@ class TagManager(
             EntityType.NOTIFICATION,
             EntityType.TRANSLATION,
             EntityType.ACCOUNT,
-            EntityType.DEVICE_LOCATION,
             EntityType.NFC,
             EntityType.BUILDING_EQUIPMENT,
             EntityType.BUILDING_MATERIAL,

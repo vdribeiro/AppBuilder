@@ -63,15 +63,17 @@ class TimePunchListScreenStoreTest: TestCase() {
      * Creates the store of the given [useCases].
      *
      * @param useCases The use cases the store reads and writes with.
+     * @param lastKnownLocation The last known location of this device, or `null` when there is none.
      * @return The time punch list store.
      */
-    private fun store(useCases: UseCases): TimePunchListScreenStore = TimePunchListScreenStore(
+    private fun store(useCases: UseCases, lastKnownLocation: DeviceLocation? = null): TimePunchListScreenStore = TimePunchListScreenStore(
         state = TimePunchListScreenState(),
         router = router,
         timePunchUseCases = useCases.timePunchUseCases,
         deviceLocationUseCases = useCases.deviceLocationUseCases,
         userUseCases = useCases.userUseCases,
-        authenticationUseCases = useCases.authenticationUseCases
+        authenticationUseCases = useCases.authenticationUseCases,
+        lastKnownLocation = { lastKnownLocation }
     )
 
     /** Verifies that the list sorts by time, hides the deleted time punches and shows the user name and source of each one. */
@@ -122,12 +124,10 @@ class TimePunchListScreenStoreTest: TestCase() {
         assertEquals(expected = TimePunch.Source.MANUAL, actual = created.source)
     }
 
-    /** Verifies that recording a device location stores the fix for the current user. */
+    /** Verifies that recording a device location stores the last known location of this device for the current user. */
     @Test
     fun recordDeviceLocationStoresTheFixForTheCurrentUser() = runUnitTest {
         val useCases = loggedInUseCases()
-        val store = store(useCases = useCases)
-        store.stateFlow.first { it.userUuid != null }
         val fix = DeviceLocation(
             uuid = uuid(),
             provider = "gps",
@@ -141,7 +141,10 @@ class TimePunchListScreenStoreTest: TestCase() {
             speed = null,
         )
 
-        store.send(action = TimePunchListScreenAction.RecordDeviceLocation(deviceLocation = fix))
+        val store = store(useCases = useCases, lastKnownLocation = fix)
+        store.stateFlow.first { it.userUuid != null }
+
+        store.send(action = TimePunchListScreenAction.RecordDeviceLocation)
 
         val recorded = useCases.deviceLocationUseCases.observeDeviceLocations().first { it.isNotEmpty() }.single()
         assertEquals(expected = fix.uuid, actual = recorded.uuid)
