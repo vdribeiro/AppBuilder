@@ -280,6 +280,7 @@ fun NfcScreen(
                             )
                             when (state.mode) {
                                 NfcWriteMode.CUSTOM -> {
+                                    val custom = state.record as? NfcRecord.Raw
                                     ChoiceField(
                                         label = "nfc_custom_format",
                                         selected = state.format.translationKey,
@@ -294,7 +295,7 @@ fun NfcScreen(
                                         editing = true,
                                         enabled = idle,
                                         onValueChange = { store.send(action = NfcScreenAction.ChangeType(type = it)) },
-                                        isError = state.type.isNotBlank() && !state.typeValid
+                                        isError = state.type.isNotBlank() && custom?.mimeTypeValid == false
                                     )
                                     TextField(
                                         modifier = Modifier.testTag(tag = "nfc_custom_content"),
@@ -304,7 +305,7 @@ fun NfcScreen(
                                         enabled = idle,
                                         onValueChange = { store.send(action = NfcScreenAction.ChangeContent(content = it)) },
                                         maxLines = 5,
-                                        isError = state.content.isNotBlank() && !state.contentValid
+                                        isError = state.content.isNotBlank() && custom?.contentValid == false
                                     )
                                 }
 

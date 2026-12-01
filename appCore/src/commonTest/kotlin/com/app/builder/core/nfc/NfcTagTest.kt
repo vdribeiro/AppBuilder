@@ -2,10 +2,13 @@ package com.app.builder.core.nfc
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import com.app.builder.NfcInfo
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.serializer.json
@@ -113,6 +116,37 @@ class NfcTagTest: TestCase() {
         )
         assertNull(actual = NfcContent.raw(format = 4, type = "android.com:pkg".encodeToByteArray(), payload = "com.example".encodeToByteArray()))
         assertNull(actual = NfcContent.raw(format = 0, type = byteArrayOf(), payload = byteArrayOf()))
+    }
+
+    /** Verifies that a link and a text for any app are valid once their content is not blank, whatever their mime type. */
+    @Test
+    fun rawRecordContentValidity() = runUnitTest {
+        assertFalse(actual = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = " ").valid)
+        assertTrue(actual = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = "https://example.com").valid)
+        assertTrue(actual = NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, mimeType = "json", content = "Hello").valid)
+    }
+
+    /** Verifies that a mime record needs a mime type with a major and a minor part. */
+    @Test
+    fun rawRecordMimeTypeValidity() = runUnitTest {
+        listOf("", "json", "application/", "/json", "application/a b").forEach { mimeType ->
+            val record = NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = mimeType, content = "Hello")
+            assertFalse(actual = record.mimeTypeValid, message = mimeType)
+            assertFalse(actual = record.valid, message = mimeType)
+        }
+        assertTrue(actual = NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = "application/json", content = "Hello").valid)
+    }
+
+    /** Verifies that a mime record of this app's mime type needs a valid instruction as content. */
+    @Test
+    fun rawRecordInstructionValidity() = runUnitTest {
+        val invalid = NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = NfcInfo.NFC_ACTION_MIME_TYPE, content = "Hello")
+        val valid = invalid.copy(content = """{"type":"open","entityType":"REGISTRY"}""")
+
+        assertTrue(actual = invalid.mimeTypeValid)
+        assertFalse(actual = invalid.contentValid)
+        assertFalse(actual = invalid.valid)
+        assertTrue(actual = valid.valid)
     }
 
     /** Verifies that an empty record has no content. */

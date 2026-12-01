@@ -3,13 +3,15 @@ package com.app.builder.core.nfc
 import kotlin.uuid.Uuid
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.app.builder.NfcInfo
+import com.app.builder.data.serializer.json
 import com.app.builder.domain.EntityType
 
 /**
  * An NFC tag that was read.
  *
  * @property id The tag's serial number, or an empty string if the tag's type exposes none.
- * @property records The [NfcRecord]s decoded from the tag's NDEF message: this app's instructions and the text records.
+ * @property records The [NfcRecord]s decoded from the tag's NDEF message: this app's instructions and the URI, text and mime records.
  * @property contents The non-empty records of the tag's NDEF message, as text.
  * @property technologies The technologies of the tag, empty if its type isn't recognized.
  * @property size The maximum size of the tag's NDEF message in bytes, or null if the tag doesn't report it.
@@ -39,6 +41,8 @@ data class NfcContent(val type: String, val value: String) {
         private const val FORMAT_EMPTY = 0
         /** NDEF type name format of an NFC Forum well-known type. */
         private const val FORMAT_WELL_KNOWN = 1
+        /** NDEF type name format of a payload under a mime type. */
+        private const val FORMAT_MEDIA = 2
         /** NDEF type name format of an absolute URI, stored in the type field. */
         private const val FORMAT_ABSOLUTE_URI = 3
 
@@ -73,6 +77,25 @@ data class NfcContent(val type: String, val value: String) {
         }
 
         /**
+         * Converts the fields of an NDEF record to a [NfcRecord.Raw].
+         *
+         * @param format The type name format of the record.
+         * @param type The type field of the record.
+         * @param payload The payload of the record.
+         * @return The [NfcRecord.Raw], or null for a record that is not a URI, a text or a mime record.
+         */
+        internal fun raw(format: Int, type: ByteArray, payload: ByteArray): NfcRecord.Raw? {
+            val content = from(format = format, type = type, payload = payload) ?: return null
+            val wellKnown = format == FORMAT_WELL_KNOWN
+            return when {
+                format == FORMAT_MEDIA -> NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = content.type, content = content.value)
+                format == FORMAT_ABSOLUTE_URI || wellKnown && content.type == "uri" -> NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = content.value)
+                wellKnown && content.type == "text" -> NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = content.value)
+                else -> null
+            }
+        }
+
+        /**
          * Reads the text of an NFC Forum text record payload, after its status byte and language code, as UTF-8 or UTF-16 according to the status byte.
          *
          * @return The text of the record.
@@ -97,7 +120,10 @@ data class NfcContent(val type: String, val value: String) {
     }
 }
 
-/** A record this app writes to and reads from an NFC tag: an instruction triggered by tapping the tag, or a free-form text. A tag can carry multiple records to combine behaviors. */
+/** A mime type with a major and a minor part. */
+private val mimeTypePattern: Regex = Regex(pattern = "[^\\s/]+/[^\\s/]+")
+
+/** A record this app writes to and reads from an NFC tag: an instruction triggered by tapping the tag, or a record. A tag can carry multiple records to combine behaviors. */
 @Serializable
 sealed interface NfcRecord {
 
@@ -128,11 +154,44 @@ sealed interface NfcRecord {
     ): NfcRecord
 
     /**
-     * A free-form text, stored on the tag as a standard NDEF text record. Tapping the tag triggers nothing.
+     * A record for any app, stored on the tag as the standard NDEF record of its [format]. Tapping the tag triggers nothing in this app.
      *
-     * @property text The text.
+     * @property format The format of the record.
+     * @property mimeType The mime type of a [Format.MIME] record, empty for the other formats.
+     * @property content The address of a [Format.URI] record, the text of a [Format.TEXT] record or the payload of a [Format.MIME] record.
      */
     @Serializable
-    @SerialName(value = "text")
-    data class Text(val text: String): NfcRecord
+    @SerialName(value = "raw")
+    data class Raw(
+        val format: Format,
+        val mimeType: String = "",
+        val content: String
+    ): NfcRecord {
+
+        /** Whether [mimeType] can be written: always for a format other than [Format.MIME], a type with a major and a minor part otherwise. */
+        val mimeTypeValid: Boolean
+            get() = format != Format.MIME || mimeTypePattern.matches(input = mimeType)
+
+        /** Whether [content] can be written: not blank, and for a record of this app's mime type also a valid instruction. */
+        val contentValid: Boolean
+            get() = when {
+                content.isBlank() -> false
+                format == Format.MIME && mimeType == NfcInfo.NFC_ACTION_MIME_TYPE -> runCatching { json.decodeFromString<NfcRecord>(string = content) }.isSuccess
+                else -> true
+            }
+
+        /** Whether the record can be written: [mimeTypeValid] and [contentValid]. */
+        val valid: Boolean
+            get() = mimeTypeValid && contentValid
+
+        /** The formats of a [Raw] record. */
+        enum class Format {
+            /** A URI: a web address or a link another app handles. */
+            URI,
+            /** A text. */
+            TEXT,
+            /** A payload under a mime type, delivered to the app that handles the type. */
+            MIME
+        }
+    }
 }
