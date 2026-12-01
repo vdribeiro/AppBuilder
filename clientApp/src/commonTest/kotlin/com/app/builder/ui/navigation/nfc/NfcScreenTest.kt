@@ -279,7 +279,7 @@ class NfcScreenTest: TestCase() {
                 tag = NfcTag(
                     id = "04A1B2",
                     records = emptyList(),
-                    contents = listOf(NfcContent(type = "uri", value = "https://example.com")),
+                    contents = listOf(NfcContent(type = "text", value = "Hello"), NfcContent(type = "uri", value = "https://example.com")),
                     technologies = listOf("NfcA", "Ndef"),
                     size = 137,
                     writable = true,
@@ -288,9 +288,8 @@ class NfcScreenTest: TestCase() {
             )
         )
         waitUntil { onAllNodes(matcher = hasText(text = "04A1B2")).fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText(text = "nfc_tag_contents").assertDoesNotExist()
 
-        listOf("04A1B2", "NfcA, Ndef", "137", "nfc_tag_yes", "nfc_tag_no", "nfc_tag_content_uri", "https://example.com").forEach {
+        listOf("04A1B2", "NfcA, Ndef", "137", "nfc_tag_yes", "nfc_tag_no", "nfc_tag_contents", "nfc_tag_content_text: Hello\nnfc_tag_content_uri: https://example.com").forEach {
             onNode(matcher = hasText(text = it) and hasAnyAncestor(matcher = hasTestTag(testTag = "nfc_tag"))).assertExists()
         }
     }

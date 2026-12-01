@@ -254,8 +254,11 @@ fun NfcScreen(
                                     value = tag?.passwordProtected?.let { getTranslation(key = if (it) "nfc_tag_yes" else "nfc_tag_no") },
                                     selectable = true
                                 )
-                                if (tag?.contents.isNullOrEmpty()) FieldValue(label = "nfc_tag_contents")
-                                tag?.contents?.forEach { FieldValue(label = it.translationKey, value = it.value, selectable = true) }
+                                FieldValue(
+                                    label = "nfc_tag_contents",
+                                    value = tag?.contents?.map { "${getTranslation(key = it.translationKey)}: ${it.value}" }?.joinToString(separator = "\n"),
+                                    selectable = true
+                                )
                             }
                         }
                     }
@@ -377,7 +380,7 @@ fun NfcScreen(
     UserLinkPicker(store = userPickerStore, filtersStore = userFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
 }
 
-/** The translation key of the content's label for a text or a URI record, the type of the record otherwise. */
+/** The translation key of the content's type for a text or a URI record, the type of the record otherwise. */
 private val NfcContent.translationKey: String
     get() = when (type) {
         "text" -> "nfc_tag_content_text"
