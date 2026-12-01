@@ -10,23 +10,36 @@ import com.app.builder.domain.usecase.Outcome
 interface DeviceLocationUseCases {
 
     /**
-     * Gets a page of device locations belonging to a user, updated after the given timestamp, newest first.
+     * Gets a page of device locations stored after the given timestamp, newest first.
      *
-     * @param userUuid The unique identifier of the user.
+     * @param userUuid The user whose device locations are returned, or `null` to return the device locations of every user.
      * @param lastSyncUtc The fixed lower bound below which results are already synced.
-     * @param cursorUtc The `deviceTime` of the last location consumed in the previous page, for descending cursor continuation.
+     * @param cursorUtc The `modifiedAt` of the last location consumed in the previous page, for descending cursor continuation.
      * @param cursorUuid The UUID of the last location consumed in the previous page, tie-breaking [cursorUtc].
      * @param pageSize The maximum number of entries to return, clamped to [ServerConfigs.maxPageSize].
      * @return [Outcome.Success] with the [DeviceLocation] objects, or [Outcome.Error] when the operation failed.
      */
-    suspend fun getDeviceLocations(userUuid: Uuid, lastSyncUtc: Instant, cursorUtc: Instant?, cursorUuid: Uuid?, pageSize: Int): Outcome<List<DeviceLocation>>
+    suspend fun getDeviceLocations(
+        userUuid: Uuid?,
+        lastSyncUtc: Instant,
+        cursorUtc: Instant?,
+        cursorUuid: Uuid?,
+        pageSize: Int
+    ): Outcome<List<DeviceLocation>>
 
     /**
-     * Records a device location fix reported by a user's device.
+     * Gets a single device location by UUID.
      *
-     * @param userUuid The owning user's UUID.
-     * @param deviceLocation The reported location fix.
+     * @param uuid The device location's unique identifier.
+     * @return [Outcome.Success] with the [DeviceLocation], [Outcome.NotFound] when it does not exist, or [Outcome.Error] when the operation failed.
+     */
+    suspend fun getDeviceLocation(uuid: Uuid): Outcome<DeviceLocation>
+
+    /**
+     * Inserts a new device location or updates an existing one.
+     *
+     * @param deviceLocation The [DeviceLocation] to be inserted or updated.
      * @return [Outcome.Success] when persisted, or [Outcome.Error] when the operation failed.
      */
-    suspend fun upsertDeviceLocation(userUuid: Uuid, deviceLocation: DeviceLocation): Outcome<Unit>
+    suspend fun upsertDeviceLocation(deviceLocation: DeviceLocation): Outcome<Unit>
 }

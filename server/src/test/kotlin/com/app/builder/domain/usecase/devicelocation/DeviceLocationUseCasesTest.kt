@@ -17,7 +17,7 @@ import com.app.builder.test.TestCase
 
 class DeviceLocationUseCasesTest: TestCase() {
 
-    /** Verifies that a device location fix can be upserted and retrieved. */
+    /** Verifies that a device location fix can be upserted and retrieved, from the list and by uuid. */
     @Test
     fun crudDeviceLocations() = runServerTest {
         val deviceLocationUseCases = dependency.get()
@@ -27,27 +27,29 @@ class DeviceLocationUseCasesTest: TestCase() {
 
         assertTrue(
             actual = deviceLocationUseCases.getDeviceLocations(
-                userUuid = FakeData.adminUser.uuid,
+                userUuid = null,
                 lastSyncUtc = lastSyncUtc,
                 cursorUtc = null,
                 cursorUuid = null,
                 pageSize = ServerConfigs.value.pageSize
             ).successData().isEmpty()
         )
-        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(userUuid = FakeData.adminUser.uuid, deviceLocation = FakeData.deviceLocation))
+        assertEquals(expected = Outcome.NotFound, actual = deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation))
         assertEquals(
             expected = listOf(FakeData.deviceLocation),
             actual = deviceLocationUseCases.getDeviceLocations(
-                userUuid = FakeData.adminUser.uuid,
+                userUuid = null,
                 lastSyncUtc = lastSyncUtc,
                 cursorUtc = null,
                 cursorUuid = null,
                 pageSize = ServerConfigs.value.pageSize
             ).successData()
         )
+        assertEquals(expected = Outcome.Success(data = FakeData.deviceLocation), actual = deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid))
     }
 
-    /** Verifies that fetching device locations filters by last sync time and paginates using the cursor. */
+    /** Verifies that fetching device locations filters by last sync time and paginates using the modifiedAt/uuid cursor. */
     @Test
     fun getDeviceLocationsSinceLastSyncAndPaginated() = runServerTest {
         val deviceLocationUseCases = dependency.get()
@@ -55,22 +57,22 @@ class DeviceLocationUseCasesTest: TestCase() {
             .deviceLocationUseCases
 
         val now = now()
-        val old = FakeData.deviceLocation.copy(uuid = uuid(), deviceTime = now - 10.minutes)
-        val recent = FakeData.deviceLocation.copy(uuid = uuid(), deviceTime = now)
+        val old = FakeData.deviceLocation.copy(uuid = uuid(), modifiedAt = now - 10.minutes)
+        val recent = FakeData.deviceLocation.copy(uuid = uuid(), modifiedAt = now)
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(userUuid = FakeData.adminUser.uuid, deviceLocation = old))
-        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(userUuid = FakeData.adminUser.uuid, deviceLocation = recent))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = old))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = recent))
 
         assertEquals(
             expected = listOf(recent),
-            actual = deviceLocationUseCases.getDeviceLocations(userUuid = FakeData.adminUser.uuid, lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
+            actual = deviceLocationUseCases.getDeviceLocations(userUuid = null, lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
         )
         assertTrue(
-            actual = deviceLocationUseCases.getDeviceLocations(userUuid = FakeData.adminUser.uuid, lastSyncUtc = now + 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty()
+            actual = deviceLocationUseCases.getDeviceLocations(userUuid = null, lastSyncUtc = now + 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty()
         )
 
         val firstPage = deviceLocationUseCases.getDeviceLocations(
-            userUuid = FakeData.adminUser.uuid,
+            userUuid = null,
             lastSyncUtc = Instant.UNIX_EPOCH,
             cursorUtc = null,
             cursorUuid = null,
@@ -79,35 +81,38 @@ class DeviceLocationUseCasesTest: TestCase() {
         assertEquals(expected = listOf(recent), actual = firstPage)
 
         val secondPage = deviceLocationUseCases.getDeviceLocations(
-            userUuid = FakeData.adminUser.uuid,
+            userUuid = null,
             lastSyncUtc = Instant.UNIX_EPOCH,
-            cursorUtc = firstPage.last().deviceTime,
+            cursorUtc = firstPage.last().modifiedAt,
             cursorUuid = firstPage.last().uuid,
             pageSize = 1
         ).successData()
         assertEquals(expected = listOf(old), actual = secondPage)
     }
 
-    /** Verifies that a user cannot see device locations reported by another user. */
+    /** Verifies that fetching the device locations of a user leaves out the ones of every other user. */
     @Test
-    fun getDeviceLocationsIsScopedToUser() = runServerTest {
+    fun getDeviceLocationsOfUser() = runServerTest {
         val deviceLocationUseCases = dependency.get()
             .useCases
             .deviceLocationUseCases
+        val adminDeviceLocation = FakeData.deviceLocation.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(userUuid = FakeData.adminUser.uuid, deviceLocation = FakeData.deviceLocation))
-        assertTrue(
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = adminDeviceLocation))
+        assertEquals(
+            expected = listOf(adminDeviceLocation),
             actual = deviceLocationUseCases.getDeviceLocations(
-                userUuid = FakeData.user.uuid,
+                userUuid = FakeData.adminUser.uuid,
                 lastSyncUtc = now() - 1.days,
                 cursorUtc = null,
                 cursorUuid = null,
                 pageSize = ServerConfigs.value.pageSize
-            ).successData().isEmpty()
+            ).successData()
         )
     }
 
-    /** Verifies that when the database fails, its read and write report [Outcome.Error] rather than an empty list or a refused write. */
+    /** Verifies that when the database fails, its reads and write report [Outcome.Error] rather than an empty list, a missing fix or a refused write. */
     @Test
     fun databaseFailureIsAnError() = runServerTest {
         val deviceLocationUseCases = dependency.get()
@@ -116,8 +121,9 @@ class DeviceLocationUseCasesTest: TestCase() {
         dependency.get().database.reset()
 
         listOf(
-            "getDeviceLocations" to deviceLocationUseCases.getDeviceLocations(userUuid = FakeData.adminUser.uuid, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
-            "upsertDeviceLocation" to deviceLocationUseCases.upsertDeviceLocation(userUuid = FakeData.adminUser.uuid, deviceLocation = FakeData.deviceLocation)
+            "getDeviceLocations" to deviceLocationUseCases.getDeviceLocations(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
+            "getDeviceLocation" to deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid),
+            "upsertDeviceLocation" to deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
         ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

@@ -87,7 +87,7 @@ object FakeData {
                 EntityType.TRANSLATION -> Permission.READ
                 EntityType.ACCOUNT -> Permission.READ
                 EntityType.USER -> Permission.READ
-                EntityType.DEVICE_LOCATION -> Permission.WRITE
+                EntityType.DEVICE_LOCATION -> null
                 EntityType.NFC -> Permission.READ
                 EntityType.TASK -> Permission.READ
                 EntityType.TIME_PUNCH -> null
@@ -232,7 +232,7 @@ object FakeData {
 
     val deviceLocation: DeviceLocation = DeviceLocation(
         uuid = uuid(),
-        userUuid = adminUser.uuid,
+        userUuid = user.uuid,
         provider = "gps",
         fixTime = now(),
         deviceTime = now(),
