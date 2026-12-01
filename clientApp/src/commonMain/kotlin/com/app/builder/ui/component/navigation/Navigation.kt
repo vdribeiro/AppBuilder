@@ -201,7 +201,7 @@ private val NavigationRoute.screen: Screen
         NavigationRoute.BUILDING -> Screen.BuildingList
         NavigationRoute.USER -> Screen.UserList
         NavigationRoute.REGISTRY -> Screen.RegistryList
-        NavigationRoute.DEVICE_LOCATION -> Screen.DeviceLocation
+        NavigationRoute.DEVICE_LOCATION -> Screen.DeviceLocationList
         NavigationRoute.NFC -> Screen.NFC
         NavigationRoute.CAMERA -> Screen.Camera
         NavigationRoute.DEVICE_FILE -> Screen.DeviceFiles

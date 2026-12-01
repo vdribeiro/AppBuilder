@@ -128,7 +128,7 @@ fun AuthenticatedNavigation(
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
                 if (flags.help) helpProvider()
                 if (flags.users) userProvider(useCases = useCases)
-                if (flags.locationCapture) deviceLocationProvider(useCases = useCases)
+                if (flags.deviceLocations) deviceLocationProvider(useCases = useCases)
                 if (flags.nfc) nfcProvider(useCases = useCases)
                 if (flags.camera) cameraProvider(useCases = useCases)
                 if (flags.deviceFiles) deviceFilesProvider(useCases = useCases)
@@ -188,7 +188,7 @@ private fun setBackStack(
         EntityType.TRANSLATION -> listOf(Screen.Translations)
         EntityType.ACCOUNT -> listOf(Screen.Login)
         EntityType.USER -> buildList<Screen> { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())) } }
-        EntityType.DEVICE_LOCATION -> listOf(Screen.DeviceLocation)
+        EntityType.DEVICE_LOCATION -> buildList<Screen> { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
         EntityType.NFC -> listOf(Screen.NFC)
         EntityType.TASK -> buildList<Screen> { add(Screen.TaskList); entityUuid?.let { add(Screen.TaskDetail(uuid = it.toString())) } }
         EntityType.TIME_PUNCH -> buildList<Screen> { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }
