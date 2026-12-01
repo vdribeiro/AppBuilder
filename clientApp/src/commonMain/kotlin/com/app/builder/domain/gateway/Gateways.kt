@@ -26,6 +26,7 @@ import com.app.builder.domain.gateway.config.ConfigRepository
 import com.app.builder.domain.gateway.config.ConfigUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationGateway
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationRepository
+import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentGateway
 import com.app.builder.domain.gateway.equipment.EquipmentRepository
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
@@ -96,6 +97,7 @@ class Gateways(
         httpClient = httpClient,
         scheduler = scheduler
     )
+    override val deviceLocationUseCases: DeviceLocationUseCases = deviceLocationGateway
     override val deviceLocationRepository: DeviceLocationRepository = deviceLocationGateway
 
     private val configGateway: ConfigGateway = ConfigGateway(

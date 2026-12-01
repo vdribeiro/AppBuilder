@@ -1,5 +1,8 @@
 package com.app.builder.domain.gateway.devicelocation
 
+import kotlin.uuid.Uuid
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
+import com.app.builder.core.locale.toInstant
 import com.app.builder.data.database.DeviceLocationSchema
 import com.app.builder.domain.DeviceLocation
 
@@ -10,6 +13,7 @@ import com.app.builder.domain.DeviceLocation
  */
 fun DeviceLocationSchema.toDeviceLocation(): DeviceLocation = DeviceLocation(
     uuid = uuid,
+    modifiedAt = modifiedAt,
     userUuid = userUuid,
     provider = provider,
     fixTime = fixTime,
@@ -29,10 +33,31 @@ fun DeviceLocationSchema.toDeviceLocation(): DeviceLocation = DeviceLocation(
  */
 fun DeviceLocation.toDeviceLocationSchema(): DeviceLocationSchema = DeviceLocationSchema(
     uuid = uuid,
+    modifiedAt = modifiedAt,
     userUuid = userUuid,
     provider = provider,
     fixTime = fixTime,
     deviceTime = deviceTime,
+    latitude = latitude,
+    longitude = longitude,
+    altitude = altitude,
+    accuracy = accuracy,
+    bearing = bearing,
+    speed = speed,
+)
+
+/**
+ * Maps a [DeviceLocationFix] captured on this device to a [DeviceLocation] domain model of the given user.
+ *
+ * @param userUuid The unique identifier of the user the fix belongs to.
+ * @return The corresponding [DeviceLocation] instance.
+ */
+fun DeviceLocationFix.toDeviceLocation(userUuid: Uuid): DeviceLocation = DeviceLocation(
+    uuid = uuid,
+    userUuid = userUuid,
+    provider = provider,
+    fixTime = fixTime.toInstant(),
+    deviceTime = deviceTime.toInstant(),
     latitude = latitude,
     longitude = longitude,
     altitude = altitude,
