@@ -27,7 +27,7 @@ class NavigationRouteTest: TestCase() {
         val routes = permittedRoutes(account = FakeData.adminAccount, flags = ClientFlags.value)
 
         assertEquals(
-            expected = listOf(NavigationRoute.BUILDING, NavigationRoute.EQUIPMENT, NavigationRoute.MATERIAL, NavigationRoute.USER, NavigationRoute.TASK, NavigationRoute.TIME_PUNCH, NavigationRoute.REGISTRY, NavigationRoute.HOME),
+            expected = listOf(NavigationRoute.TIME_PUNCH, NavigationRoute.MATERIAL, NavigationRoute.EQUIPMENT, NavigationRoute.BUILDING, NavigationRoute.USER, NavigationRoute.TASK, NavigationRoute.REGISTRY, NavigationRoute.HOME),
             actual = routes.filter { it.section == NavigationSection.MAIN })
         assertTrue(actual = NavigationRoute.CONFIG in routes)
         assertTrue(actual = NavigationRoute.TRANSLATION in routes)
@@ -41,15 +41,15 @@ class NavigationRouteTest: TestCase() {
         assertEquals(expected = listOf(NavigationRoute.TIME_PUNCH, NavigationRoute.HOME), actual = routes.filter { it.section == NavigationSection.MAIN })
     }
 
-    /** Verifies that an account without any permission opens the device location route while location capture is on, and not while it is off. */
+    /** Verifies that an account without any permission opens the device location route while the device locations flag is on, and not while it is off. */
     @Test
     fun deviceLocationNeedsNoPermission() = runUnitTest {
         val account = FakeData.account.copy(permissions = emptyMap())
 
-        ClientFlags.set { it.copy(locationCapture = true) }
+        ClientFlags.set { it.copy(deviceLocations = true) }
         assertTrue(actual = NavigationRoute.DEVICE_LOCATION in permittedRoutes(account = account, flags = ClientFlags.value))
 
-        ClientFlags.set { it.copy(locationCapture = false) }
+        ClientFlags.set { it.copy(deviceLocations = false) }
         assertFalse(actual = NavigationRoute.DEVICE_LOCATION in permittedRoutes(account = account, flags = ClientFlags.value))
     }
 

@@ -121,6 +121,7 @@ class TagManagerTest: TestCase() {
     /** Verifies that a time punch upsert record stores the last known location of this device for the current user. */
     @Test
     fun timePunchUpsertRecordStoresTheLastKnownLocation() = runUnitTest {
+        ClientFlags.set { it.copy(deviceLocations = true) }
         val useCases = loggedInUseCases()
         val fix = DeviceLocationFix(
             uuid = uuid(),

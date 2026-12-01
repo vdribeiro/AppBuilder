@@ -46,6 +46,7 @@ class NavigationTest: TestCase() {
                 design = true,
                 users = true,
                 locationCapture = true,
+                deviceLocations = true,
                 nfc = true,
                 camera = true,
                 deviceFiles = true,
@@ -184,7 +185,7 @@ class NavigationTest: TestCase() {
             .useCases
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
         authenticatedUseCases.taskUseCases.upsertTask(task = FakeData.task)
-        ClientFlags.set { it.copy(locationCapture = true, notifications = true) }
+        ClientFlags.set { it.copy(locationCapture = true, deviceLocations = true, notifications = true) }
         val screens = listOf(
             Screen.Configs,
             Screen.Home,
