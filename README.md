@@ -1168,7 +1168,8 @@ Paths come from the shared `URL` registry.
 | `POST /api/users`                                            | Upsert a user (*1)                                          | JWT, itself or `USER` `WRITE`                     | `users`                                  |
 | `GET /api/accounts/{userUuid}`                               | Fetch one account                                           | JWT, `ACCOUNT` `READ`                             | `users`                                  |
 | `POST /api/accounts`                                         | Update an account's username, permissions or disabled state | JWT, `ACCOUNT` `WRITE`                            | `users`                                  |
-| `POST /api/device-location`                                  | Report a device location fix                                | JWT, `DEVICE_LOCATION` `WRITE`                    | `deviceLocation`                         |
+| `GET /api/device-location` · `/api/device-location/{uuid}`   | Delta-sync device locations / fetch one (*2)                | JWT, its own or `DEVICE_LOCATION` `READ`          | `deviceLocations`                        |
+| `POST /api/device-location`                                  | Report a device location fix (*2)                           | JWT, its own new one or `DEVICE_LOCATION` `WRITE` | `deviceLocations`                        |
 | `GET /api/time-punches` · `/api/time-punches/{uuid}`         | Delta-sync time punches / fetch one (*2)                    | JWT, its own or `TIME_PUNCH` `READ`               | `timePunches`                            |
 | `POST /api/time-punches`                                     | Upsert a time punch (*2)                                    | JWT, its own new one or `TIME_PUNCH` `WRITE`      | `timePunches`                            |
 | `GET /api/[entity]` · `/api/[entity]/{uuid}`                 | Delta-sync a entity / fetch one                             | JWT, `ENTITY` `READ`                              | Feature flag                             |
@@ -1176,7 +1177,8 @@ Paths come from the shared `URL` registry.
 
 (*1) `USER` `WRITE` may upsert any user. Any other user may only update itself, keeping its stored `deletedAt`. Deleting a user with an active account is refused. Disabled accounts are narrowed further, see [Account Deletion](#account-deletion).
 
-(*2) `TIME_PUNCH` `READ` lists every user's time punches and `WRITE` may upsert any of them. Any other user only lists its own, and may only create a time punch for itself or send that one again unchanged.
+(*2) `TIME_PUNCH` and `DEVICE_LOCATION` `READ` lists every user's time punches or device locations and `WRITE` may upsert any of them.
+Any other user only lists its own, and may only create one for itself or send that one again unchanged.
 
 ## Platform Implementations
 
