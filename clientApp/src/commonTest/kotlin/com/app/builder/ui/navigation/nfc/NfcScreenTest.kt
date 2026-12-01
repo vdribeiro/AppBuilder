@@ -52,10 +52,13 @@ import com.app.builder.ui.component.user.userLinkPickerStore
 private class FakeNfcController(override val available: Boolean): NfcController() {
     /** Records handed to every write session, in order. */
     val written = mutableListOf<List<NfcRecord>>()
+    /** Whether each read session sends its tag to the tag provider, in order. */
+    val dispatched = mutableListOf<Boolean>()
     /** The callback handed to the active session. */
     private var onResult: ((Result) -> Unit)? = null
 
-    override fun platformRead(onResult: (Result) -> Unit) {
+    override fun platformRead(dispatch: Boolean, onResult: (Result) -> Unit) {
+        dispatched += dispatch
         this.onResult = onResult
     }
 
@@ -216,7 +219,7 @@ class NfcScreenTest: TestCase() {
         waitUntil { nfcController.state.value == NfcController.State.Idle }
     }
 
-    /** Verifies that the status and the scan controls follow the controller from idle to scanning and back. */
+    /** Verifies that the status and the scan controls follow the controller from idle to scanning and back, and that a scan only reads the tag. */
     @Test
     fun scan() = runUITest {
         val nfcController = FakeNfcController(available = true)
@@ -229,6 +232,7 @@ class NfcScreenTest: TestCase() {
         onNodeWithText(text = "nfc_scan_start").performClick()
         waitUntil { nfcController.state.value == NfcController.State.Scanning }
 
+        assertEquals(expected = listOf(false), actual = nfcController.dispatched)
         onNodeWithTag(testTag = "nfc_status").assertTextEquals("nfc_scan_tag")
         onNodeWithText(text = "nfc_scan_start").assertIsNotEnabled()
         onNodeWithText(text = "nfc_stop").assertIsEnabled().performClick()

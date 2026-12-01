@@ -91,7 +91,7 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
 
 /**
  * The user-facing NFC Screen. A user that can write tags gets a read tab and a write tab, any other user only the read content.
- * The read content shows the state of the NFC session, the scan controls and every value of the last tag read.
+ * The read content shows the state of the NFC session, the scan controls and every value of the last tag read. A scan only reads the tag, without running its instructions.
  * The write content shows the state of the NFC session and writes a free-form text or an instruction to a tag.
  * Scanning and writing are exclusive: each can only be started while the session is idle, and changing tab or leaving the screen stops the active session.
  * The outcome of each scan and write shows in a snackbar.
@@ -221,7 +221,7 @@ fun NfcScreen(
                                         enabled = available && idle,
                                         text = getTranslation(key = "nfc_scan_start"),
                                         icon = Icons.Default.PlayArrow,
-                                        onClick = { nfc.read(onResult = onResult) }
+                                        onClick = { nfc.read(dispatch = false, onResult = onResult) }
                                     ),
                                     ButtonGroupItem(
                                         enabled = nfcState == NfcController.State.Scanning,
