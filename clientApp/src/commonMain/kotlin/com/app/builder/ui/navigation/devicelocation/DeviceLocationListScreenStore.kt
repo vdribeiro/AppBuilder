@@ -1,0 +1,114 @@
+package com.app.builder.ui.navigation.devicelocation
+
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.mapNotNull
+import androidx.compose.runtime.snapshotFlow
+import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
+import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
+import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.ui.component.devicelocation.filtered
+import com.app.builder.ui.component.devicelocation.named
+import com.app.builder.ui.component.devicelocation.toDeviceLocationItem
+import com.app.builder.ui.navigation.Router
+import com.app.builder.ui.navigation.Screen
+import com.app.builder.ui.store.Store
+
+/**
+ * Store backing the device location list, combining device locations with their users and the shared action bar state to filter, sort, and select them.
+ *
+ * @param state Initial device location list state.
+ * @property router The router used for navigation.
+ * @property deviceLocationUseCases Use cases used to observe device locations.
+ * @property userUseCases Use cases used to observe the users of the devices.
+ * @property authenticationUseCases Use cases used to observe the current user.
+ */
+class DeviceLocationListScreenStore(
+    state: DeviceLocationListScreenState,
+    private val router: Router,
+    private val deviceLocationUseCases: DeviceLocationUseCases,
+    private val userUseCases: UserUseCases,
+    private val authenticationUseCases: AuthenticationUseCases
+): Store<DeviceLocationListScreenState, DeviceLocationListScreenAction>(initialState = state) {
+    init {
+        setup()
+    }
+
+    override fun reducer(state: DeviceLocationListScreenState, action: DeviceLocationListScreenAction) {
+        super.reducer(state = state, action = action)
+        when (action) {
+            is DeviceLocationListScreenAction.SelectDeviceLocation -> selectDeviceLocation(action = action)
+        }
+    }
+
+    /**
+     * Observes the device locations and their users, and keeps the displayed list in sync.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun setup(): Job = launch(id = "setup") {
+        Telemetry.info(tag = TAG, message = "Setup")
+
+        val currentUserFlow = authenticationUseCases.observeCurrentUser().toStateFlow(initialValue = null)
+        val deviceLocationsFlow = deviceLocationUseCases.observeDeviceLocations().toStateFlow(initialValue = emptyList())
+        val usersFlow = userUseCases.observeUsers().toStateFlow(initialValue = emptyList())
+        val actionBarDataFlow = AppFile.DeviceLocationPreferences.cache()
+            .mapNotNull { it }
+            .distinctUntilChanged()
+        val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.DeviceLocationDetail } as? Screen.DeviceLocationDetail)?.uuid }
+            .distinctUntilChanged()
+
+        val namedDeviceLocationsFlow = combine(
+            flow = deviceLocationsFlow,
+            flow2 = usersFlow,
+            flow3 = currentUserFlow
+        ) { deviceLocations, users, currentUser ->
+            deviceLocations.named(users = users, currentUser = currentUser)
+        }
+
+        val deviceLocationsActionBarFlow = combine(
+            flow = namedDeviceLocationsFlow,
+            flow2 = actionBarDataFlow,
+        ) { deviceLocations, actionBarData ->
+            deviceLocations to actionBarData
+        }.mapLatest { (deviceLocations, actionBarData) ->
+            deviceLocations.filtered(actionBarData = actionBarData) to actionBarData
+        }
+
+        combine(
+            flow = deviceLocationsActionBarFlow,
+            flow2 = selectedUuidFlow
+        ) { (deviceLocations, actionBar), selectedUuid ->
+            deviceLocations
+                .map { it.toDeviceLocationItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
+                .toPersistentList()
+        }
+            .flowOn(context = Dispatcher.Default)
+            .observe(id = "filterDeviceLocations") { deviceLocations ->
+                updateState { it.copy(deviceLocations = deviceLocations) }
+            }
+
+        Telemetry.info(tag = TAG, message = "Setup complete")
+    }
+
+    /**
+     * Navigates to the detail screen of the selected device location.
+     *
+     * @param action Action carrying the UUID of the selected device location.
+     * @return The [Job] representing this execution.
+     */
+    private fun selectDeviceLocation(action: DeviceLocationListScreenAction.SelectDeviceLocation): Job = launch(id = "selectDeviceLocation") {
+        router.navigate(screen = Screen.DeviceLocationDetail(uuid = action.deviceLocationUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    companion object {
+        private const val TAG = "DeviceLocationListScreenStore"
+    }
+}
