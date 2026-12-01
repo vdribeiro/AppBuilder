@@ -86,6 +86,7 @@ class DeviceLocationDetailScreenTest: TestCase() {
             "device_location_accuracy",
         ).forEach { onNodeWithTag(testTag = it).assertIsDisplayed() }
         onNodeWithTag(testTag = "device_location_bearing").assertDoesNotExist()
+        onNodeWithTag(testTag = "device_location_show_map").assertExists()
     }
 
     /** Verifies that a user without write permission views its own device location without the delete action. */

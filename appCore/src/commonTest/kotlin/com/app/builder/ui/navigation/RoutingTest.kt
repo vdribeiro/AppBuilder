@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.builder.core.platform.OS
+import com.app.builder.core.platform.mapUri
+import com.app.builder.core.platform.webMapUri
 import com.app.builder.core.platform.platform
 import com.app.builder.test.TestCase
 
@@ -140,6 +142,30 @@ class RoutingTest: TestCase() {
         handler.open(uri = "fail")
 
         assertEquals(expected = listOf("https://example.com"), actual = opened)
+    }
+
+    /** Verifies that [openMap] opens the map uri of this platform, falls back to the web map when no app opens it, and opens nothing without a place. */
+    @Test
+    fun openMapFallsBackToTheWebMap() = runUnitTest {
+        val opened = mutableListOf<String>()
+        var failing = setOf<String?>()
+        val handler = object: UriHandler {
+            override fun openUri(uri: String) {
+                if (uri in failing) error(message = "No handler")
+                opened.add(element = uri)
+            }
+        }
+        val uri = mapUri(latitude = 41.1579, longitude = -8.6291, address = null)
+        val webUri = webMapUri(latitude = 41.1579, longitude = -8.6291, address = null)
+
+        handler.openMap(latitude = 41.1579, longitude = -8.6291, address = null)
+        handler.openMap(latitude = null, longitude = null, address = " ")
+        assertEquals(expected = listOf(uri), actual = opened.toList())
+
+        opened.clear()
+        failing = setOf(uri).minus(element = webUri)
+        handler.openMap(latitude = 41.1579, longitude = -8.6291, address = null)
+        assertEquals(expected = if (uri == webUri) listOf(uri) else listOf(webUri), actual = opened.toList())
     }
 
     /** Registers the fake screens used by these tests as navigation entries. */

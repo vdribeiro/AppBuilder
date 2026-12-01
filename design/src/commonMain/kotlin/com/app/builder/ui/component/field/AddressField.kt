@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,7 +19,7 @@ import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.getTranslation
 
 /**
- * A place property: its postal address on a line, its latitude and longitude side by side below it and, while [editing], a button to fill the coordinates.
+ * A place property: its postal address on a line, its latitude and longitude side by side below it and a button below them, to fill the coordinates while [editing] and to show the place on a map otherwise.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param editing Whether the values can be changed.
@@ -35,6 +36,8 @@ import com.app.builder.ui.getTranslation
  * @param longitudeError Whether the longitude is invalid.
  * @param useLocationLabel The label of the button filling the coordinates, translated.
  * @param onUseLocationClick Callback for filling the coordinates while [editing], or `null` to hide the button.
+ * @param showMapLabel The label of the button showing the place on a map, translated.
+ * @param onShowMapClick Callback for showing the place on a map while not [editing], or `null` to hide the button.
  */
 @Composable
 fun AddressField(
@@ -53,6 +56,8 @@ fun AddressField(
     longitudeError: Boolean = false,
     useLocationLabel: String = "",
     onUseLocationClick: (() -> Unit)? = null,
+    showMapLabel: String = "",
+    onShowMapClick: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         address?.let {
@@ -101,7 +106,14 @@ fun AddressField(
             content = { Icon(imageVector = Icons.Filled.MyLocation) },
             onClick = { onUseLocationClick() }
         )
-        // TODO: while not editing, show a "Show on a map" button that opens the coordinates in a map app.
+        if (!editing && onShowMapClick != null) Button(
+            modifier = Modifier
+                .testTag(tag = showMapLabel)
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            text = getTranslation(key = showMapLabel),
+            content = { Icon(imageVector = Icons.Filled.Map) },
+            onClick = { onShowMapClick() }
+        )
     }
 }
 
@@ -115,7 +127,9 @@ private fun AddressFieldPreview() = Preview {
             latitudeLabel = "Latitude",
             latitude = "41.1579",
             longitudeLabel = "Longitude",
-            longitude = "-8.6291"
+            longitude = "-8.6291",
+            showMapLabel = "Show on a map",
+            onShowMapClick = {}
         )
         AddressField(
             editing = true,

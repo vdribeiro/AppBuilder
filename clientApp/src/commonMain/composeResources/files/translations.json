@@ -289,6 +289,7 @@
   },
   "device_location": {
     "device_location_record":            { "en": "Record location", "pt": "Registar localização" },
+    "device_location_show_map":          { "en": "Show on a map", "pt": "Ver no mapa" },
     "device_location_unavailable":       { "en": "Unable to get the device location", "pt": "Não foi possível obter a localização do dispositivo" },
     "device_location_permission_denied": { "en": "Location permission denied", "pt": "Permissão de localização recusada" },
     "device_location_user_name":         { "en": "User Name", "pt": "Nome do Utilizador" },
@@ -332,6 +333,7 @@
     "building_latitude":              { "en": "Latitude", "pt": "Latitude" },
     "building_longitude":             { "en": "Longitude", "pt": "Longitude" },
     "building_use_location":          { "en": "Use my location", "pt": "Usar a minha localização" },
+    "building_show_map":              { "en": "Show on a map", "pt": "Ver no mapa" },
     "building_uuid":                  { "en": "UUID", "pt": "UUID" },
     "building_equipments":            { "en": "Equipment", "pt": "Equipamentos" },
     "building_link_equipments":       { "en": "Link equipments", "pt": "Associar equipamentos" },

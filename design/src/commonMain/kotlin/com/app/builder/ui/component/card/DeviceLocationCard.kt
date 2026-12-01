@@ -31,6 +31,7 @@ import com.app.builder.ui.getDateTime
  * @param deviceTime The time of the fix recorded by the device clock, as a UTC ISO-8601 string shown as a localized date-time.
  * @param latitude The latitude in degrees.
  * @param longitude The longitude in degrees.
+ * @param onShowMapClick Callback for showing the device location on a map, or `null` to hide it.
  * @param altitude The altitude in meters.
  * @param accuracy The radial accuracy in meters.
  * @param bearing The bearing in degrees.
@@ -49,6 +50,7 @@ fun DeviceLocationCard(
     deviceTime: String? = null,
     latitude: String? = null,
     longitude: String? = null,
+    onShowMapClick: (() -> Unit)? = null,
     altitude: String? = null,
     accuracy: String? = null,
     bearing: String? = null,
@@ -81,7 +83,9 @@ fun DeviceLocationCard(
                 latitudeLabel = "device_location_latitude",
                 latitude = latitude,
                 longitudeLabel = "device_location_longitude",
-                longitude = longitude
+                longitude = longitude,
+                showMapLabel = "device_location_show_map",
+                onShowMapClick = onShowMapClick
             )
             listOf(
                 "device_location_accuracy" to accuracy?.let { "±$it m" },

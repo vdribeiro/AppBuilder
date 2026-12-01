@@ -574,6 +574,19 @@ class BuildingDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "building_use_location").assertDoesNotExist()
     }
 
+    /** Verifies that the show-on-a-map button is offered while viewing a building with coordinates, and hidden while editing it. */
+    @Test
+    fun showMapOnlyWhileViewing() = runUITest {
+        val useCases = storedBuildingUseCases()
+        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.building != null }
+        onNodeWithTag(testTag = "building_show_map").assertExists()
+        onNodeWithTag(testTag = "action_edit").performClick()
+        waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "building_show_map").assertDoesNotExist()
+    }
+
     /**
      * Builds the building detail store of [FakeData.building] with [useCases].
      *

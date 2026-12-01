@@ -39,6 +39,7 @@ import com.app.builder.ui.getDateTime
  * @param onLongitudeChange Callback for when the longitude changes.
  * @param longitudeError Whether the longitude is invalid.
  * @param onUseLocationClick Callback for filling the coordinates, or `null` to hide it.
+ * @param onShowMapClick Callback for showing the building on a map, or `null` to hide it.
  * @param links A slot rendered above the metadata, typically a [LinkSection].
  */
 @Composable
@@ -61,6 +62,7 @@ fun BuildingCard(
     onLongitudeChange: (String) -> Unit = {},
     longitudeError: Boolean = false,
     onUseLocationClick: (() -> Unit)? = null,
+    onShowMapClick: (() -> Unit)? = null,
     links: @Composable () -> Unit = {},
 ) {
     Card(
@@ -104,7 +106,9 @@ fun BuildingCard(
                 onLongitudeChange = onLongitudeChange,
                 longitudeError = longitudeError,
                 useLocationLabel = "building_use_location",
-                onUseLocationClick = onUseLocationClick
+                onUseLocationClick = onUseLocationClick,
+                showMapLabel = "building_show_map",
+                onShowMapClick = onShowMapClick
             )
             links()
             MetadataSection(
