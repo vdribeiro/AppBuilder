@@ -94,7 +94,7 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
 /**
  * The user-facing NFC Screen. A user that can write tags gets a read tab and a write tab, any other user only the read content.
  * The read content shows the state of the NFC session, the scan controls and every value of the last tag read, with a description of what its records do. A scan only reads the tag, without running its instructions.
- * The write content shows the state of the NFC session and writes a free-form text or an instruction to a tag.
+ * The write content shows the state of the NFC session and writes to a tag an instruction for this app or a custom record: a link, a text or a payload under a mime type.
  * Scanning and writing are exclusive: each can only be started while the session is idle, and changing tab or leaving the screen stops the active session.
  * The outcome of each scan and write shows in a snackbar.
  *
@@ -141,7 +141,7 @@ fun NfcScreen(
     val onResult: (NfcController.Result) -> Unit = { result ->
         if (result is NfcController.Result.Read) store.send(action = NfcScreenAction.ChangeTag(tag = result.tag))
         snackbarMessage = when (result) {
-            is NfcController.Result.Read -> if (result.tag.records.all { it is NfcRecord.Text }) "nfc_tag_empty" else "nfc_tag_read"
+            is NfcController.Result.Read -> if (result.tag.records.all { it is NfcRecord.Raw }) "nfc_tag_empty" else "nfc_tag_read"
             is NfcController.Result.Written -> "nfc_tag_written"
             NfcController.Result.ReadFailed -> "nfc_tag_read_failed"
             NfcController.Result.WriteFailed -> "nfc_tag_write_failed"
@@ -246,6 +246,7 @@ fun NfcScreen(
                                     text = getTranslation(key = "nfc_tag"),
                                     fontWeight = FontWeight.Bold
                                 )
+                                FieldValue(label = "nfc_tag_description", value = tag?.description(), selectable = true)
                                 FieldValue(label = "nfc_tag_id", value = tag?.id, selectable = true)
                                 FieldValue(label = "nfc_tag_technologies", value = tag?.technologies?.joinToString(separator = ", "), selectable = true)
                                 FieldValue(label = "nfc_tag_size", value = tag?.size?.toString(), selectable = true)
@@ -264,7 +265,6 @@ fun NfcScreen(
                                     value = tag?.contents?.map { "${getTranslation(key = it.translationKey)}: ${it.value}" }?.joinToString(separator = "\n"),
                                     selectable = true
                                 )
-                                FieldValue(label = "nfc_tag_description", value = tag?.description(), selectable = true)
                             }
                         }
                     }
@@ -279,15 +279,34 @@ fun NfcScreen(
                                 onSelect = { key -> NfcWriteMode.entries.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeMode(mode = it)) } },
                             )
                             when (state.mode) {
-                                NfcWriteMode.TEXT -> TextField(
-                                    modifier = Modifier.testTag(tag = "nfc_text"),
-                                    label = "nfc_text",
-                                    value = state.text,
-                                    editing = true,
-                                    enabled = idle,
-                                    onValueChange = { store.send(action = NfcScreenAction.ChangeText(text = it)) },
-                                    maxLines = 5
-                                )
+                                NfcWriteMode.CUSTOM -> {
+                                    ChoiceField(
+                                        label = "nfc_custom_format",
+                                        selected = state.format.translationKey,
+                                        options = NfcRecord.Raw.Format.entries.map { it.translationKey }.toImmutableList(),
+                                        editing = idle,
+                                        onSelect = { key -> NfcRecord.Raw.Format.entries.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeFormat(format = it)) } },
+                                    )
+                                    if (state.format == NfcRecord.Raw.Format.MIME) TextField(
+                                        modifier = Modifier.testTag(tag = "nfc_custom_type"),
+                                        label = "nfc_custom_type",
+                                        value = state.type,
+                                        editing = true,
+                                        enabled = idle,
+                                        onValueChange = { store.send(action = NfcScreenAction.ChangeType(type = it)) },
+                                        isError = state.type.isNotBlank() && !state.typeValid
+                                    )
+                                    TextField(
+                                        modifier = Modifier.testTag(tag = "nfc_custom_content"),
+                                        label = "nfc_custom_content",
+                                        value = state.content,
+                                        editing = true,
+                                        enabled = idle,
+                                        onValueChange = { store.send(action = NfcScreenAction.ChangeContent(content = it)) },
+                                        maxLines = 5,
+                                        isError = state.content.isNotBlank() && !state.contentValid
+                                    )
+                                }
 
                                 NfcWriteMode.INSTRUCTION -> {
                                     ChoiceField(
@@ -402,7 +421,11 @@ private fun NfcTag.description(): String {
 
             is NfcRecord.Upsert -> getTranslation(key = "nfc_tag_action_upsert", args = arrayOf(getTranslation(key = record.entityType.translationKey)))
 
-            is NfcRecord.Text -> getTranslation(key = "nfc_tag_action_text")
+            is NfcRecord.Raw -> when (record.format) {
+                NfcRecord.Raw.Format.URI -> getTranslation(key = "nfc_tag_action_uri")
+                NfcRecord.Raw.Format.TEXT -> getTranslation(key = "nfc_tag_action_text")
+                NfcRecord.Raw.Format.MIME -> getTranslation(key = "nfc_tag_action_mime", args = arrayOf(record.mimeType))
+            }
         }
     }
     val unrecognized = if (contents.size > records.size) listOf(getTranslation(key = "nfc_tag_action_unknown")) else emptyList()
@@ -416,6 +439,10 @@ private val NfcContent.translationKey: String
         "uri" -> "nfc_tag_content_uri"
         else -> type
     }
+
+/** The translation key of the format's label. */
+private val NfcRecord.Raw.Format.translationKey: String
+    get() = "nfc_tag_content_${name.lowercase()}"
 
 /** The translation key of the entity type's label. */
 private val EntityType.translationKey: String
@@ -433,7 +460,7 @@ private fun NfcScreenPreview() = Preview {
             "nfc_write" to "Write",
             "nfc_write_mode" to "What to write",
             "nfc_write_mode_instruction" to "Instruction",
-            "nfc_write_mode_text" to "Text",
+            "nfc_write_mode_custom" to "Custom",
             "nfc_record" to "Action",
             "nfc_record_open" to "Open",
             "nfc_record_upsert" to "Create",

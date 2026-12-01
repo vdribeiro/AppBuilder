@@ -181,12 +181,16 @@ internal class AndroidNfcController: NfcController() {
     }
 
     /**
-     * Converts an [NfcRecord] to a platform [NdefRecord]: a text record for a [NfcRecord.Text], a record of this app's mime type otherwise.
+     * Converts an [NfcRecord] to a platform [NdefRecord]: the standard record of its format for a [NfcRecord.Raw], a record of this app's mime type otherwise.
      *
      * @return The corresponding [NdefRecord], or null on error.
      */
     private fun NfcRecord.toNdefRecord(): NdefRecord? = runCatching {
-        if (this is NfcRecord.Text) return@runCatching NdefRecord.createTextRecord(null, text)
+        if (this is NfcRecord.Raw) return@runCatching when (format) {
+            NfcRecord.Raw.Format.URI -> NdefRecord.createUri(content)
+            NfcRecord.Raw.Format.TEXT -> NdefRecord.createTextRecord(null, content)
+            NfcRecord.Raw.Format.MIME -> NdefRecord.createMime(mimeType, content.encodeToByteArray())
+        }
         val json = encode(value = this) ?: error(message = "Unable to encode NfcRecord")
         NdefRecord.createMime(
             NfcInfo.NFC_ACTION_MIME_TYPE,
@@ -249,16 +253,13 @@ internal class AndroidNfcController: NfcController() {
         }.getOrNull()
 
         /**
-         * Converts a NDEF record to a [NfcRecord], if it is a text record or it carries this app's mime type and decodes successfully.
+         * Converts a NDEF record to a [NfcRecord]: the decoded instruction for a record of this app's mime type, a [NfcRecord.Raw] for a URI, text or mime record of any app.
          *
          * @return The decoded [NfcRecord], or null if this isn't a matching/valid record.
          */
         private fun NdefRecord.toNfcRecord(): NfcRecord? = runCatching {
-            if (tnf == NdefRecord.TNF_WELL_KNOWN && type.contentEquals(NdefRecord.RTD_TEXT)) {
-                return NfcContent.from(format = tnf.toInt(), type = type, payload = payload)?.let { NfcRecord.Text(text = it.value) }
-            }
-            if (tnf != NdefRecord.TNF_MIME_MEDIA) return null
-            if (String(bytes = type, charset = Charsets.US_ASCII) != NfcInfo.NFC_ACTION_MIME_TYPE) return null
+            val instruction = tnf == NdefRecord.TNF_MIME_MEDIA && String(bytes = type, charset = Charsets.US_ASCII) == NfcInfo.NFC_ACTION_MIME_TYPE
+            if (!instruction) return NfcContent.raw(format = tnf.toInt(), type = type, payload = payload)
             return decode<NfcRecord>(value = payload.decodeToString())
         }.onFailure {
             Telemetry.error(tag = "AndroidNfc", message = "Unable parse payload", throwable = it)

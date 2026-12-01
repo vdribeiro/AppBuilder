@@ -175,15 +175,15 @@ class TagManagerTest: TestCase() {
         assertEquals(expected = listOf(uuid), actual = tasks.map { it.uuid })
     }
 
-    /** Verifies that a text record triggers nothing, while later tags are still processed. */
+    /** Verifies that a record for any app triggers nothing, while later tags are still processed. */
     @Test
-    fun textRecordIsIgnored() = runUnitTest {
+    fun rawRecordIsIgnored() = runUnitTest {
         val useCases = loggedInUseCases()
         val uuid = Uuid.random()
         val tagManager = tagManager()
 
         tagManager.start()
-        sendTag(record = NfcRecord.Text(text = "Hello"))
+        sendTag(record = NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello"))
         sendTag(record = NfcRecord.Upsert(entityType = EntityType.TASK, entityUuid = uuid))
         val tasks = useCases.taskUseCases.observeTasks().first { it.isNotEmpty() }
         tagManager.stop()

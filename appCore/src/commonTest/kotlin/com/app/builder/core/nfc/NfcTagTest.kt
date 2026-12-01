@@ -20,7 +20,7 @@ class NfcTagTest: TestCase() {
         val records: Map<String, NfcRecord> = mapOf(
             "open" to NfcRecord.Open(entityType = EntityType.TASK),
             "upsert" to NfcRecord.Upsert(entityType = EntityType.TASK),
-            "text" to NfcRecord.Text(text = "Hello"),
+            "raw" to NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello"),
         )
 
         records.forEach { (type, record) ->
@@ -38,7 +38,8 @@ class NfcTagTest: TestCase() {
             NfcRecord.Open(entityType = EntityType.USER, entityUuid = uuid),
             NfcRecord.Upsert(entityType = EntityType.TASK),
             NfcRecord.Upsert(entityType = EntityType.DEVICE_LOCATION, entityUuid = uuid),
-            NfcRecord.Text(text = "Hello"),
+            NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello"),
+            NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = "application/json", content = "{}"),
         )
 
         records.forEach { record ->
@@ -87,6 +88,31 @@ class NfcTagTest: TestCase() {
 
         assertEquals(expected = NfcContent(type = "application/json", value = "{\"a\":1}"), actual = NfcContent.from(format = 2, type = type, payload = "{\"a\":1}".encodeToByteArray()))
         assertEquals(expected = NfcContent(type = "application/json", value = "00FF10"), actual = NfcContent.from(format = 2, type = type, payload = byteArrayOf(0x00, 0xFF.toByte(), 0x10)))
+    }
+
+    /** Verifies that a URI, a text and a mime record convert to a record for any app, and any other record to none. */
+    @Test
+    fun rawRecord() = runUnitTest {
+        val uri = "https://example.com"
+
+        assertEquals(
+            expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = uri),
+            actual = NfcContent.raw(format = 1, type = "U".encodeToByteArray(), payload = byteArrayOf(0x04) + "example.com".encodeToByteArray())
+        )
+        assertEquals(
+            expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = uri),
+            actual = NfcContent.raw(format = 3, type = uri.encodeToByteArray(), payload = byteArrayOf())
+        )
+        assertEquals(
+            expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello"),
+            actual = NfcContent.raw(format = 1, type = "T".encodeToByteArray(), payload = byteArrayOf(0x02) + "enHello".encodeToByteArray())
+        )
+        assertEquals(
+            expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = "application/json", content = "{}"),
+            actual = NfcContent.raw(format = 2, type = "application/json".encodeToByteArray(), payload = "{}".encodeToByteArray())
+        )
+        assertNull(actual = NfcContent.raw(format = 4, type = "android.com:pkg".encodeToByteArray(), payload = "com.example".encodeToByteArray()))
+        assertNull(actual = NfcContent.raw(format = 0, type = byteArrayOf(), payload = byteArrayOf()))
     }
 
     /** Verifies that an empty record has no content. */

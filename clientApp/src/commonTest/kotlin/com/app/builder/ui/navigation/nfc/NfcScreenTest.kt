@@ -261,7 +261,7 @@ class NfcScreenTest: TestCase() {
         waitUntil { onAllNodes(matcher = hasText(text = description)).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Verifies that the outcome of a scan shows in a snackbar: a read tag, a tag with a text but no instructions and a failed read. */
+    /** Verifies that the outcome of a scan shows in a snackbar: a read tag, a tag with a text but no instructions for this app and a failed read. */
     @Test
     fun scanResult() = runUITest {
         val nfcController = FakeNfcController(available = true)
@@ -274,7 +274,7 @@ class NfcScreenTest: TestCase() {
 
         onNodeWithText(text = "nfc_scan_start").performClick()
         waitUntil { nfcController.state.value == NfcController.State.Scanning }
-        nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = listOf(NfcRecord.Text(text = "Hello")))))
+        nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = listOf(NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello")))))
         waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_empty")).fetchSemanticsNodes().isNotEmpty() }
 
         onNodeWithText(text = "nfc_scan_start").performClick()
@@ -298,7 +298,7 @@ class NfcScreenTest: TestCase() {
             result = NfcController.Result.Read(
                 tag = NfcTag(
                     id = "04A1B2",
-                    records = listOf(NfcRecord.Text(text = "Hello")),
+                    records = listOf(NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello")),
                     contents = listOf(NfcContent(type = "text", value = "Hello"), NfcContent(type = "uri", value = "https://example.com")),
                     technologies = listOf("NfcA", "Ndef"),
                     size = 137,
@@ -403,24 +403,52 @@ class NfcScreenTest: TestCase() {
         onNodeWithTag(testTag = "nfc_entity_clear").assertDoesNotExist()
     }
 
-    /** Verifies that a free-form text can only be written once it is typed, and is written as a text record. */
+    /** Verifies that a custom link can only be written once it is typed, and is written as a link record. */
     @Test
-    fun writeText() = runUITest {
+    fun writeCustomLink() = runUITest {
         val nfcController = FakeNfcController(available = true)
         val (store, _) = setUpScreen(nfcController = nfcController)
 
         openWriteTab(store = store)
-        onNodeWithText(text = "nfc_write_mode_text").performClick()
-        waitUntil { store.state.mode == NfcWriteMode.TEXT }
+        onNodeWithText(text = "nfc_write_mode_custom").performClick()
+        waitUntil { store.state.mode == NfcWriteMode.CUSTOM }
         onNodeWithTag(testTag = "nfc_entity_pick").assertDoesNotExist()
+        onNodeWithTag(testTag = "nfc_custom_type").assertDoesNotExist()
         onNodeWithTag(testTag = "nfc_write_tag").assertIsNotEnabled()
 
-        onNodeWithTag(testTag = "nfc_text").performTextInput(text = "Hello")
-        waitUntil { store.state.text == "Hello" }
+        onNodeWithTag(testTag = "nfc_custom_content").performTextInput(text = "https://example.com")
+        waitUntil { store.state.content == "https://example.com" }
         onNodeWithTag(testTag = "nfc_write_tag").assertIsEnabled().performClick()
         waitUntil { nfcController.state.value == NfcController.State.Writing }
 
-        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Text(text = "Hello"))), actual = nfcController.written)
+        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = "https://example.com"))), actual = nfcController.written)
+    }
+
+    /** Verifies that a custom mime record needs its mime type and content, and is written under that type. */
+    @Test
+    fun writeCustomMime() = runUITest {
+        val nfcController = FakeNfcController(available = true)
+        val (store, _) = setUpScreen(nfcController = nfcController)
+
+        openWriteTab(store = store)
+        onNodeWithText(text = "nfc_write_mode_custom").performClick()
+        waitUntil { store.state.mode == NfcWriteMode.CUSTOM }
+        onNodeWithText(text = "nfc_tag_content_mime").performClick()
+        waitUntil { store.state.format == NfcRecord.Raw.Format.MIME }
+
+        onNodeWithTag(testTag = "nfc_custom_content").performTextInput(text = "Hello")
+        waitUntil { store.state.content == "Hello" }
+        onNodeWithTag(testTag = "nfc_write_tag").assertIsNotEnabled()
+
+        onNodeWithTag(testTag = "nfc_custom_type").performTextInput(text = "application/example")
+        waitUntil { store.state.type == "application/example" }
+        onNodeWithTag(testTag = "nfc_write_tag").assertIsEnabled().performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Writing }
+
+        assertEquals(
+            expected = listOf(listOf<NfcRecord>(NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = "application/example", content = "Hello"))),
+            actual = nfcController.written
+        )
     }
 
     /** Verifies that there are no tabs and no write content without NFC write permission, while scanning stays available. */

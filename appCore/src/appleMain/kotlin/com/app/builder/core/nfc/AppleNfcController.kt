@@ -12,8 +12,8 @@ import platform.CoreNFC.NFCNDEFReaderSessionDelegateProtocol
 import platform.CoreNFC.NFCNDEFStatusReadWrite
 import platform.CoreNFC.NFCNDEFTagProtocol
 import platform.CoreNFC.NFCTypeNameFormatMedia
-import platform.CoreNFC.NFCTypeNameFormatNFCWellKnown
 import platform.CoreNFC.wellKnownTypeTextPayloadWithString
+import platform.CoreNFC.wellKnownTypeURIPayloadWithString
 import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.Foundation.NSLocale
@@ -299,28 +299,34 @@ internal class AppleNfcController: NfcController() {
     }
 
     /**
-     * Converts a Core NFC [NFCNDEFPayload] read from a tag to an [NfcRecord], if it is a text record or it carries this app's mime type and decodes successfully.
+     * Converts a Core NFC [NFCNDEFPayload] read from a tag to an [NfcRecord]: the decoded instruction for a payload of this app's mime type, a [NfcRecord.Raw] for a URI, text or mime payload of any app.
      *
      * @return The decoded [NfcRecord], or null if this isn't a matching/valid record.
      */
     private fun NFCNDEFPayload.toNfcRecord(): NfcRecord? = runCatching {
-        if (typeNameFormat == NFCTypeNameFormatNFCWellKnown && type.toByteArray().decodeToString() == "T") {
-            return NfcContent.from(format = typeNameFormat.toInt(), type = type.toByteArray(), payload = payload.toByteArray())?.let { NfcRecord.Text(text = it.value) }
-        }
-        if (typeNameFormat != NFCTypeNameFormatMedia) return null
-        if (type.toByteArray().decodeToString() != NfcInfo.NFC_ACTION_MIME_TYPE) return null
+        val instruction = typeNameFormat == NFCTypeNameFormatMedia && type.toByteArray().decodeToString() == NfcInfo.NFC_ACTION_MIME_TYPE
+        if (!instruction) return NfcContent.raw(format = typeNameFormat.toInt(), type = type.toByteArray(), payload = payload.toByteArray())
         decode<NfcRecord>(value = payload.toByteArray().decodeToString())
     }.onFailure {
         Telemetry.error(tag = TAG, message = "Unable parse payload", throwable = it)
     }.getOrNull()
 
     /**
-     * Converts an [NfcRecord] to a Core NFC [NFCNDEFPayload]: a text payload for a [NfcRecord.Text], a payload of this app's mime type otherwise.
+     * Converts an [NfcRecord] to a Core NFC [NFCNDEFPayload]: the standard payload of its format for a [NfcRecord.Raw], a payload of this app's mime type otherwise.
      *
      * @return The converted [NFCNDEFPayload], or null on error.
      */
     private fun NfcRecord.toNdefPayload(): NFCNDEFPayload? = runCatching {
-        if (this is NfcRecord.Text) return@runCatching NFCNDEFPayload.wellKnownTypeTextPayloadWithString(text = text, locale = NSLocale.currentLocale)
+        if (this is NfcRecord.Raw) return@runCatching when (format) {
+            NfcRecord.Raw.Format.URI -> NFCNDEFPayload.wellKnownTypeURIPayloadWithString(content)
+            NfcRecord.Raw.Format.TEXT -> NFCNDEFPayload.wellKnownTypeTextPayloadWithString(text = content, locale = NSLocale.currentLocale)
+            NfcRecord.Raw.Format.MIME -> NFCNDEFPayload(
+                format = NFCTypeNameFormatMedia,
+                type = mimeType.encodeToByteArray().toNSData(),
+                identifier = NSData(),
+                payload = content.encodeToByteArray().toNSData(),
+            )
+        }
         val json = encode(value = this) ?: error(message = "Unable to encode NfcAction")
         NFCNDEFPayload(
             format = NFCTypeNameFormatMedia,

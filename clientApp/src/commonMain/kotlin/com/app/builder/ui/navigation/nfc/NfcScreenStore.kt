@@ -42,7 +42,9 @@ class NfcScreenStore(
         when (action) {
             is NfcScreenAction.ChangeTab -> updateState { it.copy(tab = action.tab) }
             is NfcScreenAction.ChangeMode -> updateState { it.copy(mode = action.mode) }
-            is NfcScreenAction.ChangeText -> updateState { it.copy(text = action.text) }
+            is NfcScreenAction.ChangeFormat -> updateState { it.copy(format = action.format) }
+            is NfcScreenAction.ChangeType -> updateState { it.copy(type = action.type) }
+            is NfcScreenAction.ChangeContent -> updateState { it.copy(content = action.content) }
             is NfcScreenAction.ChangeKind -> updateState { it.copy(kind = action.kind).let { changed -> if (changed.entityPickable) changed else changed.copy(entity = null) } }
             is NfcScreenAction.ChangeEntityType -> updateState { if (action.entityType in NfcScreenState.entityTypes) it.copy(entityType = action.entityType, entity = null) else it }
             is NfcScreenAction.ChangeEntity -> updateState { if (it.entityPickable) it.copy(entity = action.entity) else it }

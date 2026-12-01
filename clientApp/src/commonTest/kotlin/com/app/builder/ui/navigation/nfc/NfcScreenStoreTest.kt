@@ -6,6 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
+import com.app.builder.NfcInfo
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcRecord
@@ -112,20 +113,58 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = NfcTab.WRITE, actual = store.stateFlow.value.tab)
     }
 
-    /** Verifies that an instruction is always ready to write, and a text only once it is not blank, when it becomes the record to write. */
+    /** Verifies that an instruction is always ready to write, and a custom link only once its content is not blank, when it becomes the record to write. */
     @Test
-    fun changeModeAndText() = runUnitTest {
+    fun changeModeAndContent() = runUnitTest {
         val store = store()
         assertTrue(actual = store.stateFlow.value.writeReady)
 
-        store.send(action = NfcScreenAction.ChangeMode(mode = NfcWriteMode.TEXT))
+        store.send(action = NfcScreenAction.ChangeMode(mode = NfcWriteMode.CUSTOM))
         assertFalse(actual = store.stateFlow.value.writeReady)
 
-        store.send(action = NfcScreenAction.ChangeText(text = " "))
+        store.send(action = NfcScreenAction.ChangeContent(content = " "))
         assertFalse(actual = store.stateFlow.value.writeReady)
 
-        store.send(action = NfcScreenAction.ChangeText(text = "Hello"))
-        assertEquals(expected = NfcRecord.Text(text = "Hello"), actual = store.stateFlow.value.record)
+        store.send(action = NfcScreenAction.ChangeContent(content = "https://example.com"))
+        assertEquals(expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = "https://example.com"), actual = store.stateFlow.value.record)
+        assertTrue(actual = store.stateFlow.value.writeReady)
+    }
+
+    /** Verifies that a custom text is written without a mime type, even after one was typed. */
+    @Test
+    fun changeFormat() = runUnitTest {
+        val store = store()
+        store.send(action = NfcScreenAction.ChangeMode(mode = NfcWriteMode.CUSTOM))
+        store.send(action = NfcScreenAction.ChangeType(type = "application/json"))
+        store.send(action = NfcScreenAction.ChangeContent(content = "Hello"))
+
+        store.send(action = NfcScreenAction.ChangeFormat(format = NfcRecord.Raw.Format.TEXT))
+
+        assertEquals(expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello"), actual = store.stateFlow.value.record)
+        assertTrue(actual = store.stateFlow.value.writeReady)
+    }
+
+    /** Verifies that a custom mime record needs a mime type with a major and a minor part, and that one of this app's mime type also needs a valid instruction as content. */
+    @Test
+    fun changeType() = runUnitTest {
+        val store = store()
+        store.send(action = NfcScreenAction.ChangeMode(mode = NfcWriteMode.CUSTOM))
+        store.send(action = NfcScreenAction.ChangeFormat(format = NfcRecord.Raw.Format.MIME))
+        store.send(action = NfcScreenAction.ChangeContent(content = "Hello"))
+        assertFalse(actual = store.stateFlow.value.typeValid)
+
+        store.send(action = NfcScreenAction.ChangeType(type = "json"))
+        assertFalse(actual = store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.ChangeType(type = " application/json "))
+        assertTrue(actual = store.stateFlow.value.writeReady)
+        assertEquals(expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = "application/json", content = "Hello"), actual = store.stateFlow.value.record)
+
+        store.send(action = NfcScreenAction.ChangeType(type = NfcInfo.NFC_ACTION_MIME_TYPE))
+        assertFalse(actual = store.stateFlow.value.contentValid)
+        assertFalse(actual = store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.ChangeContent(content = """{"type":"open","entityType":"REGISTRY"}"""))
         assertTrue(actual = store.stateFlow.value.writeReady)
     }
 
