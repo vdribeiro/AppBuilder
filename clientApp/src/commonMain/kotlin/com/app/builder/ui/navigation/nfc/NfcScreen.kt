@@ -246,24 +246,21 @@ fun NfcScreen(
                                     text = getTranslation(key = "nfc_tag"),
                                     fontWeight = FontWeight.Bold
                                 )
-                                FieldValue(label = "nfc_tag_description", value = tag?.description(), selectable = true)
-                                FieldValue(label = "nfc_tag_id", value = tag?.id, selectable = true)
-                                FieldValue(label = "nfc_tag_technologies", value = tag?.technologies?.joinToString(separator = ", "), selectable = true)
-                                FieldValue(label = "nfc_tag_size", value = tag?.size?.toString(), selectable = true)
+                                FieldValue(label = "nfc_tag_description", value = tag?.description())
+                                FieldValue(label = "nfc_tag_id", value = tag?.id)
+                                FieldValue(label = "nfc_tag_technologies", value = tag?.technologies?.joinToString(separator = ", "))
+                                FieldValue(label = "nfc_tag_size", value = tag?.size?.toString())
                                 FieldValue(
                                     label = "nfc_tag_writable",
-                                    value = tag?.writable?.let { getTranslation(key = if (it) "nfc_tag_yes" else "nfc_tag_no") },
-                                    selectable = true
+                                    value = tag?.writable?.let { getTranslation(key = if (it) "nfc_tag_yes" else "nfc_tag_no") }
                                 )
                                 FieldValue(
                                     label = "nfc_tag_protected",
-                                    value = tag?.passwordProtected?.let { getTranslation(key = if (it) "nfc_tag_yes" else "nfc_tag_no") },
-                                    selectable = true
+                                    value = tag?.passwordProtected?.let { getTranslation(key = if (it) "nfc_tag_yes" else "nfc_tag_no") }
                                 )
                                 FieldValue(
                                     label = "nfc_tag_contents",
-                                    value = tag?.contents?.map { "${getTranslation(key = it.translationKey)}: ${it.value}" }?.joinToString(separator = "\n"),
-                                    selectable = true
+                                    value = tag?.contents?.map { "${getTranslation(key = it.translationKey)}: ${it.value}" }?.joinToString(separator = "\n")
                                 )
                             }
                         }

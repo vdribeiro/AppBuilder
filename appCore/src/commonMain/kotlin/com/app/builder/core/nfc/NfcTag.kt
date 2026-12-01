@@ -158,7 +158,7 @@ sealed interface NfcRecord {
      *
      * @property format The format of the record.
      * @property mimeType The mime type of a [Format.MIME] record, empty for the other formats.
-     * @property content The address of a [Format.URI] record, the text of a [Format.TEXT] record or the payload of a [Format.MIME] record.
+     * @property content The address of a [Format.URI] record, the text of a [Format.TEXT] record or the payload of a [Format.MIME] record as text. A payload read from a tag that is not readable text is in uppercase hexadecimal.
      */
     @Serializable
     @SerialName(value = "raw")
