@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcController
 import com.app.builder.core.nfc.NfcRecord
+import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
@@ -74,6 +75,7 @@ import com.app.builder.ui.core.button.ButtonGroupItem
 import com.app.builder.ui.core.button.ButtonGroupVariant
 import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.button.Chip
+import com.app.builder.ui.core.button.FloatingActionButtonPadding
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.navigation.Tab
 import com.app.builder.ui.core.navigation.Tabs
@@ -91,7 +93,7 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
 
 /**
  * The user-facing NFC Screen. A user that can write tags gets a read tab and a write tab, any other user only the read content.
- * The read content shows the state of the NFC session, the scan controls and every value of the last tag read. A scan only reads the tag, without running its instructions.
+ * The read content shows the state of the NFC session, the scan controls and every value of the last tag read, with a description of what its records do. A scan only reads the tag, without running its instructions.
  * The write content shows the state of the NFC session and writes a free-form text or an instruction to a tag.
  * Scanning and writing are exclusive: each can only be started while the session is idle, and changing tab or leaving the screen stops the active session.
  * The outcome of each scan and write shows in a snackbar.
@@ -185,7 +187,10 @@ fun NfcScreen(
                     )
                 }.toImmutableList()
             )
-            ListLazyColumn(modifier = Modifier.fillMaxWidth().weight(weight = 1f)) {
+            ListLazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(weight = 1f),
+                contentPadding = FloatingActionButtonPadding
+            ) {
                 item(key = "status") {
                     Row(
                         modifier = Modifier
@@ -259,6 +264,7 @@ fun NfcScreen(
                                     value = tag?.contents?.map { "${getTranslation(key = it.translationKey)}: ${it.value}" }?.joinToString(separator = "\n"),
                                     selectable = true
                                 )
+                                FieldValue(label = "nfc_tag_description", value = tag?.description(), selectable = true)
                             }
                         }
                     }
@@ -378,6 +384,29 @@ fun NfcScreen(
     TaskLinkPicker(store = taskPickerStore, filtersStore = taskFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
     TimePunchLinkPicker(store = timePunchPickerStore, filtersStore = timePunchFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
     UserLinkPicker(store = userPickerStore, filtersStore = userFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
+}
+
+/**
+ * Describes what the records of this tag do, one line per record this app recognizes, followed by a line for the records it does not recognize.
+ *
+ * @return The description, or an empty string for a tag without records.
+ */
+@Composable
+private fun NfcTag.description(): String {
+    val recognized = records.map { record ->
+        when (record) {
+            is NfcRecord.Open -> getTranslation(
+                key = if (record.entityUuid == null) "nfc_tag_action_open_list" else "nfc_tag_action_open",
+                args = arrayOf(getTranslation(key = record.entityType.translationKey))
+            )
+
+            is NfcRecord.Upsert -> getTranslation(key = "nfc_tag_action_upsert", args = arrayOf(getTranslation(key = record.entityType.translationKey)))
+
+            is NfcRecord.Text -> getTranslation(key = "nfc_tag_action_text")
+        }
+    }
+    val unrecognized = if (contents.size > records.size) listOf(getTranslation(key = "nfc_tag_action_unknown")) else emptyList()
+    return (recognized + unrecognized).joinToString(separator = "\n")
 }
 
 /** The translation key of the content's type for a text or a URI record, the type of the record otherwise. */
