@@ -8,6 +8,24 @@ import com.app.builder.ui.component.link.Link
 /** Actions that can be dispatched to the NFC screen store. */
 sealed interface NfcScreenAction {
     /**
+     * Changes the selected tab.
+     *
+     * @param tab The tab to select.
+     */
+    data class ChangeTab(val tab: NfcTab): NfcScreenAction
+    /**
+     * Changes what is written to a tag.
+     *
+     * @param mode What to write.
+     */
+    data class ChangeMode(val mode: NfcWriteMode): NfcScreenAction
+    /**
+     * Changes the text to write.
+     *
+     * @param text The text to write.
+     */
+    data class ChangeText(val text: String): NfcScreenAction
+    /**
      * Changes the kind of instruction to write, clearing the picked entity when the new kind takes none.
      *
      * @param kind The kind of instruction to write.
@@ -34,7 +52,31 @@ sealed interface NfcScreenAction {
 }
 
 /**
- * The kinds of [NfcRecord] that can be written to a tag.
+ * The tabs of the NFC screen.
+ *
+ * @property translationKey The translation key of the tab's label.
+ */
+enum class NfcTab(val translationKey: String) {
+    /** Scans tags and shows the last tag read. */
+    READ(translationKey = "nfc_scan"),
+    /** Writes a text or an instruction to a tag. */
+    WRITE(translationKey = "nfc_write")
+}
+
+/**
+ * What can be written to a tag.
+ *
+ * @property translationKey The translation key of the mode's label.
+ */
+enum class NfcWriteMode(val translationKey: String) {
+    /** An instruction for this app. */
+    INSTRUCTION(translationKey = "nfc_write_mode_instruction"),
+    /** A free-form text. */
+    TEXT(translationKey = "nfc_write_mode_text")
+}
+
+/**
+ * The kinds of instruction that can be written to a tag.
  *
  * @property translationKey The translation key of the kind's label.
  */
@@ -49,6 +91,9 @@ enum class NfcRecordKind(val translationKey: String) {
  * State for the NFC screen.
  *
  * @property writable Whether the current user can write NFC tags.
+ * @property tab The selected tab.
+ * @property mode What is written to a tag.
+ * @property text The text to write.
  * @property kind The kind of instruction to write.
  * @property entityType The type of entity the instruction acts on.
  * @property entity The entity an open instruction opens, or `null` to open the list of [entityType].
@@ -56,6 +101,9 @@ enum class NfcRecordKind(val translationKey: String) {
  */
 data class NfcScreenState(
     val writable: Boolean = false,
+    val tab: NfcTab = NfcTab.READ,
+    val mode: NfcWriteMode = NfcWriteMode.INSTRUCTION,
+    val text: String = "",
     val kind: NfcRecordKind = NfcRecordKind.OPEN,
     val entityType: EntityType = EntityType.TASK,
     val entity: Link? = null,
@@ -65,11 +113,16 @@ data class NfcScreenState(
     val entityPickable: Boolean
         get() = kind == NfcRecordKind.OPEN
 
-    /** The instruction to write: an open of [entityType] and [entity], or a create of [entityType]. */
+    /** Whether there is something to write: always for an instruction, a non-blank [text] for a text. */
+    val writeReady: Boolean
+        get() = mode == NfcWriteMode.INSTRUCTION || text.isNotBlank()
+
+    /** The record to write: [text] for a text, otherwise an open of [entityType] and [entity], or a create of [entityType]. */
     val record: NfcRecord
-        get() = when (kind) {
-            NfcRecordKind.OPEN -> NfcRecord.Open(entityType = entityType, entityUuid = entity?.uuid)
-            NfcRecordKind.UPSERT -> NfcRecord.Upsert(entityType = entityType)
+        get() = when {
+            mode == NfcWriteMode.TEXT -> NfcRecord.Text(text = text)
+            kind == NfcRecordKind.OPEN -> NfcRecord.Open(entityType = entityType, entityUuid = entity?.uuid)
+            else -> NfcRecord.Upsert(entityType = entityType)
         }
 
     companion object {

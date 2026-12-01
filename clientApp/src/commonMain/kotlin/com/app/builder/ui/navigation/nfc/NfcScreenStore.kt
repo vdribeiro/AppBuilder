@@ -8,7 +8,7 @@ import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the NFC screen, exposing whether the current user can write NFC tags and holding the instruction to write and the last tag read.
+ * Store backing the NFC screen, exposing whether the current user can write NFC tags and holding the selected tab, the text or instruction to write and the last tag read.
  *
  * @param state The initial [NfcScreenState].
  * @property authenticationUseCases The use cases used to observe the current user's permissions.
@@ -40,6 +40,9 @@ class NfcScreenStore(
     override fun reducer(state: NfcScreenState, action: NfcScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
+            is NfcScreenAction.ChangeTab -> updateState { it.copy(tab = action.tab) }
+            is NfcScreenAction.ChangeMode -> updateState { it.copy(mode = action.mode) }
+            is NfcScreenAction.ChangeText -> updateState { it.copy(text = action.text) }
             is NfcScreenAction.ChangeKind -> updateState { it.copy(kind = action.kind).let { changed -> if (changed.entityPickable) changed else changed.copy(entity = null) } }
             is NfcScreenAction.ChangeEntityType -> updateState { if (action.entityType in NfcScreenState.entityTypes) it.copy(entityType = action.entityType, entity = null) else it }
             is NfcScreenAction.ChangeEntity -> updateState { if (it.entityPickable) it.copy(entity = action.entity) else it }

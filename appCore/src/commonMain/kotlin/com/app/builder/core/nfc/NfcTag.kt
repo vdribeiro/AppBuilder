@@ -9,7 +9,7 @@ import com.app.builder.domain.EntityType
  * An NFC tag that was read.
  *
  * @property id The tag's serial number, or an empty string if the tag's type exposes none.
- * @property records The [NfcRecord]s decoded from the tag's NDEF message.
+ * @property records The [NfcRecord]s decoded from the tag's NDEF message: this app's instructions and the text records.
  * @property contents The non-empty records of the tag's NDEF message, as text.
  * @property technologies The technologies of the tag, empty if its type isn't recognized.
  * @property size The maximum size of the tag's NDEF message in bytes, or null if the tag doesn't report it.
@@ -95,7 +95,7 @@ data class NfcContent(val type: String, val value: String) {
     }
 }
 
-/** An instruction triggered by tapping an NFC tag written by this app. A tag can carry multiple records to combine behaviors. */
+/** A record this app writes to and reads from an NFC tag: an instruction triggered by tapping the tag, or a free-form text. A tag can carry multiple records to combine behaviors. */
 @Serializable
 sealed interface NfcRecord {
 
@@ -124,4 +124,13 @@ sealed interface NfcRecord {
         val entityType: EntityType,
         val entityUuid: Uuid? = null
     ): NfcRecord
+
+    /**
+     * A free-form text, stored on the tag as a standard NDEF text record. Tapping the tag triggers nothing.
+     *
+     * @property text The text.
+     */
+    @Serializable
+    @SerialName(value = "text")
+    data class Text(val text: String): NfcRecord
 }
