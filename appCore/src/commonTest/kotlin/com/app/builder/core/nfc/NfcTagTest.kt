@@ -20,6 +20,7 @@ class NfcTagTest: TestCase() {
         val records: Map<String, NfcRecord> = mapOf(
             "open" to NfcRecord.Open(entityType = EntityType.TASK),
             "upsert" to NfcRecord.Upsert(entityType = EntityType.TASK),
+            "text" to NfcRecord.Text(text = "Hello"),
         )
 
         records.forEach { (type, record) ->
@@ -37,6 +38,7 @@ class NfcTagTest: TestCase() {
             NfcRecord.Open(entityType = EntityType.USER, entityUuid = uuid),
             NfcRecord.Upsert(entityType = EntityType.TASK),
             NfcRecord.Upsert(entityType = EntityType.DEVICE_LOCATION, entityUuid = uuid),
+            NfcRecord.Text(text = "Hello"),
         )
 
         records.forEach { record ->

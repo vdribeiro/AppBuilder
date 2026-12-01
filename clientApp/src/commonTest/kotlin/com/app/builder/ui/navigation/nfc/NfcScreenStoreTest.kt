@@ -101,6 +101,34 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = EntityType.EQUIPMENT, actual = store.stateFlow.value.entityType)
     }
 
+    /** Verifies that the screen starts on the read tab and changes to the selected tab. */
+    @Test
+    fun changeTab() = runUnitTest {
+        val store = store()
+        assertEquals(expected = NfcTab.READ, actual = store.stateFlow.value.tab)
+
+        store.send(action = NfcScreenAction.ChangeTab(tab = NfcTab.WRITE))
+
+        assertEquals(expected = NfcTab.WRITE, actual = store.stateFlow.value.tab)
+    }
+
+    /** Verifies that an instruction is always ready to write, and a text only once it is not blank, when it becomes the record to write. */
+    @Test
+    fun changeModeAndText() = runUnitTest {
+        val store = store()
+        assertTrue(actual = store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.ChangeMode(mode = NfcWriteMode.TEXT))
+        assertFalse(actual = store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.ChangeText(text = " "))
+        assertFalse(actual = store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.ChangeText(text = "Hello"))
+        assertEquals(expected = NfcRecord.Text(text = "Hello"), actual = store.stateFlow.value.record)
+        assertTrue(actual = store.stateFlow.value.writeReady)
+    }
+
     /** Verifies that a read tag becomes the last tag read. */
     @Test
     fun changeTag() = runUnitTest {
