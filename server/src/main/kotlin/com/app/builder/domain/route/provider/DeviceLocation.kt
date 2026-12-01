@@ -1,29 +1,45 @@
 package com.app.builder.domain.route.provider
 
+import kotlin.time.Instant
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.route
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.UNIX_EPOCH
+import com.app.builder.core.locale.now
+import com.app.builder.core.locale.toInstant
+import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.grants
 import com.app.builder.domain.permission.PermissionService
+import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
+import com.app.builder.domain.route.getParameters
+import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateTime
+import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
 /**
- * Configures the device location routing endpoint for the server.
- * This allows a device to report a captured location fix.
+ * Configures the device location routing endpoints for the server.
+ * This function sets up the HTTP routes for listing, fetching and reporting device location fixes.
+ * It delegates the core device location business logic to the provided [DeviceLocationUseCases].
  *
  * @param permissionService The permission service.
  * @param deviceLocationUseCases The use cases handling device location persistence.
@@ -35,31 +51,122 @@ fun Route.deviceLocationRoutes(
     registryUseCases: RegistryUseCases
 ) {
     authenticate {
-        post(path = URL.DeviceLocations.path) {
-            if (!call.validateTime()) return@post
-            val userUuid = call.getUserUuid() ?: return@post
-            val deviceLocation = call.receive<DeviceLocation>() ?: return@post
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.DEVICE_LOCATION, permission = Permission.WRITE)) return@post
-            if (deviceLocation.latitude !in -90.0..90.0 || deviceLocation.longitude !in -180.0..180.0) {
-                call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid device location parameters")
-                return@post
+        route(path = URL.DeviceLocations.path) {
+            get {
+                if (!call.validateTime()) return@get
+                val userUuid = call.getUserUuid() ?: return@get
+                val access = call.getAccess(permissionService = permissionService) ?: return@get
+                if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
+
+                // A user with read permission gets the device locations of every user, while any other user only gets its own
+                val readable = access.permissions.grants(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ)
+
+                val queryMap = call.getQueryMap()
+                val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
+                val cursorUtc = queryMap[Query.CursorUtc.parameter]?.toInstant()
+                val cursorUuid = queryMap[Query.CursorUuid.parameter]?.toUuid()
+                val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize
+
+                val deviceLocations = call.getOrRespond(
+                    outcome = deviceLocationUseCases.getDeviceLocations(
+                        userUuid = userUuid.takeUnless { readable },
+                        lastSyncUtc = lastSyncUtc,
+                        cursorUtc = cursorUtc,
+                        cursorUuid = cursorUuid,
+                        pageSize = pageSize
+                    ),
+                    error = "Error getting device locations"
+                ) ?: return@get
+                call.respondSafely(status = HttpStatusCode.OK, message = deviceLocations)
+                Telemetry.info(tag = TAG, message = "Fetched ${deviceLocations.size} device locations")
             }
 
-            call.getOrRespond(
-                outcome = deviceLocationUseCases.upsertDeviceLocation(userUuid = userUuid, deviceLocation = deviceLocation),
-                error = "Error upserting device location"
-            ) ?: return@post
+            get(path = "/{uuid}") {
+                if (!call.validateTime()) return@get
+                val userUuid = call.getUserUuid() ?: return@get
 
-            call.respondSafely(status = HttpStatusCode.OK, message = "Device location upserted")
-            Telemetry.info(tag = TAG, message = "Upserted device location ${deviceLocation.uuid} for user $userUuid")
+                val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
+                    call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid device location uuid")
+                    return@get
+                }
 
-            call.toRegistry(
-                entityType = EntityType.DEVICE_LOCATION,
-                entityUuid = deviceLocation.uuid,
-                payload = encode(value = deviceLocation)
-            )?.let { registryUseCases.upsertRegistry(registry = it) }
+                val deviceLocation = call.getOrRespond(
+                    outcome = deviceLocationUseCases.getDeviceLocation(uuid = uuid),
+                    notFound = "Device location not found",
+                    error = "Error getting device location"
+                ) ?: return@get
+
+                // A user with read permission can get any device location, while any other user can only get its own
+                val authorized = when (deviceLocation.userUuid) {
+                    userUuid -> call.validateActiveOrDraining(permissionService = permissionService)
+                    else -> call.validatePermission(permissionService = permissionService, entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ)
+                }
+                if (!authorized) return@get
+
+                call.respondSafely(status = HttpStatusCode.OK, message = deviceLocation)
+                Telemetry.info(tag = TAG, message = "Fetched device location $uuid")
+            }
+
+            post {
+                if (!call.validateTime()) return@post
+                val userUuid = call.getUserUuid() ?: return@post
+                val deviceLocation = call.receive<DeviceLocation>()?.copy(modifiedAt = now()) ?: return@post
+
+                val dbDeviceLocation = when (val outcome = deviceLocationUseCases.getDeviceLocation(uuid = deviceLocation.uuid)) {
+                    is Outcome.Success -> outcome.data
+                    Outcome.NotFound -> null
+                    is Outcome.Failure -> {
+                        call.getOrRespond(outcome = outcome, error = "Error getting device location ${deviceLocation.uuid}")
+                        return@post
+                    }
+                }
+                // A user with write permission can change any device location, while any other user can only create its own, or send it again unchanged
+                val created = deviceLocation.userUuid == userUuid && deviceLocation.deletedAt == null && (dbDeviceLocation == null || dbDeviceLocation.matches(other = deviceLocation))
+                val authorized = when {
+                    created -> call.validateActiveOrDraining(permissionService = permissionService)
+                    else -> call.validatePermission(permissionService = permissionService, entityType = EntityType.DEVICE_LOCATION, permission = Permission.WRITE)
+                }
+                if (!authorized) return@post
+
+                if (deviceLocation.latitude !in -90.0..90.0 || deviceLocation.longitude !in -180.0..180.0) {
+                    call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid device location parameters")
+                    return@post
+                }
+
+                call.getOrRespond(outcome = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = deviceLocation), error = "Error upserting device location") ?: return@post
+
+                call.respondSafely(status = HttpStatusCode.OK, message = deviceLocation)
+                Telemetry.info(tag = TAG, message = "Upserted device location ${deviceLocation.uuid} for user $userUuid")
+
+                call.toRegistry(
+                    entityType = EntityType.DEVICE_LOCATION,
+                    entityUuid = deviceLocation.uuid,
+                    payload = encode(value = deviceLocation)
+                )?.let { registryUseCases.upsertRegistry(registry = it) }
+            }
         }
     }
 }
+
+/**
+ * Checks if this device location holds the same fix as [other], comparing its timestamps to the millisecond and leaving out `modifiedAt`.
+ *
+ * @receiver The device location to compare.
+ * @param other The device location to compare with.
+ * @return `true` if both hold the same fix, `false` otherwise.
+ */
+private fun DeviceLocation.matches(other: DeviceLocation): Boolean =
+    uuid == other.uuid &&
+            userUuid == other.userUuid &&
+            deletedAt?.toEpochMilliseconds() == other.deletedAt?.toEpochMilliseconds() &&
+            provider == other.provider &&
+            fixTime.toEpochMilliseconds() == other.fixTime.toEpochMilliseconds() &&
+            deviceTime.toEpochMilliseconds() == other.deviceTime.toEpochMilliseconds() &&
+            latitude == other.latitude &&
+            longitude == other.longitude &&
+            altitude == other.altitude &&
+            accuracy == other.accuracy &&
+            bearing == other.bearing &&
+            speed == other.speed
 
 private const val TAG = "DeviceLocationRoute"

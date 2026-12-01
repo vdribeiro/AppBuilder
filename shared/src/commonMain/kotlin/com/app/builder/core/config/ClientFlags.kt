@@ -28,7 +28,7 @@ data class ClientFlags(
     val pushFirebase: Boolean,
     /** Toggles the data resync triggered by an incoming push notification, whichever channel it arrives on. The OS notification itself is always shown, only the follow-up entity resync is skipped when false. */
     val pushSync: Boolean,
-    /** Toggles the location capture feature. When false, no locations are collected. */
+    /** Toggles the location provider. When false, the provider is stopped and returns no location. */
     val locationCapture: Boolean,
     /** Toggles the scrollbar on screens it is not enforced. */
     val scrollBar: Boolean,
@@ -54,6 +54,8 @@ data class ClientFlags(
     val tasks: Boolean,
     /** Toggles the time punch screens and whether time punch entities are queued for background sync. When false, time punch screens fall back to the error screen, their navigation item is hidden, and time punch data is excluded from sync. */
     val timePunches: Boolean,
+    /** Toggles the device location screens, whether a device location is stored with each time punch, and whether device location entities are queued for background sync. When false, device location screens fall back to the error screen, their navigation item is hidden, and device location data is excluded from sync. */
+    val deviceLocations: Boolean,
     /** Toggles the equipment screens and whether equipment entities are queued for background sync. When false, equipment screens fall back to the error screen and equipment data is excluded from sync even if the user has permission to read it. */
     val equipments: Boolean,
     /** Toggles the building screens and whether building entities are queued for background sync. When false, building screens fall back to the error screen and building data is excluded from sync even if the user has permission to read it. */
@@ -96,6 +98,7 @@ data class ClientFlags(
             registries = true,
             tasks = true,
             timePunches = true,
+            deviceLocations = true,
             equipments = true,
             buildings = true,
             buildingEquipments = true,
@@ -136,6 +139,7 @@ data class ClientFlags(
                 registries = false,
                 tasks = false,
                 timePunches = false,
+                deviceLocations = false,
                 equipments = false,
                 buildings = false,
                 buildingEquipments = false,
