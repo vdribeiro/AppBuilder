@@ -13,12 +13,14 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
+import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 class TagManagerTest: TestCase() {
 
@@ -33,9 +35,10 @@ class TagManagerTest: TestCase() {
     /**
      * Builds a [TagManager] that processes [tags].
      *
+     * @param lastKnownLocation The last known location of this device, or `null` when there is none.
      * @return The fixture [TagManager] instance.
      */
-    private suspend fun tagManager(): TagManager = TagManager(appGraph = dependency.get(), tags = tags.receiveAsFlow())
+    private suspend fun tagManager(lastKnownLocation: DeviceLocationFix? = null): TagManager = TagManager(appGraph = dependency.get(), tags = tags.receiveAsFlow(), lastKnownLocation = { lastKnownLocation })
 
     /**
      * Logs in as the admin, so tag writes go through a user allowed to make them.
@@ -113,6 +116,33 @@ class TagManagerTest: TestCase() {
         val user = useCases.authenticationUseCases.observeCurrentUser().first()
         assertEquals(expected = listOf(user?.uuid to TimePunch.Source.NFC), actual = created.map { it.userUuid to it.source })
         assertNotEquals(illegal = uuid, actual = created.single().uuid)
+    }
+
+    /** Verifies that a time punch upsert record stores the last known location of this device for the current user. */
+    @Test
+    fun timePunchUpsertRecordStoresTheLastKnownLocation() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val fix = DeviceLocationFix(
+            uuid = uuid(),
+            provider = "gps",
+            fixTime = 1_600_000_000_000,
+            deviceTime = 1_600_000_001_000,
+            latitude = 38.7223,
+            longitude = -9.1393,
+            altitude = null,
+            accuracy = 5.0,
+            bearing = null,
+            speed = null,
+        )
+        val tagManager = tagManager(lastKnownLocation = fix)
+
+        tagManager.start()
+        sendTag(record = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH))
+        val recorded = useCases.deviceLocationUseCases.observeDeviceLocations().first { it.isNotEmpty() }
+        tagManager.stop()
+
+        val user = useCases.authenticationUseCases.observeCurrentUser().first()
+        assertEquals(expected = listOf(fix.uuid to user?.uuid), actual = recorded.map { it.uuid to it.userUuid })
     }
 
     /** Verifies that a user upsert record creates a user with the record's uuid. */

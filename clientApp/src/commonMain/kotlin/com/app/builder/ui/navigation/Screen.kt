@@ -100,10 +100,18 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_user_detail")
     data class UserDetail(val uuid: String, val new: Boolean = false): Screen
-    /** A screen with device location capture. */
+    /** The screen listing the device locations. */
     @Serializable
-    @SerialName(value = "screen_device_location")
-    data object DeviceLocation: Screen
+    @SerialName(value = "screen_device_location_list")
+    data object DeviceLocationList: Screen
+    /**
+     * The screen showing the details of a single device location.
+     *
+     * @property uuid The unique identifier of the device location to display.
+     */
+    @Serializable
+    @SerialName(value = "screen_device_location_detail")
+    data class DeviceLocationDetail(val uuid: String): Screen
     /** A screen with nfc scan. */
     @Serializable
     @SerialName(value = "screen_nfc")
