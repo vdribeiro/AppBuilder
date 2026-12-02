@@ -164,9 +164,9 @@ class NfcScreenTest: TestCase() {
      * @param store The NFC screen store.
      */
     private fun ComposeUiTest.openWriteTab(store: NfcScreenStore) {
-        waitUntil { store.state.writable }
+        awaitUntil { store.state.writable }
         onNodeWithText(text = "nfc_write").performClick()
-        waitUntil { store.state.tab == NfcTab.WRITE }
+        awaitUntil { store.state.tab == NfcTab.WRITE }
     }
 
     /** Verifies that without an NFC adapter the status says so and neither scanning nor writing can be started. */
@@ -189,18 +189,18 @@ class NfcScreenTest: TestCase() {
         val nfcController = FakeNfcController(available = true)
         val (store, _) = setUpScreen(nfcController = nfcController)
 
-        waitUntil { store.state.writable }
+        awaitUntil { store.state.writable }
         onNodeWithText(text = "nfc_scan_start").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+        awaitUntil { nfcController.state.value == NfcController.State.Scanning }
 
         onNodeWithText(text = "nfc_write").performClick()
-        waitUntil { store.state.tab == NfcTab.WRITE && nfcController.state.value == NfcController.State.Idle }
+        awaitUntil { store.state.tab == NfcTab.WRITE && nfcController.state.value == NfcController.State.Idle }
         onNodeWithText(text = "nfc_scan_start").assertDoesNotExist()
         onNodeWithTag(testTag = "nfc_write_tag").assertIsEnabled().performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        awaitUntil { nfcController.state.value == NfcController.State.Writing }
 
         onNodeWithText(text = "nfc_scan").performClick()
-        waitUntil { store.state.tab == NfcTab.READ && nfcController.state.value == NfcController.State.Idle }
+        awaitUntil { store.state.tab == NfcTab.READ && nfcController.state.value == NfcController.State.Idle }
         onNodeWithTag(testTag = "nfc_write_tag").assertDoesNotExist()
         onNodeWithText(text = "nfc_scan_start").assertIsEnabled()
     }
@@ -213,10 +213,10 @@ class NfcScreenTest: TestCase() {
         setUpScreen(nfcController = nfcController, visible = { visible })
 
         onNodeWithText(text = "nfc_scan_start").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+        awaitUntil { nfcController.state.value == NfcController.State.Scanning }
 
         visible = false
-        waitUntil { nfcController.state.value == NfcController.State.Idle }
+        awaitUntil { nfcController.state.value == NfcController.State.Idle }
     }
 
     /** Verifies that the status and the scan controls follow the controller from idle to scanning and back, and that a scan only reads the tag. */
@@ -230,13 +230,13 @@ class NfcScreenTest: TestCase() {
         onNodeWithText(text = "nfc_stop").assertIsNotEnabled()
 
         onNodeWithText(text = "nfc_scan_start").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+        awaitUntil { nfcController.state.value == NfcController.State.Scanning }
 
         assertEquals(expected = listOf(false), actual = nfcController.dispatched)
         onNodeWithTag(testTag = "nfc_status").assertTextEquals("nfc_scan_tag")
         onNodeWithText(text = "nfc_scan_start").assertIsNotEnabled()
         onNodeWithText(text = "nfc_stop").assertIsEnabled().performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Idle }
+        awaitUntil { nfcController.state.value == NfcController.State.Idle }
 
         onNodeWithText(text = "nfc_scan_start").assertIsEnabled()
     }
@@ -254,11 +254,11 @@ class NfcScreenTest: TestCase() {
         )
 
         onNodeWithText(text = "nfc_scan_start").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+        awaitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = records, contents = records.map { NfcContent(type = "mime", value = "") })))
 
         val description = "nfc_tag_action_open_list\nnfc_tag_action_open\nnfc_tag_action_upsert\nnfc_tag_action_upsert"
-        waitUntil { onAllNodes(matcher = hasText(text = description)).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodes(matcher = hasText(text = description)).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Verifies that the outcome of a scan shows in a snackbar: a read tag, also one without instructions for this app, and a failed read. */
@@ -268,14 +268,14 @@ class NfcScreenTest: TestCase() {
         setUpScreen(nfcController = nfcController)
 
         onNodeWithText(text = "nfc_scan_start").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+        awaitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = listOf(NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello")))))
-        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read")).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read")).fetchSemanticsNodes().isNotEmpty() }
 
         onNodeWithText(text = "nfc_scan_start").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+        awaitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(result = NfcController.Result.ReadFailed)
-        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read_failed")).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read_failed")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Verifies that the values of the last tag read are always shown: empty before a scan, then the identifier, technology, capacity, writable and password protection flags, every record of the read tag, including the ones of other apps, and what they do. */
@@ -288,7 +288,7 @@ class NfcScreenTest: TestCase() {
         }
 
         onNodeWithText(text = "nfc_scan_start").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+        awaitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(
             result = NfcController.Result.Read(
                 tag = NfcTag(
@@ -302,7 +302,7 @@ class NfcScreenTest: TestCase() {
                 )
             )
         )
-        waitUntil { onAllNodes(matcher = hasText(text = "04A1B2")).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodes(matcher = hasText(text = "04A1B2")).fetchSemanticsNodes().isNotEmpty() }
 
         listOf("04A1B2", "NfcA, Ndef", "137", "nfc_tag_yes", "nfc_tag_no", "nfc_tag_contents", "nfc_tag_content_text: Hello\nnfc_tag_content_uri: https://example.com", "nfc_tag_action_text\nnfc_tag_action_unknown").forEach {
             onNode(matcher = hasText(text = it) and hasAnyAncestor(matcher = hasTestTag(testTag = "nfc_tag"))).assertExists()
@@ -318,7 +318,7 @@ class NfcScreenTest: TestCase() {
         openWriteTab(store = store)
         onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any")
         onNodeWithTag(testTag = "nfc_write_tag").assertIsEnabled().performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        awaitUntil { nfcController.state.value == NfcController.State.Writing }
 
         assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Open(entityType = EntityType.TASK))), actual = nfcController.written)
         onNodeWithTag(testTag = "nfc_status").assertTextEquals("nfc_status_writing")
@@ -326,7 +326,7 @@ class NfcScreenTest: TestCase() {
         onNodeWithTag(testTag = "nfc_entity_pick").assertIsNotEnabled()
 
         onNodeWithTag(testTag = "nfc_write_cancel").assertIsDisplayed().performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Idle }
+        awaitUntil { nfcController.state.value == NfcController.State.Idle }
 
         onNodeWithTag(testTag = "nfc_write_cancel").assertDoesNotExist()
         assertTrue(actual = nfcController.written.size == 1)
@@ -340,15 +340,15 @@ class NfcScreenTest: TestCase() {
 
         openWriteTab(store = store)
         onNodeWithTag(testTag = "nfc_write_tag").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        awaitUntil { nfcController.state.value == NfcController.State.Writing }
         nfcController.finish(result = NfcController.Result.Written(id = "tag", records = nfcController.written.last()))
-        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_written")).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_written")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(testTag = "nfc_write_cancel").assertDoesNotExist()
 
         onNodeWithTag(testTag = "nfc_write_tag").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        awaitUntil { nfcController.state.value == NfcController.State.Writing }
         nfcController.finish(result = NfcController.Result.WriteFailed)
-        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_write_failed")).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_write_failed")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Verifies that the create instruction is written for the entity type alone, without an entity to pick. */
@@ -360,10 +360,10 @@ class NfcScreenTest: TestCase() {
         openWriteTab(store = store)
         store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.TIME_PUNCH))
         onNodeWithText(text = "nfc_record_upsert").performClick()
-        waitUntil { store.state.kind == NfcRecordKind.UPSERT }
+        awaitUntil { store.state.kind == NfcRecordKind.UPSERT }
         onNodeWithTag(testTag = "nfc_entity_pick").assertDoesNotExist()
         onNodeWithTag(testTag = "nfc_write_tag").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        awaitUntil { nfcController.state.value == NfcController.State.Writing }
 
         assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH))), actual = nfcController.written)
     }
@@ -377,23 +377,23 @@ class NfcScreenTest: TestCase() {
 
         openWriteTab(store = store)
         store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
-        waitUntil { buildingPickerStore.state.items.any { it.uuid == building.uuid.toString() } }
+        awaitUntil { buildingPickerStore.state.items.any { it.uuid == building.uuid.toString() } }
         onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any").performClick()
-        waitUntil { buildingPickerStore.state.open }
+        awaitUntil { buildingPickerStore.state.open }
         onNodeWithTag(testTag = "building_row_${buildingPickerStore.state.items.indexOfFirst { it.uuid == building.uuid.toString() }}").performClick()
-        waitUntil { buildingPickerStore.state.picked.toSet() == setOf(element = building.uuid) }
+        awaitUntil { buildingPickerStore.state.picked.toSet() == setOf(element = building.uuid) }
         onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "building_picker"))).performClick()
-        waitUntil { !buildingPickerStore.state.open && store.state.entity?.uuid == building.uuid }
+        awaitUntil { !buildingPickerStore.state.open && store.state.entity?.uuid == building.uuid }
 
         onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals(building.name)
         onNodeWithTag(testTag = "nfc_write_tag").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        awaitUntil { nfcController.state.value == NfcController.State.Writing }
         assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Open(entityType = EntityType.BUILDING, entityUuid = building.uuid))), actual = nfcController.written)
 
         onNodeWithTag(testTag = "nfc_write_cancel").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Idle }
+        awaitUntil { nfcController.state.value == NfcController.State.Idle }
         onNodeWithTag(testTag = "nfc_entity_clear").performClick()
-        waitUntil { store.state.entity == null }
+        awaitUntil { store.state.entity == null }
         onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any")
         onNodeWithTag(testTag = "nfc_entity_clear").assertDoesNotExist()
     }
@@ -406,15 +406,15 @@ class NfcScreenTest: TestCase() {
 
         openWriteTab(store = store)
         onNodeWithText(text = "nfc_write_mode_custom").performClick()
-        waitUntil { store.state.mode == NfcWriteMode.CUSTOM }
+        awaitUntil { store.state.mode == NfcWriteMode.CUSTOM }
         onNodeWithTag(testTag = "nfc_entity_pick").assertDoesNotExist()
         onNodeWithTag(testTag = "nfc_custom_type").assertDoesNotExist()
         onNodeWithTag(testTag = "nfc_write_tag").assertIsNotEnabled()
 
         onNodeWithTag(testTag = "nfc_custom_content").performTextInput(text = "https://example.com")
-        waitUntil { store.state.content == "https://example.com" }
+        awaitUntil { store.state.content == "https://example.com" }
         onNodeWithTag(testTag = "nfc_write_tag").assertIsEnabled().performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        awaitUntil { nfcController.state.value == NfcController.State.Writing }
 
         assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = "https://example.com"))), actual = nfcController.written)
     }
@@ -427,18 +427,18 @@ class NfcScreenTest: TestCase() {
 
         openWriteTab(store = store)
         onNodeWithText(text = "nfc_write_mode_custom").performClick()
-        waitUntil { store.state.mode == NfcWriteMode.CUSTOM }
+        awaitUntil { store.state.mode == NfcWriteMode.CUSTOM }
         onNodeWithText(text = "nfc_tag_content_mime").performClick()
-        waitUntil { store.state.format == NfcRecord.Raw.Format.MIME }
+        awaitUntil { store.state.format == NfcRecord.Raw.Format.MIME }
 
         onNodeWithTag(testTag = "nfc_custom_content").performTextInput(text = "Hello")
-        waitUntil { store.state.content == "Hello" }
+        awaitUntil { store.state.content == "Hello" }
         onNodeWithTag(testTag = "nfc_write_tag").assertIsNotEnabled()
 
         onNodeWithTag(testTag = "nfc_custom_type").performTextInput(text = "application/example")
-        waitUntil { store.state.type == "application/example" }
+        awaitUntil { store.state.type == "application/example" }
         onNodeWithTag(testTag = "nfc_write_tag").assertIsEnabled().performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        awaitUntil { nfcController.state.value == NfcController.State.Writing }
 
         assertEquals(
             expected = listOf(listOf<NfcRecord>(NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = "application/example", content = "Hello"))),

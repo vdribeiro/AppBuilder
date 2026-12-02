@@ -114,7 +114,7 @@ class DeviceLocationListScreenTest: TestCase() {
         val (store, sessionStore) = setDeviceLocationListScreen(useCases = useCases)
 
         assertTrue(actual = router.backStack.isEmpty())
-        waitUntil { store.state.deviceLocations.size == 1 && sessionStore.state.account != null }
+        awaitUntil { store.state.deviceLocations.size == 1 && sessionStore.state.account != null }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
@@ -126,7 +126,7 @@ class DeviceLocationListScreenTest: TestCase() {
         onNodeWithTag(testTag = "device_location_row_0").assertIsDisplayed().performClick()
         val deviceLocationDetailScreen = Screen.DeviceLocationDetail(uuid = FakeData.deviceLocation.uuid.toString())
         assertEquals(expected = listOf(deviceLocationDetailScreen), actual = router.backStack.toList())
-        waitUntil { store.state.deviceLocations.first().selected }
+        awaitUntil { store.state.deviceLocations.first().selected }
     }
 
     /** Verifies that the selected device location follows the device location detail screen in the backstack, however it got there. */
@@ -141,20 +141,20 @@ class DeviceLocationListScreenTest: TestCase() {
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = otherDeviceLocation)
         val (store, _) = setDeviceLocationListScreen(useCases = useCases)
 
-        waitUntil { store.state.deviceLocations.size == 2 }
+        awaitUntil { store.state.deviceLocations.size == 2 }
         fun selectedUuids() = store.state.deviceLocations.filter { it.selected }.map { it.uuid }
 
         router.navigate(screen = Screen.DeviceLocationList)
         router.navigate(screen = Screen.DeviceLocationDetail(uuid = otherDeviceLocation.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(otherDeviceLocation.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(otherDeviceLocation.uuid.toString()) }
 
         router.navigate(screen = Screen.DeviceLocationDetail(uuid = FakeData.deviceLocation.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(FakeData.deviceLocation.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(FakeData.deviceLocation.uuid.toString()) }
         router.back()
         waitForIdle()
-        waitUntil { selectedUuids().isEmpty() }
+        awaitUntil { selectedUuids().isEmpty() }
     }
 
     /** Verifies that a user without any device location permission lists its own device locations. */
@@ -168,7 +168,7 @@ class DeviceLocationListScreenTest: TestCase() {
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
         val (store, _) = setDeviceLocationListScreen(useCases = useCases)
 
-        waitUntil { store.state.deviceLocations.size == 1 }
+        awaitUntil { store.state.deviceLocations.size == 1 }
         onNodeWithTag(testTag = "device_location_row_0").assertIsDisplayed()
         assertEquals(expected = listOf(FakeData.deviceLocation.uuid.toString()), actual = store.state.deviceLocations.map { it.uuid })
     }
@@ -178,7 +178,7 @@ class DeviceLocationListScreenTest: TestCase() {
     fun recordHiddenWithoutProvider() = runUITest {
         val (store, _) = setDeviceLocationListScreen(useCases = loggedInUseCases())
 
-        waitUntil { store.state.userUuid != null }
+        awaitUntil { store.state.userUuid != null }
         onNodeWithTag(testTag = "device_location_record").assertDoesNotExist()
     }
 
@@ -205,9 +205,9 @@ class DeviceLocationListScreenTest: TestCase() {
             lastKnownLocation = fix
         )
 
-        waitUntil { store.state.userUuid != null }
+        awaitUntil { store.state.userUuid != null }
         onNodeWithTag(testTag = "device_location_record").assertIsDisplayed().performClick()
-        waitUntil { store.state.deviceLocations.map { it.uuid } == listOf(fix.uuid.toString()) }
+        awaitUntil { store.state.deviceLocations.map { it.uuid } == listOf(fix.uuid.toString()) }
     }
 
     /** Verifies that the record button shows a message when the location permission is denied. */
@@ -215,9 +215,9 @@ class DeviceLocationListScreenTest: TestCase() {
     fun recordWithoutPermissionShowsAMessage() = runUITest {
         val (store, _) = setDeviceLocationListScreen(useCases = loggedInUseCases(), deviceLocationProvider = AvailableDeviceLocationProvider())
 
-        waitUntil { store.state.userUuid != null }
+        awaitUntil { store.state.userUuid != null }
         onNodeWithTag(testTag = "device_location_record").performClick()
-        waitUntil { store.state.message != null }
+        awaitUntil { store.state.message != null }
         onNodeWithText(text = "device_location_permission_denied").assertIsDisplayed()
     }
 
@@ -231,9 +231,9 @@ class DeviceLocationListScreenTest: TestCase() {
             permissionManager = GrantingPermissionManager()
         )
 
-        waitUntil { store.state.userUuid != null }
+        awaitUntil { store.state.userUuid != null }
         onNodeWithTag(testTag = "device_location_record").performClick()
-        waitUntil { store.state.message != null }
+        awaitUntil { store.state.message != null }
         onNodeWithText(text = "device_location_unavailable").assertIsDisplayed()
     }
 

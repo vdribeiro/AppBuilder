@@ -235,7 +235,7 @@ class NavigationTest: TestCase() {
         waitForIdle()
 
         onNodeWithTag(testTag = "action_add").performClick()
-        waitUntil { router.backStack.lastOrNull() is Screen.TaskDetail }
+        awaitUntil { router.backStack.lastOrNull() is Screen.TaskDetail }
         val screen = assertIs<Screen.TaskDetail>(value = router.backStack.last())
         assertTrue(actual = screen.new)
         val taskUuid = screen.uuid.toUuid()!!
@@ -267,13 +267,13 @@ class NavigationTest: TestCase() {
                 AuthenticatedNavigation(useCases = authenticatedUseCases)
             }
         }
-        waitUntil { onAllNodesWithTag(testTag = "task_row_0").fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodesWithTag(testTag = "task_row_0").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(testTag = "task_row_1").assertDoesNotExist()
 
         onNodeWithTag(testTag = "action_expand").performClick()
         onNodeWithTag(testTag = "action_search").assertIsDisplayed()
         onNodeWithTag(testTag = "action_show_deleted").assertIsDisplayed().performClick()
-        waitUntil { onAllNodesWithTag(testTag = "task_row_1").fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodesWithTag(testTag = "task_row_1").fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Verifies that, on a split screen, expanding the filters on the task detail keeps them expanded on the list once the detail is closed, and the other way round. */
@@ -334,7 +334,7 @@ class NavigationTest: TestCase() {
         onNodeWithTag(testTag = "action_expand").performClick()
         onNodeWithTag(testTag = "action_search").performClick()
         onNodeWithTag(testTag = "action_search_input").performTextInput(text = "query")
-        waitUntil { taskPreferences.value?.search == "query" }
+        awaitUntil { taskPreferences.value?.search == "query" }
 
         router.back()
         waitForIdle()
@@ -343,7 +343,7 @@ class NavigationTest: TestCase() {
 
         onNodeWithTag(testTag = "action_search_close").performClick()
         onNodeWithTag(testTag = "action_search").assertIsDisplayed()
-        waitUntil { taskPreferences.value?.search == "" }
+        awaitUntil { taskPreferences.value?.search == "" }
     }
 
     /** Verifies that, on a split screen, the registry detail's top bar keeps the list filters and that they apply to the list beside it. */
@@ -368,13 +368,13 @@ class NavigationTest: TestCase() {
             }
         }
         // Registry cards are taller than the screen, so the list row count is checked rather than each card.
-        waitUntil { runCatching { onNodeWithTag(testTag = "registry_list").count(count = 2) }.isSuccess }
+        awaitUntil { runCatching { onNodeWithTag(testTag = "registry_list").count(count = 2) }.isSuccess }
 
         onNodeWithTag(testTag = "action_expand").performClick()
         onNodeWithTag(testTag = "action_show_deleted").assertDoesNotExist()
         onNodeWithTag(testTag = "action_search").assertIsDisplayed().performClick()
         onNodeWithTag(testTag = "action_search_input").performTextInput(text = otherRegistry.model)
-        waitUntil { runCatching { onNodeWithTag(testTag = "registry_list").count(count = 1) }.isSuccess }
+        awaitUntil { runCatching { onNodeWithTag(testTag = "registry_list").count(count = 1) }.isSuccess }
     }
 
     /** Verifies that the design routes navigate between their sections and back to the app's authenticated landing screen. */
@@ -524,7 +524,7 @@ class NavigationTest: TestCase() {
             router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR)
             waitForIdle()
             DeepLink.send(deepLink = deepLink)
-            waitUntil { router.backStack.toList() == backStack }
+            awaitUntil { router.backStack.toList() == backStack }
         }
     }
 
@@ -551,7 +551,7 @@ class NavigationTest: TestCase() {
 
         appState = AppState.AUTHENTICATED
         waitForIdle()
-        waitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.TaskList) }
+        awaitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.TaskList) }
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
     }
 }

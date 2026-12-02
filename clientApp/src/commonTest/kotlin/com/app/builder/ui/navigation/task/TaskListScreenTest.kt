@@ -68,7 +68,7 @@ class TaskListScreenTest: TestCase() {
         }
 
         assertTrue(actual = router.backStack.isEmpty())
-        waitUntil { taskListScreenStore.state.tasks.size == 1 }
+        awaitUntil { taskListScreenStore.state.tasks.size == 1 }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
@@ -80,7 +80,7 @@ class TaskListScreenTest: TestCase() {
         onNodeWithTag(testTag = "task_row_0").assertIsDisplayed().performClick()
         val taskDetailScreen = Screen.TaskDetail(uuid = taskListScreenStore.state.tasks.first().uuid)
         assertEquals(expected = listOf(taskDetailScreen), actual = router.backStack.toList())
-        waitUntil { taskListScreenStore.state.tasks.first().selected }
+        awaitUntil { taskListScreenStore.state.tasks.first().selected }
     }
 
     /** Verifies that the selected task follows the task detail screen in the backstack, however it got there. */
@@ -118,28 +118,28 @@ class TaskListScreenTest: TestCase() {
                 store = taskListScreenStore
             )
         }
-        waitUntil { taskListScreenStore.state.tasks.size == 2 }
+        awaitUntil { taskListScreenStore.state.tasks.size == 2 }
         fun selectedUuids() = taskListScreenStore.state.tasks.filter { it.selected }.map { it.uuid }
 
         router.navigate(screen = Screen.TaskList)
         router.navigate(screen = Screen.TaskDetail(uuid = otherTask.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(otherTask.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(otherTask.uuid.toString()) }
 
         router.navigate(screen = Screen.TaskDetail(uuid = FakeData.task.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(FakeData.task.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(FakeData.task.uuid.toString()) }
 
         router.navigate(screen = Screen.TaskDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids().isEmpty() }
+        awaitUntil { selectedUuids().isEmpty() }
 
         router.navigate(screen = Screen.TaskDetail(uuid = otherTask.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(otherTask.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(otherTask.uuid.toString()) }
         router.back()
         waitForIdle()
-        waitUntil { selectedUuids().isEmpty() }
+        awaitUntil { selectedUuids().isEmpty() }
     }
 
     /** Verifies that the add action opens the detail screen of a new task without storing it. */
@@ -175,7 +175,7 @@ class TaskListScreenTest: TestCase() {
         }
 
         onNodeWithTag(testTag = "action_add").assertIsDisplayed().performClick()
-        waitUntil { router.backStack.isNotEmpty() }
+        awaitUntil { router.backStack.isNotEmpty() }
 
         val screen = assertIs<Screen.TaskDetail>(value = router.backStack.single())
         assertTrue(actual = screen.new)

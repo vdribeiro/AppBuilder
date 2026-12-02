@@ -66,7 +66,7 @@ class MaterialListScreenTest: TestCase() {
         }
 
         assertTrue(actual = router.backStack.isEmpty())
-        waitUntil { materialListScreenStore.state.materials.size == 1 }
+        awaitUntil { materialListScreenStore.state.materials.size == 1 }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
@@ -77,7 +77,7 @@ class MaterialListScreenTest: TestCase() {
         onNodeWithTag(testTag = "material_row_0").assertIsDisplayed().performClick()
         val materialDetailScreen = Screen.MaterialDetail(uuid = materialListScreenStore.state.materials.first().uuid)
         assertEquals(expected = listOf(materialDetailScreen), actual = router.backStack.toList())
-        waitUntil { materialListScreenStore.state.materials.first().selected }
+        awaitUntil { materialListScreenStore.state.materials.first().selected }
     }
 
     /** Verifies that the selected material follows the material detail screen in the backstack, however it got there. */
@@ -115,28 +115,28 @@ class MaterialListScreenTest: TestCase() {
                 store = materialListScreenStore
             )
         }
-        waitUntil { materialListScreenStore.state.materials.size == 2 }
+        awaitUntil { materialListScreenStore.state.materials.size == 2 }
         fun selectedUuids() = materialListScreenStore.state.materials.filter { it.selected }.map { it.uuid }
 
         router.navigate(screen = Screen.MaterialList)
         router.navigate(screen = Screen.MaterialDetail(uuid = otherMaterial.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(otherMaterial.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(otherMaterial.uuid.toString()) }
 
         router.navigate(screen = Screen.MaterialDetail(uuid = FakeData.material.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(FakeData.material.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(FakeData.material.uuid.toString()) }
 
         router.navigate(screen = Screen.MaterialDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids().isEmpty() }
+        awaitUntil { selectedUuids().isEmpty() }
 
         router.navigate(screen = Screen.MaterialDetail(uuid = otherMaterial.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(otherMaterial.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(otherMaterial.uuid.toString()) }
         router.back()
         waitForIdle()
-        waitUntil { selectedUuids().isEmpty() }
+        awaitUntil { selectedUuids().isEmpty() }
     }
 
     /** Verifies that the add action opens the detail screen of a new material without storing it. */
@@ -172,7 +172,7 @@ class MaterialListScreenTest: TestCase() {
         }
 
         onNodeWithTag(testTag = "action_add").assertIsDisplayed().performClick()
-        waitUntil { router.backStack.isNotEmpty() }
+        awaitUntil { router.backStack.isNotEmpty() }
 
         val screen = assertIs<Screen.MaterialDetail>(value = router.backStack.single())
         assertTrue(actual = screen.new)

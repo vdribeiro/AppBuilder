@@ -55,7 +55,7 @@ class EditProfileScreenTest: TestCase() {
 
         setUI { EditProfileScreen(store = store) }
 
-        waitUntil { store.state.user == FakeData.adminUser }
+        awaitUntil { store.state.user == FakeData.adminUser }
         onNodeWithTag(testTag = "user_name").assertIsDisplayed().assertTextContains(value = FakeData.adminUser.name)
         onNodeWithTag(testTag = "save").assertIsDisplayed().assertIsEnabled()
 
@@ -65,7 +65,7 @@ class EditProfileScreenTest: TestCase() {
         onNodeWithTag(testTag = "user_name").performTextReplacement(text = "Renamed Admin")
         onNodeWithTag(testTag = "save").assertIsEnabled().performClick()
 
-        waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
+        awaitUntil { router.backStack.toList() == listOf(Screen.UserProfile) }
         val user = dependency.get().userGraph.useCases.authenticationUseCases.observeCurrentUser().firstOrNull()
         assertEquals(expected = "Renamed Admin", actual = user?.name)
     }
@@ -78,20 +78,20 @@ class EditProfileScreenTest: TestCase() {
 
         setUI { EditProfileScreen(store = store) }
 
-        waitUntil { store.state.user == FakeData.adminUser }
+        awaitUntil { store.state.user == FakeData.adminUser }
         onNodeWithTag(testTag = "user_avatar").assertIsDisplayed().performTextReplacement(text = "https://example.com/avatar.png")
         onNodeWithTag(testTag = "save").performClick()
 
-        waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
-        waitUntil(timeoutMillis = 10_000) { store.state.user?.avatar == "https://example.com/avatar.png" }
+        awaitUntil { router.backStack.toList() == listOf(Screen.UserProfile) }
+        awaitUntil { store.state.user?.avatar == "https://example.com/avatar.png" }
         assertEquals(expected = "https://example.com/avatar.png", actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.avatar)
 
         router.navigate(screen = Screen.EditProfile)
         onNodeWithTag(testTag = "user_avatar").performTextReplacement(text = " ")
         onNodeWithTag(testTag = "save").performClick()
 
-        waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
-        waitUntil(timeoutMillis = 10_000) { store.state.user != null && store.state.user?.avatar == null }
+        awaitUntil { router.backStack.toList() == listOf(Screen.UserProfile) }
+        awaitUntil { store.state.user != null && store.state.user?.avatar == null }
         assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.avatar)
     }
 
@@ -102,11 +102,11 @@ class EditProfileScreenTest: TestCase() {
 
         setUI { EditProfileScreen(store = store) }
 
-        waitUntil { store.state.user == FakeData.adminUser }
+        awaitUntil { store.state.user == FakeData.adminUser }
         onNodeWithTag(testTag = "user_name").performTextReplacement(text = "Renamed Admin")
         onNodeWithTag(testTag = "save").performClick()
 
-        waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
+        awaitUntil { router.backStack.toList() == listOf(Screen.UserProfile) }
         val user = dependency.get().userGraph.useCases.authenticationUseCases.observeCurrentUser().firstOrNull()
         assertEquals(expected = "Renamed Admin", actual = user?.name)
     }
@@ -118,9 +118,9 @@ class EditProfileScreenTest: TestCase() {
 
         setUI { EditProfileScreen(store = store) }
 
-        waitUntil { store.state.user == FakeData.adminUser }
+        awaitUntil { store.state.user == FakeData.adminUser }
         onNodeWithTag(testTag = "save").performClick()
-        waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
+        awaitUntil { router.backStack.toList() == listOf(Screen.UserProfile) }
 
         router.navigate(screen = Screen.EditProfile)
         onNodeWithTag(testTag = "user_name").performTextReplacement(text = "Renamed Admin")

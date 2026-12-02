@@ -84,10 +84,10 @@ class ErrorScreenTest: TestCase() {
 
         setUI { ErrorScreen(store = ErrorScreenStore(state = ErrorScreenState())) }
 
-        waitUntil { onAllNodesWithText(text = "console_marker", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil { onAllNodesWithText(text = "console_marker", substring = true).fetchSemanticsNodes().isNotEmpty() }
 
         ClientFlags.set { it.copy(console = false) }
 
-        waitUntil { onAllNodesWithText(text = "console_marker", substring = true).fetchSemanticsNodes().isEmpty() }
+        awaitUntil { onAllNodesWithText(text = "console_marker", substring = true).fetchSemanticsNodes().isEmpty() }
     }
 }

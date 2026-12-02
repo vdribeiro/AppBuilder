@@ -52,7 +52,7 @@ class ConfigsScreenTest: TestCase() {
         onNodeWithTag(testTag = "config_navigation_rail").assertIsDisplayed()
         onNodeWithTag(testTag = "config_sections").assertIsDisplayed()
 
-        waitUntil { configScreenStore.state.sections.size == ConfigType.entries.size }
+        awaitUntil { configScreenStore.state.sections.size == ConfigType.entries.size }
 
         return configScreenStore
     }
@@ -103,7 +103,7 @@ class ConfigsScreenTest: TestCase() {
 
         ClientFlags.set { it.copy(http = !http) }
 
-        waitUntil { configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = "http").value == ConfigValue.Toggle(value = !http) }
+        awaitUntil { configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = "http").value == ConfigValue.Toggle(value = !http) }
         assertEquals(expected = item.uuid, actual = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = "http").uuid)
     }
 
@@ -178,7 +178,7 @@ class ConfigsScreenTest: TestCase() {
 
         setUI { ConfigsScreen(sessionStore = sessionStore, store = configScreenStore) }
 
-        waitUntil { configScreenStore.state.sections.isNotEmpty() }
+        awaitUntil { configScreenStore.state.sections.isNotEmpty() }
 
         assertEquals(expected = listOf(ConfigType.CLIENT_FLAG, ConfigType.CLIENT_CONFIG), actual = configScreenStore.state.sections.map { it.configType })
         assertTrue(actual = configScreenStore.state.sections.none { it.editable })

@@ -65,7 +65,7 @@ class LoginScreenTest: TestCase() {
         onNodeWithTag(testTag = "login").performClick()
         waitForIdle()
 
-        waitUntil(timeoutMillis = 10_000) { !store.state.loading }
+        awaitUntil { !store.state.loading }
         assertFalse(actual = store.state.loading)
         assertEquals(expected = FakeData.adminUser.uuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
     }
@@ -85,13 +85,13 @@ class LoginScreenTest: TestCase() {
         onNodeWithTag(testTag = "password").performTextInput(text = "wrong_password")
         onNodeWithTag(testTag = "login").performClick()
 
-        waitUntil(timeoutMillis = 10_000) { store.state.message == "login_wrong_credentials" }
+        awaitUntil { store.state.message == "login_wrong_credentials" }
         assertFalse(actual = store.state.loading)
         onNodeWithText(text = "login_wrong_credentials").assertIsDisplayed()
         assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull())
 
         store.send(action = LoginScreenAction.DismissMessage)
-        waitUntil { store.state.message == null }
+        awaitUntil { store.state.message == null }
     }
 
     /** Verifies that the password is masked until its show button is clicked, and masked again once its hide button is clicked. */

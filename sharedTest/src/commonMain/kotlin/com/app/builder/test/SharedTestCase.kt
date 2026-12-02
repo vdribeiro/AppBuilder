@@ -144,4 +144,13 @@ abstract class SharedTestCase {
             }
         }
     }
+
+    /**
+     * Blocks until [condition] is satisfied, failing once [timeout] passes without it.
+     *
+     * @param timeout The longest to wait for [condition].
+     * @param condition The condition to wait for.
+     */
+    protected fun ComposeUiTest.awaitUntil(timeout: Duration = 10.seconds, condition: () -> Boolean) =
+        waitUntil(timeoutMillis = timeout.inWholeMilliseconds, condition = condition)
 }

@@ -98,7 +98,7 @@ class TimePunchListScreenTest: TestCase() {
         val (store, _) = setTimePunchListScreen(useCases = useCases)
 
         assertTrue(actual = router.backStack.isEmpty())
-        waitUntil { store.state.timePunches.size == 1 }
+        awaitUntil { store.state.timePunches.size == 1 }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
@@ -109,7 +109,7 @@ class TimePunchListScreenTest: TestCase() {
         onNodeWithTag(testTag = "time_punch_row_0").assertIsDisplayed().performClick()
         val timePunchDetailScreen = Screen.TimePunchDetail(uuid = FakeData.timePunch.uuid.toString())
         assertEquals(expected = listOf(timePunchDetailScreen), actual = router.backStack.toList())
-        waitUntil { store.state.timePunches.first().selected }
+        awaitUntil { store.state.timePunches.first().selected }
     }
 
     /** Verifies that the selected time punch follows the time punch detail screen in the backstack, however it got there. */
@@ -121,28 +121,28 @@ class TimePunchListScreenTest: TestCase() {
         useCases.timePunchUseCases.upsertTimePunch(timePunch = otherTimePunch)
         val (store, _) = setTimePunchListScreen(useCases = useCases)
 
-        waitUntil { store.state.timePunches.size == 2 }
+        awaitUntil { store.state.timePunches.size == 2 }
         fun selectedUuids() = store.state.timePunches.filter { it.selected }.map { it.uuid }
 
         router.navigate(screen = Screen.TimePunchList)
         router.navigate(screen = Screen.TimePunchDetail(uuid = otherTimePunch.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(otherTimePunch.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(otherTimePunch.uuid.toString()) }
 
         router.navigate(screen = Screen.TimePunchDetail(uuid = FakeData.timePunch.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(FakeData.timePunch.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(FakeData.timePunch.uuid.toString()) }
 
         router.navigate(screen = Screen.TimePunchDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids().isEmpty() }
+        awaitUntil { selectedUuids().isEmpty() }
 
         router.navigate(screen = Screen.TimePunchDetail(uuid = otherTimePunch.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        waitUntil { selectedUuids() == listOf(otherTimePunch.uuid.toString()) }
+        awaitUntil { selectedUuids() == listOf(otherTimePunch.uuid.toString()) }
         router.back()
         waitForIdle()
-        waitUntil { selectedUuids().isEmpty() }
+        awaitUntil { selectedUuids().isEmpty() }
     }
 
     /** Verifies that the add action opens the detail screen of a new time punch without storing it. */
@@ -151,9 +151,9 @@ class TimePunchListScreenTest: TestCase() {
         val useCases = loggedInUseCases()
         val (_, sessionStore) = setTimePunchListScreen(useCases = useCases)
 
-        waitUntil { sessionStore.state.account != null }
+        awaitUntil { sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_add").assertIsDisplayed().performClick()
-        waitUntil { router.backStack.isNotEmpty() }
+        awaitUntil { router.backStack.isNotEmpty() }
 
         val screen = assertIs<Screen.TimePunchDetail>(value = router.backStack.single())
         assertTrue(actual = screen.new)
@@ -167,7 +167,7 @@ class TimePunchListScreenTest: TestCase() {
         useCases.timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
         val (store, sessionStore) = setTimePunchListScreen(useCases = useCases)
 
-        waitUntil { store.state.timePunches.size == 1 && sessionStore.state.user?.name == FakeData.user.name }
+        awaitUntil { store.state.timePunches.size == 1 && sessionStore.state.user?.name == FakeData.user.name }
         onNodeWithTag(testTag = "time_punch_row_0").assertIsDisplayed()
         onNodeWithTag(testTag = "action_add").assertDoesNotExist()
     }
@@ -181,14 +181,14 @@ class TimePunchListScreenTest: TestCase() {
         useCases.authenticationUseCases.login(credentials = FakeData.credentials)
         val (store, sessionStore) = setTimePunchListScreen(useCases = useCases)
 
-        waitUntil { store.state.userUuid == FakeData.user.uuid && sessionStore.state.account != null }
+        awaitUntil { store.state.userUuid == FakeData.user.uuid && sessionStore.state.account != null }
         val before = store.state.timePunches.map { it.uuid }
         onNodeWithTag(testTag = "action_add").assertDoesNotExist()
         val list = onNodeWithTag(testTag = "time_punch_list").fetchSemanticsNode().boundsInRoot
         val button = onNodeWithTag(testTag = "time_punch_punch").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(actual = button.left > list.center.x && button.top > list.center.y, message = "The punch button is not at the bottom end of the list: $button in $list")
         onNodeWithTag(testTag = "time_punch_punch").performClick()
-        waitUntil { store.state.timePunches.any { it.uuid !in before } }
+        awaitUntil { store.state.timePunches.any { it.uuid !in before } }
 
         val punched = useCases.timePunchUseCases.observeTimePunches().first { timePunches -> timePunches.any { it.uuid.toString() !in before } }.first { it.uuid.toString() !in before }
         assertEquals(expected = FakeData.user.uuid, actual = punched.userUuid)
