@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.DeviceLocationTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -56,14 +57,14 @@ class DeviceLocationGateway(
             DeviceLocationTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = DeviceLocationTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = DeviceLocationTable.receivedAt greaterEq lastSyncUtc
                     val page = when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((DeviceLocationTable.modifiedAt less cursorUtc) or ((DeviceLocationTable.modifiedAt eq cursorUtc) and (DeviceLocationTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((DeviceLocationTable.receivedAt less cursorUtc) or ((DeviceLocationTable.receivedAt eq cursorUtc) and (DeviceLocationTable.uuid less cursorUuid)))
                     }
                     if (userUuid == null) page else page and (DeviceLocationTable.userUuid eq userUuid)
                 }
-                .orderBy(DeviceLocationTable.modifiedAt to SortOrder.DESC, DeviceLocationTable.uuid to SortOrder.DESC)
+                .orderBy(DeviceLocationTable.receivedAt to SortOrder.DESC, DeviceLocationTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toDeviceLocation() }
@@ -94,6 +95,7 @@ class DeviceLocationGateway(
             DeviceLocationTable.upsert {
                 it[DeviceLocationTable.uuid] = deviceLocation.uuid
                 it[DeviceLocationTable.modifiedAt] = deviceLocation.modifiedAt
+                it[DeviceLocationTable.receivedAt] = now()
                 it[DeviceLocationTable.deletedAt] = deviceLocation.deletedAt
                 it[DeviceLocationTable.userUuid] = deviceLocation.userUuid
                 it[DeviceLocationTable.provider] = deviceLocation.provider
@@ -156,6 +158,7 @@ class DeviceLocationGateway(
     private fun ResultRow.toDeviceLocation(): DeviceLocation = DeviceLocation(
         uuid = this[DeviceLocationTable.uuid],
         modifiedAt = this[DeviceLocationTable.modifiedAt],
+        receivedAt = this[DeviceLocationTable.receivedAt],
         deletedAt = this[DeviceLocationTable.deletedAt],
         userUuid = this[DeviceLocationTable.userUuid],
         provider = this[DeviceLocationTable.provider],

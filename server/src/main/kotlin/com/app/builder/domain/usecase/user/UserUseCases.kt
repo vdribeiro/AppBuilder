@@ -13,7 +13,7 @@ interface UserUseCases {
      * Gets a page of users updated after the given timestamp, newest first.
      *
      * @param lastSyncUtc The fixed lower bound below which results are already synced.
-     * @param cursorUtc The `modifiedAt` of the last user consumed in the previous page, for descending cursor continuation.
+     * @param cursorUtc The `receivedAt` of the last user consumed in the previous page, for descending cursor continuation.
      * @param cursorUuid The UUID of the last user consumed in the previous page, tie-breaking [cursorUtc].
      * @param pageSize The maximum number of entries to return, clamped to [ServerConfigs.maxPageSize].
      * @return [Outcome.Success] with the [User] objects, or [Outcome.Error] when the operation failed.

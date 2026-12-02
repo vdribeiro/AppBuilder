@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.TimePunchTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -57,14 +58,14 @@ class TimePunchGateway(
             TimePunchTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = TimePunchTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = TimePunchTable.receivedAt greaterEq lastSyncUtc
                     val page = when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((TimePunchTable.modifiedAt less cursorUtc) or ((TimePunchTable.modifiedAt eq cursorUtc) and (TimePunchTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((TimePunchTable.receivedAt less cursorUtc) or ((TimePunchTable.receivedAt eq cursorUtc) and (TimePunchTable.uuid less cursorUuid)))
                     }
                     if (userUuid == null) page else page and (TimePunchTable.userUuid eq userUuid)
                 }
-                .orderBy(TimePunchTable.modifiedAt to SortOrder.DESC, TimePunchTable.uuid to SortOrder.DESC)
+                .orderBy(TimePunchTable.receivedAt to SortOrder.DESC, TimePunchTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .mapNotNull { it.toTimePunch() }
@@ -95,6 +96,7 @@ class TimePunchGateway(
             TimePunchTable.upsert {
                 it[TimePunchTable.uuid] = timePunch.uuid
                 it[TimePunchTable.modifiedAt] = timePunch.modifiedAt
+                it[TimePunchTable.receivedAt] = now()
                 it[TimePunchTable.deletedAt] = timePunch.deletedAt
                 it[TimePunchTable.userUuid] = timePunch.userUuid
                 it[TimePunchTable.time] = timePunch.time
@@ -151,6 +153,7 @@ class TimePunchGateway(
     private fun ResultRow.toTimePunch(): TimePunch? = TimePunch(
         uuid = this[TimePunchTable.uuid],
         modifiedAt = this[TimePunchTable.modifiedAt],
+        receivedAt = this[TimePunchTable.receivedAt],
         deletedAt = this[TimePunchTable.deletedAt],
         userUuid = this[TimePunchTable.userUuid],
         time = this[TimePunchTable.time],

@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -56,13 +57,13 @@ class EquipmentUserGateway(
             EquipmentUserTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = EquipmentUserTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = EquipmentUserTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((EquipmentUserTable.modifiedAt less cursorUtc) or ((EquipmentUserTable.modifiedAt eq cursorUtc) and (EquipmentUserTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((EquipmentUserTable.receivedAt less cursorUtc) or ((EquipmentUserTable.receivedAt eq cursorUtc) and (EquipmentUserTable.uuid less cursorUuid)))
                     }
                 }
-                .orderBy(EquipmentUserTable.modifiedAt to SortOrder.DESC, EquipmentUserTable.uuid to SortOrder.DESC)
+                .orderBy(EquipmentUserTable.receivedAt to SortOrder.DESC, EquipmentUserTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toEquipmentUser() }
@@ -93,6 +94,7 @@ class EquipmentUserGateway(
             EquipmentUserTable.upsert {
                 it[EquipmentUserTable.uuid] = equipmentUser.uuid
                 it[EquipmentUserTable.modifiedAt] = equipmentUser.modifiedAt
+                it[EquipmentUserTable.receivedAt] = now()
                 it[EquipmentUserTable.deletedAt] = equipmentUser.deletedAt
                 it[EquipmentUserTable.equipmentUuid] = equipmentUser.equipmentUuid
                 it[EquipmentUserTable.userUuid] = equipmentUser.userUuid
@@ -146,6 +148,7 @@ class EquipmentUserGateway(
      */
     private fun ResultRow.toEquipmentUser(): EquipmentUser = EquipmentUser(
         modifiedAt = this[EquipmentUserTable.modifiedAt],
+        receivedAt = this[EquipmentUserTable.receivedAt],
         deletedAt = this[EquipmentUserTable.deletedAt],
         equipmentUuid = this[EquipmentUserTable.equipmentUuid],
         userUuid = this[EquipmentUserTable.userUuid]

@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingEquipmentTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -56,13 +57,13 @@ class BuildingEquipmentGateway(
             BuildingEquipmentTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = BuildingEquipmentTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = BuildingEquipmentTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((BuildingEquipmentTable.modifiedAt less cursorUtc) or ((BuildingEquipmentTable.modifiedAt eq cursorUtc) and (BuildingEquipmentTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((BuildingEquipmentTable.receivedAt less cursorUtc) or ((BuildingEquipmentTable.receivedAt eq cursorUtc) and (BuildingEquipmentTable.uuid less cursorUuid)))
                     }
                 }
-                .orderBy(BuildingEquipmentTable.modifiedAt to SortOrder.DESC, BuildingEquipmentTable.uuid to SortOrder.DESC)
+                .orderBy(BuildingEquipmentTable.receivedAt to SortOrder.DESC, BuildingEquipmentTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toBuildingEquipment() }
@@ -93,6 +94,7 @@ class BuildingEquipmentGateway(
             BuildingEquipmentTable.upsert {
                 it[BuildingEquipmentTable.uuid] = buildingEquipment.uuid
                 it[BuildingEquipmentTable.modifiedAt] = buildingEquipment.modifiedAt
+                it[BuildingEquipmentTable.receivedAt] = now()
                 it[BuildingEquipmentTable.deletedAt] = buildingEquipment.deletedAt
                 it[BuildingEquipmentTable.buildingUuid] = buildingEquipment.buildingUuid
                 it[BuildingEquipmentTable.equipmentUuid] = buildingEquipment.equipmentUuid
@@ -146,6 +148,7 @@ class BuildingEquipmentGateway(
      */
     private fun ResultRow.toBuildingEquipment(): BuildingEquipment = BuildingEquipment(
         modifiedAt = this[BuildingEquipmentTable.modifiedAt],
+        receivedAt = this[BuildingEquipmentTable.receivedAt],
         deletedAt = this[BuildingEquipmentTable.deletedAt],
         buildingUuid = this[BuildingEquipmentTable.buildingUuid],
         equipmentUuid = this[BuildingEquipmentTable.equipmentUuid]

@@ -13,7 +13,7 @@ interface RegistryUseCases {
      * Gets a page of registry entries updated after the given timestamp, newest first.
      *
      * @param lastSyncUtc The fixed lower bound below which results are already synced.
-     * @param cursorUtc The `requestUtc` of the last registry entry consumed in the previous page, for descending cursor continuation.
+     * @param cursorUtc The `receivedAt` of the last registry entry consumed in the previous page, for descending cursor continuation.
      * @param cursorUuid The `requestUuid` of the last registry entry consumed in the previous page, tie-breaking [cursorUtc].
      * @param pageSize The maximum number of entries to return, clamped to [ServerConfigs.maxPageSize].
      * @return [Outcome.Success] with the registry entries, or [Outcome.Error] when the operation failed.

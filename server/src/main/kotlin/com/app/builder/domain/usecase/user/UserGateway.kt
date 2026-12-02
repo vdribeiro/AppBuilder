@@ -18,6 +18,7 @@ import org.jetbrains.exposed.v1.r2dbc.upsert
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.UserTable
 import com.app.builder.domain.User
@@ -44,13 +45,13 @@ class UserGateway(
             UserTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = UserTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = UserTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((UserTable.modifiedAt less cursorUtc) or ((UserTable.modifiedAt eq cursorUtc) and (UserTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((UserTable.receivedAt less cursorUtc) or ((UserTable.receivedAt eq cursorUtc) and (UserTable.uuid less cursorUuid)))
                     }
                 }
-                .orderBy(UserTable.modifiedAt to SortOrder.DESC, UserTable.uuid to SortOrder.DESC)
+                .orderBy(UserTable.receivedAt to SortOrder.DESC, UserTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toUser() }
@@ -81,6 +82,7 @@ class UserGateway(
             UserTable.upsert {
                 it[UserTable.uuid] = user.uuid
                 it[UserTable.modifiedAt] = user.modifiedAt
+                it[UserTable.receivedAt] = now()
                 it[UserTable.deletedAt] = user.deletedAt
                 it[UserTable.name] = user.name
                 it[UserTable.avatar] = user.avatar
@@ -99,6 +101,7 @@ class UserGateway(
     private fun ResultRow.toUser(): User = User(
         uuid = this[UserTable.uuid],
         modifiedAt = this[UserTable.modifiedAt],
+        receivedAt = this[UserTable.receivedAt],
         deletedAt = this[UserTable.deletedAt],
         name = this[UserTable.name],
         avatar = this[UserTable.avatar]

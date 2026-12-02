@@ -18,6 +18,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.platform.OS
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.RegistryTable
 import com.app.builder.domain.Registry
@@ -45,13 +46,13 @@ class RegistryGateway(
             RegistryTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = RegistryTable.requestUtc greaterEq lastSyncUtc
+                    val sinceLastSync = RegistryTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((RegistryTable.requestUtc less cursorUtc) or ((RegistryTable.requestUtc eq cursorUtc) and (RegistryTable.requestUuid less cursorUuid)))
+                        else -> sinceLastSync and ((RegistryTable.receivedAt less cursorUtc) or ((RegistryTable.receivedAt eq cursorUtc) and (RegistryTable.requestUuid less cursorUuid)))
                     }
                 }
-                .orderBy(RegistryTable.requestUtc to SortOrder.DESC, RegistryTable.requestUuid to SortOrder.DESC)
+                .orderBy(RegistryTable.receivedAt to SortOrder.DESC, RegistryTable.requestUuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toRegistry() }
@@ -69,6 +70,7 @@ class RegistryGateway(
                 it[requestType] = registry.requestType
                 it[requestUtc] = registry.requestUtc
                 it[requestSentUtc] = registry.requestSentUtc
+                it[receivedAt] = now()
                 it[userUuid] = registry.userUuid
                 it[appVersion] = registry.appVersion
                 it[os] = registry.os.toString()
@@ -96,6 +98,7 @@ class RegistryGateway(
         requestType = this[RegistryTable.requestType],
         requestUtc = this[RegistryTable.requestUtc],
         requestSentUtc = this[RegistryTable.requestSentUtc],
+        receivedAt = this[RegistryTable.receivedAt],
         userUuid = this[RegistryTable.userUuid],
         appVersion = this[RegistryTable.appVersion],
         os = OS.fromString(value = this[RegistryTable.os]),

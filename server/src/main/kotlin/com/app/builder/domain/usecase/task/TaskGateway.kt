@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.TaskTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -56,13 +57,13 @@ class TaskGateway(
             TaskTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = TaskTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = TaskTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((TaskTable.modifiedAt less cursorUtc) or ((TaskTable.modifiedAt eq cursorUtc) and (TaskTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((TaskTable.receivedAt less cursorUtc) or ((TaskTable.receivedAt eq cursorUtc) and (TaskTable.uuid less cursorUuid)))
                     }
                 }
-                .orderBy(TaskTable.modifiedAt to SortOrder.DESC, TaskTable.uuid to SortOrder.DESC)
+                .orderBy(TaskTable.receivedAt to SortOrder.DESC, TaskTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .mapNotNull { it.toTask() }
@@ -93,6 +94,7 @@ class TaskGateway(
             TaskTable.upsert {
                 it[TaskTable.uuid] = task.uuid
                 it[TaskTable.modifiedAt] = task.modifiedAt
+                it[TaskTable.receivedAt] = now()
                 it[TaskTable.deletedAt] = task.deletedAt
                 it[TaskTable.title] = task.title
                 it[TaskTable.description] = task.description
@@ -148,6 +150,7 @@ class TaskGateway(
     private fun ResultRow.toTask(): Task? = Task(
         uuid = this[TaskTable.uuid],
         modifiedAt = this[TaskTable.modifiedAt],
+        receivedAt = this[TaskTable.receivedAt],
         deletedAt = this[TaskTable.deletedAt],
         title = this[TaskTable.title],
         description = this[TaskTable.description],

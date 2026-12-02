@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.MaterialTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -55,13 +56,13 @@ class MaterialGateway(
             MaterialTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = MaterialTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = MaterialTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((MaterialTable.modifiedAt less cursorUtc) or ((MaterialTable.modifiedAt eq cursorUtc) and (MaterialTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((MaterialTable.receivedAt less cursorUtc) or ((MaterialTable.receivedAt eq cursorUtc) and (MaterialTable.uuid less cursorUuid)))
                     }
                 }
-                .orderBy(MaterialTable.modifiedAt to SortOrder.DESC, MaterialTable.uuid to SortOrder.DESC)
+                .orderBy(MaterialTable.receivedAt to SortOrder.DESC, MaterialTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toMaterial() }
@@ -92,6 +93,7 @@ class MaterialGateway(
             MaterialTable.upsert {
                 it[MaterialTable.uuid] = material.uuid
                 it[MaterialTable.modifiedAt] = material.modifiedAt
+                it[MaterialTable.receivedAt] = now()
                 it[MaterialTable.deletedAt] = material.deletedAt
                 it[MaterialTable.name] = material.name
                 it[MaterialTable.description] = material.description
@@ -146,6 +148,7 @@ class MaterialGateway(
     private fun ResultRow.toMaterial(): Material = Material(
         uuid = this[MaterialTable.uuid],
         modifiedAt = this[MaterialTable.modifiedAt],
+        receivedAt = this[MaterialTable.receivedAt],
         deletedAt = this[MaterialTable.deletedAt],
         name = this[MaterialTable.name],
         description = this[MaterialTable.description]

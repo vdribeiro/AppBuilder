@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingMaterialTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -56,13 +57,13 @@ class BuildingMaterialGateway(
             BuildingMaterialTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = BuildingMaterialTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = BuildingMaterialTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((BuildingMaterialTable.modifiedAt less cursorUtc) or ((BuildingMaterialTable.modifiedAt eq cursorUtc) and (BuildingMaterialTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((BuildingMaterialTable.receivedAt less cursorUtc) or ((BuildingMaterialTable.receivedAt eq cursorUtc) and (BuildingMaterialTable.uuid less cursorUuid)))
                     }
                 }
-                .orderBy(BuildingMaterialTable.modifiedAt to SortOrder.DESC, BuildingMaterialTable.uuid to SortOrder.DESC)
+                .orderBy(BuildingMaterialTable.receivedAt to SortOrder.DESC, BuildingMaterialTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toBuildingMaterial() }
@@ -93,6 +94,7 @@ class BuildingMaterialGateway(
             BuildingMaterialTable.upsert {
                 it[BuildingMaterialTable.uuid] = buildingMaterial.uuid
                 it[BuildingMaterialTable.modifiedAt] = buildingMaterial.modifiedAt
+                it[BuildingMaterialTable.receivedAt] = now()
                 it[BuildingMaterialTable.deletedAt] = buildingMaterial.deletedAt
                 it[BuildingMaterialTable.buildingUuid] = buildingMaterial.buildingUuid
                 it[BuildingMaterialTable.materialUuid] = buildingMaterial.materialUuid
@@ -147,6 +149,7 @@ class BuildingMaterialGateway(
      */
     private fun ResultRow.toBuildingMaterial(): BuildingMaterial = BuildingMaterial(
         modifiedAt = this[BuildingMaterialTable.modifiedAt],
+        receivedAt = this[BuildingMaterialTable.receivedAt],
         deletedAt = this[BuildingMaterialTable.deletedAt],
         buildingUuid = this[BuildingMaterialTable.buildingUuid],
         materialUuid = this[BuildingMaterialTable.materialUuid],

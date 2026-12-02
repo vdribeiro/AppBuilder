@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingUserTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -56,13 +57,13 @@ class BuildingUserGateway(
             BuildingUserTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = BuildingUserTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = BuildingUserTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((BuildingUserTable.modifiedAt less cursorUtc) or ((BuildingUserTable.modifiedAt eq cursorUtc) and (BuildingUserTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((BuildingUserTable.receivedAt less cursorUtc) or ((BuildingUserTable.receivedAt eq cursorUtc) and (BuildingUserTable.uuid less cursorUuid)))
                     }
                 }
-                .orderBy(BuildingUserTable.modifiedAt to SortOrder.DESC, BuildingUserTable.uuid to SortOrder.DESC)
+                .orderBy(BuildingUserTable.receivedAt to SortOrder.DESC, BuildingUserTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toBuildingUser() }
@@ -93,6 +94,7 @@ class BuildingUserGateway(
             BuildingUserTable.upsert {
                 it[BuildingUserTable.uuid] = buildingUser.uuid
                 it[BuildingUserTable.modifiedAt] = buildingUser.modifiedAt
+                it[BuildingUserTable.receivedAt] = now()
                 it[BuildingUserTable.deletedAt] = buildingUser.deletedAt
                 it[BuildingUserTable.buildingUuid] = buildingUser.buildingUuid
                 it[BuildingUserTable.userUuid] = buildingUser.userUuid
@@ -146,6 +148,7 @@ class BuildingUserGateway(
      */
     private fun ResultRow.toBuildingUser(): BuildingUser = BuildingUser(
         modifiedAt = this[BuildingUserTable.modifiedAt],
+        receivedAt = this[BuildingUserTable.receivedAt],
         deletedAt = this[BuildingUserTable.deletedAt],
         buildingUuid = this[BuildingUserTable.buildingUuid],
         userUuid = this[BuildingUserTable.userUuid]

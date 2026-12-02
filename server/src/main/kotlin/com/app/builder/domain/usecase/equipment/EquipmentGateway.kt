@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -56,13 +57,13 @@ class EquipmentGateway(
             EquipmentTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = EquipmentTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = EquipmentTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((EquipmentTable.modifiedAt less cursorUtc) or ((EquipmentTable.modifiedAt eq cursorUtc) and (EquipmentTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((EquipmentTable.receivedAt less cursorUtc) or ((EquipmentTable.receivedAt eq cursorUtc) and (EquipmentTable.uuid less cursorUuid)))
                     }
                 }
-                .orderBy(EquipmentTable.modifiedAt to SortOrder.DESC, EquipmentTable.uuid to SortOrder.DESC)
+                .orderBy(EquipmentTable.receivedAt to SortOrder.DESC, EquipmentTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .mapNotNull { it.toEquipment() }
@@ -93,6 +94,7 @@ class EquipmentGateway(
             EquipmentTable.upsert {
                 it[EquipmentTable.uuid] = equipment.uuid
                 it[EquipmentTable.modifiedAt] = equipment.modifiedAt
+                it[EquipmentTable.receivedAt] = now()
                 it[EquipmentTable.deletedAt] = equipment.deletedAt
                 it[EquipmentTable.name] = equipment.name
                 it[EquipmentTable.description] = equipment.description
@@ -148,6 +150,7 @@ class EquipmentGateway(
     private fun ResultRow.toEquipment(): Equipment? = Equipment(
         uuid = this[EquipmentTable.uuid],
         modifiedAt = this[EquipmentTable.modifiedAt],
+        receivedAt = this[EquipmentTable.receivedAt],
         deletedAt = this[EquipmentTable.deletedAt],
         name = this[EquipmentTable.name],
         description = this[EquipmentTable.description],

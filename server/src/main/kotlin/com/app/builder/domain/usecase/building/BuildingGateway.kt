@@ -21,6 +21,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingTable
 import com.app.builder.data.database.table.UserAccountTable
@@ -55,13 +56,13 @@ class BuildingGateway(
             BuildingTable
                 .selectAll()
                 .where {
-                    val sinceLastSync = BuildingTable.modifiedAt greaterEq lastSyncUtc
+                    val sinceLastSync = BuildingTable.receivedAt greaterEq lastSyncUtc
                     when {
                         cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((BuildingTable.modifiedAt less cursorUtc) or ((BuildingTable.modifiedAt eq cursorUtc) and (BuildingTable.uuid less cursorUuid)))
+                        else -> sinceLastSync and ((BuildingTable.receivedAt less cursorUtc) or ((BuildingTable.receivedAt eq cursorUtc) and (BuildingTable.uuid less cursorUuid)))
                     }
                 }
-                .orderBy(BuildingTable.modifiedAt to SortOrder.DESC, BuildingTable.uuid to SortOrder.DESC)
+                .orderBy(BuildingTable.receivedAt to SortOrder.DESC, BuildingTable.uuid to SortOrder.DESC)
                 .limit(count = effectivePageSize)
                 .toList()
                 .map { it.toBuilding() }
@@ -92,6 +93,7 @@ class BuildingGateway(
             BuildingTable.upsert {
                 it[BuildingTable.uuid] = building.uuid
                 it[BuildingTable.modifiedAt] = building.modifiedAt
+                it[BuildingTable.receivedAt] = now()
                 it[BuildingTable.deletedAt] = building.deletedAt
                 it[BuildingTable.name] = building.name
                 it[BuildingTable.description] = building.description
@@ -149,6 +151,7 @@ class BuildingGateway(
     private fun ResultRow.toBuilding(): Building = Building(
         uuid = this[BuildingTable.uuid],
         modifiedAt = this[BuildingTable.modifiedAt],
+        receivedAt = this[BuildingTable.receivedAt],
         deletedAt = this[BuildingTable.deletedAt],
         name = this[BuildingTable.name],
         description = this[BuildingTable.description],
