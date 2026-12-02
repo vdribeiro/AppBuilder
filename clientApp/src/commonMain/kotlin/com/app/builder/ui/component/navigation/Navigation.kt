@@ -78,7 +78,6 @@ fun Navigation(
             .testTag(tag = "navigation_bar")
             .fillMaxWidth(),
         scrollable = true,
-        moreText = getTranslation(key = "navigation_more"),
         items = items.map { it.copy(text = getTranslation(key = it.text)) }.toPersistentList()
     )
 }

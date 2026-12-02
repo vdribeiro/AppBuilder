@@ -1,6 +1,5 @@
 {
   "navigation": {
-    "navigation_more":              { "en": "More", "pt": "Mais" },
     "navigation_home":              { "en": "Home", "pt": "Início" },
     "navigation_task":              { "en": "Tasks", "pt": "Tarefas" },
     "navigation_time_punch":        { "en": "Time Punches", "pt": "Picagens de Ponto" },
@@ -152,7 +151,6 @@
     "permission_equipment_user":     { "en": "Equipments Users Link", "pt": "Link Equipamentos Utilizadores" }
   },
   "config": {
-    "config_more":          { "en": "More", "pt": "Mais" },
     "config_client_flag":   { "en": "Client Features", "pt": "Features do Cliente" },
     "config_client_config": { "en": "Client Configurations", "pt": "Configurações do Cliente" },
     "config_server_flag":   { "en": "Server Features", "pt": "Features do Servidor" },

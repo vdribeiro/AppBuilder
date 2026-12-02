@@ -65,7 +65,6 @@ fun ConfigsScreen(
             NavigationRail(
                 modifier = Modifier.testTag(tag = "config_navigation_rail"),
                 scrollable = true,
-                moreText = getTranslation(key = "config_more"),
                 items = state.sections.mapIndexed { index, section ->
                     NavigationItem(
                         selected = index == selectedIndex,
