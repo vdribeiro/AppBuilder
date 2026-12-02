@@ -9,6 +9,8 @@ object TimePunchTable: Table(name = "time_punch") {
     val uuid = uuid(name = "uuid")
     /** The timestamp indicating when this time punch was last updated. */
     val modifiedAt = timestamp(name = "modified_at")
+    /** The timestamp at which the server last stored the row. */
+    val receivedAt = timestamp(name = "received_at")
     /** The timestamp indicating when this time punch was last deleted. */
     val deletedAt = timestamp(name = "deleted_at").nullable()
     /** The unique identifier of the user that punched the clock. */
@@ -23,7 +25,7 @@ object TimePunchTable: Table(name = "time_punch") {
     override val primaryKey = PrimaryKey(firstColumn = uuid)
 
     init {
-        index(isUnique = false, modifiedAt, uuid)
-        index(isUnique = false, userUuid, modifiedAt, uuid)
+        index(isUnique = false, receivedAt, uuid)
+        index(isUnique = false, userUuid, receivedAt, uuid)
     }
 }

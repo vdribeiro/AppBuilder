@@ -9,6 +9,8 @@ object TaskTable: Table(name = "task") {
     val uuid = uuid(name = "uuid")
     /** The timestamp indicating when this task was last updated. */
     val modifiedAt = timestamp(name = "modified_at")
+    /** The timestamp at which the server last stored the row. */
+    val receivedAt = timestamp(name = "received_at")
     /** The timestamp indicating when this task was last deleted. */
     val deletedAt = timestamp(name = "deleted_at").nullable()
     /** The title of the task. */
@@ -21,6 +23,6 @@ object TaskTable: Table(name = "task") {
     override val primaryKey = PrimaryKey(firstColumn = uuid)
 
     init {
-        index(isUnique = false, modifiedAt, uuid)
+        index(isUnique = false, receivedAt, uuid)
     }
 }

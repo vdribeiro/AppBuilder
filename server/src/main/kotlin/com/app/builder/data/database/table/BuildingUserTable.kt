@@ -9,6 +9,8 @@ object BuildingUserTable: Table(name = "building_user") {
     val uuid = uuid(name = "uuid")
     /** The timestamp indicating when this building user was last updated. */
     val modifiedAt = timestamp(name = "modified_at")
+    /** The timestamp at which the server last stored the row. */
+    val receivedAt = timestamp(name = "received_at")
     /** The timestamp indicating when this building user was last deleted. */
     val deletedAt = timestamp(name = "deleted_at").nullable()
     /** The unique identifier of the linked building. */
@@ -19,6 +21,6 @@ object BuildingUserTable: Table(name = "building_user") {
     override val primaryKey = PrimaryKey(firstColumn = uuid)
 
     init {
-        index(isUnique = false, modifiedAt, uuid)
+        index(isUnique = false, receivedAt, uuid)
     }
 }

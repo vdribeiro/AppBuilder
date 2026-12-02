@@ -11,6 +11,8 @@ object RegistryTable: Table(name = "registry") {
     val requestType = text(name = "request_type")
     /** The UTC timestamp of when the request was made on the client. */
     val requestUtc = timestamp(name = "request_utc")
+    /** The timestamp at which the server last stored the row. */
+    val receivedAt = timestamp(name = "received_at")
     /** The UTC timestamp of when the request was sent by the client. */
     val requestSentUtc = timestamp(name = "request_sent_utc")
     /** The unique identifier of the authenticated user who made the request. */
@@ -37,6 +39,6 @@ object RegistryTable: Table(name = "registry") {
     override val primaryKey = PrimaryKey(firstColumn = requestUuid)
 
     init {
-        index(isUnique = false, requestUtc, requestUuid)
+        index(isUnique = false, receivedAt, requestUuid)
     }
 }
