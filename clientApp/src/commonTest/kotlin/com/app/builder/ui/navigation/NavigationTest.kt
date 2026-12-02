@@ -550,6 +550,7 @@ class NavigationTest: TestCase() {
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
 
         appState = AppState.AUTHENTICATED
+        waitForIdle()
         waitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.TaskList) }
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
     }

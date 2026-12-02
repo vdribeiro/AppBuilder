@@ -4,6 +4,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
+import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.TimePunch
 
 /** Actions supported by the Time Punch Detail Screen. */
@@ -30,6 +31,8 @@ sealed interface TimePunchDetailScreenAction {
     data object Delete: TimePunchDetailScreenAction
     /** Restore the current deleted time punch. */
     data object Restore: TimePunchDetailScreenAction
+    /** Open the device location recorded with the time punch. */
+    data object OpenDeviceLocation: TimePunchDetailScreenAction
 }
 
 /**
@@ -39,10 +42,12 @@ sealed interface TimePunchDetailScreenAction {
  * @property editing Whether the time punch is being edited, which stops it from following the stored time punch.
  * @property new Whether the time punch is new and not stored yet.
  * @property userNames Names of the known users by their unique identifier.
+ * @property deviceLocation Device location recorded with the stored time punch, or `null` when there is none on this device.
  */
 data class TimePunchDetailScreenState(
     val timePunch: TimePunch? = null,
     val editing: Boolean = false,
     val new: Boolean = false,
     val userNames: ImmutableMap<Uuid, String> = persistentMapOf(),
+    val deviceLocation: DeviceLocation? = null,
 )

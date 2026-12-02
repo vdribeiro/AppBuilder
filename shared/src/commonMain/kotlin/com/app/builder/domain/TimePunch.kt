@@ -51,6 +51,7 @@ data class TimePunch(
         USER_UUID(translationKey = "time_punch_user_uuid"),
         USER_NAME(translationKey = "time_punch_user_name"),
         TIME(translationKey = "time_punch_time"),
-        SOURCE(translationKey = "time_punch_source")
+        SOURCE(translationKey = "time_punch_source"),
+        DEVICE_LOCATION_UUID(translationKey = "time_punch_device_location_uuid")
     }
 }
