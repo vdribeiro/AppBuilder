@@ -11,6 +11,7 @@ import com.app.builder.core.security.uuid
  *
  * @property uuid The unique, immutable identifier for this building.
  * @property modifiedAt The timestamp indicating when this building was last updated.
+ * @property receivedAt The timestamp at which the server last stored this building, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this building was last deleted.
  * @property name The name of the building.
  * @property description The descriptive content detailing the building.
@@ -22,6 +23,7 @@ import com.app.builder.core.security.uuid
 data class Building(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val name: String = "",
     val description: String = "",

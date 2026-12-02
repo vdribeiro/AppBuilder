@@ -11,6 +11,7 @@ import com.app.builder.core.security.uuid
  *
  * @property uuid The unique identifier for the user.
  * @property modifiedAt The timestamp indicating when this user was last updated.
+ * @property receivedAt The timestamp at which the server last stored this user, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this user was last deleted.
  * @property name The display name of the user.
  * @property avatar The URL to the user's profile image, or null if not set.
@@ -19,6 +20,7 @@ import com.app.builder.core.security.uuid
 data class User(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val name: String = "",
     val avatar: String? = null,

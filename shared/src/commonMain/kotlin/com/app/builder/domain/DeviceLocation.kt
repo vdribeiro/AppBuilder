@@ -10,6 +10,7 @@ import com.app.builder.core.locale.now
  *
  * @property uuid The unique, immutable identifier for this fix, generated on-device so retried deliveries stay idempotent.
  * @property modifiedAt The timestamp indicating when this fix was last updated.
+ * @property receivedAt The timestamp at which the server last stored this fix, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this fix was last deleted.
  * @property userUuid The unique identifier of the user.
  * @property provider The source of the fix, e.g. "gps", "network", "fused".
@@ -26,6 +27,7 @@ import com.app.builder.core.locale.now
 data class DeviceLocation(
     val uuid: Uuid,
     val modifiedAt: Instant = now(),
+    val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val userUuid: Uuid,
     val provider: String,

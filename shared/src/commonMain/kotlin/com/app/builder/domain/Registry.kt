@@ -12,6 +12,7 @@ import com.app.builder.core.platform.OS
  * @property requestType The HTTP method used for the request.
  * @property requestUtc The UTC timestamp of when the request was made on the client.
  * @property requestSentUtc The UTC timestamp of when the request was sent by the client.
+ * @property receivedAt The timestamp at which the server last stored this registry, set by the server and `null` until then.
  * @property userUuid The unique identifier of the authenticated user.
  * @property appVersion The client application version.
  * @property os The operating system family of the client device.
@@ -29,6 +30,7 @@ data class Registry(
     val requestType: String,
     val requestUtc: Instant,
     val requestSentUtc: Instant,
+    val receivedAt: Instant? = null,
     val userUuid: Uuid,
     val appVersion: String,
     val os: OS,

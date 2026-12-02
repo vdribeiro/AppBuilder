@@ -11,6 +11,7 @@ import com.app.builder.core.security.uuid
  *
  * @property uuid The unique, immutable identifier for this task.
  * @property modifiedAt The timestamp indicating when this task was last updated.
+ * @property receivedAt The timestamp at which the server last stored this task, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this task was last deleted.
  * @property title The title of the task.
  * @property description The descriptive content detailing the task.
@@ -20,6 +21,7 @@ import com.app.builder.core.security.uuid
 data class Task(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val title: String = "",
     val description: String = "",

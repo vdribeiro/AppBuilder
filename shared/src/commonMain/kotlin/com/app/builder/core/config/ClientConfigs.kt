@@ -30,6 +30,8 @@ data class ClientConfigs(
     val schedulerMaxRetryDelay: Long,
     /** Time in milliseconds a job may stay pending or running, counted from when it was queued, before the client is reported as not synced. */
     val schedulerSyncTolerance: Long,
+    /** Time in milliseconds a delta sync reaches back from the latest server receipt time it saw, so rows the server stored just before that time are fetched again. */
+    val syncOverlapMillis: Long,
     /** The maximum number of push payloads to remember. */
     val maxHandledPayloads: Int,
     /** Initial delay in milliseconds before the first broadcast reconnect attempt, and the value the backoff resets to after a successful reconnect. Doubles on each subsequent failure up to [broadcastMaxRetryDelay]. */
@@ -66,6 +68,7 @@ data class ClientConfigs(
             schedulerRetryDelay = 5_000L,
             schedulerMaxRetryDelay = 30_000L,
             schedulerSyncTolerance = 15_000L,
+            syncOverlapMillis = 60_000L,
             maxHandledPayloads = 500,
             broadcastRetryDelay = 2_000L,
             broadcastMaxRetryDelay = 30_000L,

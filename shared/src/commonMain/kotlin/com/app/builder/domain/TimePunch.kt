@@ -11,6 +11,7 @@ import com.app.builder.core.security.uuid
  *
  * @property uuid The unique, immutable identifier for this time punch.
  * @property modifiedAt The timestamp indicating when this time punch was last updated.
+ * @property receivedAt The timestamp at which the server last stored this time punch, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this time punch was last deleted.
  * @property userUuid The unique identifier of the user that punched the clock.
  * @property time The UTC at which the user punched the clock.
@@ -21,6 +22,7 @@ import com.app.builder.core.security.uuid
 data class TimePunch(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val userUuid: Uuid,
     val time: Instant = now(),

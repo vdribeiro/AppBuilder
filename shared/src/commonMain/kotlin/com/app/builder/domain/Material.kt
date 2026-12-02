@@ -11,6 +11,7 @@ import com.app.builder.core.security.uuid
  *
  * @property uuid The unique, immutable identifier for this material.
  * @property modifiedAt The timestamp indicating when this material was last updated.
+ * @property receivedAt The timestamp at which the server last stored this material, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this material was last deleted.
  * @property name The name of the material.
  * @property description The descriptive content detailing the material.
@@ -19,6 +20,7 @@ import com.app.builder.core.security.uuid
 data class Material(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val name: String = "",
     val description: String = ""

@@ -12,6 +12,7 @@ import com.app.builder.core.security.uuidOf
  * Each equipment can be linked to many users, and each user to many equipments, with one equipment user per pair.
  *
  * @property modifiedAt The timestamp indicating when this equipment user was last updated.
+ * @property receivedAt The timestamp at which the server last stored this equipment user, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this equipment user was last deleted.
  * @property equipmentUuid The unique identifier of the linked equipment.
  * @property userUuid The unique identifier of the linked user.
@@ -19,6 +20,7 @@ import com.app.builder.core.security.uuidOf
 @Serializable
 data class EquipmentUser(
     val modifiedAt: Instant = now(),
+    val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val equipmentUuid: Uuid,
     val userUuid: Uuid
