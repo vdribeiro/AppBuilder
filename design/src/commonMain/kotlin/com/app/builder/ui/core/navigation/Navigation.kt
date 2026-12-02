@@ -6,6 +6,11 @@ import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,7 +97,7 @@ data class NavigationItem(
  * Navigation bar for a persistent and convenient way to switch between destinations.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
- * @param scrollable Whether destinations that do not fit scroll horizontally, starting at the selected one. When `false` they overflow into a "More" entry. Defaults to `true`.
+ * @param scrollable Whether destinations that do not fit scroll horizontally, starting at the selected one. When `false` they overflow into a "More" entry. Defaults to `false`.
  * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry, when not [scrollable]. Defaults to as many destinations as the width of [LocalWindowSize] fits.
  * @param moreText The text label of the entry holding the overflowing destinations.
  * @param items An [ImmutableList] of [NavigationItem]s for each navigation tab.
@@ -100,7 +105,7 @@ data class NavigationItem(
 @Composable
 fun NavigationBar(
     modifier: Modifier = Modifier,
-    scrollable: Boolean = true,
+    scrollable: Boolean = false,
     maxItems: Int = getNavigationBarMaxItems(),
     moreText: String = "More",
     items: ImmutableList<NavigationItem> = persistentListOf(),
@@ -156,6 +161,8 @@ fun NavigationBar(
             Row(
                 modifier = Modifier
                     .weight(weight = 1f)
+                    .verticalWheelScroll(state = scrollState)
+                    .dragScroll(state = scrollState, orientation = Orientation.Horizontal)
                     .horizontalScroll(state = scrollState)
                     .width(width = itemWidth * items.size),
                 content = barItems
@@ -175,7 +182,7 @@ fun NavigationBar(
  * @param overlay Whether the bar should overlay the content. Defaults to `false`.
  * @param expanded Whether the bar is expanded. Defaults to `false`.
  * @param expandable Whether the bar can be expanded. Defaults to `false`.
- * @param scrollable Whether destinations that do not fit scroll vertically, starting at the selected one. When `false` they overflow into a "More" entry. Defaults to `true`.
+ * @param scrollable Whether destinations that do not fit scroll vertically, starting at the selected one. When `false` they overflow into a "More" entry. Defaults to `false`.
  * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry, when not [scrollable]. Defaults to as many destinations as the height of [LocalWindowSize] fits.
  * @param moreText The text label of the entry holding the overflowing destinations.
  * @param items An [ImmutableList] of [NavigationItem]s for each navigation tab.
@@ -186,7 +193,7 @@ fun NavigationRail(
     overlay: Boolean = false,
     expanded: Boolean = false,
     expandable: Boolean = false,
-    scrollable: Boolean = true,
+    scrollable: Boolean = false,
     maxItems: Int = getNavigationRailMaxItems(expandable = expandable),
     moreText: String = "More",
     items: ImmutableList<NavigationItem> = persistentListOf(),
@@ -275,7 +282,9 @@ fun NavigationRail(
         }
         if (scrollable) {
             Column(
-                modifier = Modifier.verticalScroll(state = scrollState),
+                modifier = Modifier
+                    .dragScroll(state = scrollState, orientation = Orientation.Vertical)
+                    .verticalScroll(state = scrollState),
                 verticalArrangement = Arrangement.spacedBy(space = if (expanded) 0.dp else RailItemSpacing)
             ) {
                 railItems()
@@ -345,6 +354,25 @@ private fun rememberNavigationScrollState(items: List<NavigationItem>, itemSize:
     }
     return scrollState
 }
+
+/**
+ * Scrolls the [state] by the distance a pointer is dragged along the [orientation], for pointers the scroll container does not follow, such as a mouse.
+ *
+ * @param state The [ScrollState] to scroll.
+ * @param orientation The axis the [state] scrolls along.
+ */
+@Composable
+private fun Modifier.dragScroll(state: ScrollState, orientation: Orientation): Modifier =
+    draggable(state = rememberDraggableState { delta -> state.dispatchRawDelta(delta = -delta) }, orientation = orientation)
+
+/**
+ * Scrolls the horizontally scrolling [state] with vertical scroll input, such as a mouse wheel.
+ *
+ * @param state The [ScrollState] to scroll.
+ */
+@Composable
+private fun Modifier.verticalWheelScroll(state: ScrollState): Modifier =
+    scrollable(state = rememberScrollableState { delta -> -state.dispatchRawDelta(delta = -delta) }, orientation = Orientation.Vertical)
 
 /** The narrowest a [NavigationBar] item gets before destinations overflow. */
 private val BarItemMinWidth = 80.dp
@@ -435,8 +463,8 @@ private fun NavigationBarPreview() = Preview {
 
 @PreviewLightDark
 @Composable
-private fun NavigationBarMorePreview() = Preview {
-    NavigationBar(scrollable = false, items = getPreviewItems())
+private fun NavigationBarScrollablePreview() = Preview {
+    NavigationBar(scrollable = true, items = getPreviewItems())
 }
 
 @PreviewLightDark
@@ -452,12 +480,12 @@ private fun NavigationRailPreview() = Preview {
 
 @PreviewLightDark
 @Composable
-private fun NavigationRailMorePreview() = Preview {
+private fun NavigationRailScrollablePreview() = Preview {
     NavigationRail(
         overlay = false,
         expanded = false,
         expandable = false,
-        scrollable = false,
+        scrollable = true,
         items = getPreviewItems(),
     )
 }
