@@ -5,6 +5,7 @@ import com.app.builder.domain.Building
 import com.app.builder.domain.BuildingEquipment
 import com.app.builder.domain.BuildingMaterial
 import com.app.builder.domain.BuildingUser
+import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Material
@@ -21,6 +22,7 @@ import com.app.builder.domain.User
  * @property registrations The users with an account, each with the account and its login password.
  * @property tasks The tasks.
  * @property timePunches The time punches.
+ * @property deviceLocations The device location fixes.
  * @property equipments The equipments.
  * @property buildings The buildings.
  * @property materials The materials.
@@ -36,6 +38,7 @@ data class Seed(
     val registrations: List<RegistrationForm> = emptyList(),
     val tasks: List<Task> = emptyList(),
     val timePunches: List<TimePunch> = emptyList(),
+    val deviceLocations: List<DeviceLocation> = emptyList(),
     val equipments: List<Equipment> = emptyList(),
     val buildings: List<Building> = emptyList(),
     val materials: List<Material> = emptyList(),

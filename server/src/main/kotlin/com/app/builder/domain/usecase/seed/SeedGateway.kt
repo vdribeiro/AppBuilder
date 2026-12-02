@@ -21,6 +21,7 @@ import com.app.builder.data.database.table.BuildingEquipmentTable
 import com.app.builder.data.database.table.BuildingMaterialTable
 import com.app.builder.data.database.table.BuildingTable
 import com.app.builder.data.database.table.BuildingUserTable
+import com.app.builder.data.database.table.DeviceLocationTable
 import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.MaterialTable
@@ -173,6 +174,23 @@ class SeedGateway(
                 this[TimePunchTable.userUuid] = timePunch.userUuid
                 this[TimePunchTable.time] = timePunch.time
                 this[TimePunchTable.punchSource] = timePunch.source.name
+                this[TimePunchTable.deviceLocationUuid] = timePunch.deviceLocationUuid
+            }
+            DeviceLocationTable.insertMissing(uuid = DeviceLocationTable.uuid, entities = seed.deviceLocations, uuidOf = { it.uuid }) { deviceLocation ->
+                this[DeviceLocationTable.uuid] = deviceLocation.uuid
+                this[DeviceLocationTable.modifiedAt] = deviceLocation.modifiedAt
+                this[DeviceLocationTable.receivedAt] = now()
+                this[DeviceLocationTable.deletedAt] = deviceLocation.deletedAt
+                this[DeviceLocationTable.userUuid] = deviceLocation.userUuid
+                this[DeviceLocationTable.provider] = deviceLocation.provider
+                this[DeviceLocationTable.fixTime] = deviceLocation.fixTime
+                this[DeviceLocationTable.deviceTime] = deviceLocation.deviceTime
+                this[DeviceLocationTable.latitude] = deviceLocation.latitude
+                this[DeviceLocationTable.longitude] = deviceLocation.longitude
+                this[DeviceLocationTable.altitude] = deviceLocation.altitude
+                this[DeviceLocationTable.accuracy] = deviceLocation.accuracy
+                this[DeviceLocationTable.bearing] = deviceLocation.bearing
+                this[DeviceLocationTable.speed] = deviceLocation.speed
             }
             EquipmentTable.insertMissing(uuid = EquipmentTable.uuid, entities = seed.equipments, uuidOf = { it.uuid }) { equipment ->
                 this[EquipmentTable.uuid] = equipment.uuid
