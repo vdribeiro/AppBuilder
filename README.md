@@ -76,6 +76,7 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
 * [Configuration & Deployment](#configuration--deployment)
     * [Environment](#environment)
     * [Development vs Production](#development-vs-production)
+    * [Self-Hosting](#self-hosting)
     * [Firebase Setup](#firebase-setup)
     * [Versioning & Release Builds](#versioning--release-builds)
 * [Noteworthy Code](#noteworthy-code)
@@ -943,6 +944,46 @@ The switch is `Env.developmentMode`, from the `DEVELOPMENT` variable.
 > The `pushFirebase` and `broadcastFirebase` server flags then switch delivery on and off while the server runs.
 > The signal, by contrast, follows the database: a Postgres connection factory yields `PostgresSignal` unless `SINGLE_INSTANCE` is set, anything else `LocalSignal`. See [Using Another Database](#using-another-database).
 
+## Self-Hosting
+
+`deploy/compose/docker-compose.yml` runs the whole production backend on one machine with Docker Compose.
+
+| Service    | Image                          | Role                                                                                                 |
+|------------|--------------------------------|------------------------------------------------------------------------------------------------------|
+| `database` | `postgres:17-alpine`           | Postgres, stored in the `database` volume. Not published outside the compose network.                |
+| `server`   | Built from `server/Dockerfile` | The Ktor server in production mode, on port `8080` inside the network.                               |
+| `proxy`    | `caddy:2-alpine`               | Listens on `80` and `443`, obtains the HTTPS certificate for `SERVER_HOST` and forwards to `server`. |
+
+The machine needs Docker, ports `80` and `443` reachable from the internet, and a DNS record for your domain pointing at it. Production clients only speak `https` and `wss`, so the proxy is not optional.
+
+1. **Build the fat jar**: `./gradlew :server:buildFatJar`. The image copies it from `server/build/libs`, so build it on the machine or copy the repository there with the jar in place.
+2. **Fill in the environment**: copy `deploy/compose/.env.example` to `deploy/compose/.env`, which is git-ignored, and set the values.
+
+| Variable                                         | Value                                                                              |
+|--------------------------------------------------|------------------------------------------------------------------------------------|
+| `SERVER_HOST`                                    | Your domain, without scheme.                                                       |
+| `DB_PASSWORD`                                    | Password for the bundled Postgres. `openssl rand -hex 32`                          |
+| `JWT_SECRET`                                     | Token signing secret. `openssl rand -base64 64`                                    |
+| `ADMIN_UUID`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` | The seeded superuser. `uuidgen` for the uuid.                                      |
+| `CORS_HOSTS`                                     | Optional, defaults to `SERVER_HOST`. Add the web app's host if it lives elsewhere. |
+| `DB_NAME`, `DB_USER`                             | Optional, default to `appbuilder`.                                                 |
+| `JWT_ISSUER`, `JWT_AUDIENCE`                     | Optional, default to `SERVER_HOST`.                                                |
+| `SENTRY_DSN`                                     | Optional.                                                                          |
+
+3. **Start it**: `docker compose -f deploy/compose/docker-compose.yml up -d --build`. The server creates its tables on first boot.
+4. **Build the clients** with `server.host` in `local.properties` set to the same `SERVER_HOST`. See [Versioning & Release Builds](#versioning--release-builds).
+
+To update, pull the code, rebuild the fat jar and run the same `up -d --build` command. `docker compose -f deploy/compose/docker-compose.yml logs -f server` follows the server log.
+
+The compose file fixes the rest of the [Environment](#environment) for this layout: `SINGLE_INSTANCE=true` because there is one server container, `TRUSTED_PROXY_HOPS=1` because Caddy is the only proxy, and `DB_SSL_MODE=disable` because the database is only reachable inside the compose network.
+
+> [!NOTE]
+> The stack does not serve the web client and does not configure FCM. Host the `wasmJsBrowserDistribution` output on any static host and list it in `CORS_HOSTS`.
+> Without Google credentials the server delivers push over WebSocket and SSE only.
+
+> [!WARNING]
+> All data lives in the `database` volume. `docker compose down -v` deletes it, and nothing here backs it up.
+
 ## Firebase Setup
 
 Only needed for end-to-end FCM delivery. WebSocket and SSE work without any Firebase project.
@@ -1058,7 +1099,7 @@ Reads don't arrive on the controller's own `state`. They are pushed to the modul
 `TagManager` collects that flow and turns each tag's `NfcRecord`s into a deep link or a use case.
 An upsert record of a time punch always punches the clock for the current user, so one tag serves every user that taps it.
 
-**Platforms**: `NfcAdapter` reader mode with NDEF read/write on Android, backed by a transparent `NfcActivity` that catches tag intents when the app isn't in the foreground; `NFCNDEFReaderSession` on Apple.
+**Platforms**: `NfcAdapter` reader mode with NDEF read/write on Android, backed by a transparent `NfcActivity` that catches tags carrying this app's mime type when the app isn't in the foreground; `NFCNDEFReaderSession` on Apple.
 Desktop and Web expose no generic NFC API, so the controller honestly reports itself unavailable.
 
 ### Device Location
