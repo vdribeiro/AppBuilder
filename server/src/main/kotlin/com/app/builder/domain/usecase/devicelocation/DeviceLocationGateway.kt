@@ -10,27 +10,38 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
+import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.upsert
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.DeviceLocationTable
+import com.app.builder.data.database.table.UserAccountTable
+import com.app.builder.data.serializer.decode
 import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.EntityType
+import com.app.builder.domain.Permission
+import com.app.builder.domain.PushPayload
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
 
 /**
  * Gateway implementation for device location use cases.
  *
  * @property database The database instance used to execute transactions.
+ * @property notificationsUseCases Used to save a notification for the users that can read a device location whenever it is upserted.
  */
 class DeviceLocationGateway(
-    private val database: R2dbcDatabase
+    private val database: R2dbcDatabase,
+    private val notificationsUseCases: NotificationsUseCases
 ): DeviceLocationUseCases {
 
     override suspend fun getDeviceLocations(
@@ -79,7 +90,7 @@ class DeviceLocationGateway(
     }
 
     override suspend fun upsertDeviceLocation(deviceLocation: DeviceLocation): Outcome<Unit> = withContext(context = Dispatcher.IO) {
-        database.safeTransaction {
+        val result = database.safeTransaction {
             DeviceLocationTable.upsert {
                 it[DeviceLocationTable.uuid] = deviceLocation.uuid
                 it[DeviceLocationTable.modifiedAt] = deviceLocation.modifiedAt
@@ -98,6 +109,42 @@ class DeviceLocationGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert device location ${deviceLocation.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
+
+        saveNotification(deviceLocation = deviceLocation)
+
+        return@withContext result
+    }
+
+    /**
+     * Persists a notification to the users with an active account that can read the device location: its user, and the users with a device location permission.
+     * If the notification service is active, it will trigger a push notification to the users.
+     *
+     * @param deviceLocation The [deviceLocation] to use for the notification.
+     */
+    private suspend fun saveNotification(deviceLocation: DeviceLocation) {
+        val users = database.safeTransaction {
+            UserAccountTable
+                .select(UserAccountTable.userUuid, UserAccountTable.permissions)
+                .where { UserAccountTable.deletedAt.isNull() }
+                .toList()
+                .filter { it[UserAccountTable.userUuid] == deviceLocation.userUuid || decode<Map<EntityType, Permission>>(value = it[UserAccountTable.permissions])?.get(EntityType.DEVICE_LOCATION) != null }
+                .map { it[UserAccountTable.userUuid] }
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to get users of this device location", throwable = it)
+        }.getOrDefault(defaultValue = emptyList())
+
+        users.forEach { userUuid ->
+            notificationsUseCases.saveNotification(
+                PushPayload.EntityNotification(
+                    uuid = uuid(),
+                    userUuid = userUuid,
+                    title = "device_location",
+                    description = "device_location_updated",
+                    entityType = EntityType.DEVICE_LOCATION,
+                    entityUuid = deviceLocation.uuid,
+                ),
+            )
+        }
     }
 
     /**

@@ -114,8 +114,9 @@ class TagManager(
             EntityType.USER -> useCases.userUseCases.upsertUser(user = User(uuid = uuid, name = dateTime))
             EntityType.TASK -> useCases.taskUseCases.upsertTask(task = Task(uuid = uuid, title = dateTime))
             EntityType.TIME_PUNCH -> useCases.authenticationUseCases.observeCurrentUser().first()?.let { user ->
-                useCases.timePunchUseCases.upsertTimePunch(timePunch = TimePunch(userUuid = user.uuid, source = TimePunch.Source.NFC))
-                lastKnownLocation()?.let { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it.toDeviceLocation(userUuid = user.uuid)) }
+                val deviceLocation = lastKnownLocation()?.toDeviceLocation(userUuid = user.uuid)
+                useCases.timePunchUseCases.upsertTimePunch(timePunch = TimePunch(userUuid = user.uuid, source = TimePunch.Source.NFC, deviceLocationUuid = deviceLocation?.uuid))
+                deviceLocation?.let { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
             }
 
             EntityType.DEVICE_LOCATION -> useCases.authenticationUseCases.observeCurrentUser().first()?.let { user ->

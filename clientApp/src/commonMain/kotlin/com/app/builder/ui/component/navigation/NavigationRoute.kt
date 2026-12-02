@@ -55,6 +55,7 @@ enum class NavigationRoute(val section: NavigationSection) {
 fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<NavigationRoute> {
     val permissions = account?.permissions ?: return persistentListOf()
     return buildList {
+        if (flags.home) add(NavigationRoute.HOME)
         if (flags.timePunches) add(NavigationRoute.TIME_PUNCH)
         if (flags.materials && permissions[EntityType.MATERIAL] != null) add(NavigationRoute.MATERIAL)
         if (flags.equipments && permissions[EntityType.EQUIPMENT] != null) add(NavigationRoute.EQUIPMENT)
@@ -63,7 +64,6 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
         if (flags.tasks && permissions[EntityType.TASK] != null) add(NavigationRoute.TASK)
         if (flags.deviceLocations) add(NavigationRoute.DEVICE_LOCATION)
         if (flags.registries && permissions[EntityType.REGISTRY] != null) add(NavigationRoute.REGISTRY)
-        if (flags.home) add(NavigationRoute.HOME)
 
         if (listOf(
                 EntityType.CLIENT_FLAG,

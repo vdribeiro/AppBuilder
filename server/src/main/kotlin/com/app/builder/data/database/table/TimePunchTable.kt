@@ -17,6 +17,8 @@ object TimePunchTable: Table(name = "time_punch") {
     val time = timestamp(name = "time")
     /** The source of the time punch. */
     val punchSource = text(name = "source")
+    /** The unique identifier of the device location recorded with the time punch. */
+    val deviceLocationUuid = uuid(name = "device_location_uuid").nullable()
 
     override val primaryKey = PrimaryKey(firstColumn = uuid)
 

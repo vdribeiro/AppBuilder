@@ -15,6 +15,7 @@ import com.app.builder.core.security.uuid
  * @property userUuid The unique identifier of the user that punched the clock.
  * @property time The UTC at which the user punched the clock.
  * @property source The time punch source.
+ * @property deviceLocationUuid The unique identifier of the device location recorded with this time punch, or `null` when none was recorded.
  */
 @Serializable
 data class TimePunch(
@@ -23,7 +24,8 @@ data class TimePunch(
     val deletedAt: Instant? = null,
     val userUuid: Uuid,
     val time: Instant = now(),
-    val source: Source = Source.MANUAL
+    val source: Source = Source.MANUAL,
+    val deviceLocationUuid: Uuid? = null
 ) {
     /**
      * Time punch source.

@@ -86,7 +86,8 @@ class DatabaseFactory(driver: SqlDriver) {
             deletedAtAdapter = InstantColumnAdapter,
             userUuidAdapter = UuidColumnAdapter,
             timeAdapter = InstantColumnAdapter,
-            sourceAdapter = EnumColumnAdapter()
+            sourceAdapter = EnumColumnAdapter(),
+            deviceLocationUuidAdapter = UuidColumnAdapter
         ),
         EquipmentAdapter = Equipment.Adapter(
             uuidAdapter = UuidColumnAdapter,

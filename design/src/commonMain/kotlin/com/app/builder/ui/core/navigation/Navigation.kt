@@ -3,15 +3,27 @@ package com.app.builder.ui.core.navigation
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.Apps
@@ -35,9 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.app.builder.ui.LocalTypography
@@ -78,23 +92,32 @@ data class NavigationItem(
  * Navigation bar for a persistent and convenient way to switch between destinations.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
- * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry. Defaults to as many destinations as the width of [LocalWindowSize] fits.
+ * @param scrollable Whether destinations that do not fit scroll horizontally, starting at the selected one. When `false` they overflow into a "More" entry. Defaults to `true`.
+ * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry, when not [scrollable]. Defaults to as many destinations as the width of [LocalWindowSize] fits.
  * @param moreText The text label of the entry holding the overflowing destinations.
  * @param items An [ImmutableList] of [NavigationItem]s for each navigation tab.
  */
 @Composable
 fun NavigationBar(
     modifier: Modifier = Modifier,
+    scrollable: Boolean = true,
     maxItems: Int = getNavigationBarMaxItems(),
     moreText: String = "More",
     items: ImmutableList<NavigationItem> = persistentListOf(),
 ) {
     val typography = LocalTypography.current
     var moreExpanded by remember { mutableStateOf(value = false) }
-    val overflowItems = if (items.size > maxItems) items.drop(n = maxItems - 1) else emptyList()
-    val visibleItems = if (items.size > maxItems) items.take(n = maxItems - 1) else items
+    val overflows = !scrollable && items.size > maxItems
+    val overflowItems = if (overflows) items.drop(n = maxItems - 1) else emptyList()
+    val visibleItems = if (overflows) items.take(n = maxItems - 1) else items
 
-    NavigationBar(modifier = modifier.fillMaxWidth()) {
+    val windowWidth = LocalWindowSize.current.width
+    val scrolls = scrollable && BarItemMinWidth * items.size > windowWidth
+    val fullItems = (windowWidth / BarItemMinWidth - 0.5f).toInt().coerceAtLeast(minimumValue = 1)
+    val itemWidth = maxOf(a = BarItemMinWidth, b = windowWidth / (fullItems + 0.5f))
+    val scrollState = rememberNavigationScrollState(items = items, itemSize = itemWidth, viewportSize = windowWidth)
+
+    val barItems: @Composable RowScope.() -> Unit = {
         visibleItems.forEach { item ->
             NavigationBarItem(
                 enabled = item.enabled,
@@ -128,6 +151,20 @@ fun NavigationBar(
         }
     }
 
+    NavigationBar(modifier = modifier.fillMaxWidth()) {
+        if (scrolls) {
+            Row(
+                modifier = Modifier
+                    .weight(weight = 1f)
+                    .horizontalScroll(state = scrollState)
+                    .width(width = itemWidth * items.size),
+                content = barItems
+            )
+        } else {
+            barItems()
+        }
+    }
+
     if (moreExpanded) NavigationOverflowSheet(items = overflowItems, maxItems = 7, onDismissRequest = { moreExpanded = false })
 }
 
@@ -138,7 +175,8 @@ fun NavigationBar(
  * @param overlay Whether the bar should overlay the content. Defaults to `false`.
  * @param expanded Whether the bar is expanded. Defaults to `false`.
  * @param expandable Whether the bar can be expanded. Defaults to `false`.
- * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry. Defaults to as many destinations as the height of [LocalWindowSize] fits.
+ * @param scrollable Whether destinations that do not fit scroll vertically, starting at the selected one. When `false` they overflow into a "More" entry. Defaults to `true`.
+ * @param maxItems The maximum number of destinations rendered directly before the rest overflow into a "More" entry, when not [scrollable]. Defaults to as many destinations as the height of [LocalWindowSize] fits.
  * @param moreText The text label of the entry holding the overflowing destinations.
  * @param items An [ImmutableList] of [NavigationItem]s for each navigation tab.
  */
@@ -148,6 +186,7 @@ fun NavigationRail(
     overlay: Boolean = false,
     expanded: Boolean = false,
     expandable: Boolean = false,
+    scrollable: Boolean = true,
     maxItems: Int = getNavigationRailMaxItems(expandable = expandable),
     moreText: String = "More",
     items: ImmutableList<NavigationItem> = persistentListOf(),
@@ -156,8 +195,16 @@ fun NavigationRail(
 
     var expanded by remember { mutableStateOf(value = expanded) }
     var moreExpanded by remember { mutableStateOf(value = false) }
-    val overflowItems = if (items.size > maxItems) items.drop(n = maxItems - 1) else emptyList()
-    val visibleItems = if (items.size > maxItems) items.take(n = maxItems - 1) else items
+    val overflows = !scrollable && items.size > maxItems
+    val overflowItems = if (overflows) items.drop(n = maxItems - 1) else emptyList()
+    val visibleItems = if (overflows) items.take(n = maxItems - 1) else items
+
+    val itemMinHeight by animateDpAsState(targetValue = if (scrollable && !expanded) RailItemHeight else 0.dp)
+    val scrollState = rememberNavigationScrollState(
+        items = items,
+        itemSize = if (expanded) RailExpandedItemHeight else RailItemHeight + RailItemSpacing,
+        viewportSize = getNavigationRailItemsHeight(expandable = expandable)
+    )
 
     val state = rememberWideNavigationRailState(
         initialValue = if (expanded) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed
@@ -189,38 +236,53 @@ fun NavigationRail(
             }
         }
     ) {
-        visibleItems.forEach { item ->
-            WideNavigationRailItem(
-                enabled = item.enabled,
-                selected = item.selected,
-                railExpanded = expanded,
-                label = {
-                    Text(
-                        text = item.text,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        style = typography.labelLarge
-                    )
-                },
-                icon = {
-                    val iconContent: @Composable () -> Unit = { Icon(imageVector = item.icon, contentDescription = item.text, emptySize = 12.dp) }
-                    if (item.badge != null) {
-                        BadgedBox(badge = { item.badge.invoke() }, content = { iconContent() })
-                    } else {
-                        iconContent()
-                    }
-                },
-                onClick = item.onClick,
-            )
+        val railItems: @Composable () -> Unit = {
+            visibleItems.forEach { item ->
+                WideNavigationRailItem(
+                    modifier = Modifier.heightIn(min = itemMinHeight),
+                    enabled = item.enabled,
+                    selected = item.selected,
+                    railExpanded = expanded,
+                    label = {
+                        Text(
+                            text = item.text,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            style = typography.labelLarge
+                        )
+                    },
+                    icon = {
+                        val iconContent: @Composable () -> Unit = { Icon(imageVector = item.icon, contentDescription = item.text, emptySize = 12.dp) }
+                        if (item.badge != null) {
+                            BadgedBox(badge = { item.badge.invoke() }, content = { iconContent() })
+                        } else {
+                            iconContent()
+                        }
+                    },
+                    onClick = item.onClick,
+                )
+            }
+            if (overflowItems.isNotEmpty()) {
+                WideNavigationRailItem(
+                    modifier = Modifier.heightIn(min = itemMinHeight),
+                    selected = false,
+                    railExpanded = expanded,
+                    label = { Text(text = moreText, textAlign = TextAlign.Center, maxLines = 1, style = typography.labelLarge) },
+                    icon = { Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreText) },
+                    onClick = { moreExpanded = true },
+                )
+            }
         }
-        if (overflowItems.isNotEmpty()) {
-            WideNavigationRailItem(
-                selected = false,
-                railExpanded = expanded,
-                label = { Text(text = moreText, textAlign = TextAlign.Center, maxLines = 1, style = typography.labelLarge) },
-                icon = { Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreText) },
-                onClick = { moreExpanded = true },
-            )
+        if (scrollable) {
+            Column(
+                modifier = Modifier.verticalScroll(state = scrollState),
+                verticalArrangement = Arrangement.spacedBy(space = if (expanded) 0.dp else RailItemSpacing)
+            ) {
+                railItems()
+                if (expandable) Spacer(modifier = Modifier.height(height = RailHeaderSpacing))
+            }
+        } else {
+            railItems()
         }
     }
 
@@ -236,19 +298,52 @@ fun NavigationRail(
 private fun getNavigationBarMaxItems(): Int = (LocalWindowSize.current.width / BarItemMinWidth).toInt().coerceAtLeast(minimumValue = 1)
 
 /**
- * Calculates how many collapsed [NavigationRail] items the height of [LocalWindowSize] fits, below the system bars and the rail's top padding.
+ * Calculates how many collapsed [NavigationRail] items the height returned by [getNavigationRailItemsHeight] fits.
  *
  * @param expandable Whether the rail shows the expand button above its items.
  * @return The number of items, at least `1`.
  */
 @Composable
-private fun getNavigationRailMaxItems(expandable: Boolean): Int {
+private fun getNavigationRailMaxItems(expandable: Boolean): Int =
+    ((getNavigationRailItemsHeight(expandable = expandable) + RailItemSpacing) / (RailItemHeight + RailItemSpacing)).toInt().coerceAtLeast(minimumValue = 1)
+
+/**
+ * Calculates the height of [LocalWindowSize] left for [NavigationRail] items, below the system bars, the rail's top padding and the expand button.
+ *
+ * @param expandable Whether the rail shows the expand button above its items.
+ * @return The height available to the items.
+ */
+@Composable
+private fun getNavigationRailItemsHeight(expandable: Boolean): Dp {
     val systemBars = WindowInsets.systemBars.asPaddingValues()
-    val height = LocalWindowSize.current.height -
+    return LocalWindowSize.current.height -
             systemBars.calculateTopPadding() -
             systemBars.calculateBottomPadding() -
-            RailTopPadding
-    return (((height - if (expandable) RailHeaderHeight else 0.dp) + RailItemSpacing) / (RailItemHeight + RailItemSpacing)).toInt().coerceAtLeast(minimumValue = 1)
+            RailTopPadding -
+            if (expandable) RailHeaderHeight else 0.dp
+}
+
+/**
+ * Remembers the [ScrollState] of a scrolling [NavigationBar] or [NavigationRail]. It starts with the selected item centered and animates to the newly selected item when the selection changes.
+ *
+ * @param items The [NavigationItem]s laid out along the scroll axis.
+ * @param itemSize The size each item takes along the scroll axis, including the space to the next one.
+ * @param viewportSize The expected size of the scrolling area along the scroll axis, used until the measured one is known.
+ * @return The [ScrollState] to apply to the items' container.
+ */
+@Composable
+private fun rememberNavigationScrollState(items: List<NavigationItem>, itemSize: Dp, viewportSize: Dp): ScrollState {
+    val index = items.indexOfFirst { it.selected }
+    val itemSizePx = with(receiver = LocalDensity.current) { itemSize.roundToPx() }
+    val viewportSizePx = with(receiver = LocalDensity.current) { viewportSize.roundToPx() }
+
+    fun centeredOffset(viewport: Int): Int = (index * itemSizePx - (viewport - itemSizePx) / 2).coerceAtLeast(minimumValue = 0)
+
+    val scrollState = rememberScrollState(initial = if (index >= 0) centeredOffset(viewport = viewportSizePx) else 0)
+    LaunchedEffect(key1 = index, key2 = itemSizePx) {
+        if (index >= 0) scrollState.animateScrollTo(value = centeredOffset(viewport = scrollState.viewportSize.takeIf { it > 0 } ?: viewportSizePx))
+    }
+    return scrollState
 }
 
 /** The narrowest a [NavigationBar] item gets before destinations overflow. */
@@ -260,11 +355,17 @@ private val RailTopPadding = 44.dp
 /** The height the expand button takes in a [NavigationRail], including the space below it. */
 private val RailHeaderHeight = 88.dp
 
+/** The space between the expand button of a [NavigationRail] and its first item. */
+private val RailHeaderSpacing = 40.dp
+
 /** The height of a collapsed [NavigationRail] item. */
 private val RailItemHeight = 64.dp
 
 /** The space between two collapsed [NavigationRail] items. */
 private val RailItemSpacing = 4.dp
+
+/** The height of an expanded [NavigationRail] item. */
+private val RailExpandedItemHeight = 56.dp
 
 /**
  * A [ModalBottomSheet] listing destinations that overflowed a [NavigationBar] or [NavigationRail].
@@ -334,11 +435,29 @@ private fun NavigationBarPreview() = Preview {
 
 @PreviewLightDark
 @Composable
+private fun NavigationBarMorePreview() = Preview {
+    NavigationBar(scrollable = false, items = getPreviewItems())
+}
+
+@PreviewLightDark
+@Composable
 private fun NavigationRailPreview() = Preview {
     NavigationRail(
         overlay = false,
         expanded = false,
         expandable = false,
+        items = getPreviewItems(),
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun NavigationRailMorePreview() = Preview {
+    NavigationRail(
+        overlay = false,
+        expanded = false,
+        expandable = false,
+        scrollable = false,
         items = getPreviewItems(),
     )
 }

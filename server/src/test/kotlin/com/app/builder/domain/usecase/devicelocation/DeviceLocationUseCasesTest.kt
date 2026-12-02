@@ -6,11 +6,15 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.firstOrNull
 import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
+import com.app.builder.domain.EntityType
+import com.app.builder.domain.Permission
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -47,6 +51,26 @@ class DeviceLocationUseCasesTest: TestCase() {
             ).successData()
         )
         assertEquals(expected = Outcome.Success(data = FakeData.deviceLocation), actual = deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid))
+    }
+
+    /** Verifies that upserting a device location triggers a notification for its user and for the users with a device location permission, but for no other user. */
+    @Test
+    fun upsertNotifiesTheUsersThatCanRead() = runServerTest {
+        ServerFlags.set { it.copy(pushSocket = true) }
+        val deviceLocationUseCases = dependency.get()
+            .useCases
+            .deviceLocationUseCases
+        val notificationsUseCases = dependency.get()
+            .useCases
+            .notificationsUseCases
+        val other = seedUser(registrationForm = registrationForm(username = "other_device_location_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation))
+
+        // FakeData.user owns the device location without any device location permission, and the admin can write every entity type.
+        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.user.uuid).firstOrNull().orEmpty().isNotEmpty())
+        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
+        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = other.user.uuid).firstOrNull().orEmpty().isEmpty())
     }
 
     /** Verifies that fetching device locations filters by last sync time and paginates using the modifiedAt/uuid cursor. */

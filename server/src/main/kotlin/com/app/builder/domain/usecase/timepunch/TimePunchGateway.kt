@@ -99,6 +99,7 @@ class TimePunchGateway(
                 it[TimePunchTable.userUuid] = timePunch.userUuid
                 it[TimePunchTable.time] = timePunch.time
                 it[TimePunchTable.punchSource] = timePunch.source.name
+                it[TimePunchTable.deviceLocationUuid] = timePunch.deviceLocationUuid
             }.insertedCount > 0
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert time punch ${timePunch.uuid}", throwable = it)
@@ -156,7 +157,8 @@ class TimePunchGateway(
         source = this[TimePunchTable.punchSource].toEnumOrNull() ?: run {
             Telemetry.error(tag = TAG, message = "Invalid time punch source: ${this[TimePunchTable.punchSource]}")
             return null
-        }
+        },
+        deviceLocationUuid = this[TimePunchTable.deviceLocationUuid]
     )
 
     companion object {

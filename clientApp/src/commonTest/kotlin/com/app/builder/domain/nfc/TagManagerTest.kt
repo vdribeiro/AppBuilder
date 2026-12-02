@@ -3,6 +3,7 @@ package com.app.builder.domain.nfc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.channels.Channel
@@ -116,9 +117,10 @@ class TagManagerTest: TestCase() {
         val user = useCases.authenticationUseCases.observeCurrentUser().first()
         assertEquals(expected = listOf(user?.uuid to TimePunch.Source.NFC), actual = created.map { it.userUuid to it.source })
         assertNotEquals(illegal = uuid, actual = created.single().uuid)
+        assertNull(actual = created.single().deviceLocationUuid)
     }
 
-    /** Verifies that a time punch upsert record stores the last known location of this device for the current user. */
+    /** Verifies that a time punch upsert record stores the last known location of this device for the current user, linked to the punch. */
     @Test
     fun timePunchUpsertRecordStoresTheLastKnownLocation() = runUnitTest {
         ClientFlags.set { it.copy(deviceLocations = true) }
@@ -140,10 +142,12 @@ class TagManagerTest: TestCase() {
         tagManager.start()
         sendTag(record = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH))
         val recorded = useCases.deviceLocationUseCases.observeDeviceLocations().first { it.isNotEmpty() }
+        val created = useCases.timePunchUseCases.observeTimePunches().first { it.isNotEmpty() }
         tagManager.stop()
 
         val user = useCases.authenticationUseCases.observeCurrentUser().first()
         assertEquals(expected = listOf(fix.uuid to user?.uuid), actual = recorded.map { it.uuid to it.userUuid })
+        assertEquals(expected = fix.uuid, actual = created.single().deviceLocationUuid)
     }
 
     /** Verifies that a user upsert record creates a user with the record's uuid. */

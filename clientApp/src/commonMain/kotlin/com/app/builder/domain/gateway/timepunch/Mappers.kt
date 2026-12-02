@@ -14,7 +14,8 @@ fun TimePunchSchema.toTimePunch(): TimePunch = TimePunch(
     deletedAt = deletedAt,
     userUuid = userUuid,
     time = time,
-    source = source
+    source = source,
+    deviceLocationUuid = deviceLocationUuid
 )
 
 /**
@@ -28,5 +29,6 @@ fun TimePunch.toTimePunchSchema(): TimePunchSchema = TimePunchSchema(
     deletedAt = deletedAt,
     userUuid = userUuid,
     time = time,
-    source = source
+    source = source,
+    deviceLocationUuid = deviceLocationUuid
 )

@@ -32,7 +32,7 @@ import com.app.builder.ui.store.Store
  * @param state Initial time punch list state.
  * @property router The router used for navigation.
  * @property timePunchUseCases Use cases used to observe and create time punches.
- * @property deviceLocationUseCases Use cases used to record the location of this device.
+ * @property deviceLocationUseCases Use cases used to store the location of this device recorded with a punch.
  * @property userUseCases Use cases used to observe the users that punched the clock.
  * @property authenticationUseCases Use cases used to observe the current user.
  * @property lastKnownLocation Returns the last known location of this device, or `null` when there is none.
@@ -55,7 +55,6 @@ class TimePunchListScreenStore(
         when (action) {
             is TimePunchListScreenAction.SelectTimePunch -> selectTimePunch(action = action)
             TimePunchListScreenAction.Punch -> punch(state = state)
-            TimePunchListScreenAction.RecordDeviceLocation -> recordDeviceLocation(state = state)
         }
     }
 
@@ -124,26 +123,16 @@ class TimePunchListScreenStore(
     }
 
     /**
-     * Creates a manual time punch at the current time for the current user.
+     * Creates a manual time punch at the current time for the current user, together with the last known location of this device when there is one.
      *
      * @param state Time punch list state at the time the punch was requested.
      * @return The [Job] representing this execution.
      */
     private fun punch(state: TimePunchListScreenState): Job = launch(id = "punch") {
         val userUuid = state.userUuid ?: return@launch
-        timePunchUseCases.upsertTimePunch(timePunch = TimePunch(userUuid = userUuid))
-    }
-
-    /**
-     * Stores the last known location of this device for the current user, when there is one.
-     *
-     * @param state Time punch list state at the time the location was requested.
-     * @return The [Job] representing this execution.
-     */
-    private fun recordDeviceLocation(state: TimePunchListScreenState): Job = launch(id = "recordDeviceLocation") {
-        val userUuid = state.userUuid ?: return@launch
-        val deviceLocation = lastKnownLocation() ?: return@launch
-        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = deviceLocation.toDeviceLocation(userUuid = userUuid))
+        val deviceLocation = lastKnownLocation()?.toDeviceLocation(userUuid = userUuid)
+        timePunchUseCases.upsertTimePunch(timePunch = TimePunch(userUuid = userUuid, deviceLocationUuid = deviceLocation?.uuid))
+        deviceLocation?.let { deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
     }
 
     companion object {

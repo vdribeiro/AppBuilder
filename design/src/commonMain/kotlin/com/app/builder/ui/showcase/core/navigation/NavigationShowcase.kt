@@ -39,7 +39,9 @@ fun NavigationShowcase() {
         verticalArrangement = Arrangement.spacedBy(space = 32.dp),
     ) {
         ShowcaseSection(title = "Navigation Bar") { NavigationBarPreview() }
+        ShowcaseSection(title = "Navigation Bar with More") { NavigationBarMorePreview() }
         ShowcaseSection(title = "Navigation Rail") { NavigationRailPreview() }
+        ShowcaseSection(title = "Navigation Rail with More") { NavigationRailMorePreview() }
         ShowcaseSection(title = "Navigation Rail Expanded") { NavigationRailExpandedPreview() }
         ShowcaseSection(title = "Navigation Rail Expandable") { NavigationRailExpandablePreview() }
         ShowcaseSection(title = "Navigation Rail with Overlay") { NavigationRailOverlayPreview() }
@@ -101,6 +103,24 @@ private fun RailContainer(height: Dp, content: @Composable RowScope.() -> Unit) 
 @Composable
 private fun NavigationBarPreview() {
     NavigationBar(items = getItems())
+}
+
+@Composable
+private fun NavigationBarMorePreview() {
+    NavigationBar(scrollable = false, items = getItems())
+}
+
+@Composable
+private fun NavigationRailMorePreview() {
+    RailContainer(height = 520.dp) {
+        NavigationRail(
+            overlay = false,
+            expanded = false,
+            expandable = false,
+            scrollable = false,
+            items = getItems(),
+        )
+    }
 }
 
 @Composable

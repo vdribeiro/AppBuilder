@@ -68,15 +68,16 @@ class TimePunchUseCasesTest: TestCase() {
         )
     }
 
-    /** Verifies that fetching a single time punch returns it, and not found for an unknown uuid. */
+    /** Verifies that fetching a single time punch returns it, its device location uuid included, and not found for an unknown uuid. */
     @Test
     fun getTimePunch() = runServerTest {
         val timePunchUseCases = dependency.get()
             .useCases
             .timePunchUseCases
+        val timePunch = FakeData.timePunch.copy(deviceLocationUuid = uuid())
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch))
-        assertEquals(expected = FakeData.timePunch, actual = timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid).successData())
+        assertEquals(expected = Outcome.Success(data = Unit), actual = timePunchUseCases.upsertTimePunch(timePunch = timePunch))
+        assertEquals(expected = timePunch, actual = timePunchUseCases.getTimePunch(uuid = timePunch.uuid).successData())
         assertEquals(expected = Outcome.NotFound, actual = timePunchUseCases.getTimePunch(uuid = uuid()))
     }
 

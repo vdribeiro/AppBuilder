@@ -71,7 +71,7 @@ class Gateways(
     override val userUseCases: UserUseCases = UserGateway(database = database)
     override val accountUseCases: AccountUseCases = AccountGateway(database = database)
     override val seedUseCases: SeedUseCases = SeedGateway(database = database, authenticationUseCases = authenticationUseCases, accountUseCases = accountUseCases)
-    override val deviceLocationUseCases: DeviceLocationUseCases = DeviceLocationGateway(database = database)
+    override val deviceLocationUseCases: DeviceLocationUseCases = DeviceLocationGateway(database = database, notificationsUseCases = notificationsUseCases)
     override val taskUseCases: TaskUseCases = TaskGateway(database = database, notificationsUseCases = notificationsUseCases)
     override val timePunchUseCases: TimePunchUseCases = TimePunchGateway(database = database, notificationsUseCases = notificationsUseCases)
     override val fileUseCases: FileUseCases = FileGateway(database = database, fileStorage = fileStorage)

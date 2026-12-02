@@ -122,11 +122,12 @@ class TimePunchListScreenStoreTest: TestCase() {
         val created = useCases.timePunchUseCases.observeTimePunches().first { it.isNotEmpty() }.single()
         assertEquals(expected = FakeData.adminUser.uuid, actual = created.userUuid)
         assertEquals(expected = TimePunch.Source.MANUAL, actual = created.source)
+        assertNull(actual = created.deviceLocationUuid)
     }
 
-    /** Verifies that recording a device location stores the last known location of this device for the current user. */
+    /** Verifies that punching the clock stores the last known location of this device for the current user, linked to the punch. */
     @Test
-    fun recordDeviceLocationStoresTheFixForTheCurrentUser() = runUnitTest {
+    fun punchStoresTheLastKnownLocation() = runUnitTest {
         val useCases = loggedInUseCases()
         val fix = DeviceLocation(
             uuid = uuid(),
@@ -144,11 +145,13 @@ class TimePunchListScreenStoreTest: TestCase() {
         val store = store(useCases = useCases, lastKnownLocation = fix)
         store.stateFlow.first { it.userUuid != null }
 
-        store.send(action = TimePunchListScreenAction.RecordDeviceLocation)
+        store.send(action = TimePunchListScreenAction.Punch)
 
         val recorded = useCases.deviceLocationUseCases.observeDeviceLocations().first { it.isNotEmpty() }.single()
+        val created = useCases.timePunchUseCases.observeTimePunches().first { it.isNotEmpty() }.single()
         assertEquals(expected = fix.uuid, actual = recorded.uuid)
         assertEquals(expected = FakeData.adminUser.uuid, actual = recorded.userUuid)
         assertEquals(expected = fix.latitude to fix.longitude, actual = recorded.latitude to recorded.longitude)
+        assertEquals(expected = fix.uuid, actual = created.deviceLocationUuid)
     }
 }

@@ -67,10 +67,7 @@ fun TimePunchListScreen(
                 Tooltip(text = getTranslation(key = "time_punch_punch")) {
                     Fab(
                         modifier = Modifier.testTag(tag = "time_punch_punch"),
-                        onClick = {
-                            store.send(action = TimePunchListScreenAction.Punch)
-                            store.send(action = TimePunchListScreenAction.RecordDeviceLocation)
-                        },
+                        onClick = { store.send(action = TimePunchListScreenAction.Punch) },
                         content = { Icon(imageVector = Icons.Default.TouchApp, contentDescription = getTranslation(key = "time_punch_punch")) }
                     )
                 }
