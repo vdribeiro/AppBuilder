@@ -19,8 +19,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
@@ -54,8 +53,9 @@ import com.app.builder.ui.getTranslation
 fun FiltersButton(expanded: Boolean, onClick: (Boolean) -> Unit) {
     Button(
         modifier = Modifier.testTag(tag = "action_expand"),
-        onClick = { onClick(!expanded) },
-        content = { Icon(imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore) }
+        checked = expanded,
+        onClick = { onClick(it) },
+        content = { Icon(imageVector = Icons.Default.FilterAlt) }
     )
 }
 
