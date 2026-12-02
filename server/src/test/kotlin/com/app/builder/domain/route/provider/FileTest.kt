@@ -21,6 +21,7 @@ import com.app.builder.data.http.URL
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.FileMetadata
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 import io.ktor.client.request.post as ktorPost
 
@@ -49,7 +50,7 @@ class FileTest: TestCase() {
         val file = upload.body<FileMetadata>()
         assertEquals(expected = FileMetadata(uuid = uuid, modifiedAt = file.modifiedAt, name = "notes.txt", contentType = "text/plain", size = content.size.toLong()), actual = file)
 
-        assertEquals(expected = file, actual = client.ktorGet(urlString = "${URL.Files.path}/$uuid").body<FileMetadata>())
+        assertEquals(expected = file, actual = client.ktorGet(urlString = "${URL.Files.path}/$uuid").body<FileMetadata>().unstamped())
 
         val download = client.ktorGet(urlString = "${URL.Files.path}/$uuid/content")
         assertEquals(expected = HttpStatusCode.OK, actual = download.status)

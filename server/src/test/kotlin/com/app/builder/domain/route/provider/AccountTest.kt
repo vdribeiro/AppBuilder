@@ -21,6 +21,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class AccountTest: TestCase() {
@@ -45,7 +46,7 @@ class AccountTest: TestCase() {
         val response = client.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.adminUser.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
         assertFalse(actual = response.bodyAsText().contains(other = "password", ignoreCase = true))
-        assertEquals(expected = FakeData.adminAccount, actual = response.body<Account>())
+        assertEquals(expected = FakeData.adminAccount, actual = response.body<Account>().unstamped())
     }
 
     /** Verifies that reading an account is forbidden for a user without any account permission. */
@@ -96,8 +97,8 @@ class AccountTest: TestCase() {
 
         val response = adminClient.post(request = HttpRequest(url = URL.Accounts), body = updated)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = updated, actual = response.body<Account>())
-        assertEquals(expected = updated, actual = adminClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").body<Account>())
+        assertEquals(expected = updated, actual = response.body<Account>().unstamped())
+        assertEquals(expected = updated, actual = adminClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").body<Account>().unstamped())
     }
 
     /** Verifies that a permission change applies to the account's existing session before its access token expires. */

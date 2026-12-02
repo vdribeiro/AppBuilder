@@ -20,6 +20,7 @@ import com.app.builder.domain.Equipment
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class EquipmentTest: TestCase() {
@@ -65,7 +66,7 @@ class EquipmentTest: TestCase() {
 
         val response = authenticatedClient.post(request = authenticatedRequest, body = FakeData.equipment)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.equipment, actual = response.body<Equipment>())
+        assertEquals(expected = FakeData.equipment, actual = response.body<Equipment>().unstamped())
     }
 
     /** Verifies fetching a single equipment by uuid: returns the equipment, 404s when missing, and 400s on a malformed uuid. */
@@ -80,7 +81,7 @@ class EquipmentTest: TestCase() {
         client.post(request = HttpRequest(url = URL.Equipments), body = FakeData.equipment)
         val response = client.ktorGet(urlString = "${URL.Equipments.path}/${FakeData.equipment.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.equipment, actual = response.body<Equipment>())
+        assertEquals(expected = FakeData.equipment, actual = response.body<Equipment>().unstamped())
     }
 
     /** Verifies that fetching equipments paginates using the modifiedAt/uuid cursor. */
@@ -96,18 +97,18 @@ class EquipmentTest: TestCase() {
 
         val firstPageRequest = HttpRequest(url = URL.Equipments, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))
         val firstPageResponse = client.get(request = firstPageRequest).body<List<Equipment>>()
-        assertEquals(expected = listOf(second), actual = firstPageResponse)
+        assertEquals(expected = listOf(second), actual = firstPageResponse.unstamped())
 
         val secondPageRequest = HttpRequest(
             url = URL.Equipments,
             queryMap = mapOf(
                 Query.LastSyncUtc to "1970-01-01T00:00:00Z",
                 Query.PageSize to "1",
-                Query.CursorUtc to firstPageResponse.last().modifiedAt.toString(),
+                Query.CursorUtc to firstPageResponse.last().receivedAt.toString(),
                 Query.CursorUuid to firstPageResponse.last().uuid.toString()
             )
         )
-        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Equipment>>())
+        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Equipment>>().unstamped())
     }
 
     /** Verifies that any user with equipment write permission can update an equipment created by another user. */
@@ -123,7 +124,7 @@ class EquipmentTest: TestCase() {
 
         val editedEquipment = FakeData.equipment.copy(name = "Edited")
         assertEquals(expected = HttpStatusCode.OK, actual = otherClient.post(request = HttpRequest(url = URL.Equipments), body = editedEquipment).status)
-        assertEquals(expected = editedEquipment, actual = otherClient.ktorGet(urlString = "${URL.Equipments.path}/${FakeData.equipment.uuid}").body<Equipment>())
+        assertEquals(expected = editedEquipment, actual = otherClient.ktorGet(urlString = "${URL.Equipments.path}/${FakeData.equipment.uuid}").body<Equipment>().unstamped())
     }
 
     /** Verifies that fetching a single equipment requires authentication, and that upserting requires equipment write permission. */

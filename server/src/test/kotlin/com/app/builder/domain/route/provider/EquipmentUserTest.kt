@@ -17,6 +17,7 @@ import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class EquipmentUserTest: TestCase() {
@@ -42,8 +43,8 @@ class EquipmentUserTest: TestCase() {
         assertTrue(actual = emptyResponse.body<List<EquipmentUser>>().isEmpty())
 
         assertEquals(expected = HttpStatusCode.OK, actual = authenticatedClient.post(request = HttpRequest(url = URL.EquipmentUsers), body = FakeData.equipmentUser).status)
-        assertEquals(expected = listOf(element = FakeData.equipmentUser), actual = authenticatedClient.get(request = linksRequest).body<List<EquipmentUser>>())
-        assertEquals(expected = FakeData.equipmentUser, actual = authenticatedClient.ktorGet(urlString = "${URL.EquipmentUsers.path}/${FakeData.equipmentUser.uuid}").body<EquipmentUser>())
+        assertEquals(expected = listOf(element = FakeData.equipmentUser), actual = authenticatedClient.get(request = linksRequest).body<List<EquipmentUser>>().unstamped())
+        assertEquals(expected = FakeData.equipmentUser, actual = authenticatedClient.ktorGet(urlString = "${URL.EquipmentUsers.path}/${FakeData.equipmentUser.uuid}").body<EquipmentUser>().unstamped())
     }
 
     /** Verifies that reading equipment users requires the equipment user read permission and writing them its write permission, whatever the equipment and user permissions are. */

@@ -15,6 +15,7 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class MaterialUseCasesTest: TestCase() {
 
@@ -37,7 +38,7 @@ class MaterialUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isEmpty())
         assertTrue(actual = materialUseCases.getMaterials(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
         assertEquals(expected = Outcome.Success(data = Unit), actual = materialUseCases.upsertMaterial(material = FakeData.material))
-        assertEquals(expected = listOf(element = FakeData.material), actual = materialUseCases.getMaterials(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData())
+        assertEquals(expected = listOf(element = FakeData.material), actual = materialUseCases.getMaterials(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
 
@@ -49,7 +50,7 @@ class MaterialUseCasesTest: TestCase() {
             .materialUseCases
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = materialUseCases.upsertMaterial(material = FakeData.material))
-        assertEquals(expected = FakeData.material, actual = materialUseCases.getMaterial(uuid = FakeData.material.uuid).successData())
+        assertEquals(expected = FakeData.material, actual = materialUseCases.getMaterial(uuid = FakeData.material.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = materialUseCases.getMaterial(uuid = uuid()))
     }
 

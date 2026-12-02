@@ -21,6 +21,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.TimePunch
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class TimePunchTest: TestCase() {
@@ -51,7 +52,7 @@ class TimePunchTest: TestCase() {
         authenticatedClient.post(request = HttpRequest(url = URL.TimePunches), body = adminTimePunch)
         val listResponse = authenticatedClient.get(request = timePunchesRequest)
         assertEquals(expected = HttpStatusCode.OK, actual = listResponse.status)
-        assertEquals(expected = listOf(adminTimePunch), actual = listResponse.body<List<TimePunch>>())
+        assertEquals(expected = listOf(adminTimePunch), actual = listResponse.body<List<TimePunch>>().unstamped())
     }
 
     /** Verifies that upserting a time punch requires authentication and a valid body, and returns the saved time punch. */
@@ -69,7 +70,7 @@ class TimePunchTest: TestCase() {
 
         val response = authenticatedClient.post(request = authenticatedRequest, body = adminTimePunch)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = adminTimePunch, actual = response.body<TimePunch>())
+        assertEquals(expected = adminTimePunch, actual = response.body<TimePunch>().unstamped())
     }
 
     /** Verifies fetching a single time punch by uuid: returns the time punch, 404s when missing, and 400s on a malformed uuid. */
@@ -84,7 +85,7 @@ class TimePunchTest: TestCase() {
         client.post(request = HttpRequest(url = URL.TimePunches), body = adminTimePunch)
         val response = client.ktorGet(urlString = "${URL.TimePunches.path}/${adminTimePunch.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = adminTimePunch, actual = response.body<TimePunch>())
+        assertEquals(expected = adminTimePunch, actual = response.body<TimePunch>().unstamped())
     }
 
     /** Verifies that fetching time punches paginates using the modifiedAt/uuid cursor. */
@@ -100,18 +101,18 @@ class TimePunchTest: TestCase() {
 
         val firstPageRequest = HttpRequest(url = URL.TimePunches, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))
         val firstPageResponse = client.get(request = firstPageRequest).body<List<TimePunch>>()
-        assertEquals(expected = listOf(second), actual = firstPageResponse)
+        assertEquals(expected = listOf(second), actual = firstPageResponse.unstamped())
 
         val secondPageRequest = HttpRequest(
             url = URL.TimePunches,
             queryMap = mapOf(
                 Query.LastSyncUtc to "1970-01-01T00:00:00Z",
                 Query.PageSize to "1",
-                Query.CursorUtc to firstPageResponse.last().modifiedAt.toString(),
+                Query.CursorUtc to firstPageResponse.last().receivedAt.toString(),
                 Query.CursorUuid to firstPageResponse.last().uuid.toString()
             )
         )
-        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<TimePunch>>())
+        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<TimePunch>>().unstamped())
     }
 
     /** Verifies that a user without any time punch permission creates its own time punch and reads it back, alone, from the list and by uuid. */
@@ -126,9 +127,9 @@ class TimePunchTest: TestCase() {
         val userClient = createClient(token = bearerToken.accessToken)
         val response = userClient.post(request = HttpRequest(url = URL.TimePunches), body = FakeData.timePunch)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.timePunch, actual = response.body<TimePunch>())
+        assertEquals(expected = FakeData.timePunch, actual = response.body<TimePunch>().unstamped())
 
-        assertEquals(expected = listOf(FakeData.timePunch), actual = userClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>())
+        assertEquals(expected = listOf(FakeData.timePunch), actual = userClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>().unstamped())
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.ktorGet(urlString = "${URL.TimePunches.path}/${FakeData.timePunch.uuid}").status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.TimePunches.path}/${adminTimePunch.uuid}").status)
 
@@ -151,7 +152,7 @@ class TimePunchTest: TestCase() {
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = adminTimePunch).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        assertEquals(expected = FakeData.timePunch, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${FakeData.timePunch.uuid}").body<TimePunch>())
+        assertEquals(expected = FakeData.timePunch, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${FakeData.timePunch.uuid}").body<TimePunch>().unstamped())
     }
 
     /** Verifies that a user with time punch read permission reads the time punches of every user, but still only creates its own. */
@@ -165,8 +166,8 @@ class TimePunchTest: TestCase() {
         val readerAuth = seedUser(registrationForm = registrationForm(username = "time_punch_reader", permissions = mapOf(EntityType.TIME_PUNCH to Permission.READ)))
         val readerClient = createClient(token = readerAuth.bearer.accessToken)
 
-        assertEquals(expected = listOf(adminTimePunch), actual = readerClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>())
-        assertEquals(expected = adminTimePunch, actual = readerClient.ktorGet(urlString = "${URL.TimePunches.path}/${adminTimePunch.uuid}").body<TimePunch>())
+        assertEquals(expected = listOf(adminTimePunch), actual = readerClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>().unstamped())
+        assertEquals(expected = adminTimePunch, actual = readerClient.ktorGet(urlString = "${URL.TimePunches.path}/${adminTimePunch.uuid}").body<TimePunch>().unstamped())
         assertEquals(expected = HttpStatusCode.Forbidden, actual = readerClient.post(request = HttpRequest(url = URL.TimePunches), body = adminTimePunch.copy(deletedAt = now())).status)
         assertEquals(expected = HttpStatusCode.OK, actual = readerClient.post(request = HttpRequest(url = URL.TimePunches), body = TimePunch(userUuid = readerAuth.user.uuid)).status)
     }
@@ -183,7 +184,7 @@ class TimePunchTest: TestCase() {
         val request = HttpRequest(url = URL.TimePunches)
         val editedTimePunch = FakeData.timePunch.copy(time = now() - 1.hours, modifiedAt = now() + 1.seconds)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = editedTimePunch).status)
-        assertEquals(expected = editedTimePunch, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${FakeData.timePunch.uuid}").body<TimePunch>())
+        assertEquals(expected = editedTimePunch, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${FakeData.timePunch.uuid}").body<TimePunch>().unstamped())
 
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = editedTimePunch.copy(deletedAt = now())).status)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = TimePunch(userUuid = FakeData.user.uuid)).status)

@@ -15,6 +15,7 @@ import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class SeedUseCasesTest: TestCase() {
 
@@ -90,7 +91,7 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedTranslations(translations = FakeData.translations))
         assertEquals(
             expected = FakeData.translations.sortedWith(comparator = compareBy({ it.languageIso }, { it.key })),
-            actual = useCases.translationUseCases.getTranslations().successData()
+            actual = useCases.translationUseCases.getTranslations().successData().unstamped()
         )
     }
 
@@ -118,7 +119,7 @@ class SeedUseCasesTest: TestCase() {
             expected = Outcome.Success(data = Unit),
             actual = useCases.seedUseCases.seedTranslations(translations = listOf(translation, translation.copy(value = "duplicate")))
         )
-        assertEquals(expected = listOf(element = translation), actual = useCases.translationUseCases.getTranslations().successData())
+        assertEquals(expected = listOf(element = translation), actual = useCases.translationUseCases.getTranslations().successData().unstamped())
     }
 
     /** Verifies that seeding stores every entity of the seed, and that a seeded account can log in. */
@@ -128,21 +129,21 @@ class SeedUseCasesTest: TestCase() {
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedEntities(seed = seed))
 
-        assertEquals(expected = seedUser, actual = useCases.userUseCases.getUser(uuid = seedUser.uuid).successData())
-        assertEquals(expected = seedRegistration.user, actual = useCases.userUseCases.getUser(uuid = seedRegistration.user.uuid).successData())
+        assertEquals(expected = seedUser, actual = useCases.userUseCases.getUser(uuid = seedUser.uuid).successData().unstamped())
+        assertEquals(expected = seedRegistration.user, actual = useCases.userUseCases.getUser(uuid = seedRegistration.user.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = useCases.accountUseCases.getAccount(userUuid = seedUser.uuid))
-        assertEquals(expected = seedRegistration.account, actual = useCases.accountUseCases.getAccount(userUuid = seedRegistration.user.uuid).successData())
+        assertEquals(expected = seedRegistration.account, actual = useCases.accountUseCases.getAccount(userUuid = seedRegistration.user.uuid).successData().unstamped())
         assertEquals(expected = seedRegistration.account, actual = useCases.authenticationUseCases.login(credentials = seedRegistration.credentials).authentication().account)
-        assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData())
-        assertEquals(expected = FakeData.timePunch, actual = useCases.timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid).successData())
-        assertEquals(expected = FakeData.equipment, actual = useCases.equipmentUseCases.getEquipment(uuid = FakeData.equipment.uuid).successData())
-        assertEquals(expected = FakeData.building, actual = useCases.buildingUseCases.getBuilding(uuid = FakeData.building.uuid).successData())
-        assertEquals(expected = FakeData.material, actual = useCases.materialUseCases.getMaterial(uuid = FakeData.material.uuid).successData())
-        assertEquals(expected = FakeData.buildingEquipment, actual = useCases.buildingEquipmentUseCases.getBuildingEquipment(uuid = FakeData.buildingEquipment.uuid).successData())
-        assertEquals(expected = FakeData.buildingMaterial, actual = useCases.buildingMaterialUseCases.getBuildingMaterial(uuid = FakeData.buildingMaterial.uuid).successData())
-        assertEquals(expected = FakeData.buildingUser, actual = useCases.buildingUserUseCases.getBuildingUser(uuid = FakeData.buildingUser.uuid).successData())
-        assertEquals(expected = FakeData.equipmentUser, actual = useCases.equipmentUserUseCases.getEquipmentUser(uuid = FakeData.equipmentUser.uuid).successData())
-        assertEquals(expected = listOf(element = FakeData.registry), actual = registries())
+        assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.timePunch, actual = useCases.timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.equipment, actual = useCases.equipmentUseCases.getEquipment(uuid = FakeData.equipment.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.building, actual = useCases.buildingUseCases.getBuilding(uuid = FakeData.building.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.material, actual = useCases.materialUseCases.getMaterial(uuid = FakeData.material.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.buildingEquipment, actual = useCases.buildingEquipmentUseCases.getBuildingEquipment(uuid = FakeData.buildingEquipment.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.buildingMaterial, actual = useCases.buildingMaterialUseCases.getBuildingMaterial(uuid = FakeData.buildingMaterial.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.buildingUser, actual = useCases.buildingUserUseCases.getBuildingUser(uuid = FakeData.buildingUser.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.equipmentUser, actual = useCases.equipmentUserUseCases.getEquipmentUser(uuid = FakeData.equipmentUser.uuid).successData().unstamped())
+        assertEquals(expected = listOf(element = FakeData.registry), actual = registries().unstamped())
     }
 
     /** Verifies that seeding inserts only the entities that are not stored yet, keeping the stored ones unchanged. */
@@ -155,9 +156,9 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedEntities(seed = seed))
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedEntities(seed = seed))
 
-        assertEquals(expected = stored, actual = useCases.buildingUseCases.getBuilding(uuid = stored.uuid).successData())
-        assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData())
-        assertEquals(expected = listOf(element = FakeData.registry), actual = registries())
+        assertEquals(expected = stored, actual = useCases.buildingUseCases.getBuilding(uuid = stored.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData().unstamped())
+        assertEquals(expected = listOf(element = FakeData.registry), actual = registries().unstamped())
     }
 
     /** Verifies that seeding a list holding the same uuid twice stores the first one. */
@@ -169,7 +170,7 @@ class SeedUseCasesTest: TestCase() {
             expected = Outcome.Success(data = Unit),
             actual = useCases.seedUseCases.seedEntities(seed = Seed(tasks = listOf(FakeData.task, FakeData.task.copy(title = "duplicate"))))
         )
-        assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData())
+        assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData().unstamped())
     }
 
     /** Verifies that seeding skips the account of a user that already has one and the account whose username is taken, storing their users. */
@@ -184,8 +185,8 @@ class SeedUseCasesTest: TestCase() {
             actual = useCases.seedUseCases.seedEntities(seed = Seed(registrations = listOf(sameUser, sameUsername)))
         )
 
-        assertEquals(expected = FakeData.account, actual = useCases.accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData())
-        assertEquals(expected = sameUsername.user, actual = useCases.userUseCases.getUser(uuid = sameUsername.user.uuid).successData())
+        assertEquals(expected = FakeData.account, actual = useCases.accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
+        assertEquals(expected = sameUsername.user, actual = useCases.userUseCases.getUser(uuid = sameUsername.user.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = useCases.accountUseCases.getAccount(userUuid = sameUsername.user.uuid))
     }
 

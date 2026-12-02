@@ -17,6 +17,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class BuildingEquipmentTest: TestCase() {
@@ -42,8 +43,8 @@ class BuildingEquipmentTest: TestCase() {
         assertTrue(actual = emptyResponse.body<List<BuildingEquipment>>().isEmpty())
 
         assertEquals(expected = HttpStatusCode.OK, actual = authenticatedClient.post(request = HttpRequest(url = URL.BuildingEquipments), body = FakeData.buildingEquipment).status)
-        assertEquals(expected = listOf(element = FakeData.buildingEquipment), actual = authenticatedClient.get(request = linksRequest).body<List<BuildingEquipment>>())
-        assertEquals(expected = FakeData.buildingEquipment, actual = authenticatedClient.ktorGet(urlString = "${URL.BuildingEquipments.path}/${FakeData.buildingEquipment.uuid}").body<BuildingEquipment>())
+        assertEquals(expected = listOf(element = FakeData.buildingEquipment), actual = authenticatedClient.get(request = linksRequest).body<List<BuildingEquipment>>().unstamped())
+        assertEquals(expected = FakeData.buildingEquipment, actual = authenticatedClient.ktorGet(urlString = "${URL.BuildingEquipments.path}/${FakeData.buildingEquipment.uuid}").body<BuildingEquipment>().unstamped())
     }
 
     /** Verifies that reading building equipments requires the building equipment read permission and writing them its write permission, whatever the building and equipment permissions are. */

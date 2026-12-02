@@ -18,6 +18,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class DeviceLocationUseCasesTest: TestCase() {
 
@@ -48,7 +49,7 @@ class DeviceLocationUseCasesTest: TestCase() {
                 cursorUtc = null,
                 cursorUuid = null,
                 pageSize = ServerConfigs.value.pageSize
-            ).successData()
+            ).successData().unstamped()
         )
         assertEquals(expected = Outcome.Success(data = FakeData.deviceLocation), actual = deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid))
     }
@@ -89,7 +90,7 @@ class DeviceLocationUseCasesTest: TestCase() {
 
         assertEquals(
             expected = listOf(recent),
-            actual = deviceLocationUseCases.getDeviceLocations(userUuid = null, lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
+            actual = deviceLocationUseCases.getDeviceLocations(userUuid = null, lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped()
         )
         assertTrue(
             actual = deviceLocationUseCases.getDeviceLocations(userUuid = null, lastSyncUtc = now + 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty()
@@ -102,16 +103,16 @@ class DeviceLocationUseCasesTest: TestCase() {
             cursorUuid = null,
             pageSize = 1
         ).successData()
-        assertEquals(expected = listOf(recent), actual = firstPage)
+        assertEquals(expected = listOf(recent), actual = firstPage.unstamped())
 
         val secondPage = deviceLocationUseCases.getDeviceLocations(
             userUuid = null,
             lastSyncUtc = Instant.UNIX_EPOCH,
-            cursorUtc = firstPage.last().modifiedAt,
+            cursorUtc = firstPage.last().receivedAt,
             cursorUuid = firstPage.last().uuid,
             pageSize = 1
         ).successData()
-        assertEquals(expected = listOf(old), actual = secondPage)
+        assertEquals(expected = listOf(old), actual = secondPage.unstamped())
     }
 
     /** Verifies that fetching the device locations of a user leaves out the ones of every other user. */
@@ -132,7 +133,7 @@ class DeviceLocationUseCasesTest: TestCase() {
                 cursorUtc = null,
                 cursorUuid = null,
                 pageSize = ServerConfigs.value.pageSize
-            ).successData()
+            ).successData().unstamped()
         )
     }
 

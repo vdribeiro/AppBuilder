@@ -16,6 +16,7 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class EquipmentUserUseCasesTest: TestCase() {
 
@@ -40,7 +41,7 @@ class EquipmentUserUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = equipmentUserUseCases.upsertEquipmentUser(equipmentUser = FakeData.equipmentUser))
         assertEquals(
             expected = listOf(element = FakeData.equipmentUser),
-            actual = equipmentUserUseCases.getEquipmentUsers(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
+            actual = equipmentUserUseCases.getEquipmentUsers(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped()
         )
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
@@ -59,7 +60,7 @@ class EquipmentUserUseCasesTest: TestCase() {
         equipmentUserUseCases.upsertEquipmentUser(equipmentUser = relinked)
 
         val links = equipmentUserUseCases.getEquipmentUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
-        assertEquals(expected = listOf(element = relinked), actual = links)
+        assertEquals(expected = listOf(element = relinked), actual = links.unstamped())
     }
 
     /** Verifies that fetching a single equipment user returns it, and not found for an unknown uuid. */
@@ -70,7 +71,7 @@ class EquipmentUserUseCasesTest: TestCase() {
             .equipmentUserUseCases
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = equipmentUserUseCases.upsertEquipmentUser(equipmentUser = FakeData.equipmentUser))
-        assertEquals(expected = FakeData.equipmentUser, actual = equipmentUserUseCases.getEquipmentUser(uuid = FakeData.equipmentUser.uuid).successData())
+        assertEquals(expected = FakeData.equipmentUser, actual = equipmentUserUseCases.getEquipmentUser(uuid = FakeData.equipmentUser.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = equipmentUserUseCases.getEquipmentUser(uuid = uuid()))
     }
 

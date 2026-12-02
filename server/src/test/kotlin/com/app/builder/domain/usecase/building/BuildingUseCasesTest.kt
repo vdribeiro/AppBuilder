@@ -15,6 +15,7 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class BuildingUseCasesTest: TestCase() {
 
@@ -37,7 +38,7 @@ class BuildingUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isEmpty())
         assertTrue(actual = buildingUseCases.getBuildings(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
         assertEquals(expected = Outcome.Success(data = Unit), actual = buildingUseCases.upsertBuilding(building = FakeData.building))
-        assertEquals(expected = listOf(element = FakeData.building), actual = buildingUseCases.getBuildings(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData())
+        assertEquals(expected = listOf(element = FakeData.building), actual = buildingUseCases.getBuildings(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
 
@@ -49,7 +50,7 @@ class BuildingUseCasesTest: TestCase() {
             .buildingUseCases
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = buildingUseCases.upsertBuilding(building = FakeData.building))
-        assertEquals(expected = FakeData.building, actual = buildingUseCases.getBuilding(uuid = FakeData.building.uuid).successData())
+        assertEquals(expected = FakeData.building, actual = buildingUseCases.getBuilding(uuid = FakeData.building.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = buildingUseCases.getBuilding(uuid = uuid()))
     }
 

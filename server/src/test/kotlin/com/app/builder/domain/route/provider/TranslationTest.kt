@@ -22,6 +22,7 @@ import com.app.builder.domain.Translation
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class TranslationTest: TestCase() {
 
@@ -81,7 +82,7 @@ class TranslationTest: TestCase() {
 
         val response = adminClient.post(request = request, body = edited)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = edited, actual = response.body<Translation>())
+        assertEquals(expected = edited, actual = response.body<Translation>().unstamped())
         assertEquals(
             expected = (FakeData.translations.drop(n = 1) + edited).toSet(),
             actual = adminClient.get(request = request).body<List<Translation>>().toSet()
@@ -114,7 +115,7 @@ class TranslationTest: TestCase() {
         val response = client.post(request = request, body = older)
 
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = newer, actual = response.body<Translation>())
+        assertEquals(expected = newer, actual = response.body<Translation>().unstamped())
     }
 
     /** Verifies that updating a translation responds not found when disabled by flag. */

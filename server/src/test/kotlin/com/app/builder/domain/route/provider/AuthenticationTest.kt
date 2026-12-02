@@ -28,6 +28,7 @@ import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class AuthenticationTest: TestCase() {
@@ -47,13 +48,13 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Register), body = "No form").status)
         val response = client.post(request = HttpRequest(url = URL.Register), body = form)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = form.account, actual = response.body<Account>())
+        assertEquals(expected = form.account, actual = response.body<Account>().unstamped())
         assertFalse(actual = response.bodyAsText().contains(other = "accessToken"))
         assertFalse(actual = response.bodyAsText().contains(other = "refreshToken"))
 
         val user = client.ktorGet(urlString = "${URL.Users.path}/${form.user.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = user.status)
-        assertEquals(expected = form.user, actual = user.body<User>())
+        assertEquals(expected = form.user, actual = user.body<User>().unstamped())
         assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = null).post(request = HttpRequest(url = URL.Login), body = form.credentials).status)
     }
 
@@ -84,7 +85,7 @@ class AuthenticationTest: TestCase() {
         ).forEach { (password, failure) ->
             val response = client.post(request = HttpRequest(url = URL.Register), body = form.copy(password = password))
             assertEquals(expected = HttpStatusCode.BadRequest, actual = response.status)
-            assertEquals(expected = failure, actual = response.body<PasswordFailure>())
+            assertEquals(expected = failure, actual = response.body<PasswordFailure>().unstamped())
         }
     }
 
@@ -110,7 +111,7 @@ class AuthenticationTest: TestCase() {
 
         val response = client.post(request = HttpRequest(url = URL.Register), body = form.copy(user = form.user.copy(name = "Overwritten")))
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = existingUser, actual = client.ktorGet(urlString = "${URL.Users.path}/${form.user.uuid}").body<User>())
+        assertEquals(expected = existingUser, actual = client.ktorGet(urlString = "${URL.Users.path}/${form.user.uuid}").body<User>().unstamped())
     }
 
     /** Verifies that registering requires the account write permission, even for a user with the user write permission. */
@@ -214,11 +215,11 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.ChangePassword), body = passwordChange.copy(refreshToken = "invalid_refresh_token")).status)
         val wrongPassword = client.post(request = HttpRequest(url = URL.ChangePassword), body = passwordChange.copy(currentPassword = "wrong_password"))
         assertEquals(expected = HttpStatusCode.BadRequest, actual = wrongPassword.status)
-        assertEquals(expected = PasswordFailure.WrongPassword(remainingAttempts = ServerConfigs.value.maxPasswordAttempts - 1), actual = wrongPassword.body<PasswordFailure>())
+        assertEquals(expected = PasswordFailure.WrongPassword(remainingAttempts = ServerConfigs.value.maxPasswordAttempts - 1), actual = wrongPassword.body<PasswordFailure>().unstamped())
 
         val response = client.post(request = HttpRequest(url = URL.ChangePassword), body = passwordChange)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = form.user.uuid, actual = response.body<Uuid>())
+        assertEquals(expected = form.user.uuid, actual = response.body<Uuid>().unstamped())
 
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Login), body = form.credentials).status)
         assertEquals(

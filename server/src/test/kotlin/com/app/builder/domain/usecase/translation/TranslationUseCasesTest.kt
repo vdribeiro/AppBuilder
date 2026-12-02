@@ -8,6 +8,7 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class TranslationUseCasesTest: TestCase() {
 
@@ -20,7 +21,7 @@ class TranslationUseCasesTest: TestCase() {
         val edited = FakeData.translations.first().copy(modifiedAt = now(), value = "edited")
         assertEquals(expected = Outcome.Success(data = Unit), actual = dependency.get().useCases.seedUseCases.seedTranslations(translations = FakeData.translations))
 
-        assertEquals(expected = edited, actual = translationUseCases.updateTranslation(translation = edited).successData())
+        assertEquals(expected = edited, actual = translationUseCases.updateTranslation(translation = edited).successData().unstamped())
 
         assertEquals(
             expected = (FakeData.translations.drop(n = 1) + edited).toSet(),
@@ -51,9 +52,9 @@ class TranslationUseCasesTest: TestCase() {
         val newer = FakeData.translations.first().copy(modifiedAt = now, value = "newer")
         val older = newer.copy(modifiedAt = now - 1.seconds, value = "older")
         assertEquals(expected = Outcome.Success(data = Unit), actual = dependency.get().useCases.seedUseCases.seedTranslations(translations = FakeData.translations))
-        assertEquals(expected = newer, actual = translationUseCases.updateTranslation(translation = newer).successData())
+        assertEquals(expected = newer, actual = translationUseCases.updateTranslation(translation = newer).successData().unstamped())
 
-        assertEquals(expected = newer, actual = translationUseCases.updateTranslation(translation = older).successData())
+        assertEquals(expected = newer, actual = translationUseCases.updateTranslation(translation = older).successData().unstamped())
     }
 
     /** Verifies that when the database fails, its reads and writes report [Outcome.Error] rather than an empty list, a missing translation or a refused write. */

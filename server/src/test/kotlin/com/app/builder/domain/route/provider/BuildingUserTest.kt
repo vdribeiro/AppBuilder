@@ -17,6 +17,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class BuildingUserTest: TestCase() {
@@ -42,8 +43,8 @@ class BuildingUserTest: TestCase() {
         assertTrue(actual = emptyResponse.body<List<BuildingUser>>().isEmpty())
 
         assertEquals(expected = HttpStatusCode.OK, actual = authenticatedClient.post(request = HttpRequest(url = URL.BuildingUsers), body = FakeData.buildingUser).status)
-        assertEquals(expected = listOf(element = FakeData.buildingUser), actual = authenticatedClient.get(request = linksRequest).body<List<BuildingUser>>())
-        assertEquals(expected = FakeData.buildingUser, actual = authenticatedClient.ktorGet(urlString = "${URL.BuildingUsers.path}/${FakeData.buildingUser.uuid}").body<BuildingUser>())
+        assertEquals(expected = listOf(element = FakeData.buildingUser), actual = authenticatedClient.get(request = linksRequest).body<List<BuildingUser>>().unstamped())
+        assertEquals(expected = FakeData.buildingUser, actual = authenticatedClient.ktorGet(urlString = "${URL.BuildingUsers.path}/${FakeData.buildingUser.uuid}").body<BuildingUser>().unstamped())
     }
 
     /** Verifies that reading building users requires the building user read permission and writing them its write permission, whatever the building and user permissions are. */

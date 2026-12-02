@@ -15,6 +15,7 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class EquipmentUseCasesTest: TestCase() {
 
@@ -37,7 +38,7 @@ class EquipmentUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isEmpty())
         assertTrue(actual = equipmentUseCases.getEquipments(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
         assertEquals(expected = Outcome.Success(data = Unit), actual = equipmentUseCases.upsertEquipment(equipment = FakeData.equipment))
-        assertEquals(expected = listOf(element = FakeData.equipment), actual = equipmentUseCases.getEquipments(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData())
+        assertEquals(expected = listOf(element = FakeData.equipment), actual = equipmentUseCases.getEquipments(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
 
@@ -49,7 +50,7 @@ class EquipmentUseCasesTest: TestCase() {
             .equipmentUseCases
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = equipmentUseCases.upsertEquipment(equipment = FakeData.equipment))
-        assertEquals(expected = FakeData.equipment, actual = equipmentUseCases.getEquipment(uuid = FakeData.equipment.uuid).successData())
+        assertEquals(expected = FakeData.equipment, actual = equipmentUseCases.getEquipment(uuid = FakeData.equipment.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = equipmentUseCases.getEquipment(uuid = uuid()))
     }
 

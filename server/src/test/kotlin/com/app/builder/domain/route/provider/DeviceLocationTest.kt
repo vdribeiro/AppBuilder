@@ -20,6 +20,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class DeviceLocationTest: TestCase() {
@@ -50,7 +51,7 @@ class DeviceLocationTest: TestCase() {
         authenticatedClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
         val listResponse = authenticatedClient.get(request = deviceLocationsRequest)
         assertEquals(expected = HttpStatusCode.OK, actual = listResponse.status)
-        assertEquals(expected = listOf(adminDeviceLocation), actual = listResponse.body<List<DeviceLocation>>())
+        assertEquals(expected = listOf(adminDeviceLocation), actual = listResponse.body<List<DeviceLocation>>().unstamped())
     }
 
     /** Verifies that reporting a device location requires authentication, rejects invalid bodies and out-of-range coordinates, and returns the saved fix otherwise. */
@@ -69,7 +70,7 @@ class DeviceLocationTest: TestCase() {
 
         val response = authenticatedClient.post(request = request, body = adminDeviceLocation)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = listOf(adminDeviceLocation), actual = listOf(response.body<DeviceLocation>()))
+        assertEquals(expected = listOf(adminDeviceLocation), actual = listOf(response.body<DeviceLocation>().unstamped()))
     }
 
     /** Verifies fetching a single device location by uuid: returns the device location, 404s when missing, and 400s on a malformed uuid. */
@@ -84,7 +85,7 @@ class DeviceLocationTest: TestCase() {
         client.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
         val response = client.ktorGet(urlString = "${URL.DeviceLocations.path}/${adminDeviceLocation.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = listOf(adminDeviceLocation), actual = listOf(response.body<DeviceLocation>()))
+        assertEquals(expected = listOf(adminDeviceLocation), actual = listOf(response.body<DeviceLocation>().unstamped()))
     }
 
     /** Verifies that fetching device locations paginates using the modifiedAt/uuid cursor. */
@@ -100,18 +101,18 @@ class DeviceLocationTest: TestCase() {
 
         val firstPageRequest = HttpRequest(url = URL.DeviceLocations, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))
         val firstPageResponse = client.get(request = firstPageRequest).body<List<DeviceLocation>>()
-        assertEquals(expected = listOf(second), actual = firstPageResponse)
+        assertEquals(expected = listOf(second), actual = firstPageResponse.unstamped())
 
         val secondPageRequest = HttpRequest(
             url = URL.DeviceLocations,
             queryMap = mapOf(
                 Query.LastSyncUtc to "1970-01-01T00:00:00Z",
                 Query.PageSize to "1",
-                Query.CursorUtc to firstPageResponse.last().modifiedAt.toString(),
+                Query.CursorUtc to firstPageResponse.last().receivedAt.toString(),
                 Query.CursorUuid to firstPageResponse.last().uuid.toString()
             )
         )
-        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<DeviceLocation>>())
+        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<DeviceLocation>>().unstamped())
     }
 
     /** Verifies that a user without any device location permission creates its own device location and reads it back, alone, from the list and by uuid. */
@@ -126,7 +127,7 @@ class DeviceLocationTest: TestCase() {
         val userClient = createClient(token = bearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = HttpRequest(url = URL.DeviceLocations), body = FakeData.deviceLocation).status)
 
-        assertEquals(expected = listOf(FakeData.deviceLocation), actual = userClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>())
+        assertEquals(expected = listOf(FakeData.deviceLocation), actual = userClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().unstamped())
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${adminDeviceLocation.uuid}").status)
 
@@ -163,7 +164,7 @@ class DeviceLocationTest: TestCase() {
         val readerAuth = seedUser(registrationForm = registrationForm(username = "device_location_reader", permissions = mapOf(EntityType.DEVICE_LOCATION to Permission.READ)))
         val readerClient = createClient(token = readerAuth.bearer.accessToken)
 
-        assertEquals(expected = listOf(adminDeviceLocation), actual = readerClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>())
+        assertEquals(expected = listOf(adminDeviceLocation), actual = readerClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().unstamped())
         assertEquals(expected = HttpStatusCode.OK, actual = readerClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${adminDeviceLocation.uuid}").status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = readerClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation.copy(latitude = 0.0)).status)
         assertEquals(expected = HttpStatusCode.OK, actual = readerClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation.copy(uuid = uuid(), userUuid = readerAuth.user.uuid)).status)

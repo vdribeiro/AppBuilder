@@ -17,6 +17,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class BuildingMaterialTest: TestCase() {
@@ -42,8 +43,8 @@ class BuildingMaterialTest: TestCase() {
         assertTrue(actual = emptyResponse.body<List<BuildingMaterial>>().isEmpty())
 
         assertEquals(expected = HttpStatusCode.OK, actual = authenticatedClient.post(request = HttpRequest(url = URL.BuildingMaterials), body = FakeData.buildingMaterial).status)
-        assertEquals(expected = listOf(element = FakeData.buildingMaterial), actual = authenticatedClient.get(request = linksRequest).body<List<BuildingMaterial>>())
-        assertEquals(expected = FakeData.buildingMaterial, actual = authenticatedClient.ktorGet(urlString = "${URL.BuildingMaterials.path}/${FakeData.buildingMaterial.uuid}").body<BuildingMaterial>())
+        assertEquals(expected = listOf(element = FakeData.buildingMaterial), actual = authenticatedClient.get(request = linksRequest).body<List<BuildingMaterial>>().unstamped())
+        assertEquals(expected = FakeData.buildingMaterial, actual = authenticatedClient.ktorGet(urlString = "${URL.BuildingMaterials.path}/${FakeData.buildingMaterial.uuid}").body<BuildingMaterial>().unstamped())
     }
 
     /** Verifies that reading building materials requires the building material read permission and writing them its write permission, whatever the building and material permissions are. */

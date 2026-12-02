@@ -16,6 +16,7 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class BuildingMaterialUseCasesTest: TestCase() {
 
@@ -40,7 +41,7 @@ class BuildingMaterialUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial))
         assertEquals(
             expected = listOf(element = FakeData.buildingMaterial),
-            actual = buildingMaterialUseCases.getBuildingMaterials(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
+            actual = buildingMaterialUseCases.getBuildingMaterials(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped()
         )
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
@@ -59,7 +60,7 @@ class BuildingMaterialUseCasesTest: TestCase() {
         buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = relinked)
 
         val links = buildingMaterialUseCases.getBuildingMaterials(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
-        assertEquals(expected = listOf(element = relinked), actual = links)
+        assertEquals(expected = listOf(element = relinked), actual = links.unstamped())
     }
 
     /** Verifies that fetching a single building material returns it, and not found for an unknown uuid. */
@@ -70,7 +71,7 @@ class BuildingMaterialUseCasesTest: TestCase() {
             .buildingMaterialUseCases
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial))
-        assertEquals(expected = FakeData.buildingMaterial, actual = buildingMaterialUseCases.getBuildingMaterial(uuid = FakeData.buildingMaterial.uuid).successData())
+        assertEquals(expected = FakeData.buildingMaterial, actual = buildingMaterialUseCases.getBuildingMaterial(uuid = FakeData.buildingMaterial.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = buildingMaterialUseCases.getBuildingMaterial(uuid = uuid()))
     }
 

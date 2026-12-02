@@ -17,6 +17,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class TimePunchUseCasesTest: TestCase() {
 
@@ -39,7 +40,7 @@ class TimePunchUseCasesTest: TestCase() {
 
         assertTrue(actual = timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
         assertEquals(expected = Outcome.Success(data = Unit), actual = timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch))
-        assertEquals(expected = listOf(element = FakeData.timePunch), actual = timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData())
+        assertEquals(expected = listOf(element = FakeData.timePunch), actual = timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
 
         // FakeData.user owns the time punch without any time punch permission, and the admin can write every entity type.
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.user.uuid).firstOrNull().orEmpty().isNotEmpty())
@@ -60,7 +61,7 @@ class TimePunchUseCasesTest: TestCase() {
 
         assertEquals(
             expected = listOf(element = adminTimePunch),
-            actual = timePunchUseCases.getTimePunches(userUuid = FakeData.adminUser.uuid, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
+            actual = timePunchUseCases.getTimePunches(userUuid = FakeData.adminUser.uuid, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped()
         )
         assertEquals(
             expected = 2,
@@ -77,7 +78,7 @@ class TimePunchUseCasesTest: TestCase() {
         val timePunch = FakeData.timePunch.copy(deviceLocationUuid = uuid())
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = timePunchUseCases.upsertTimePunch(timePunch = timePunch))
-        assertEquals(expected = timePunch, actual = timePunchUseCases.getTimePunch(uuid = timePunch.uuid).successData())
+        assertEquals(expected = timePunch, actual = timePunchUseCases.getTimePunch(uuid = timePunch.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = timePunchUseCases.getTimePunch(uuid = uuid()))
     }
 

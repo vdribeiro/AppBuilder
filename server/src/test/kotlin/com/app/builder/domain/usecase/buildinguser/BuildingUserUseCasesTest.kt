@@ -16,6 +16,7 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class BuildingUserUseCasesTest: TestCase() {
 
@@ -40,7 +41,7 @@ class BuildingUserUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser))
         assertEquals(
             expected = listOf(element = FakeData.buildingUser),
-            actual = buildingUserUseCases.getBuildingUsers(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
+            actual = buildingUserUseCases.getBuildingUsers(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped()
         )
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
@@ -59,7 +60,7 @@ class BuildingUserUseCasesTest: TestCase() {
         buildingUserUseCases.upsertBuildingUser(buildingUser = relinked)
 
         val links = buildingUserUseCases.getBuildingUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
-        assertEquals(expected = listOf(element = relinked), actual = links)
+        assertEquals(expected = listOf(element = relinked), actual = links.unstamped())
     }
 
     /** Verifies that fetching a single building user returns it, and not found for an unknown uuid. */
@@ -70,7 +71,7 @@ class BuildingUserUseCasesTest: TestCase() {
             .buildingUserUseCases
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser))
-        assertEquals(expected = FakeData.buildingUser, actual = buildingUserUseCases.getBuildingUser(uuid = FakeData.buildingUser.uuid).successData())
+        assertEquals(expected = FakeData.buildingUser, actual = buildingUserUseCases.getBuildingUser(uuid = FakeData.buildingUser.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = buildingUserUseCases.getBuildingUser(uuid = uuid()))
     }
 

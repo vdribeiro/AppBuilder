@@ -15,6 +15,7 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class RegistryUseCasesTest: TestCase() {
 
@@ -28,7 +29,7 @@ class RegistryUseCasesTest: TestCase() {
 
         assertTrue(actual = registryUseCases.getRegistries(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
         assertEquals(expected = Outcome.Success(data = Unit), actual = registryUseCases.upsertRegistry(registry = FakeData.registry))
-        assertEquals(expected = listOf(FakeData.registry), actual = registryUseCases.getRegistries(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData())
+        assertEquals(expected = listOf(FakeData.registry), actual = registryUseCases.getRegistries(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
     }
 
     /** Verifies that fetching registries filters by last sync time and paginates using the cursor. */
@@ -48,19 +49,19 @@ class RegistryUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = registryUseCases.upsertRegistry(registry = old))
         assertEquals(expected = Outcome.Success(data = Unit), actual = registryUseCases.upsertRegistry(registry = recent))
 
-        assertEquals(expected = listOf(recent), actual = registryUseCases.getRegistries(lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData())
+        assertEquals(expected = listOf(recent), actual = registryUseCases.getRegistries(lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
         assertTrue(actual = registryUseCases.getRegistries(lastSyncUtc = now + 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
 
         val firstPage = registryUseCases.getRegistries(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = 1).successData()
-        assertEquals(expected = listOf(recent), actual = firstPage)
+        assertEquals(expected = listOf(recent), actual = firstPage.unstamped())
 
         val secondPage = registryUseCases.getRegistries(
             lastSyncUtc = Instant.UNIX_EPOCH,
-            cursorUtc = firstPage.last().requestUtc,
+            cursorUtc = firstPage.last().receivedAt,
             cursorUuid = firstPage.last().requestUuid,
             pageSize = 1
         ).successData()
-        assertEquals(expected = listOf(old), actual = secondPage)
+        assertEquals(expected = listOf(old), actual = secondPage.unstamped())
     }
 
     /** Verifies that upserting an existing requestUuid updates the record in place instead of creating a duplicate. */
@@ -75,7 +76,7 @@ class RegistryUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = registryUseCases.upsertRegistry(registry = updated))
 
         val registries = registryUseCases.getRegistries(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData()
-        assertEquals(expected = listOf(updated), actual = registries)
+        assertEquals(expected = listOf(updated), actual = registries.unstamped())
     }
 
     /** Verifies that when the database fails, its read and write report [Outcome.Error] rather than an empty list or a refused write. */

@@ -14,6 +14,7 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class UserUseCasesTest: TestCase() {
 
@@ -30,11 +31,11 @@ class UserUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.NotFound, actual = userUseCases.getUser(uuid = FakeData.user.uuid))
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = FakeData.user))
-        assertEquals(expected = FakeData.user, actual = userUseCases.getUser(uuid = FakeData.user.uuid).successData())
+        assertEquals(expected = FakeData.user, actual = userUseCases.getUser(uuid = FakeData.user.uuid).successData().unstamped())
 
         val renamed = FakeData.user.copy(name = "Renamed")
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = renamed))
-        assertEquals(expected = renamed, actual = userUseCases.getUser(uuid = FakeData.user.uuid).successData())
+        assertEquals(expected = renamed, actual = userUseCases.getUser(uuid = FakeData.user.uuid).successData().unstamped())
     }
 
     /** Verifies that fetching users since a last sync timestamp only returns users modified after that time. */
@@ -57,7 +58,7 @@ class UserUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = recent))
 
         assertEquals(expected = 2, actual = userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().size)
-        assertEquals(expected = listOf(recent), actual = userUseCases.getUsers(lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData())
+        assertEquals(expected = listOf(recent), actual = userUseCases.getUsers(lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
         assertTrue(actual = userUseCases.getUsers(lastSyncUtc = now + 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
     }
 
@@ -79,15 +80,15 @@ class UserUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = recent))
 
         val firstPage = userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = 1).successData()
-        assertEquals(expected = listOf(recent), actual = firstPage)
+        assertEquals(expected = listOf(recent), actual = firstPage.unstamped())
 
         val secondPage = userUseCases.getUsers(
             lastSyncUtc = Instant.UNIX_EPOCH,
-            cursorUtc = firstPage.last().modifiedAt,
+            cursorUtc = firstPage.last().receivedAt,
             cursorUuid = firstPage.last().uuid,
             pageSize = 1
         ).successData()
-        assertEquals(expected = listOf(old), actual = secondPage)
+        assertEquals(expected = listOf(old), actual = secondPage.unstamped())
     }
 
     /** Verifies that when the database fails, its reads and writes report [Outcome.Error] rather than an empty list, a missing user or a refused write. */

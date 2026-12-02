@@ -21,6 +21,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.User
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class UserTest: TestCase() {
@@ -44,22 +45,22 @@ class UserTest: TestCase() {
         val response = adminClient.get(request = request)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
         val allUsers = response.body<List<User>>()
-        assertEquals(expected = setOf(FakeData.adminUser, FakeData.user), actual = allUsers.toSet())
+        assertEquals(expected = setOf(FakeData.adminUser, FakeData.user), actual = allUsers.unstamped().toSet())
 
         val firstPageRequest = HttpRequest(url = URL.Users, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))
         val firstPageResponse = adminClient.get(request = firstPageRequest).body<List<User>>()
-        assertEquals(expected = listOf(allUsers.first()), actual = firstPageResponse)
+        assertEquals(expected = listOf(allUsers.first()), actual = firstPageResponse.unstamped())
 
         val secondPageRequest = HttpRequest(
             url = URL.Users,
             queryMap = mapOf(
                 Query.LastSyncUtc to "1970-01-01T00:00:00Z",
                 Query.PageSize to "1",
-                Query.CursorUtc to firstPageResponse.last().modifiedAt.toString(),
+                Query.CursorUtc to firstPageResponse.last().receivedAt.toString(),
                 Query.CursorUuid to firstPageResponse.last().uuid.toString()
             )
         )
-        assertEquals(expected = listOf(allUsers.last()), actual = adminClient.get(request = secondPageRequest).body<List<User>>())
+        assertEquals(expected = listOf(allUsers.last()), actual = adminClient.get(request = secondPageRequest).body<List<User>>().unstamped())
     }
 
     /** Verifies that upserting a user requires authentication, enforces ownership, and rejects invalid bodies. */
@@ -77,7 +78,7 @@ class UserTest: TestCase() {
         val newUser = FakeData.user.copy(name = "Renamed User")
         val userResponse = authenticatedClient.post(request = HttpRequest(url = URL.Users), body = newUser)
         assertEquals(expected = HttpStatusCode.OK, actual = userResponse.status)
-        assertEquals(expected = newUser, actual = userResponse.body<User>())
+        assertEquals(expected = newUser, actual = userResponse.body<User>().unstamped())
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.BadRequest, actual = adminClient.post(request = HttpRequest(url = URL.Users), body = "not a user").status)
@@ -85,7 +86,7 @@ class UserTest: TestCase() {
         val newAdmin = FakeData.adminUser.copy(name = "Renamed Admin")
         val adminResponse = adminClient.post(request = HttpRequest(url = URL.Users), body = newAdmin)
         assertEquals(expected = HttpStatusCode.OK, actual = adminResponse.status)
-        assertEquals(expected = newAdmin, actual = adminResponse.body<User>())
+        assertEquals(expected = newAdmin, actual = adminResponse.body<User>().unstamped())
     }
 
     /** Verifies fetching a single user by uuid: returns the user, 404s when missing, and 400s on a malformed uuid. */
@@ -99,7 +100,7 @@ class UserTest: TestCase() {
 
         val response = client.ktorGet(urlString = "${URL.Users.path}/${FakeData.adminUser.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.adminUser, actual = response.body<User>())
+        assertEquals(expected = FakeData.adminUser, actual = response.body<User>().unstamped())
     }
 
     /** Verifies that a user with user write permission can update another user's record. */
@@ -112,11 +113,11 @@ class UserTest: TestCase() {
 
         val response = adminClient.post(request = HttpRequest(url = URL.Users), body = updatedUser)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = updatedUser, actual = response.body<User>())
+        assertEquals(expected = updatedUser, actual = response.body<User>().unstamped())
 
         val fetched = adminClient.ktorGet(urlString = "${URL.Users.path}/${updatedUser.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = fetched.status)
-        assertEquals(expected = updatedUser, actual = fetched.body<User>())
+        assertEquals(expected = updatedUser, actual = fetched.body<User>().unstamped())
     }
 
     /** Verifies that a user whose account is disabled can still apply an edit to itself that predates the disabling, but never clear its own deletedAt, and that a later edit is refused. */
@@ -179,7 +180,7 @@ class UserTest: TestCase() {
         val client = createClient(token = bearerToken.accessToken)
         val response = client.post(request = HttpRequest(url = URL.Users), body = FakeData.user.copy(name = "Deleted", deletedAt = now()))
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.user.copy(name = "Deleted"), actual = response.body<User>())
+        assertEquals(expected = FakeData.user.copy(name = "Deleted"), actual = response.body<User>().unstamped())
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
         assertNull(actual = adminClient.ktorGet(urlString = "${URL.Users.path}/${FakeData.user.uuid}").body<User>().deletedAt)

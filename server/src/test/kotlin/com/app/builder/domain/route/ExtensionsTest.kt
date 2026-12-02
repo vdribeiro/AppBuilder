@@ -33,6 +33,7 @@ import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 
@@ -63,7 +64,7 @@ class ExtensionsTest: TestCase() {
             setBody(body = FakeData.task)
         }
         assertEquals(expected = HttpStatusCode.OK, actual = validResponse.status)
-        assertEquals(expected = FakeData.task, actual = validResponse.body<Task>())
+        assertEquals(expected = FakeData.task, actual = validResponse.body<Task>().unstamped())
     }
 
     /** Verifies that receive() rejects a malformed body with 400 without any part of the body reaching the telemetry. */
@@ -138,7 +139,7 @@ class ExtensionsTest: TestCase() {
         expected.forEach { (name, response) ->
             val actual = client.get(urlString = "/test/outcome/$name")
             assertEquals(expected = response.first, actual = actual.status, message = name)
-            assertEquals(expected = response.second, actual = actual.body<String>(), message = name)
+            assertEquals(expected = response.second, actual = actual.body<String>().unstamped(), message = name)
         }
     }
 
@@ -160,7 +161,7 @@ class ExtensionsTest: TestCase() {
         val client = createClient(token = adminBearerToken.accessToken)
         val response = client.get(urlString = "/test/user-uuid")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.adminUser.uuid, actual = response.body<Uuid>())
+        assertEquals(expected = FakeData.adminUser.uuid, actual = response.body<Uuid>().unstamped())
 
         val malformedSubjectToken = JWT.create()
             .withSubject("not-a-uuid")
@@ -192,13 +193,13 @@ class ExtensionsTest: TestCase() {
         val client = createClient(token = adminBearerToken.accessToken)
         val fallbackResponse = client.get(urlString = "/test/permissions")
         assertEquals(expected = HttpStatusCode.OK, actual = fallbackResponse.status)
-        assertEquals(expected = FakeData.adminAccount.permissions, actual = fallbackResponse.body<Map<EntityType, Permission>>())
+        assertEquals(expected = FakeData.adminAccount.permissions, actual = fallbackResponse.body<Map<EntityType, Permission>>().unstamped())
 
         val cachedPermissions = mapOf(EntityType.TASK to Permission.READ)
         permissionService.set(userUuid = FakeData.adminUser.uuid, access = UserAccess(permissions = cachedPermissions, deletedAt = null))
         val cachedResponse = client.get(urlString = "/test/permissions")
         assertEquals(expected = HttpStatusCode.OK, actual = cachedResponse.status)
-        assertEquals(expected = cachedPermissions, actual = cachedResponse.body<Map<EntityType, Permission>>())
+        assertEquals(expected = cachedPermissions, actual = cachedResponse.body<Map<EntityType, Permission>>().unstamped())
     }
 
     /** Verifies that validatePermission() allows write access, restricts read-only access to read requests, and denies access when there is no permission for the entity type. */

@@ -20,6 +20,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class BuildingTest: TestCase() {
@@ -65,7 +66,7 @@ class BuildingTest: TestCase() {
 
         val response = authenticatedClient.post(request = authenticatedRequest, body = FakeData.building)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.building, actual = response.body<Building>())
+        assertEquals(expected = FakeData.building, actual = response.body<Building>().unstamped())
     }
 
     /** Verifies that a building is accepted without coordinates, and rejected with only one or with out-of-range coordinates. */
@@ -98,7 +99,7 @@ class BuildingTest: TestCase() {
         client.post(request = HttpRequest(url = URL.Buildings), body = FakeData.building)
         val response = client.ktorGet(urlString = "${URL.Buildings.path}/${FakeData.building.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.building, actual = response.body<Building>())
+        assertEquals(expected = FakeData.building, actual = response.body<Building>().unstamped())
     }
 
     /** Verifies that fetching buildings paginates using the modifiedAt/uuid cursor. */
@@ -114,18 +115,18 @@ class BuildingTest: TestCase() {
 
         val firstPageRequest = HttpRequest(url = URL.Buildings, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))
         val firstPageResponse = client.get(request = firstPageRequest).body<List<Building>>()
-        assertEquals(expected = listOf(second), actual = firstPageResponse)
+        assertEquals(expected = listOf(second), actual = firstPageResponse.unstamped())
 
         val secondPageRequest = HttpRequest(
             url = URL.Buildings,
             queryMap = mapOf(
                 Query.LastSyncUtc to "1970-01-01T00:00:00Z",
                 Query.PageSize to "1",
-                Query.CursorUtc to firstPageResponse.last().modifiedAt.toString(),
+                Query.CursorUtc to firstPageResponse.last().receivedAt.toString(),
                 Query.CursorUuid to firstPageResponse.last().uuid.toString()
             )
         )
-        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Building>>())
+        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Building>>().unstamped())
     }
 
     /** Verifies that any user with building write permission can update a building created by another user. */
@@ -141,7 +142,7 @@ class BuildingTest: TestCase() {
 
         val editedBuilding = FakeData.building.copy(name = "Edited")
         assertEquals(expected = HttpStatusCode.OK, actual = otherClient.post(request = HttpRequest(url = URL.Buildings), body = editedBuilding).status)
-        assertEquals(expected = editedBuilding, actual = otherClient.ktorGet(urlString = "${URL.Buildings.path}/${FakeData.building.uuid}").body<Building>())
+        assertEquals(expected = editedBuilding, actual = otherClient.ktorGet(urlString = "${URL.Buildings.path}/${FakeData.building.uuid}").body<Building>().unstamped())
     }
 
     /** Verifies that fetching a single building requires authentication, and that upserting requires building write permission. */

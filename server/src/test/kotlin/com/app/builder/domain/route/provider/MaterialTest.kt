@@ -20,6 +20,7 @@ import com.app.builder.domain.Material
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class MaterialTest: TestCase() {
@@ -65,7 +66,7 @@ class MaterialTest: TestCase() {
 
         val response = authenticatedClient.post(request = authenticatedRequest, body = FakeData.material)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.material, actual = response.body<Material>())
+        assertEquals(expected = FakeData.material, actual = response.body<Material>().unstamped())
     }
 
     /** Verifies fetching a single material by uuid: returns the material, 404s when missing, and 400s on a malformed uuid. */
@@ -80,7 +81,7 @@ class MaterialTest: TestCase() {
         client.post(request = HttpRequest(url = URL.Materials), body = FakeData.material)
         val response = client.ktorGet(urlString = "${URL.Materials.path}/${FakeData.material.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.material, actual = response.body<Material>())
+        assertEquals(expected = FakeData.material, actual = response.body<Material>().unstamped())
     }
 
     /** Verifies that fetching materials paginates using the modifiedAt/uuid cursor. */
@@ -96,18 +97,18 @@ class MaterialTest: TestCase() {
 
         val firstPageRequest = HttpRequest(url = URL.Materials, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))
         val firstPageResponse = client.get(request = firstPageRequest).body<List<Material>>()
-        assertEquals(expected = listOf(second), actual = firstPageResponse)
+        assertEquals(expected = listOf(second), actual = firstPageResponse.unstamped())
 
         val secondPageRequest = HttpRequest(
             url = URL.Materials,
             queryMap = mapOf(
                 Query.LastSyncUtc to "1970-01-01T00:00:00Z",
                 Query.PageSize to "1",
-                Query.CursorUtc to firstPageResponse.last().modifiedAt.toString(),
+                Query.CursorUtc to firstPageResponse.last().receivedAt.toString(),
                 Query.CursorUuid to firstPageResponse.last().uuid.toString()
             )
         )
-        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Material>>())
+        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Material>>().unstamped())
     }
 
     /** Verifies that any user with material write permission can update a material created by another user. */
@@ -123,7 +124,7 @@ class MaterialTest: TestCase() {
 
         val editedMaterial = FakeData.material.copy(name = "Edited")
         assertEquals(expected = HttpStatusCode.OK, actual = otherClient.post(request = HttpRequest(url = URL.Materials), body = editedMaterial).status)
-        assertEquals(expected = editedMaterial, actual = otherClient.ktorGet(urlString = "${URL.Materials.path}/${FakeData.material.uuid}").body<Material>())
+        assertEquals(expected = editedMaterial, actual = otherClient.ktorGet(urlString = "${URL.Materials.path}/${FakeData.material.uuid}").body<Material>().unstamped())
     }
 
     /** Verifies that fetching a single material requires authentication, and that upserting requires material write permission. */

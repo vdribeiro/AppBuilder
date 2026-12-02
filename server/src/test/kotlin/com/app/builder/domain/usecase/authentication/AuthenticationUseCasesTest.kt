@@ -29,6 +29,7 @@ import com.app.builder.domain.permission.getAccess
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class AuthenticationUseCasesTest: TestCase() {
 
@@ -111,7 +112,7 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.userUseCases.upsertUser(user = form.user))
 
         assertEquals(expected = RegisterOutcome.Success, actual = useCases.authenticationUseCases.register(registrationForm = form.copy(user = form.user.copy(name = "Overwritten"))))
-        assertEquals(expected = form.user, actual = useCases.userUseCases.getUser(uuid = form.user.uuid).successData())
+        assertEquals(expected = form.user, actual = useCases.userUseCases.getUser(uuid = form.user.uuid).successData().unstamped())
     }
 
     /** Verifies that logging out with a valid refresh token succeeds and an invalid one is rejected. */

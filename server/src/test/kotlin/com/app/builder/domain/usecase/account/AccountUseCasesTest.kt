@@ -13,6 +13,7 @@ import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class AccountUseCasesTest: TestCase() {
 
@@ -23,12 +24,12 @@ class AccountUseCasesTest: TestCase() {
             .useCases
             .accountUseCases
 
-        assertEquals(expected = FakeData.account, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData())
+        assertEquals(expected = FakeData.account, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = accountUseCases.getAccount(userUuid = uuid()))
 
         val updated = FakeData.account.copy(username = "renamed", permissions = mapOf(EntityType.TASK to Permission.WRITE))
         assertEquals(expected = Outcome.Success(data = Unit), actual = accountUseCases.upsertAccount(account = updated))
-        assertEquals(expected = updated, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData())
+        assertEquals(expected = updated, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
 
         val missing = FakeData.account.copy(userUuid = uuid(), username = "missing")
         assertEquals(expected = Outcome.NotFound, actual = accountUseCases.upsertAccount(account = missing))
@@ -55,7 +56,7 @@ class AccountUseCasesTest: TestCase() {
             .accountUseCases
 
         assertEquals(expected = Outcome.Conflict, actual = accountUseCases.upsertAccount(account = FakeData.account.copy(username = FakeData.adminAccount.username)))
-        assertEquals(expected = FakeData.account, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData())
+        assertEquals(expected = FakeData.account, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
     }
 
     /**

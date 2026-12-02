@@ -13,6 +13,7 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class ConfigTest: TestCase() {
 
@@ -22,8 +23,8 @@ class ConfigTest: TestCase() {
         installRouting()
         val client = createClient(token = null)
 
-        assertEquals(expected = ClientFlags.value, actual = client.get(request = HttpRequest(url = URL.ClientFlags)).body<ClientFlags>())
-        assertEquals(expected = ClientConfigs.value, actual = client.get(request = HttpRequest(url = URL.ClientConfigs)).body<ClientConfigs>())
+        assertEquals(expected = ClientFlags.value, actual = client.get(request = HttpRequest(url = URL.ClientFlags)).body<ClientFlags>().unstamped())
+        assertEquals(expected = ClientConfigs.value, actual = client.get(request = HttpRequest(url = URL.ClientConfigs)).body<ClientConfigs>().unstamped())
     }
 
     /** Verifies that updating client flags and configs requires admin permission and persists valid values. */
@@ -42,13 +43,13 @@ class ConfigTest: TestCase() {
         val flags = ClientFlags.value.copy(http = !ClientFlags.value.scheduler)
         val flagsResponse = adminClient.post(request = HttpRequest(url = URL.ClientFlags), body = flags)
         assertEquals(expected = HttpStatusCode.OK, actual = flagsResponse.status)
-        assertEquals(expected = flags, actual = flagsResponse.body<ClientFlags>())
+        assertEquals(expected = flags, actual = flagsResponse.body<ClientFlags>().unstamped())
         assertEquals(expected = flags, actual = ClientFlags.value)
 
         val configs = ClientConfigs.value.copy(httpConnectTimeoutMillis = 1234L)
         val configsResponse = adminClient.post(request = HttpRequest(url = URL.ClientConfigs), body = configs)
         assertEquals(expected = HttpStatusCode.OK, actual = configsResponse.status)
-        assertEquals(expected = configs, actual = configsResponse.body<ClientConfigs>())
+        assertEquals(expected = configs, actual = configsResponse.body<ClientConfigs>().unstamped())
         assertEquals(expected = configs, actual = ClientConfigs.value)
     }
 
@@ -63,8 +64,8 @@ class ConfigTest: TestCase() {
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
 
-        assertEquals(expected = ServerFlags.value, actual = adminClient.get(request = HttpRequest(url = URL.ServerFlags)).body<ServerFlags>())
-        assertEquals(expected = ServerConfigs.value, actual = adminClient.get(request = HttpRequest(url = URL.ServerConfigs)).body<ServerConfigs>())
+        assertEquals(expected = ServerFlags.value, actual = adminClient.get(request = HttpRequest(url = URL.ServerFlags)).body<ServerFlags>().unstamped())
+        assertEquals(expected = ServerConfigs.value, actual = adminClient.get(request = HttpRequest(url = URL.ServerConfigs)).body<ServerConfigs>().unstamped())
     }
 
     /** Verifies that updating server flags and configs requires admin permission and persists valid values. */
@@ -83,13 +84,13 @@ class ConfigTest: TestCase() {
         val flags = ServerFlags.value.copy(pushFirebase = !ServerFlags.value.pushFirebase)
         val flagsResponse = adminClient.post(request = HttpRequest(url = URL.ServerFlags), body = flags)
         assertEquals(expected = HttpStatusCode.OK, actual = flagsResponse.status)
-        assertEquals(expected = flags, actual = flagsResponse.body<ServerFlags>())
+        assertEquals(expected = flags, actual = flagsResponse.body<ServerFlags>().unstamped())
         assertEquals(expected = flags, actual = ServerFlags.value)
 
         val configs = ServerConfigs.value.copy(accessTokenValidity = 4321L)
         val configsResponse = adminClient.post(request = HttpRequest(url = URL.ServerConfigs), body = configs)
         assertEquals(expected = HttpStatusCode.OK, actual = configsResponse.status)
-        assertEquals(expected = configs, actual = configsResponse.body<ServerConfigs>())
+        assertEquals(expected = configs, actual = configsResponse.body<ServerConfigs>().unstamped())
         assertEquals(expected = configs, actual = ServerConfigs.value)
     }
 

@@ -9,6 +9,7 @@ import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class DeviceTokenUseCasesTest: TestCase() {
 
@@ -24,11 +25,11 @@ class DeviceTokenUseCasesTest: TestCase() {
 
         val deviceToken = DeviceToken(deviceUuid = uuid(), token = "fcm-token")
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = deviceToken))
-        assertEquals(expected = listOf(deviceToken), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData())
+        assertEquals(expected = listOf(deviceToken), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().unstamped())
 
         val rotated = deviceToken.copy(token = "rotated-fcm-token")
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = rotated))
-        assertEquals(expected = listOf(rotated), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData())
+        assertEquals(expected = listOf(rotated), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().unstamped())
 
         assertTrue(actual = deviceTokenUseCases.getTokens(userUuid = uuid()).successData().isEmpty())
 
@@ -58,7 +59,7 @@ class DeviceTokenUseCasesTest: TestCase() {
         // The attacker claims the victim's device uuid, carrying a token of its own since it cannot know the victim's.
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = attacker, registration = DeviceToken(deviceUuid = deviceUuid, token = "attacker-token")))
 
-        assertEquals(expected = listOf(victimToken), actual = deviceTokenUseCases.getTokens(userUuid = victim).successData())
+        assertEquals(expected = listOf(victimToken), actual = deviceTokenUseCases.getTokens(userUuid = victim).successData().unstamped())
     }
 
     /**
@@ -79,7 +80,7 @@ class DeviceTokenUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = next, registration = shared))
 
         assertTrue(actual = deviceTokenUseCases.getTokens(userUuid = previous).successData().isEmpty())
-        assertEquals(expected = listOf(shared), actual = deviceTokenUseCases.getTokens(userUuid = next).successData())
+        assertEquals(expected = listOf(shared), actual = deviceTokenUseCases.getTokens(userUuid = next).successData().unstamped())
     }
 
     /** Verifies that one user keeps a registration per device, so signing in on a second device does not displace the first. */
@@ -104,7 +105,7 @@ class DeviceTokenUseCasesTest: TestCase() {
 
         // As does dropping one.
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.removeToken(token = rotatedPhone.token))
-        assertEquals(expected = listOf(tablet), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData())
+        assertEquals(expected = listOf(tablet), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().unstamped())
     }
 
     /** Verifies that when the database fails, its reads and writes report [Outcome.Error] rather than an empty list, an unknown token or a refused write. */

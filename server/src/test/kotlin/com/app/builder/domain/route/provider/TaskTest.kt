@@ -20,6 +20,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.Task
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class TaskTest: TestCase() {
@@ -65,7 +66,7 @@ class TaskTest: TestCase() {
 
         val response = authenticatedClient.post(request = authenticatedRequest, body = FakeData.task)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.task, actual = response.body<Task>())
+        assertEquals(expected = FakeData.task, actual = response.body<Task>().unstamped())
     }
 
     /** Verifies fetching a single task by uuid: returns the task, 404s when missing, and 400s on a malformed uuid. */
@@ -80,7 +81,7 @@ class TaskTest: TestCase() {
         client.post(request = HttpRequest(url = URL.Tasks), body = FakeData.task)
         val response = client.ktorGet(urlString = "${URL.Tasks.path}/${FakeData.task.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.task, actual = response.body<Task>())
+        assertEquals(expected = FakeData.task, actual = response.body<Task>().unstamped())
     }
 
     /** Verifies that fetching tasks paginates using the modifiedAt/uuid cursor. */
@@ -96,18 +97,18 @@ class TaskTest: TestCase() {
 
         val firstPageRequest = HttpRequest(url = URL.Tasks, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))
         val firstPageResponse = client.get(request = firstPageRequest).body<List<Task>>()
-        assertEquals(expected = listOf(second), actual = firstPageResponse)
+        assertEquals(expected = listOf(second), actual = firstPageResponse.unstamped())
 
         val secondPageRequest = HttpRequest(
             url = URL.Tasks,
             queryMap = mapOf(
                 Query.LastSyncUtc to "1970-01-01T00:00:00Z",
                 Query.PageSize to "1",
-                Query.CursorUtc to firstPageResponse.last().modifiedAt.toString(),
+                Query.CursorUtc to firstPageResponse.last().receivedAt.toString(),
                 Query.CursorUuid to firstPageResponse.last().uuid.toString()
             )
         )
-        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Task>>())
+        assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Task>>().unstamped())
     }
 
     /** Verifies that any user with task write permission can update a task created by another user. */
@@ -123,7 +124,7 @@ class TaskTest: TestCase() {
 
         val editedTask = FakeData.task.copy(title = "Edited")
         assertEquals(expected = HttpStatusCode.OK, actual = otherClient.post(request = HttpRequest(url = URL.Tasks), body = editedTask).status)
-        assertEquals(expected = editedTask, actual = otherClient.ktorGet(urlString = "${URL.Tasks.path}/${FakeData.task.uuid}").body<Task>())
+        assertEquals(expected = editedTask, actual = otherClient.ktorGet(urlString = "${URL.Tasks.path}/${FakeData.task.uuid}").body<Task>().unstamped())
     }
 
     /** Verifies that fetching a single task requires authentication, and that upserting requires task write permission. */
