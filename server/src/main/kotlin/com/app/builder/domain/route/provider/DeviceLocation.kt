@@ -9,7 +9,6 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.UNIX_EPOCH
-import com.app.builder.core.locale.now
 import com.app.builder.core.locale.toInstant
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
@@ -110,7 +109,7 @@ fun Route.deviceLocationRoutes(
             post {
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                val deviceLocation = call.receive<DeviceLocation>()?.copy(modifiedAt = now()) ?: return@post
+                val deviceLocation = call.receive<DeviceLocation>() ?: return@post
 
                 val dbDeviceLocation = when (val outcome = deviceLocationUseCases.getDeviceLocation(uuid = deviceLocation.uuid)) {
                     is Outcome.Success -> outcome.data
@@ -149,15 +148,16 @@ fun Route.deviceLocationRoutes(
 }
 
 /**
- * Checks if this device location holds the same fix as [other], comparing its timestamps to the millisecond and leaving out `modifiedAt`.
+ * Checks if this device location holds the same values as [other], comparing its timestamps to the millisecond.
  *
  * @receiver The device location to compare.
  * @param other The device location to compare with.
- * @return `true` if both hold the same fix, `false` otherwise.
+ * @return `true` if both hold the same values, `false` otherwise.
  */
 private fun DeviceLocation.matches(other: DeviceLocation): Boolean =
     uuid == other.uuid &&
             userUuid == other.userUuid &&
+            modifiedAt.toEpochMilliseconds() == other.modifiedAt.toEpochMilliseconds() &&
             deletedAt?.toEpochMilliseconds() == other.deletedAt?.toEpochMilliseconds() &&
             provider == other.provider &&
             fixTime.toEpochMilliseconds() == other.fixTime.toEpochMilliseconds() &&

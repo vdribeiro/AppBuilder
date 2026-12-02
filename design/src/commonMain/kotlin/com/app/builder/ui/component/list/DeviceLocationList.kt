@@ -82,7 +82,7 @@ fun DeviceLocationList(
  * @property selected Whether the device location is the one currently open.
  * @property deleted Whether the device location is deleted.
  * @property uuidVisible Whether the UUID is shown on the row.
- * @property modifiedAt The timestamp indicating when this device location was last stored, as a UTC ISO-8601 string shown as a localized date-time.
+ * @property modifiedAt The timestamp indicating when this device location was last updated, as a UTC ISO-8601 string shown as a localized date-time.
  * @property deletedAt The timestamp indicating when this device location was last deleted, as a UTC ISO-8601 string shown as a localized date-time.
  * @property userUuid The UUID of the user of the device. Defaults to `null`.
  * @property userName The name of the user of the device. Defaults to `null`.

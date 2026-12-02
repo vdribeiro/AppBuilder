@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.toUuid
@@ -44,6 +45,7 @@ import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
+import com.app.builder.ui.navigation.openMap
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.permission.LocalPermissionManager
@@ -86,6 +88,7 @@ fun BuildingDetailScreen(
     val permissionManager = LocalPermissionManager.current
     val deviceLocationProvider = LocalDeviceLocationProvider.current
     val coroutineScope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
 
     Screen(
         onBackClick = { router.back() },
@@ -146,6 +149,9 @@ fun BuildingDetailScreen(
                         }
                     }
                 } else null,
+                onShowMapClick = building?.takeIf { (it.latitude != null && it.longitude != null) || it.address.isNotBlank() }?.let {
+                    { uriHandler.openMap(latitude = it.latitude, longitude = it.longitude, address = it.address) }
+                },
                 links = {
                     if (building != null && state.equipmentLinks.canRead) LinkSection(
                         label = "building_equipments",

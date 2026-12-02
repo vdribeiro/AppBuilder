@@ -9,7 +9,7 @@ import com.app.builder.core.locale.now
  * A single device location fix reported by a device.
  *
  * @property uuid The unique, immutable identifier for this fix, generated on-device so retried deliveries stay idempotent.
- * @property modifiedAt The timestamp indicating when this fix was last stored.
+ * @property modifiedAt The timestamp indicating when this fix was last updated.
  * @property deletedAt The timestamp indicating when this fix was last deleted.
  * @property userUuid The unique identifier of the user.
  * @property provider The source of the fix, e.g. "gps", "network", "fused".

@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.locale.now
@@ -26,6 +27,7 @@ import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.navigation.LocalRouter
+import com.app.builder.ui.navigation.openMap
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
@@ -49,6 +51,7 @@ fun DeviceLocationDetailScreen(
 
     val router = LocalRouter.current
     val splitScreen = LocalSplitScreen.current
+    val uriHandler = LocalUriHandler.current
 
     Screen(
         onBackClick = { router.back() },
@@ -77,6 +80,9 @@ fun DeviceLocationDetailScreen(
                 deviceTime = deviceLocation?.deviceTime?.toString(),
                 latitude = deviceLocation?.latitude?.toString(),
                 longitude = deviceLocation?.longitude?.toString(),
+                onShowMapClick = deviceLocation?.let {
+                    { uriHandler.openMap(latitude = it.latitude, longitude = it.longitude, address = null) }
+                },
                 altitude = deviceLocation?.altitude?.rounded(),
                 accuracy = deviceLocation?.accuracy?.rounded(),
                 bearing = deviceLocation?.bearing?.rounded(),

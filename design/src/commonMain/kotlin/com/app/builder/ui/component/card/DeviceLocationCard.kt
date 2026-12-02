@@ -22,7 +22,7 @@ import com.app.builder.ui.getDateTime
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param uuid The UUID of the device location.
- * @param modifiedAt The timestamp indicating when the device location was last stored, as a UTC ISO-8601 string shown as a localized date-time.
+ * @param modifiedAt The timestamp indicating when the device location was last updated, as a UTC ISO-8601 string shown as a localized date-time.
  * @param deletedAt The deletion timestamp of the device location, as a UTC ISO-8601 string shown as a localized date-time.
  * @param userUuid The UUID of the user of the device.
  * @param userName The name of the user of the device.

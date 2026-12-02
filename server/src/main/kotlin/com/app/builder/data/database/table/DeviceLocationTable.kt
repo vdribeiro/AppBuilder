@@ -7,7 +7,7 @@ import org.jetbrains.exposed.v1.datetime.timestamp
 object DeviceLocationTable: Table(name = "device_location") {
     /** The unique identifier of this fix, generated on-device so retried deliveries stay idempotent. */
     val uuid = uuid(name = "uuid")
-    /** The timestamp indicating when this fix was last stored. */
+    /** The timestamp indicating when this fix was last updated. */
     val modifiedAt = timestamp(name = "modified_at")
     /** The timestamp indicating when this fix was last deleted. */
     val deletedAt = timestamp(name = "deleted_at").nullable()
