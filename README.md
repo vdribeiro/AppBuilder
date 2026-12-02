@@ -1004,7 +1004,7 @@ The compose file fixes the rest of the [Environment](#environment) for this layo
 The `backup` service runs `pg_dump` when it starts and every `BACKUP_INTERVAL_HOURS` after that, writing `<database>-<date>-<time>.dump` files into `BACKUP_DIR` and deleting those older than `BACKUP_KEEP_DAYS`.
 `docker compose -f deploy/compose/docker-compose.yml logs backup` shows whether each run succeeded.
 
-The dumps sit on the same disk as the database and hold all of its data unencrypted. Copy the folder to another machine or to object storage on a schedule, and protect the copies like the database itself.
+The dumps sit on the same disk as the database and hold all of its data unencrypted. Copy the folder to another machine on a schedule, and protect the copies like the database itself.
 
 To restore a dump, stop the server, load it over the current database, and start the server again:
 
