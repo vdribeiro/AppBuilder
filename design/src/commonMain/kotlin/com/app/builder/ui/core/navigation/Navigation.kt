@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -231,8 +232,20 @@ fun NavigationRail(
                         layout(width = collapsedWidthPx, height = placeable.height) { placeable.placeRelative(x = 0, y = 0) }
                     }
                 }
-            ),
+            )
+            .clipToBounds()
+            .layout { measurable, constraints ->
+                val shift = RailTopShift.roundToPx()
+                val placeable = measurable.measure(
+                    constraints = constraints.copy(
+                        minHeight = constraints.minHeight + shift,
+                        maxHeight = if (constraints.hasBoundedHeight) constraints.maxHeight + shift else constraints.maxHeight
+                    )
+                )
+                layout(width = placeable.width, height = placeable.height - shift) { placeable.placeRelative(x = 0, y = -shift) }
+            },
         state = state,
+        windowInsets = WindowInsets(left = 0, top = 0, right = 0, bottom = 0),
         header = {
             if (expandable) Box(modifier = Modifier.width(width = 96.dp), contentAlignment = UiAlignment.Center) {
                 Button(
@@ -317,7 +330,7 @@ private fun getNavigationRailMaxItems(expandable: Boolean): Int =
     ((getNavigationRailItemsHeight(expandable = expandable) + RailItemSpacing) / (RailItemHeight + RailItemSpacing)).toInt().coerceAtLeast(minimumValue = 1)
 
 /**
- * Calculates the height of [LocalWindowSize] left for [NavigationRail] items, below the system bars, the rail's top padding and the expand button.
+ * Calculates the height of [LocalWindowSize] left for [NavigationRail] items, below the system bars, the rail's top padding less [RailTopShift] and the expand button.
  *
  * @param expandable Whether the rail shows the expand button above its items.
  * @return The height available to the items.
@@ -328,7 +341,7 @@ private fun getNavigationRailItemsHeight(expandable: Boolean): Dp {
     return LocalWindowSize.current.height -
             systemBars.calculateTopPadding() -
             systemBars.calculateBottomPadding() -
-            RailTopPadding -
+            (RailTopPadding - RailTopShift) -
             if (expandable) RailHeaderHeight else 0.dp
 }
 
@@ -377,8 +390,11 @@ private fun Modifier.verticalWheelScroll(state: ScrollState): Modifier =
 /** The narrowest a [NavigationBar] item gets before destinations overflow. */
 private val BarItemMinWidth = 80.dp
 
-/** The space above the first element of a [NavigationRail]. */
+/** The space above the first element of a [WideNavigationRail]. */
 private val RailTopPadding = 44.dp
+
+/** How far a [NavigationRail] moves its content up, into the space Material leaves above its first element. */
+private val RailTopShift = 32.dp
 
 /** The height the expand button takes in a [NavigationRail], including the space below it. */
 private val RailHeaderHeight = 88.dp
