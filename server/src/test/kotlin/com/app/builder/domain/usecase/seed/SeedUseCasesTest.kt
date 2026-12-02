@@ -30,7 +30,8 @@ class SeedUseCasesTest: TestCase() {
         users = listOf(element = seedUser),
         registrations = listOf(element = seedRegistration),
         tasks = listOf(element = FakeData.task),
-        timePunches = listOf(element = FakeData.timePunch),
+        timePunches = listOf(element = FakeData.timePunch.copy(deviceLocationUuid = FakeData.deviceLocation.uuid)),
+        deviceLocations = listOf(element = FakeData.deviceLocation),
         equipments = listOf(element = FakeData.equipment),
         buildings = listOf(element = FakeData.building),
         materials = listOf(element = FakeData.material),
@@ -135,7 +136,8 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = seedRegistration.account, actual = useCases.accountUseCases.getAccount(userUuid = seedRegistration.user.uuid).successData().unstamped())
         assertEquals(expected = seedRegistration.account, actual = useCases.authenticationUseCases.login(credentials = seedRegistration.credentials).authentication().account)
         assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData().unstamped())
-        assertEquals(expected = FakeData.timePunch, actual = useCases.timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid).successData().unstamped())
+        assertEquals(expected = seed.timePunches.single(), actual = useCases.timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.deviceLocation, actual = useCases.deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid).successData().unstamped())
         assertEquals(expected = FakeData.equipment, actual = useCases.equipmentUseCases.getEquipment(uuid = FakeData.equipment.uuid).successData().unstamped())
         assertEquals(expected = FakeData.building, actual = useCases.buildingUseCases.getBuilding(uuid = FakeData.building.uuid).successData().unstamped())
         assertEquals(expected = FakeData.material, actual = useCases.materialUseCases.getMaterial(uuid = FakeData.material.uuid).successData().unstamped())
