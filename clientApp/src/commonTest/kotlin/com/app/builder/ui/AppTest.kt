@@ -43,7 +43,7 @@ class AppTest: TestCase() {
                 App()
             }
 
-            awaitUntil { onAllNodesWithTag(testTag = "action_bar").fetchSemanticsNodes().isNotEmpty() }
+            waitUntil { onAllNodesWithTag(testTag = "action_bar").fetchSemanticsNodes().isNotEmpty() }
             onNode(matcher = hasProgressBarRangeInfo(rangeInfo = ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
 
             dependency.get()
@@ -53,7 +53,7 @@ class AppTest: TestCase() {
                 .login(credentials = FakeData.adminCredentials)
             Application.userDependency.filterNotNull().first()
 
-            awaitUntil { onAllNodesWithTag(testTag = "action_bar").fetchSemanticsNodes().isNotEmpty() }
+            waitUntil { onAllNodesWithTag(testTag = "action_bar").fetchSemanticsNodes().isNotEmpty() }
         } finally {
             Application.stop()
         }

@@ -54,7 +54,7 @@ class HomeScreenTest: TestCase() {
 
         setUI { HomeScreen(sessionStore = sessionStore) }
 
-        awaitUntil { sessionStore.state.user != null }
+        waitUntil { sessionStore.state.user != null }
         onNodeWithTag(testTag = "action_login").assertDoesNotExist()
 
         onNodeWithTag(testTag = "action_avatar").assertIsDisplayed().performClick()

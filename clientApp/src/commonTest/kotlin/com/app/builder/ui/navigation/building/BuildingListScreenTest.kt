@@ -68,7 +68,7 @@ class BuildingListScreenTest: TestCase() {
         }
 
         assertTrue(actual = router.backStack.isEmpty())
-        awaitUntil { buildingListScreenStore.state.buildings.size == 1 }
+        waitUntil { buildingListScreenStore.state.buildings.size == 1 }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
@@ -80,7 +80,7 @@ class BuildingListScreenTest: TestCase() {
         onNodeWithTag(testTag = "building_row_0").assertIsDisplayed().performClick()
         val buildingDetailScreen = Screen.BuildingDetail(uuid = buildingListScreenStore.state.buildings.first().uuid)
         assertEquals(expected = listOf(buildingDetailScreen), actual = router.backStack.toList())
-        awaitUntil { buildingListScreenStore.state.buildings.first().selected }
+        waitUntil { buildingListScreenStore.state.buildings.first().selected }
     }
 
     /** Verifies that the selected building follows the building detail screen in the backstack, however it got there. */
@@ -118,28 +118,28 @@ class BuildingListScreenTest: TestCase() {
                 store = buildingListScreenStore
             )
         }
-        awaitUntil { buildingListScreenStore.state.buildings.size == 2 }
+        waitUntil { buildingListScreenStore.state.buildings.size == 2 }
         fun selectedUuids() = buildingListScreenStore.state.buildings.filter { it.selected }.map { it.uuid }
 
         router.navigate(screen = Screen.BuildingList)
         router.navigate(screen = Screen.BuildingDetail(uuid = otherBuilding.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        awaitUntil { selectedUuids() == listOf(otherBuilding.uuid.toString()) }
+        waitUntil { selectedUuids() == listOf(otherBuilding.uuid.toString()) }
 
         router.navigate(screen = Screen.BuildingDetail(uuid = FakeData.building.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        awaitUntil { selectedUuids() == listOf(FakeData.building.uuid.toString()) }
+        waitUntil { selectedUuids() == listOf(FakeData.building.uuid.toString()) }
 
         router.navigate(screen = Screen.BuildingDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        awaitUntil { selectedUuids().isEmpty() }
+        waitUntil { selectedUuids().isEmpty() }
 
         router.navigate(screen = Screen.BuildingDetail(uuid = otherBuilding.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        awaitUntil { selectedUuids() == listOf(otherBuilding.uuid.toString()) }
+        waitUntil { selectedUuids() == listOf(otherBuilding.uuid.toString()) }
         router.back()
         waitForIdle()
-        awaitUntil { selectedUuids().isEmpty() }
+        waitUntil { selectedUuids().isEmpty() }
     }
 
     /** Verifies that the add action opens the detail screen of a new building without storing it. */
@@ -175,7 +175,7 @@ class BuildingListScreenTest: TestCase() {
         }
 
         onNodeWithTag(testTag = "action_add").assertIsDisplayed().performClick()
-        awaitUntil { router.backStack.isNotEmpty() }
+        waitUntil { router.backStack.isNotEmpty() }
 
         val screen = assertIs<Screen.BuildingDetail>(value = router.backStack.single())
         assertTrue(actual = screen.new)

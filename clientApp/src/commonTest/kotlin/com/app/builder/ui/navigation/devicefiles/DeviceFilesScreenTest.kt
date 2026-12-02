@@ -38,7 +38,7 @@ class DeviceFilesScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
 
-        awaitUntil { store.state.files.any { it.name == AppFile.TaskPreferences.path } }
+        waitUntil { store.state.files.any { it.name == AppFile.TaskPreferences.path } }
         val file = store.state.files.first { it.name == AppFile.TaskPreferences.path }
         val size = assertNotNull(actual = file.size)
         assertTrue(actual = Regex(pattern = """^\d+\.\d B$""").matches(input = size), message = size)
@@ -59,7 +59,7 @@ class DeviceFilesScreenTest: TestCase() {
         assertNull(actual = store.state.message)
 
         store.send(action = DeviceFilesScreenAction.OpenFile(path = "${FakeData.task.uuid}.missing"))
-        awaitUntil { store.state.message != null }
+        waitUntil { store.state.message != null }
 
         assertEquals(expected = "device_file_unable_to_open", actual = store.state.message)
         onNodeWithText(text = "device_file_unable_to_open").assertIsDisplayed()

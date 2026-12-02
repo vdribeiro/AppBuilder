@@ -65,7 +65,7 @@ class AudioScreenTest: TestCase() {
 
         // Playing: Play gives way to Pause and Stop.
         onNodeWithText(text = "Play").performClick()
-        awaitUntil { audioPlayer.state.value == AudioPlayer.State.Playing }
+        waitUntil { audioPlayer.state.value == AudioPlayer.State.Playing }
 
         onNodeWithText(text = "Play").assertIsNotEnabled()
         onNodeWithText(text = "Pause").assertIsEnabled()
@@ -73,7 +73,7 @@ class AudioScreenTest: TestCase() {
 
         // Paused: playback can resume or be stopped.
         onNodeWithText(text = "Pause").performClick()
-        awaitUntil { audioPlayer.state.value == AudioPlayer.State.Paused }
+        waitUntil { audioPlayer.state.value == AudioPlayer.State.Paused }
 
         onNodeWithText(text = "Play").assertIsEnabled()
         onNodeWithText(text = "Pause").assertIsNotEnabled()
@@ -81,7 +81,7 @@ class AudioScreenTest: TestCase() {
 
         // Stopped: back to the idle controls.
         onNodeWithText(text = "Stop").performClick()
-        awaitUntil { audioPlayer.state.value == AudioPlayer.State.Idle }
+        waitUntil { audioPlayer.state.value == AudioPlayer.State.Idle }
 
         onNodeWithText(text = "Play").assertIsEnabled()
         onNodeWithText(text = "Pause").assertIsNotEnabled()

@@ -68,7 +68,7 @@ class EquipmentListScreenTest: TestCase() {
         }
 
         assertTrue(actual = router.backStack.isEmpty())
-        awaitUntil { equipmentListScreenStore.state.equipments.size == 1 }
+        waitUntil { equipmentListScreenStore.state.equipments.size == 1 }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
@@ -80,7 +80,7 @@ class EquipmentListScreenTest: TestCase() {
         onNodeWithTag(testTag = "equipment_row_0").assertIsDisplayed().performClick()
         val equipmentDetailScreen = Screen.EquipmentDetail(uuid = equipmentListScreenStore.state.equipments.first().uuid)
         assertEquals(expected = listOf(equipmentDetailScreen), actual = router.backStack.toList())
-        awaitUntil { equipmentListScreenStore.state.equipments.first().selected }
+        waitUntil { equipmentListScreenStore.state.equipments.first().selected }
     }
 
     /** Verifies that the selected equipment follows the equipment detail screen in the backstack, however it got there. */
@@ -118,28 +118,28 @@ class EquipmentListScreenTest: TestCase() {
                 store = equipmentListScreenStore
             )
         }
-        awaitUntil { equipmentListScreenStore.state.equipments.size == 2 }
+        waitUntil { equipmentListScreenStore.state.equipments.size == 2 }
         fun selectedUuids() = equipmentListScreenStore.state.equipments.filter { it.selected }.map { it.uuid }
 
         router.navigate(screen = Screen.EquipmentList)
         router.navigate(screen = Screen.EquipmentDetail(uuid = otherEquipment.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        awaitUntil { selectedUuids() == listOf(otherEquipment.uuid.toString()) }
+        waitUntil { selectedUuids() == listOf(otherEquipment.uuid.toString()) }
 
         router.navigate(screen = Screen.EquipmentDetail(uuid = FakeData.equipment.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        awaitUntil { selectedUuids() == listOf(FakeData.equipment.uuid.toString()) }
+        waitUntil { selectedUuids() == listOf(FakeData.equipment.uuid.toString()) }
 
         router.navigate(screen = Screen.EquipmentDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        awaitUntil { selectedUuids().isEmpty() }
+        waitUntil { selectedUuids().isEmpty() }
 
         router.navigate(screen = Screen.EquipmentDetail(uuid = otherEquipment.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
         waitForIdle()
-        awaitUntil { selectedUuids() == listOf(otherEquipment.uuid.toString()) }
+        waitUntil { selectedUuids() == listOf(otherEquipment.uuid.toString()) }
         router.back()
         waitForIdle()
-        awaitUntil { selectedUuids().isEmpty() }
+        waitUntil { selectedUuids().isEmpty() }
     }
 
     /** Verifies that the add action opens the detail screen of a new equipment without storing it. */
@@ -175,7 +175,7 @@ class EquipmentListScreenTest: TestCase() {
         }
 
         onNodeWithTag(testTag = "action_add").assertIsDisplayed().performClick()
-        awaitUntil { router.backStack.isNotEmpty() }
+        waitUntil { router.backStack.isNotEmpty() }
 
         val screen = assertIs<Screen.EquipmentDetail>(value = router.backStack.single())
         assertTrue(actual = screen.new)

@@ -96,7 +96,7 @@ class CameraScreenTest: TestCase() {
 
         // Previewing: the preview can be stopped, flipped, photographed or recorded.
         onNodeWithText(text = "Start").performClick()
-        awaitUntil { camera.state.value == Camera.State.Previewing }
+        waitUntil { camera.state.value == Camera.State.Previewing }
 
         onNodeWithText(text = "Start").assertIsNotEnabled()
         onNodeWithText(text = "Stop").assertIsEnabled()
@@ -106,7 +106,7 @@ class CameraScreenTest: TestCase() {
 
         // Toggling the lens relabels the button with the other lens.
         onNodeWithText(text = "Front").performClick()
-        awaitUntil { camera.facing.value == Camera.Facing.FRONT }
+        waitUntil { camera.facing.value == Camera.Facing.FRONT }
         onNodeWithText(text = "Back").assertIsEnabled()
 
         // A captured photo is reported in the snackbar.
@@ -116,7 +116,7 @@ class CameraScreenTest: TestCase() {
         // The snackbar overlaps the controls from here on, so they are clicked through their semantics instead of a pointer tap.
         // Recording: only Stop recording is offered among the capture controls.
         onNodeWithText(text = "Record").performSemanticsAction(key = SemanticsActions.OnClick)
-        awaitUntil { camera.state.value == Camera.State.Recording }
+        waitUntil { camera.state.value == Camera.State.Recording }
 
         onNodeWithText(text = "Photo").assertIsNotEnabled()
         onNodeWithText(text = "Record").assertIsNotEnabled()
@@ -124,12 +124,12 @@ class CameraScreenTest: TestCase() {
 
         // Stopping the recording reports the video and returns to the preview.
         onNodeWithText(text = "Stop recording").performSemanticsAction(key = SemanticsActions.OnClick)
-        awaitUntil { camera.state.value == Camera.State.Previewing }
+        waitUntil { camera.state.value == Camera.State.Previewing }
         onNodeWithText(text = "video.mp4").assertIsDisplayed()
 
         // Stopped: back to the idle controls.
         onNodeWithText(text = "Stop").performSemanticsAction(key = SemanticsActions.OnClick)
-        awaitUntil { camera.state.value == Camera.State.Idle }
+        waitUntil { camera.state.value == Camera.State.Idle }
 
         onNodeWithText(text = "Start").assertIsEnabled()
         onNodeWithText(text = "Stop").assertIsNotEnabled()

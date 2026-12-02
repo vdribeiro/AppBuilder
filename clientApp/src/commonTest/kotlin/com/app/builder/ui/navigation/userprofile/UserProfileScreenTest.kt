@@ -36,7 +36,7 @@ class UserProfileScreenTest: TestCase() {
 
         setUI { UserProfileScreen(store = store) }
 
-        awaitUntil { store.state.guest }
+        waitUntil { store.state.guest }
         assertNull(actual = store.state.name)
 
         onNodeWithText(text = "profile_about").assertIsDisplayed()
@@ -64,7 +64,7 @@ class UserProfileScreenTest: TestCase() {
 
         setUI { UserProfileScreen(store = store) }
 
-        awaitUntil { !store.state.guest }
+        waitUntil { !store.state.guest }
         onNodeWithText(text = "profile_help").performScrollTo().assertIsDisplayed()
 
         ClientFlags.set { it.copy(help = false) }
@@ -87,7 +87,7 @@ class UserProfileScreenTest: TestCase() {
 
         setUI { UserProfileScreen(store = store) }
 
-        awaitUntil { !store.state.guest }
+        waitUntil { !store.state.guest }
         onNodeWithText(text = "profile_help").performScrollTo().performClick()
         assertEquals(expected = listOf(Screen.Help), actual = router.backStack.toList())
     }
@@ -105,7 +105,7 @@ class UserProfileScreenTest: TestCase() {
 
         setUI { UserProfileScreen(store = store) }
 
-        awaitUntil { !store.state.guest }
+        waitUntil { !store.state.guest }
         onNodeWithText(text = "profile_edit_profile").performScrollTo().performClick()
         assertEquals(expected = listOf(Screen.EditProfile), actual = router.backStack.toList())
     }
@@ -123,7 +123,7 @@ class UserProfileScreenTest: TestCase() {
 
         setUI { UserProfileScreen(store = store) }
 
-        awaitUntil { !store.state.guest }
+        waitUntil { !store.state.guest }
         onNodeWithText(text = "profile_change_password").performScrollTo().performClick()
         assertEquals(expected = listOf(Screen.ChangePassword), actual = router.backStack.toList())
     }
@@ -141,14 +141,14 @@ class UserProfileScreenTest: TestCase() {
 
         setUI { UserProfileScreen(store = store) }
 
-        awaitUntil { !store.state.guest }
+        waitUntil { !store.state.guest }
         assertEquals(expected = FakeData.adminUser.name, actual = store.state.name)
 
         onNodeWithText(text = FakeData.adminUser.name).assertIsDisplayed()
         onNodeWithText(text = "profile_account").assertIsDisplayed()
         onNodeWithText(text = "profile_logout").performScrollTo().performClick()
 
-        awaitUntil { store.state.guest }
+        waitUntil { store.state.guest }
         assertNull(actual = store.state.name)
         assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull())
         onNodeWithText(text = "profile_account").assertDoesNotExist()
@@ -171,7 +171,7 @@ class UserProfileScreenTest: TestCase() {
 
         setUI { UserProfileScreen(store = store) }
 
-        awaitUntil { !store.state.guest && store.state.languages == listOf("en", "pt") }
+        waitUntil { !store.state.guest && store.state.languages == listOf("en", "pt") }
         assertNull(actual = store.state.selectedLanguage)
 
         // The row shows the app language, so the language picked is the other one.
@@ -181,7 +181,7 @@ class UserProfileScreenTest: TestCase() {
         assertNull(actual = store.state.selectedLanguage)
         onNodeWithText(text = "language_dialog_apply").performClick()
 
-        awaitUntil { store.state.selectedLanguage == language && store.state.language == language }
+        waitUntil { store.state.selectedLanguage == language && store.state.language == language }
         assertEquals(expected = language, actual = Language.value)
 
         onNodeWithTag(testTag = "language_dialog").assertDoesNotExist()
@@ -190,6 +190,6 @@ class UserProfileScreenTest: TestCase() {
         onNodeWithTag(testTag = "language_system").performClick()
         onNodeWithText(text = "language_dialog_apply").performClick()
 
-        awaitUntil { store.state.selectedLanguage == null }
+        waitUntil { store.state.selectedLanguage == null }
     }
 }

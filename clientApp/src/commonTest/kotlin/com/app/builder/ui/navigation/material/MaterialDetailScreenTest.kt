@@ -133,7 +133,7 @@ class MaterialDetailScreenTest: TestCase() {
         }
 
         assertTrue(actual = router.backStack.isEmpty())
-        awaitUntil { store.state.material != null }
+        waitUntil { store.state.material != null }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
@@ -149,7 +149,7 @@ class MaterialDetailScreenTest: TestCase() {
     fun viewMaterial() = runUITest {
         val (store, sessionStore) = setMaterialDetailScreen(useCases = storedMaterialUseCases())
 
-        awaitUntil { store.state.material != null && sessionStore.state.account != null }
+        waitUntil { store.state.material != null && sessionStore.state.account != null }
         assertFalse(actual = store.state.editing)
         onNodeWithText(text = FakeData.material.name).assert(matcher = !hasSetTextAction())
         onNodeWithText(text = FakeData.material.description).assert(matcher = !hasSetTextAction())
@@ -164,7 +164,7 @@ class MaterialDetailScreenTest: TestCase() {
     fun readOnlyMaterial() = runUITest {
         val (store, sessionStore) = setMaterialDetailScreen(useCases = storedMaterialUseCases(credentials = FakeData.credentials))
 
-        awaitUntil { store.state.material != null && sessionStore.state.user?.name == FakeData.user.name && store.state.buildingLinks.canRead }
+        waitUntil { store.state.material != null && sessionStore.state.user?.name == FakeData.user.name && store.state.buildingLinks.canRead }
         onNodeWithText(text = FakeData.material.name).assert(matcher = !hasSetTextAction())
         onNodeWithText(text = FakeData.material.description).assert(matcher = !hasSetTextAction())
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
@@ -179,10 +179,10 @@ class MaterialDetailScreenTest: TestCase() {
         val useCases = storedMaterialUseCases()
         val (store, _) = setMaterialDetailScreen(useCases = useCases)
 
-        awaitUntil { store.state.material != null }
+        waitUntil { store.state.material != null }
         useCases.materialUseCases.upsertMaterial(material = FakeData.material.copy(name = "Remote title"))
 
-        awaitUntil { store.state.material?.name == "Remote title" }
+        waitUntil { store.state.material?.name == "Remote title" }
         onNodeWithText(text = "Remote title").assertIsDisplayed()
     }
 
@@ -192,9 +192,9 @@ class MaterialDetailScreenTest: TestCase() {
         val useCases = storedMaterialUseCases()
         val (store, _) = setMaterialDetailScreen(useCases = useCases)
 
-        awaitUntil { store.state.material != null }
+        waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "action_edit").performClick()
-        awaitUntil { store.state.editing }
+        waitUntil { store.state.editing }
 
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
@@ -219,13 +219,13 @@ class MaterialDetailScreenTest: TestCase() {
         val useCases = storedMaterialUseCases()
         val (store, _) = setMaterialDetailScreen(useCases = useCases)
 
-        awaitUntil { store.state.material != null }
+        waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "action_edit").performClick()
-        awaitUntil { store.state.editing }
+        waitUntil { store.state.editing }
         onNodeWithText(text = FakeData.material.name).performTextReplacement(text = "New title")
         onNodeWithText(text = FakeData.material.description).performTextReplacement(text = "New description")
         onNodeWithTag(testTag = "action_save").performClick()
-        awaitUntil { !store.state.editing }
+        waitUntil { !store.state.editing }
 
         val saved = useCases.materialUseCases.observeMaterial(uuid = FakeData.material.uuid).first { it?.name == "New title" }
         assertEquals(expected = "New description", actual = saved?.description)
@@ -240,14 +240,14 @@ class MaterialDetailScreenTest: TestCase() {
         val useCases = storedMaterialUseCases()
         val (store, _) = setMaterialDetailScreen(useCases = useCases)
 
-        awaitUntil { store.state.material != null }
+        waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "action_edit").performClick()
-        awaitUntil { store.state.editing }
+        waitUntil { store.state.editing }
         onNodeWithText(text = FakeData.material.name).performTextReplacement(text = "New title")
         onNodeWithTag(testTag = "action_cancel").performClick()
-        awaitUntil { !store.state.editing }
+        waitUntil { !store.state.editing }
 
-        awaitUntil { store.state.material?.name == FakeData.material.name }
+        waitUntil { store.state.material?.name == FakeData.material.name }
         onNodeWithText(text = FakeData.material.name).assert(matcher = !hasSetTextAction())
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
         onNodeWithTag(testTag = "action_cancel").assertDoesNotExist()
@@ -265,7 +265,7 @@ class MaterialDetailScreenTest: TestCase() {
 
         val (store, _) = setMaterialDetailScreen(useCases = useCases)
 
-        awaitUntil { store.state.material != null }
+        waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
         waitForIdle()
 
@@ -283,10 +283,10 @@ class MaterialDetailScreenTest: TestCase() {
         useCases.materialUseCases.upsertMaterial(material = deletedMaterial)
         val (store, _) = setMaterialDetailScreen(useCases = useCases)
 
-        awaitUntil { store.state.material?.deletedAt != null }
+        waitUntil { store.state.material?.deletedAt != null }
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
-        awaitUntil { store.state.material?.deletedAt == null }
+        waitUntil { store.state.material?.deletedAt == null }
 
         val restored = useCases.materialUseCases.observeMaterial(uuid = FakeData.material.uuid).first { it?.deletedAt == null }
         assertTrue(actual = restored!!.modifiedAt > deletedMaterial.modifiedAt)
@@ -301,7 +301,7 @@ class MaterialDetailScreenTest: TestCase() {
         val useCases = storedMaterialUseCases()
         val (store, sessionStore) = setMaterialDetailScreen(useCases = useCases, materialUuid = uuid())
 
-        awaitUntil { sessionStore.state.account != null && store.state.writable }
+        waitUntil { sessionStore.state.account != null && store.state.writable }
         waitForIdle()
         assertNull(actual = store.state.material)
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
@@ -315,7 +315,7 @@ class MaterialDetailScreenTest: TestCase() {
         val materialUuid = uuid()
         val (store, _) = setMaterialDetailScreen(useCases = useCases, materialUuid = materialUuid, new = true)
 
-        awaitUntil { store.state.material != null && store.state.writable }
+        waitUntil { store.state.material != null && store.state.writable }
         assertTrue(actual = store.state.editing)
         assertTrue(actual = store.state.new)
         assertEquals(expected = materialUuid, actual = store.state.material?.uuid)
@@ -334,11 +334,11 @@ class MaterialDetailScreenTest: TestCase() {
         val materialUuid = uuid()
         val (store, _) = setMaterialDetailScreen(useCases = useCases, materialUuid = materialUuid, new = true)
 
-        awaitUntil { store.state.material != null && store.state.writable }
+        waitUntil { store.state.material != null && store.state.writable }
         onAllNodes(matcher = hasSetTextAction()).onFirst().performTextReplacement(text = "New title")
-        awaitUntil { store.state.material?.name == "New title" }
+        waitUntil { store.state.material?.name == "New title" }
         onNodeWithTag(testTag = "action_save").performClick()
-        awaitUntil { !store.state.editing }
+        waitUntil { !store.state.editing }
 
         assertFalse(actual = store.state.new)
         val saved = useCases.materialUseCases.observeMaterial(uuid = materialUuid).first { it != null }
@@ -358,9 +358,9 @@ class MaterialDetailScreenTest: TestCase() {
 
         val (store, _) = setMaterialDetailScreen(useCases = useCases, materialUuid = materialUuid, new = true)
 
-        awaitUntil { store.state.material != null && store.state.writable }
+        waitUntil { store.state.material != null && store.state.writable }
         onNodeWithTag(testTag = "action_cancel").performClick()
-        awaitUntil { router.backStack.size == 1 }
+        waitUntil { router.backStack.size == 1 }
 
         assertEquals(expected = listOf<Any>(Screen.MaterialList), actual = router.backStack.toList())
         assertNull(actual = useCases.materialUseCases.observeMaterial(uuid = materialUuid).first())
@@ -374,12 +374,12 @@ class MaterialDetailScreenTest: TestCase() {
         useCases.buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial)
         val (store, sessionStore) = setMaterialDetailScreen(useCases = useCases)
 
-        awaitUntil { store.state.buildings.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
+        waitUntil { store.state.buildings.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "material_buildings").assertIsDisplayed()
         onNodeWithTag(testTag = "material_buildings_extra_${FakeData.building.uuid}", useUnmergedTree = true).assertTextEquals(FakeData.buildingMaterial.quantity.toString())
         onNodeWithTag(testTag = "material_buildings_${FakeData.building.uuid}").performClick()
 
-        awaitUntil { router.backStack.lastOrNull() == Screen.BuildingDetail(uuid = FakeData.building.uuid.toString()) }
+        waitUntil { router.backStack.lastOrNull() == Screen.BuildingDetail(uuid = FakeData.building.uuid.toString()) }
     }
 
     /** [FakeData.building] as linked to [FakeData.material] by [FakeData.buildingMaterial]. */
@@ -407,21 +407,21 @@ class MaterialDetailScreenTest: TestCase() {
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
         val (store, sessionStore, buildingPickerStore) = setMaterialDetailScreen(useCases = useCases)
 
-        awaitUntil { store.state.material != null && buildingPickerStore.state.candidates.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
+        waitUntil { store.state.material != null && buildingPickerStore.state.candidates.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "material_buildings_link").assertDoesNotExist()
         onNodeWithTag(testTag = "action_edit").performClick()
-        awaitUntil { store.state.editing }
+        waitUntil { store.state.editing }
         onNodeWithTag(testTag = "material_buildings_link").performClick()
-        awaitUntil { buildingPickerStore.state.open }
+        waitUntil { buildingPickerStore.state.open }
         onNodeWithTag(testTag = "building_row_0").performClick()
-        awaitUntil { buildingPickerStore.state.picked.isNotEmpty() }
+        waitUntil { buildingPickerStore.state.picked.isNotEmpty() }
         onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "building_picker"))).performClick()
-        awaitUntil { !buildingPickerStore.state.open && store.state.buildings.isNotEmpty() }
+        waitUntil { !buildingPickerStore.state.open && store.state.buildings.isNotEmpty() }
         assertEquals(expected = listOf(element = storedLink.copy(quantity = "1")), actual = store.state.buildings)
         onNodeWithTag(testTag = "material_buildings_extra_${FakeData.building.uuid}").performTextReplacement(text = "5")
-        awaitUntil { store.state.buildings.single().quantity == "5" }
+        waitUntil { store.state.buildings.single().quantity == "5" }
         onNodeWithTag(testTag = "action_save").performClick()
-        awaitUntil { !store.state.editing }
+        waitUntil { !store.state.editing }
 
         val buildings = useCases.buildingMaterialUseCases.observeBuildingsOfMaterial(materialUuid = FakeData.material.uuid).first { it.isNotEmpty() }
         assertEquals(expected = listOf(element = BuildingOfMaterial(building = FakeData.building, quantity = 5)), actual = buildings)
@@ -522,7 +522,7 @@ class MaterialDetailScreenTest: TestCase() {
         useCases.buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial)
         val (store) = setMaterialDetailScreen(useCases = useCases)
 
-        awaitUntil { store.state.buildings.isNotEmpty() && store.state.buildingLinks.canRead }
+        waitUntil { store.state.buildings.isNotEmpty() && store.state.buildingLinks.canRead }
         onNodeWithTag(testTag = "material_buildings_${FakeData.building.uuid}").assertExists()
 
         onNodeWithTag(testTag = "material_buildings_expand").performScrollTo().performClick()
@@ -541,7 +541,7 @@ class MaterialDetailScreenTest: TestCase() {
     fun metadataSectionExpandsAndCollapses() = runUITest {
         val (store) = setMaterialDetailScreen(useCases = storedMaterialUseCases())
 
-        awaitUntil { store.state.material != null }
+        waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "section_metadata").assertExists()
         onNodeWithText(text = FakeData.material.uuid.toString()).assertDoesNotExist()
 

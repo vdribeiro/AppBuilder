@@ -44,7 +44,7 @@ class ChangePasswordScreenTest: TestCase() {
 
         setUI { ChangePasswordScreen(store = store) }
 
-        awaitUntil { store.state.userUuid == FakeData.adminUser.uuid }
+        waitUntil { store.state.userUuid == FakeData.adminUser.uuid }
         onNodeWithTag(testTag = "current_password").assertIsDisplayed()
         onNodeWithTag(testTag = "new_password").assertIsDisplayed()
         onNodeWithTag(testTag = "confirm_password").assertIsDisplayed()
@@ -60,7 +60,7 @@ class ChangePasswordScreenTest: TestCase() {
         onNodeWithTag(testTag = "confirm_password").performTextReplacement(text = "new_password")
         onNodeWithTag(testTag = "change_password").assertIsEnabled().performClick()
 
-        awaitUntil { router.backStack.toList() == listOf(Screen.UserProfile) }
+        waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
         assertNull(actual = store.state.message)
     }
 
@@ -100,13 +100,13 @@ class ChangePasswordScreenTest: TestCase() {
 
         setUI { ChangePasswordScreen(store = store) }
 
-        awaitUntil { store.state.userUuid == FakeData.adminUser.uuid }
+        waitUntil { store.state.userUuid == FakeData.adminUser.uuid }
         onNodeWithTag(testTag = "current_password").performTextInput(text = "wrong_password")
         onNodeWithTag(testTag = "new_password").performTextInput(text = "new_password")
         onNodeWithTag(testTag = "confirm_password").performTextInput(text = "new_password")
         onNodeWithTag(testTag = "change_password").performClick()
 
-        awaitUntil { store.state.message == "password_wrong" && store.state.messageArgs == persistentListOf("2") }
+        waitUntil(timeoutMillis = 10_000) { store.state.message == "password_wrong" && store.state.messageArgs == persistentListOf("2") }
         assertFalse(actual = store.state.loading)
         assertEquals(expected = listOf(Screen.UserProfile, Screen.ChangePassword), actual = router.backStack.toList())
 
@@ -129,14 +129,14 @@ class ChangePasswordScreenTest: TestCase() {
 
         setUI { ChangePasswordScreen(store = store) }
 
-        awaitUntil { store.state.userUuid == FakeData.adminUser.uuid }
+        waitUntil { store.state.userUuid == FakeData.adminUser.uuid }
         ClientFlags.set { it.copy(http = false) }
         onNodeWithTag(testTag = "current_password").performTextInput(text = FakeData.adminCredentials.password)
         onNodeWithTag(testTag = "new_password").performTextInput(text = "new_password")
         onNodeWithTag(testTag = "confirm_password").performTextInput(text = "new_password")
         onNodeWithTag(testTag = "change_password").performClick()
 
-        awaitUntil { store.state.message == "change_password_failed" }
+        waitUntil(timeoutMillis = 10_000) { store.state.message == "change_password_failed" }
         assertFalse(actual = store.state.loading)
         assertTrue(actual = store.state.currentPassword.isNotEmpty())
 
