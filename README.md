@@ -953,8 +953,24 @@ The switch is `Env.developmentMode`, from the `DEVELOPMENT` variable.
 | `database` | `postgres:17-alpine`           | Postgres, stored in the `database` volume. Not published outside the compose network.                |
 | `server`   | Built from `server/Dockerfile` | The Ktor server in production mode, on port `8080` inside the network.                               |
 | `proxy`    | `caddy:2-alpine`               | Listens on `80` and `443`, obtains the HTTPS certificate for `SERVER_HOST` and forwards to `server`. |
+| `backup`   | `postgres:17-alpine`           | Dumps the database into a folder on the machine on a schedule and deletes old dumps.                 |
 
-The machine needs Docker, ports `80` and `443` reachable from the internet, and a DNS record for your domain pointing at it. Production clients only speak `https` and `wss`, so the proxy is not optional.
+Production clients only speak `https` and `wss`, so the proxy is not optional.
+There is no certificate to buy or install: Caddy requests a free one from Let's Encrypt on first start and renews it on its own, as long as the prerequisites below are in place.
+
+### Before You Deploy
+
+You need:
+
+* **A machine with a public address** and Docker installed. A rented VPS is the simple case. At home it takes port forwarding on the router, which is impossible when the ISP puts you behind a shared address (CGNAT).
+* **A domain pointing at the machine**: an `A` record, and `AAAA` if you use IPv6, for the host you set as `SERVER_HOST`. A home connection with a changing address also needs dynamic DNS.
+* **Ports `80` and `443` open** in the firewall and at the provider. Let's Encrypt validates the domain through them, so the certificate fails if either is blocked.
+* **Your own secrets**: the database password, JWT secret and admin credentials in `.env`.
+* **Client distribution**: signing keys, store accounts, and somewhere to host the web build.
+* **A Firebase project**, only if you want background push. See [Firebase Setup](#firebase-setup).
+* **Off-machine backup storage**. The stack only writes dumps to the machine's own disk. See [Backups](#backups).
+
+### Deploying
 
 1. **Build the fat jar**: `./gradlew :server:buildFatJar`. The image copies it from `server/build/libs`, so build it on the machine or copy the repository there with the jar in place.
 2. **Fill in the environment**: copy `deploy/compose/.env.example` to `deploy/compose/.env`, which is git-ignored, and set the values.
@@ -969,6 +985,8 @@ The machine needs Docker, ports `80` and `443` reachable from the internet, and 
 | `DB_NAME`, `DB_USER`                             | Optional, default to `appbuilder`.                                                 |
 | `JWT_ISSUER`, `JWT_AUDIENCE`                     | Optional, default to `SERVER_HOST`.                                                |
 | `SENTRY_DSN`                                     | Optional.                                                                          |
+| `BACKUP_DIR`                                     | Optional, defaults to `deploy/compose/backups`.                                    |
+| `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP_DAYS`      | Optional, default to `24` and `7`.                                                 |
 
 3. **Start it**: `docker compose -f deploy/compose/docker-compose.yml up -d --build`. The server creates its tables on first boot.
 4. **Build the clients** with `server.host` in `local.properties` set to the same `SERVER_HOST`. See [Versioning & Release Builds](#versioning--release-builds).
@@ -981,8 +999,33 @@ The compose file fixes the rest of the [Environment](#environment) for this layo
 > The stack does not serve the web client and does not configure FCM. Host the `wasmJsBrowserDistribution` output on any static host and list it in `CORS_HOSTS`.
 > Without Google credentials the server delivers push over WebSocket and SSE only.
 
-> [!WARNING]
-> All data lives in the `database` volume. `docker compose down -v` deletes it, and nothing here backs it up.
+### Backups
+
+The `backup` service runs `pg_dump` when it starts and every `BACKUP_INTERVAL_HOURS` after that, writing `<database>-<date>-<time>.dump` files into `BACKUP_DIR` and deleting those older than `BACKUP_KEEP_DAYS`.
+`docker compose -f deploy/compose/docker-compose.yml logs backup` shows whether each run succeeded.
+
+The dumps sit on the same disk as the database and hold all of its data unencrypted. Copy the folder to another machine or to object storage on a schedule, and protect the copies like the database itself.
+
+To restore a dump, stop the server, load it over the current database, and start the server again:
+
+```shell
+cd deploy/compose
+docker compose stop server
+docker compose exec -T database sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backups/<file>.dump
+docker compose start server
+```
+
+### Risks
+
+A managed host takes care of backups, patching and availability. Self-hosting trades that for control and lower cost, and leaves these with you:
+
+* **Data loss.** Everything lives in the `database` volume on one disk. The `backup` service covers a mistaken `docker compose down -v`, but its dumps are on the same disk, so a disk failure loses both unless you copy them off the machine.
+* **Security patching.** The OS, Docker, and the Postgres and Caddy images only get fixes when you update them. The server is public, so it is scanned and probed constantly.
+* **Secrets in a plain file.** Anyone who can read `.env` or get onto the machine has the database password and the JWT secret, and the JWT secret is enough to forge a login for any user. Restrict SSH to keys.
+* **Single point of failure.** A crash, a reboot, or a power or internet outage takes the service down. Clients keep working offline and sync afterwards, but login and push stop.
+* **No monitoring.** Nothing reports that the server is down or the disk is full unless you add it. `SENTRY_DSN` covers application errors only.
+* **Home exposure.** Hosting at home makes your home address public and brings attack traffic onto your own network.
+* **Legal responsibility.** The server stores accounts, time punches and device locations. With other people using it, you are responsible for that personal data under laws such as GDPR, breaches included.
 
 ## Firebase Setup
 

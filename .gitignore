@@ -24,9 +24,11 @@ captures/
 .idea/
 *.iml
 local.properties
+.DS_Store
 # Filled-in deployment secrets; the real file lives on the VM
 deploy/**/.env
-.DS_Store
+# Database dumps written by the compose backup service
+deploy/**/backups/
 # Xcode
 *.xcodeproj/project.xcworkspace/
 *.xcodeproj/xcuserdata/
