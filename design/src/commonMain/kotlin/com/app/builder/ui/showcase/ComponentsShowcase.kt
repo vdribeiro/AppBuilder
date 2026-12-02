@@ -56,6 +56,7 @@ fun ComponentsShowcase() {
     val selectedRailIndex by remember { derivedStateOf { state.firstVisibleItemIndex.coerceIn(minimumValue = 0, maximumValue = railSections.lastIndex) } }
     Row {
         NavigationRail(
+            scrollable = true,
             items = persistentListOf(
                 *railSections.mapIndexed { index, (label, icon, _) ->
                     NavigationItem(
