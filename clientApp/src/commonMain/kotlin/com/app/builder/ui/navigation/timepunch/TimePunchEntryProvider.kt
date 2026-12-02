@@ -49,6 +49,7 @@ fun EntryProviderScope<NavKey>.timePunchProvider(useCases: UseCases) {
                     router = router,
                     timePunchUseCases = useCases.timePunchUseCases,
                     userUseCases = useCases.userUseCases,
+                    deviceLocationUseCases = useCases.deviceLocationUseCases,
                     authenticationUseCases = useCases.authenticationUseCases,
                     timePunchUuid = it.uuid,
                     new = it.new

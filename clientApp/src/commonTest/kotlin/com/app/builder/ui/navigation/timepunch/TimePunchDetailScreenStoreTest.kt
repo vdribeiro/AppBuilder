@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
@@ -12,6 +13,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.ui.navigation.Screen
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -54,6 +56,7 @@ class TimePunchDetailScreenStoreTest: TestCase() {
         router = router,
         timePunchUseCases = useCases.timePunchUseCases,
         userUseCases = useCases.userUseCases,
+        deviceLocationUseCases = useCases.deviceLocationUseCases,
         authenticationUseCases = useCases.authenticationUseCases,
         timePunchUuid = timePunchUuid,
         new = new
@@ -70,6 +73,38 @@ class TimePunchDetailScreenStoreTest: TestCase() {
         assertEquals(expected = stored.uuid, actual = state.timePunch?.uuid)
         assertEquals(expected = FakeData.adminUser.name, actual = state.userNames[stored.userUuid])
         assertFalse(actual = state.editing)
+    }
+
+    /** Verifies that the store shows the device location recorded with the stored time punch, and opens its detail screen. */
+    @Test
+    fun opensTheRecordedDeviceLocation() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val deviceLocation = FakeData.deviceLocation.copy(userUuid = FakeData.adminUser.uuid)
+        useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = deviceLocation)
+        val timePunch = stored.copy(deviceLocationUuid = deviceLocation.uuid)
+        useCases.timePunchUseCases.upsertTimePunch(timePunch = timePunch)
+        val store = store(useCases = useCases, timePunchUuid = timePunch.uuid.toString())
+
+        val state = store.stateFlow.first { it.deviceLocation != null }
+        store.send(action = TimePunchDetailScreenAction.OpenDeviceLocation)
+
+        assertEquals(expected = deviceLocation.uuid, actual = state.deviceLocation?.uuid)
+        assertEquals(expected = Screen.DeviceLocationDetail(uuid = deviceLocation.uuid.toString()), actual = router.backStack.lastOrNull())
+    }
+
+    /** Verifies that a time punch whose device location is not on this device has no device location to open. */
+    @Test
+    fun missingDeviceLocationCannotBeOpened() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val timePunch = stored.copy(deviceLocationUuid = uuid())
+        useCases.timePunchUseCases.upsertTimePunch(timePunch = timePunch)
+        val store = store(useCases = useCases, timePunchUuid = timePunch.uuid.toString())
+
+        val state = store.stateFlow.first { it.timePunch != null }
+        store.send(action = TimePunchDetailScreenAction.OpenDeviceLocation)
+
+        assertNull(actual = state.deviceLocation)
+        assertNull(actual = router.backStack.lastOrNull())
     }
 
     /** Verifies that a new time punch starts in edit mode for the current user, and is stored for the picked user at the changed time once saved. */

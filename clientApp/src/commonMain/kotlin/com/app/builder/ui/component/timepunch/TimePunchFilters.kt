@@ -94,6 +94,7 @@ private fun NamedTimePunch.matchesSearch(search: String, searchableProperties: L
             Property.USER_NAME.name -> userName
             Property.TIME.name -> timePunch.time.toString()
             Property.SOURCE.name -> timePunch.source.name
+            Property.DEVICE_LOCATION_UUID.name -> timePunch.deviceLocationUuid?.toString()
             Property.MODIFIED_AT.name -> timePunch.modifiedAt.toString()
             Property.DELETED_AT.name -> timePunch.deletedAt?.toString()
             else -> null
@@ -117,6 +118,7 @@ private fun timePunchComparator(sortProperty: String, sortAscending: Boolean): C
         Property.USER_NAME.name -> compareBy { it.userName }
         Property.TIME.name -> compareBy { it.timePunch.time }
         Property.SOURCE.name -> compareBy { it.timePunch.source }
+        Property.DEVICE_LOCATION_UUID.name -> compareBy { it.timePunch.deviceLocationUuid?.toString() }
         else -> return null
     }
     return if (sortAscending) comparator else comparator.reversed()
@@ -139,5 +141,6 @@ internal fun NamedTimePunch.toTimePunchItem(visibilityProperties: List<String>, 
     time = timePunch.time.takeIf { Property.TIME.name in visibilityProperties }?.toString(),
     userUuid = timePunch.userUuid.takeIf { Property.USER_UUID.name in visibilityProperties }?.toString(),
     userName = userName.takeIf { Property.USER_NAME.name in visibilityProperties },
+    deviceLocationUuid = timePunch.deviceLocationUuid.takeIf { Property.DEVICE_LOCATION_UUID.name in visibilityProperties }?.toString(),
     nfc = (timePunch.source == TimePunch.Source.NFC).takeIf { Property.SOURCE.name in visibilityProperties }
 )

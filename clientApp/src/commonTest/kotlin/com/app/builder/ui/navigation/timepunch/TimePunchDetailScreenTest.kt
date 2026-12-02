@@ -93,6 +93,7 @@ class TimePunchDetailScreenTest: TestCase() {
             router = router,
             timePunchUseCases = useCases.timePunchUseCases,
             userUseCases = useCases.userUseCases,
+            deviceLocationUseCases = useCases.deviceLocationUseCases,
             authenticationUseCases = useCases.authenticationUseCases,
             timePunchUuid = timePunchUuid.toString(),
             new = new
@@ -132,6 +133,32 @@ class TimePunchDetailScreenTest: TestCase() {
         onNodeWithText(text = "time_punch_time").assertIsDisplayed()
         onNodeWithText(text = "time_punch_source").assertIsDisplayed()
         onNodeWithText(text = "time_punch_source_manual").assertIsDisplayed()
+    }
+
+    /** Verifies that the location recorded with the time punch shows its coordinates, and opens the device location detail screen when clicked. */
+    @Test
+    fun locationOpensTheDeviceLocation() = runUITest {
+        val useCases = storedTimePunchUseCases()
+        val deviceLocation = FakeData.deviceLocation.copy(userUuid = FakeData.adminUser.uuid)
+        useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = deviceLocation)
+        useCases.timePunchUseCases.upsertTimePunch(timePunch = stored.copy(deviceLocationUuid = deviceLocation.uuid))
+        val (store, _, _) = setTimePunchDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.deviceLocation != null }
+        onNodeWithText(text = "time_punch_location").assertIsDisplayed()
+        onNodeWithTag(testTag = "time_punch_location").performScrollTo().performClick()
+
+        waitUntil { router.backStack.isNotEmpty() }
+        assertEquals(expected = listOf<Screen>(Screen.DeviceLocationDetail(uuid = deviceLocation.uuid.toString())), actual = router.backStack.toList())
+    }
+
+    /** Verifies that a time punch without a recorded location shows no location. */
+    @Test
+    fun noLocationWithoutDeviceLocation() = runUITest {
+        val (store, _, _) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
+
+        waitUntil { store.state.timePunch != null }
+        onNodeWithTag(testTag = "time_punch_location").assertDoesNotExist()
     }
 
     /** Verifies that a user with write permission views the time punch read only, with the edit and delete buttons available. */

@@ -57,6 +57,7 @@ fun TimePunchList(
                 metadata = listOf(
                     item.uuid.takeIf { item.uuidVisible },
                     item.userUuid,
+                    item.deviceLocationUuid,
                     item.modifiedAt?.let { getDateTime(utc = it) },
                     item.deletedAt?.let { getDateTime(utc = it) },
                 ),
@@ -78,6 +79,7 @@ fun TimePunchList(
  * @property time The time at which the user punched the clock, as a UTC ISO-8601 string shown as a localized date-time. Defaults to `null`.
  * @property userUuid The UUID of the user that punched the clock. Defaults to `null`.
  * @property userName The name of the user that punched the clock. Defaults to `null`.
+ * @property deviceLocationUuid The UUID of the device location recorded with the time punch. Defaults to `null`.
  * @property nfc Whether the time punch came from an NFC tag, or `null` to hide its source. Defaults to `null`.
  * @property checked Whether the time punch is ticked in a picker, or `null` outside a picker.
  */
@@ -92,6 +94,7 @@ data class TimePunchItem(
     val time: String? = null,
     val userUuid: String? = null,
     val userName: String? = null,
+    val deviceLocationUuid: String? = null,
     val nfc: Boolean? = null,
     val checked: Boolean? = null,
 )
