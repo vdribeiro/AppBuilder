@@ -385,7 +385,7 @@ Capturing it afterwards would let a write landing mid-sync fall between the old 
 If any page fails, the watermark is left untouched and the next attempt restarts from the last known-good point.
 
 A missing `READ` permission is checked before the request and is a terminal failure.
-Time punches are the exception: an account without `READ` still syncs its own, under a watermark of its own, so one that is granted `READ` later starts from the beginning and receives every user's.
+Time punches and device locations are the exception: an account without `READ` still syncs its own, under a watermark of its own, so one that is granted `READ` later starts from the beginning and receives every user's.
 
 ### Push-Triggered Entity Sync
 
