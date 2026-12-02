@@ -150,6 +150,7 @@ class SeedGateway(
             UserTable.insertMissing(uuid = UserTable.uuid, entities = seed.users + seed.registrations.map { it.user }, uuidOf = { it.uuid }) { user ->
                 this[UserTable.uuid] = user.uuid
                 this[UserTable.modifiedAt] = user.modifiedAt
+                this[UserTable.receivedAt] = now()
                 this[UserTable.deletedAt] = user.deletedAt
                 this[UserTable.name] = user.name
                 this[UserTable.avatar] = user.avatar
@@ -158,6 +159,7 @@ class SeedGateway(
             TaskTable.insertMissing(uuid = TaskTable.uuid, entities = seed.tasks, uuidOf = { it.uuid }) { task ->
                 this[TaskTable.uuid] = task.uuid
                 this[TaskTable.modifiedAt] = task.modifiedAt
+                this[TaskTable.receivedAt] = now()
                 this[TaskTable.deletedAt] = task.deletedAt
                 this[TaskTable.title] = task.title
                 this[TaskTable.description] = task.description
@@ -166,6 +168,7 @@ class SeedGateway(
             TimePunchTable.insertMissing(uuid = TimePunchTable.uuid, entities = seed.timePunches, uuidOf = { it.uuid }) { timePunch ->
                 this[TimePunchTable.uuid] = timePunch.uuid
                 this[TimePunchTable.modifiedAt] = timePunch.modifiedAt
+                this[TimePunchTable.receivedAt] = now()
                 this[TimePunchTable.deletedAt] = timePunch.deletedAt
                 this[TimePunchTable.userUuid] = timePunch.userUuid
                 this[TimePunchTable.time] = timePunch.time
@@ -174,6 +177,7 @@ class SeedGateway(
             EquipmentTable.insertMissing(uuid = EquipmentTable.uuid, entities = seed.equipments, uuidOf = { it.uuid }) { equipment ->
                 this[EquipmentTable.uuid] = equipment.uuid
                 this[EquipmentTable.modifiedAt] = equipment.modifiedAt
+                this[EquipmentTable.receivedAt] = now()
                 this[EquipmentTable.deletedAt] = equipment.deletedAt
                 this[EquipmentTable.name] = equipment.name
                 this[EquipmentTable.description] = equipment.description
@@ -182,6 +186,7 @@ class SeedGateway(
             BuildingTable.insertMissing(uuid = BuildingTable.uuid, entities = seed.buildings, uuidOf = { it.uuid }) { building ->
                 this[BuildingTable.uuid] = building.uuid
                 this[BuildingTable.modifiedAt] = building.modifiedAt
+                this[BuildingTable.receivedAt] = now()
                 this[BuildingTable.deletedAt] = building.deletedAt
                 this[BuildingTable.name] = building.name
                 this[BuildingTable.description] = building.description
@@ -192,6 +197,7 @@ class SeedGateway(
             MaterialTable.insertMissing(uuid = MaterialTable.uuid, entities = seed.materials, uuidOf = { it.uuid }) { material ->
                 this[MaterialTable.uuid] = material.uuid
                 this[MaterialTable.modifiedAt] = material.modifiedAt
+                this[MaterialTable.receivedAt] = now()
                 this[MaterialTable.deletedAt] = material.deletedAt
                 this[MaterialTable.name] = material.name
                 this[MaterialTable.description] = material.description
@@ -199,6 +205,7 @@ class SeedGateway(
             BuildingEquipmentTable.insertMissing(uuid = BuildingEquipmentTable.uuid, entities = seed.buildingEquipments, uuidOf = { it.uuid }) { buildingEquipment ->
                 this[BuildingEquipmentTable.uuid] = buildingEquipment.uuid
                 this[BuildingEquipmentTable.modifiedAt] = buildingEquipment.modifiedAt
+                this[BuildingEquipmentTable.receivedAt] = now()
                 this[BuildingEquipmentTable.deletedAt] = buildingEquipment.deletedAt
                 this[BuildingEquipmentTable.buildingUuid] = buildingEquipment.buildingUuid
                 this[BuildingEquipmentTable.equipmentUuid] = buildingEquipment.equipmentUuid
@@ -206,6 +213,7 @@ class SeedGateway(
             BuildingMaterialTable.insertMissing(uuid = BuildingMaterialTable.uuid, entities = seed.buildingMaterials, uuidOf = { it.uuid }) { buildingMaterial ->
                 this[BuildingMaterialTable.uuid] = buildingMaterial.uuid
                 this[BuildingMaterialTable.modifiedAt] = buildingMaterial.modifiedAt
+                this[BuildingMaterialTable.receivedAt] = now()
                 this[BuildingMaterialTable.deletedAt] = buildingMaterial.deletedAt
                 this[BuildingMaterialTable.buildingUuid] = buildingMaterial.buildingUuid
                 this[BuildingMaterialTable.materialUuid] = buildingMaterial.materialUuid
@@ -214,6 +222,7 @@ class SeedGateway(
             BuildingUserTable.insertMissing(uuid = BuildingUserTable.uuid, entities = seed.buildingUsers, uuidOf = { it.uuid }) { buildingUser ->
                 this[BuildingUserTable.uuid] = buildingUser.uuid
                 this[BuildingUserTable.modifiedAt] = buildingUser.modifiedAt
+                this[BuildingUserTable.receivedAt] = now()
                 this[BuildingUserTable.deletedAt] = buildingUser.deletedAt
                 this[BuildingUserTable.buildingUuid] = buildingUser.buildingUuid
                 this[BuildingUserTable.userUuid] = buildingUser.userUuid
@@ -221,6 +230,7 @@ class SeedGateway(
             EquipmentUserTable.insertMissing(uuid = EquipmentUserTable.uuid, entities = seed.equipmentUsers, uuidOf = { it.uuid }) { equipmentUser ->
                 this[EquipmentUserTable.uuid] = equipmentUser.uuid
                 this[EquipmentUserTable.modifiedAt] = equipmentUser.modifiedAt
+                this[EquipmentUserTable.receivedAt] = now()
                 this[EquipmentUserTable.deletedAt] = equipmentUser.deletedAt
                 this[EquipmentUserTable.equipmentUuid] = equipmentUser.equipmentUuid
                 this[EquipmentUserTable.userUuid] = equipmentUser.userUuid
@@ -230,6 +240,7 @@ class SeedGateway(
                 this[RegistryTable.requestType] = registry.requestType
                 this[RegistryTable.requestUtc] = registry.requestUtc
                 this[RegistryTable.requestSentUtc] = registry.requestSentUtc
+                this[RegistryTable.receivedAt] = now()
                 this[RegistryTable.userUuid] = registry.userUuid
                 this[RegistryTable.appVersion] = registry.appVersion
                 this[RegistryTable.os] = registry.os.toString()

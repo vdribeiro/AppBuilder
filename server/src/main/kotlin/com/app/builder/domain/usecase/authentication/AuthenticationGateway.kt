@@ -88,6 +88,7 @@ class AuthenticationGateway(
                 UserTable.insert {
                     it[UserTable.uuid] = user.uuid
                     it[UserTable.modifiedAt] = user.modifiedAt
+                    it[UserTable.receivedAt] = now()
                     it[UserTable.deletedAt] = user.deletedAt
                     it[UserTable.name] = user.name
                     it[UserTable.avatar] = user.avatar
