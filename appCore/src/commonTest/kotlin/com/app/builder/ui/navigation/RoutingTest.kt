@@ -3,6 +3,7 @@ package com.app.builder.ui.navigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.Serializable
@@ -14,9 +15,9 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.onNodeWithText
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import com.app.builder.core.devicelocation.mapUri
+import com.app.builder.core.devicelocation.webMapUri
 import com.app.builder.core.platform.OS
-import com.app.builder.core.platform.mapUri
-import com.app.builder.core.platform.webMapUri
 import com.app.builder.core.platform.platform
 import com.app.builder.test.TestCase
 
@@ -126,7 +127,7 @@ class RoutingTest: TestCase() {
         }
     }
 
-    /** Verifies that [open] forwards a uri to the handler, and swallows a null uri or a handler failure instead of throwing. */
+    /** Verifies that [open] forwards a uri to the handler and reports it opened, and reports a null uri or a handler failure instead of throwing. */
     @Test
     fun openForwardsTheUriAndSwallowsFailures() = runUnitTest {
         val opened = mutableListOf<String>()
@@ -137,14 +138,14 @@ class RoutingTest: TestCase() {
             }
         }
 
-        handler.open(uri = "https://example.com")
-        handler.open(uri = null)
-        handler.open(uri = "fail")
+        assertTrue(actual = handler.open(uri = "https://example.com"))
+        assertFalse(actual = handler.open(uri = null))
+        assertFalse(actual = handler.open(uri = "fail"))
 
         assertEquals(expected = listOf("https://example.com"), actual = opened)
     }
 
-    /** Verifies that [openMap] opens the map uri of this platform, falls back to the web map when no app opens it, and opens nothing without a place. */
+    /** Verifies that [openMap] opens the map uri of this platform, falls back to the web map when no app opens it and the web map is another uri, and opens nothing without a place. */
     @Test
     fun openMapFallsBackToTheWebMap() = runUnitTest {
         val opened = mutableListOf<String>()
@@ -158,14 +159,15 @@ class RoutingTest: TestCase() {
         val uri = mapUri(latitude = 41.1579, longitude = -8.6291, address = null)
         val webUri = webMapUri(latitude = 41.1579, longitude = -8.6291, address = null)
 
-        handler.openMap(latitude = 41.1579, longitude = -8.6291, address = null)
-        handler.openMap(latitude = null, longitude = null, address = " ")
+        assertTrue(actual = handler.openMap(latitude = 41.1579, longitude = -8.6291, address = null))
+        assertFalse(actual = handler.openMap(latitude = null, longitude = null, address = " "))
         assertEquals(expected = listOf(uri), actual = opened.toList())
 
         opened.clear()
-        failing = setOf(uri).minus(element = webUri)
-        handler.openMap(latitude = 41.1579, longitude = -8.6291, address = null)
-        assertEquals(expected = if (uri == webUri) listOf(uri) else listOf(webUri), actual = opened.toList())
+        failing = setOf(uri)
+        val fallback = handler.openMap(latitude = 41.1579, longitude = -8.6291, address = null)
+        assertEquals(expected = uri != webUri, actual = fallback)
+        assertEquals(expected = if (uri == webUri) emptyList() else listOf(webUri), actual = opened.toList())
     }
 
     /** Registers the fake screens used by these tests as navigation entries. */

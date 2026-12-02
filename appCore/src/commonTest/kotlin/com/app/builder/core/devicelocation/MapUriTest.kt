@@ -1,4 +1,4 @@
-package com.app.builder.core.platform
+package com.app.builder.core.devicelocation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +28,7 @@ class MapUriTest: TestCase() {
         assertTrue(actual = "41.1579" in uri && "-8.6291" in uri && "Catarina" !in uri, message = uri)
     }
 
-    /** Verifies that the address is searched for, url-encoded, when a coordinate is missing. */
+    /** Verifies that the address is searched for, url-encoded with its accented and reserved characters, when a coordinate is missing. */
     @Test
     fun addressIsTheFallback() = runUnitTest {
         assertEquals(
@@ -37,5 +37,9 @@ class MapUriTest: TestCase() {
         )
         val uri = assertNotNull(actual = mapUri(latitude = 41.1579, longitude = null, address = "Rua de Santa Catarina 1, Porto"))
         assertTrue(actual = uri.endsWith(suffix = "Rua%20de%20Santa%20Catarina%201%2C%20Porto"), message = uri)
+        assertEquals(
+            expected = "https://www.google.com/maps/search/?api=1&query=Pra%C3%A7a%20da%20Rep%C3%BAblica%20%26%20S%C3%A9%3D1",
+            actual = webMapUri(latitude = null, longitude = null, address = "Praça da República & Sé=1")
+        )
     }
 }
