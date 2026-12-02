@@ -123,6 +123,15 @@ data class NfcContent(val type: String, val value: String) {
 /** A mime type with a major and a minor part. */
 private val mimeTypePattern: Regex = Regex(pattern = "[^\\s/]+/[^\\s/]+")
 
+/** The scheme at the start of a URI, not followed by a digit so that a host with a port has none. */
+private val uriSchemePattern: Regex = Regex(pattern = "^[A-Za-z][A-Za-z0-9+.-]*:(?!\\d)")
+
+/** A web address: a scheme, then a host with at least two labels, `localhost` or an IPv6 address, an optional port and an optional path, query or fragment. */
+private val webUriPattern: Regex = Regex(pattern = "^[A-Za-z]+://([^/?#@\\s]*@)?(localhost|\\[[0-9A-Fa-f:.]+]|[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+)(:\\d{1,5})?([/?#]\\S*)?$")
+
+/** Any other URI: a scheme followed by at least one character, without whitespace. */
+private val otherUriPattern: Regex = Regex(pattern = "^[A-Za-z][A-Za-z0-9+.-]*:\\S+$")
+
 /** A record this app writes to and reads from an NFC tag: an instruction triggered by tapping the tag, or a record. A tag can carry multiple records to combine behaviors. */
 @Serializable
 sealed interface NfcRecord {
@@ -172,10 +181,14 @@ sealed interface NfcRecord {
         val mimeTypeValid: Boolean
             get() = format != Format.MIME || mimeTypePattern.matches(input = mimeType)
 
-        /** Whether [content] can be written: not blank, and for a record of this app's mime type also a valid instruction. */
+        /** Whether [content] can be written: not blank, a valid URI for a [Format.URI] record, and a valid instruction for a record of this app's mime type. */
         val contentValid: Boolean
             get() = when {
                 content.isBlank() -> false
+                format == Format.URI -> when (content.substringBefore(delimiter = ':').lowercase()) {
+                    "http", "https" -> webUriPattern.matches(input = content)
+                    else -> otherUriPattern.matches(input = content)
+                }
                 format == Format.MIME && mimeType == NfcInfo.NFC_ACTION_MIME_TYPE -> runCatching { json.decodeFromString<NfcRecord>(string = content) }.isSuccess
                 else -> true
             }
@@ -183,6 +196,20 @@ sealed interface NfcRecord {
         /** Whether the record can be written: [mimeTypeValid] and [contentValid]. */
         val valid: Boolean
             get() = mimeTypeValid && contentValid
+
+        companion object {
+            /**
+             * Creates a [Format.URI] record of [address], trimmed, with `https://` in front when it has no scheme.
+             *
+             * @param address The address to link to.
+             * @return The [Format.URI] record.
+             */
+            fun uri(address: String): Raw {
+                val trimmed = address.trim()
+                val content = if (trimmed.isEmpty() || uriSchemePattern.containsMatchIn(input = trimmed)) trimmed else "https://$trimmed"
+                return Raw(format = Format.URI, content = content)
+            }
+        }
 
         /** The formats of a [Raw] record. */
         enum class Format {

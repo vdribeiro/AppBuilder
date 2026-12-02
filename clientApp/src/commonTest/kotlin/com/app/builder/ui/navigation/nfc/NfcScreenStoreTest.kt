@@ -112,7 +112,7 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = NfcTab.WRITE, actual = store.stateFlow.value.tab)
     }
 
-    /** Verifies that an instruction is always ready to write, and a custom link only once its content is not blank, when it becomes the record to write. */
+    /** Verifies that an instruction is always ready to write, and a custom link only once its content is a valid link, written with `https://` when it has no scheme. */
     @Test
     fun changeModeAndContent() = runUnitTest {
         val store = store()
@@ -124,7 +124,10 @@ class NfcScreenStoreTest: TestCase() {
         store.send(action = NfcScreenAction.ChangeContent(content = " "))
         assertFalse(actual = store.stateFlow.value.writeReady)
 
-        store.send(action = NfcScreenAction.ChangeContent(content = "https://example.com"))
+        store.send(action = NfcScreenAction.ChangeContent(content = "hello world"))
+        assertFalse(actual = store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.ChangeContent(content = "example.com"))
         assertEquals(expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = "https://example.com"), actual = store.stateFlow.value.record)
         assertTrue(actual = store.stateFlow.value.writeReady)
     }

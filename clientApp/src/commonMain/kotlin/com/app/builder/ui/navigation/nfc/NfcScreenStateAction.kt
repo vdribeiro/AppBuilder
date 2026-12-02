@@ -134,11 +134,12 @@ data class NfcScreenState(
         get() = (record as? NfcRecord.Raw)?.valid ?: true
 
     /**
-     * The record to write. In [NfcWriteMode.CUSTOM], the custom record of [format] and [content], with the trimmed [type] for a [NfcRecord.Raw.Format.MIME] record.
-     * Otherwise, an open of [entityType] and [entity], or a 'create' of [entityType].
+     * The record to write.
+     * Custom, an open of [entityType] and [entity], or a create of [entityType].
      */
     val record: NfcRecord
         get() = when {
+            mode == NfcWriteMode.CUSTOM && format == NfcRecord.Raw.Format.URI -> NfcRecord.Raw.uri(address = content)
             mode == NfcWriteMode.CUSTOM -> NfcRecord.Raw(
                 format = format,
                 mimeType = if (format == NfcRecord.Raw.Format.MIME) type.trim() else "",

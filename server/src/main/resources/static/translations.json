@@ -218,7 +218,7 @@
     "nfc_tag_contents":           { "en": "Contents", "pt": "Conteúdo" },
     "nfc_tag_content_text":       { "en": "Text", "pt": "Texto" },
     "nfc_tag_content_uri":        { "en": "Link", "pt": "Ligação" },
-    "nfc_tag_content_mime":       { "en": "Custom type", "pt": "Tipo personalizado" },
+    "nfc_tag_content_mime":       { "en": "Custom", "pt": "Personalizado" },
     "nfc_tag_description":        { "en": "What it does", "pt": "O que faz" },
     "nfc_tag_action_open_list":   { "en": "Opens the %1$s list", "pt": "Abre a lista de %1$s" },
     "nfc_tag_action_open":        { "en": "Opens an item in %1$s", "pt": "Abre um item de %1$s" },

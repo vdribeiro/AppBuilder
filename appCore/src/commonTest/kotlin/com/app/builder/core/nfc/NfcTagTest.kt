@@ -118,12 +118,44 @@ class NfcTagTest: TestCase() {
         assertNull(actual = NfcContent.raw(format = 0, type = byteArrayOf(), payload = byteArrayOf()))
     }
 
-    /** Verifies that a link and a text for any app are valid once their content is not blank, whatever their mime type. */
+    /** Verifies that a text for any app is valid once its content is not blank, whatever its mime type, and a link only once it is a valid URI. */
     @Test
     fun rawRecordContentValidity() = runUnitTest {
-        assertFalse(actual = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = " ").valid)
-        assertTrue(actual = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = "https://example.com").valid)
         assertTrue(actual = NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, mimeType = "json", content = "Hello").valid)
+        listOf(
+            "https://example.com",
+            "http://example.com:8080/path?query=1#fragment",
+            "HTTPS://sub.example.co.uk",
+            "https://localhost:3000",
+            "https://[::1]/",
+            "mailto:someone@example.com",
+            "tel:+351912345678",
+            "com.example.app:open",
+        ).forEach { assertTrue(actual = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = it).valid, message = it) }
+        listOf(
+            " ",
+            "example.com",
+            "https://example",
+            "https://exa mple.com",
+            "https://",
+            "https://example.com:123456",
+            "mailto:",
+            "hello world",
+        ).forEach { assertFalse(actual = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = it).valid, message = it) }
+    }
+
+    /** Verifies that a link record is trimmed and gets `https://` in front only when it has no scheme. */
+    @Test
+    fun uriRecordScheme() = runUnitTest {
+        mapOf(
+            " example.com " to "https://example.com",
+            "localhost:3000" to "https://localhost:3000",
+            "http://example.com" to "http://example.com",
+            "mailto:someone@example.com" to "mailto:someone@example.com",
+            "" to "",
+        ).forEach { (address, content) ->
+            assertEquals(expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = content), actual = NfcRecord.Raw.uri(address = address), message = address)
+        }
     }
 
     /** Verifies that a mime record needs a mime type with a major and a minor part. */
