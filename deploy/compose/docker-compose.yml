@@ -1,0 +1,70 @@
+# Self-hosted production stack on a single machine: Postgres, the server and Caddy as the HTTPS reverse proxy.
+# Values come from the `.env` file next to this one, copied from `.env.example`.
+# The server image is built from the fat jar, which must exist at server/build/libs/*-all.jar.
+name: appbuilder
+
+services:
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-appbuilder}
+      POSTGRES_USER: ${DB_USER:-appbuilder}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build:
+      context: ../../server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      # One server container, so signaling stays in-process.
+      SINGLE_INSTANCE: "true"
+      # Caddy is the only proxy in front of the server.
+      TRUSTED_PROXY_HOPS: 1
+      CORS_HOSTS: ${CORS_HOSTS:-${SERVER_HOST}}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      ADMIN_UUID: ${ADMIN_UUID:?set ADMIN_UUID in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      DB_HOST: database
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-appbuilder}
+      DB_USER: ${DB_USER:-appbuilder}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      # The database is reached over the private compose network, where the Postgres image serves no TLS.
+      DB_SSL_MODE: disable
+      JWT_ISSUER: ${JWT_ISSUER:-${SERVER_HOST}}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-${SERVER_HOST}}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+
+  # Terminates HTTPS for SERVER_HOST with an automatically issued certificate and forwards everything to the server.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - server
+    command: caddy reverse-proxy --from ${SERVER_HOST:?set SERVER_HOST in .env} --to server:8080
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - proxy_data:/data
+      - proxy_config:/config
+
+volumes:
+  database:
+  proxy_data:
+  proxy_config:
