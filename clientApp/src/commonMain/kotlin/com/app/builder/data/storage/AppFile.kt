@@ -36,33 +36,33 @@ object AppFile {
 
         @Serializable
         enum class Key {
-            /** The UTC instant when registries were last synchronized. */
+            /** The delta sync watermark of registries: the latest server receipt time received, less the sync overlap. */
             REGISTRIES_LAST_SYNC_UTC,
-            /** The UTC instant when users were last synchronized. */
+            /** The delta sync watermark of users: the latest server receipt time received, less the sync overlap. */
             USERS_LAST_SYNC_UTC,
-            /** The UTC instant when tasks were last synchronized. */
+            /** The delta sync watermark of tasks: the latest server receipt time received, less the sync overlap. */
             TASKS_LAST_SYNC_UTC,
-            /** The UTC instant when the time punches of every user were last synchronized. */
+            /** The delta sync watermark of the time punches of every user: the latest server receipt time received, less the sync overlap. */
             TIME_PUNCHES_LAST_SYNC_UTC,
-            /** The UTC instant when the time punches of the current user alone were last synchronized. */
+            /** The delta sync watermark of the time punches of the current user alone: the latest server receipt time received, less the sync overlap. */
             OWN_TIME_PUNCHES_LAST_SYNC_UTC,
-            /** The UTC instant when the device locations of every user were last synchronized. */
+            /** The delta sync watermark of the device locations of every user: the latest server receipt time received, less the sync overlap. */
             DEVICE_LOCATIONS_LAST_SYNC_UTC,
-            /** The UTC instant when the device locations of the current user alone were last synchronized. */
+            /** The delta sync watermark of the device locations of the current user alone: the latest server receipt time received, less the sync overlap. */
             OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC,
-            /** The UTC instant when buildings were last synchronized. */
+            /** The delta sync watermark of buildings: the latest server receipt time received, less the sync overlap. */
             BUILDINGS_LAST_SYNC_UTC,
-            /** The UTC instant when equipments were last synchronized. */
+            /** The delta sync watermark of equipments: the latest server receipt time received, less the sync overlap. */
             EQUIPMENTS_LAST_SYNC_UTC,
-            /** The UTC instant when building equipments were last synchronized. */
+            /** The delta sync watermark of building equipments: the latest server receipt time received, less the sync overlap. */
             BUILDING_EQUIPMENTS_LAST_SYNC_UTC,
-            /** The UTC instant when materials were last synchronized. */
+            /** The delta sync watermark of materials: the latest server receipt time received, less the sync overlap. */
             MATERIALS_LAST_SYNC_UTC,
-            /** The UTC instant when building materials were last synchronized. */
+            /** The delta sync watermark of building materials: the latest server receipt time received, less the sync overlap. */
             BUILDING_MATERIALS_LAST_SYNC_UTC,
-            /** The UTC instant when building users were last synchronized. */
+            /** The delta sync watermark of building users: the latest server receipt time received, less the sync overlap. */
             BUILDING_USERS_LAST_SYNC_UTC,
-            /** The UTC instant when equipment users were last synchronized. */
+            /** The delta sync watermark of equipment users: the latest server receipt time received, less the sync overlap. */
             EQUIPMENT_USERS_LAST_SYNC_UTC
         }
 

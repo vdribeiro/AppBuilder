@@ -372,17 +372,21 @@ Both write through the same `modifiedAt`-guarded upsert, so an older copy can ne
 
 A paginated fetch shaped by two independent bounds:
 
-* A fixed **watermark** (`last_sync_utc`): everything before it is already synced. It never moves during a sync.
+* A fixed **watermark** (`last_sync_utc`): everything the server stored before it is already synced. It never moves during a sync.
 * A walking **keyset cursor** (`cursor_utc`, `cursor_uuid`), taken from the last row of each page.
 
-The server orders by `modifiedAt DESC, uuid DESC`. The uuid is a tiebreaker: rows written in the same instant would otherwise have no stable order, and the cursor could skip or repeat rows at a page boundary.
+Both are measured on `receivedAt`, which the server stamps with its own clock on every write. `modifiedAt` stays the device's time of the change and only decides conflicts.
+A row edited offline and uploaded hours later keeps its old `modifiedAt` but gets a fresh `receivedAt`, so every other device still picks it up.
+
+The server orders by `receivedAt DESC, uuid DESC`. The uuid is a tiebreaker: rows stored in the same instant would otherwise have no stable order, and the cursor could skip or repeat rows at a page boundary.
 Newest-first means the freshest changes arrive in the very first page of a large backlog. The page size is clamped server-side.
 
 Each page is committed in its own transaction before the next is requested, and paging stops on the first short page.
 Within a page, the `modifiedAt` comparison runs in memory against the local rows, fetched in chunks of `batchSize` to stay under SQLite's bound-parameter limit, and only the rows that are actually outdated are written, in one atomic transaction.
 
-The new watermark is **captured before the first request** and **persisted only after every page succeeds**.
-Capturing it afterwards would let a write landing mid-sync fall between the old and new watermark and be skipped forever; capturing it up front only risks re-fetching a row.
+The new watermark comes from the server's data, never the device clock: it is the latest `receivedAt` the sync received, less `syncOverlapMillis`.
+The overlap re-fetches rows whose transaction committed just after a later row was already read; re-fetching is harmless because upserts are idempotent.
+It is **persisted only after every page succeeds**, and a sync that received nothing leaves it where it was.
 If any page fails, the watermark is left untouched and the next attempt restarts from the last known-good point.
 
 A missing `READ` permission is checked before the request and is a terminal failure.
