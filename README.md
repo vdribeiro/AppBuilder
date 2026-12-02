@@ -962,8 +962,8 @@ There is no certificate to buy or install: Caddy requests a free one from Let's 
 
 You need:
 
-* **A machine with a public address** and Docker installed. A rented VPS is the simple case. At home it takes port forwarding on the router, which is impossible when the ISP puts you behind a shared address (CGNAT).
-* **A domain pointing at the machine**: an `A` record, and `AAAA` if you use IPv6, for the host you set as `SERVER_HOST`. A home connection with a changing address also needs dynamic DNS.
+* **A machine with a public address** and Docker installed.
+* **A domain pointing at the machine**: an `A` record, and `AAAA` if you use IPv6, for the host you set as `SERVER_HOST`. A connection with a changing address also needs dynamic DNS.
 * **Ports `80` and `443` open** in the firewall and at the provider. Let's Encrypt validates the domain through them, so the certificate fails if either is blocked.
 * **Your own secrets**: the database password, JWT secret and admin credentials in `.env`.
 * **Client distribution**: signing keys, store accounts, and somewhere to host the web build.
