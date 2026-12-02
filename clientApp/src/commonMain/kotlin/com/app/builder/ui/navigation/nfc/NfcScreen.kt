@@ -141,7 +141,7 @@ fun NfcScreen(
     val onResult: (NfcController.Result) -> Unit = { result ->
         if (result is NfcController.Result.Read) store.send(action = NfcScreenAction.ChangeTag(tag = result.tag))
         snackbarMessage = when (result) {
-            is NfcController.Result.Read -> if (result.tag.records.all { it is NfcRecord.Raw }) "nfc_tag_empty" else "nfc_tag_read"
+            is NfcController.Result.Read -> "nfc_tag_read"
             is NfcController.Result.Written -> "nfc_tag_written"
             NfcController.Result.ReadFailed -> "nfc_tag_read_failed"
             NfcController.Result.WriteFailed -> "nfc_tag_write_failed"

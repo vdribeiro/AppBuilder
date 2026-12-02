@@ -261,7 +261,7 @@ class NfcScreenTest: TestCase() {
         waitUntil { onAllNodes(matcher = hasText(text = description)).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Verifies that the outcome of a scan shows in a snackbar: a read tag, a tag with a text but no instructions for this app and a failed read. */
+    /** Verifies that the outcome of a scan shows in a snackbar: a read tag, also one without instructions for this app, and a failed read. */
     @Test
     fun scanResult() = runUITest {
         val nfcController = FakeNfcController(available = true)
@@ -269,13 +269,8 @@ class NfcScreenTest: TestCase() {
 
         onNodeWithText(text = "nfc_scan_start").performClick()
         waitUntil { nfcController.state.value == NfcController.State.Scanning }
-        nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = listOf(NfcRecord.Open(entityType = EntityType.TASK)))))
-        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read")).fetchSemanticsNodes().isNotEmpty() }
-
-        onNodeWithText(text = "nfc_scan_start").performClick()
-        waitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = listOf(NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello")))))
-        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_empty")).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil { onAllNodes(matcher = hasText(text = "nfc_tag_read")).fetchSemanticsNodes().isNotEmpty() }
 
         onNodeWithText(text = "nfc_scan_start").performClick()
         waitUntil { nfcController.state.value == NfcController.State.Scanning }
