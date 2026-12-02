@@ -49,7 +49,7 @@ class UserTest: TestCase() {
 
         val firstPageRequest = HttpRequest(url = URL.Users, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))
         val firstPageResponse = adminClient.get(request = firstPageRequest).body<List<User>>()
-        assertEquals(expected = listOf(allUsers.first()), actual = firstPageResponse.unstamped())
+        assertEquals(expected = listOf(allUsers.first()), actual = firstPageResponse)
 
         val secondPageRequest = HttpRequest(
             url = URL.Users,
@@ -60,7 +60,7 @@ class UserTest: TestCase() {
                 Query.CursorUuid to firstPageResponse.last().uuid.toString()
             )
         )
-        assertEquals(expected = listOf(allUsers.last()), actual = adminClient.get(request = secondPageRequest).body<List<User>>().unstamped())
+        assertEquals(expected = listOf(allUsers.last()), actual = adminClient.get(request = secondPageRequest).body<List<User>>())
     }
 
     /** Verifies that upserting a user requires authentication, enforces ownership, and rejects invalid bodies. */

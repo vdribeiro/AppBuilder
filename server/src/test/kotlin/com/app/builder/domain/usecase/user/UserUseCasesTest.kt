@@ -3,6 +3,7 @@ package com.app.builder.domain.usecase.user
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import com.app.builder.core.config.ServerConfigs
@@ -38,7 +39,7 @@ class UserUseCasesTest: TestCase() {
         assertEquals(expected = renamed, actual = userUseCases.getUser(uuid = FakeData.user.uuid).successData().unstamped())
     }
 
-    /** Verifies that fetching users since a last sync timestamp only returns users modified after that time. */
+    /** Verifies that fetching users since a last sync timestamp only returns users the server stored after that time, however old their modification time. */
     @Test
     fun getUsersSinceLastSync() = runServerTest {
         dependency.get().database.reset()
@@ -50,11 +51,11 @@ class UserUseCasesTest: TestCase() {
 
         assertTrue(actual = userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
 
-        val now = now()
-        val old = FakeData.user.copy(uuid = uuid(), modifiedAt = now - 10.minutes, name = "Old")
-        val recent = FakeData.user.copy(uuid = uuid(), modifiedAt = now, name = "Recent")
-
+        val old = FakeData.user.copy(uuid = uuid(), modifiedAt = now(), name = "Old")
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = old))
+        it.scheduler.advanceTimeBy(delayTime = 10.minutes)
+        val now = now()
+        val recent = FakeData.user.copy(uuid = uuid(), modifiedAt = now - 1.days, name = "Recent")
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = recent))
 
         assertEquals(expected = 2, actual = userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().size)

@@ -32,7 +32,7 @@ class RegistryUseCasesTest: TestCase() {
         assertEquals(expected = listOf(FakeData.registry), actual = registryUseCases.getRegistries(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
     }
 
-    /** Verifies that fetching registries filters by last sync time and paginates using the cursor. */
+    /** Verifies that fetching registries filters by the time the server stored them, however old their request time, and paginates using the receivedAt/requestUuid cursor. */
     @Test
     fun getRegistriesSinceLastSyncAndPaginated() = runServerTest {
         dependency.get().database.reset()
@@ -42,11 +42,11 @@ class RegistryUseCasesTest: TestCase() {
             .useCases
             .registryUseCases
 
-        val now = now()
-        val old = FakeData.registry.copy(requestUuid = uuid(), requestUtc = now - 10.minutes)
-        val recent = FakeData.registry.copy(requestUuid = uuid(), requestUtc = now)
-
+        val old = FakeData.registry.copy(requestUuid = uuid(), requestUtc = now())
         assertEquals(expected = Outcome.Success(data = Unit), actual = registryUseCases.upsertRegistry(registry = old))
+        it.scheduler.advanceTimeBy(delayTime = 10.minutes)
+        val now = now()
+        val recent = FakeData.registry.copy(requestUuid = uuid(), requestUtc = now - 1.days)
         assertEquals(expected = Outcome.Success(data = Unit), actual = registryUseCases.upsertRegistry(registry = recent))
 
         assertEquals(expected = listOf(recent), actual = registryUseCases.getRegistries(lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())

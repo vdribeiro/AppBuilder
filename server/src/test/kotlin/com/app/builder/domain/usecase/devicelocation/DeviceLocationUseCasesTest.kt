@@ -51,7 +51,7 @@ class DeviceLocationUseCasesTest: TestCase() {
                 pageSize = ServerConfigs.value.pageSize
             ).successData().unstamped()
         )
-        assertEquals(expected = Outcome.Success(data = FakeData.deviceLocation), actual = deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid))
+        assertEquals(expected = FakeData.deviceLocation, actual = deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid).successData().unstamped())
     }
 
     /** Verifies that upserting a device location triggers a notification for its user and for the users with a device location permission, but for no other user. */
@@ -74,18 +74,18 @@ class DeviceLocationUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = other.user.uuid).firstOrNull().orEmpty().isEmpty())
     }
 
-    /** Verifies that fetching device locations filters by last sync time and paginates using the modifiedAt/uuid cursor. */
+    /** Verifies that fetching device locations filters by the time the server stored them, however old their modification time, and paginates using the receivedAt/uuid cursor. */
     @Test
     fun getDeviceLocationsSinceLastSyncAndPaginated() = runServerTest {
         val deviceLocationUseCases = dependency.get()
             .useCases
             .deviceLocationUseCases
 
-        val now = now()
-        val old = FakeData.deviceLocation.copy(uuid = uuid(), modifiedAt = now - 10.minutes)
-        val recent = FakeData.deviceLocation.copy(uuid = uuid(), modifiedAt = now)
-
+        val old = FakeData.deviceLocation.copy(uuid = uuid(), modifiedAt = now())
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = old))
+        it.scheduler.advanceTimeBy(delayTime = 10.minutes)
+        val now = now()
+        val recent = FakeData.deviceLocation.copy(uuid = uuid(), modifiedAt = now - 1.days)
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = recent))
 
         assertEquals(

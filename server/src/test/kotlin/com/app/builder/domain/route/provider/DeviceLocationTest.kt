@@ -150,7 +150,7 @@ class DeviceLocationTest: TestCase() {
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
         val stored = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").body<DeviceLocation>()
-        assertEquals(expected = listOf(FakeData.deviceLocation), actual = listOf(stored))
+        assertEquals(expected = listOf(FakeData.deviceLocation), actual = listOf(stored.unstamped()))
     }
 
     /** Verifies that a user with device location read permission reads the device locations of every user, but still only creates its own. */
@@ -183,7 +183,7 @@ class DeviceLocationTest: TestCase() {
         val editedDeviceLocation = FakeData.deviceLocation.copy(latitude = 0.0)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = editedDeviceLocation).status)
         val stored = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").body<DeviceLocation>()
-        assertEquals(expected = listOf(editedDeviceLocation), actual = listOf(stored))
+        assertEquals(expected = listOf(editedDeviceLocation), actual = listOf(stored.unstamped()))
 
         val deletedDeviceLocation = editedDeviceLocation.copy(deletedAt = now())
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = deletedDeviceLocation).status)
