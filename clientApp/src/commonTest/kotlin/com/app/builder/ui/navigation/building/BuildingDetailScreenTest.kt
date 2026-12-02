@@ -9,6 +9,7 @@ import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.DeviceLocation
+import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.Equipment
@@ -51,8 +53,22 @@ import com.app.builder.ui.component.material.materialLinkPickerStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.component.user.userLinkPickerStore
+import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
+import com.app.builder.ui.permission.LocalPermissionManager
+import com.app.builder.ui.permission.Permission
+import com.app.builder.ui.permission.PermissionManager
+
+/** A location provider that reports itself available, without reaching any platform location API. */
+private class AvailableDeviceLocationProvider: DeviceLocationProvider() {
+    override val available: Boolean = true
+}
+
+/** Grants every permission without reaching any platform permission API. */
+private class GrantingPermissionManager: PermissionManager() {
+    override suspend fun hasPermission(permission: Permission): Boolean = true
+}
 
 class BuildingDetailScreenTest: TestCase() {
 
@@ -106,9 +122,19 @@ class BuildingDetailScreenTest: TestCase() {
      * @param useCases The use cases backing the stores.
      * @param buildingUuid The uuid of the building to display.
      * @param new Whether the building is new and not stored yet.
+     * @param deviceLocationProvider The location provider the screen reads.
+     * @param permissionManager The permission manager the screen asks for the location permission.
+     * @param lastKnownLocation The last known location the store fills the coordinates with.
      * @return The stores rendered.
      */
-    private fun ComposeUiTest.setBuildingDetailScreen(useCases: UseCases, buildingUuid: Uuid = FakeData.building.uuid, new: Boolean = false): BuildingStores {
+    private fun ComposeUiTest.setBuildingDetailScreen(
+        useCases: UseCases,
+        buildingUuid: Uuid = FakeData.building.uuid,
+        new: Boolean = false,
+        deviceLocationProvider: DeviceLocationProvider = DeviceLocationProvider(),
+        permissionManager: PermissionManager = PermissionManager(),
+        lastKnownLocation: DeviceLocation? = null,
+    ): BuildingStores {
         val store = BuildingDetailScreenStore(
             state = BuildingDetailScreenState(),
             router = router,
@@ -118,7 +144,8 @@ class BuildingDetailScreenTest: TestCase() {
             buildingUserUseCases = useCases.buildingUserUseCases,
             authenticationUseCases = useCases.authenticationUseCases,
             buildingUuid = buildingUuid.toString(),
-            new = new
+            new = new,
+            lastKnownLocation = { lastKnownLocation }
         )
         val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
         val filtersStore = FiltersStore(state = FiltersState())
@@ -130,17 +157,22 @@ class BuildingDetailScreenTest: TestCase() {
         val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases)
 
         setUI {
-            BuildingDetailScreen(
-                sessionStore = sessionStore,
-                filtersStore = filtersStore,
-                equipmentFiltersStore = equipmentFiltersStore,
-                equipmentPickerStore = equipmentPickerStore,
-                materialFiltersStore = materialFiltersStore,
-                materialPickerStore = materialPickerStore,
-                userFiltersStore = userFiltersStore,
-                userPickerStore = userPickerStore,
-                store = store,
-            )
+            CompositionLocalProvider(
+                LocalDeviceLocationProvider provides deviceLocationProvider,
+                LocalPermissionManager provides permissionManager,
+            ) {
+                BuildingDetailScreen(
+                    sessionStore = sessionStore,
+                    filtersStore = filtersStore,
+                    equipmentFiltersStore = equipmentFiltersStore,
+                    equipmentPickerStore = equipmentPickerStore,
+                    materialFiltersStore = materialFiltersStore,
+                    materialPickerStore = materialPickerStore,
+                    userFiltersStore = userFiltersStore,
+                    userPickerStore = userPickerStore,
+                    store = store,
+                )
+            }
         }
 
         return BuildingStores(store = store, sessionStore = sessionStore, equipmentPickerStore = equipmentPickerStore, materialPickerStore = materialPickerStore, userPickerStore = userPickerStore)
@@ -572,6 +604,66 @@ class BuildingDetailScreenTest: TestCase() {
         waitUntil { store.state.editing }
         onNodeWithTag(testTag = "building_latitude", useUnmergedTree = true).assertIsDisplayed()
         onNodeWithTag(testTag = "building_use_location").assertDoesNotExist()
+    }
+
+    /** Verifies that the use-my-location button fills the coordinates with the last known location once the location permission is granted. */
+    @Test
+    fun useLocationFillsTheCoordinates() = runUITest {
+        ClientFlags.set { it.copy(locationCapture = true) }
+        val (store, _) = setBuildingDetailScreen(
+            useCases = storedBuildingUseCases(),
+            deviceLocationProvider = AvailableDeviceLocationProvider(),
+            permissionManager = GrantingPermissionManager(),
+            lastKnownLocation = DeviceLocation(
+                uuid = uuid(),
+                provider = "gps",
+                fixTime = 1_600_000_000_000,
+                deviceTime = 1_600_000_001_000,
+                latitude = 41.15,
+                longitude = -8.61,
+                altitude = null,
+                accuracy = 5.0,
+                bearing = null,
+                speed = null,
+            )
+        )
+
+        waitUntil { store.state.building != null }
+        onNodeWithTag(testTag = "action_edit").performClick()
+        waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "building_use_location").performScrollTo().performClick()
+        waitUntil { store.state.latitude == "41.15" && store.state.longitude == "-8.61" }
+    }
+
+    /** Verifies that the use-my-location button shows a message when the location permission is denied. */
+    @Test
+    fun useLocationWithoutPermissionShowsAMessage() = runUITest {
+        val (store, _) = setBuildingDetailScreen(useCases = storedBuildingUseCases(), deviceLocationProvider = AvailableDeviceLocationProvider())
+
+        waitUntil { store.state.building != null }
+        onNodeWithTag(testTag = "action_edit").performClick()
+        waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "building_use_location").performScrollTo().performClick()
+        waitUntil { store.state.message != null }
+        onNodeWithText(text = "device_location_permission_denied").assertIsDisplayed()
+    }
+
+    /** Verifies that the use-my-location button shows a message when the device has no last known location. */
+    @Test
+    fun useLocationWithoutLocationShowsAMessage() = runUITest {
+        ClientFlags.set { it.copy(locationCapture = true) }
+        val (store, _) = setBuildingDetailScreen(
+            useCases = storedBuildingUseCases(),
+            deviceLocationProvider = AvailableDeviceLocationProvider(),
+            permissionManager = GrantingPermissionManager()
+        )
+
+        waitUntil { store.state.building != null }
+        onNodeWithTag(testTag = "action_edit").performClick()
+        waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "building_use_location").performScrollTo().performClick()
+        waitUntil { store.state.message != null }
+        onNodeWithText(text = "device_location_unavailable").assertIsDisplayed()
     }
 
     /** Verifies that the show-on-a-map button is offered while viewing a building with coordinates, and hidden while editing it. */
