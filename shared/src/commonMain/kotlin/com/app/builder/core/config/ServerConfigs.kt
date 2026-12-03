@@ -70,6 +70,10 @@ data class ServerConfigs(
     val maxBodySize: Long,
     /** Largest file accepted by the file upload route, in bytes, in place of [maxBodySize]. A bigger file is refused with 413 Payload Too Large. */
     val maxFileSize: Long,
+    /** Time in milliseconds a deleted row is kept after the server stored its deletion. Older deleted rows are purged and can't be restored, and a delta sync whose watermark is older is refused with 410 Gone. */
+    val tombstoneRetention: Long,
+    /** Interval in milliseconds at which each server instance purges the deleted rows older than [tombstoneRetention]. */
+    val tombstonePurgeInterval: Long,
 ) {
     /** Holds the server configs. */
     companion object: StateHolder<ServerConfigs>(
@@ -106,6 +110,8 @@ data class ServerConfigs(
             maxPageSize = 1_000,
             maxBodySize = 1_048_576L,
             maxFileSize = 209_715_200L,
+            tombstoneRetention = 7_776_000_000L,
+            tombstonePurgeInterval = 86_400_000L,
         )
     )
 }
