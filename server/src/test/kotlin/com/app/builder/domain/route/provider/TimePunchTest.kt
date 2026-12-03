@@ -4,9 +4,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
@@ -197,5 +200,15 @@ class TimePunchTest: TestCase() {
         dependency.get().database.reset()
 
         assertEquals(expected = HttpStatusCode.InternalServerError, actual = authenticatedClient.get(request = HttpRequest(url = URL.TimePunches)).status)
+    }
+
+    /** Verifies that fetching time punches with a watermark older than the tombstone retention is refused with 410, so the client runs a full sync. */
+    @Test
+    fun getTimePunchesWithExpiredWatermarkIsGone() = runServerTest {
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+        val expired = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes
+
+        assertEquals(expected = HttpStatusCode.Gone, actual = client.get(request = HttpRequest(url = URL.TimePunches, queryMap = mapOf(Query.LastSyncUtc to expired.toString()))).status)
     }
 }

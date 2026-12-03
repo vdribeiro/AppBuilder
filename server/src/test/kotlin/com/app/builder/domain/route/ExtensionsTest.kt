@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlin.time.toJavaInstant
 import kotlin.uuid.Uuid
 import io.ktor.client.call.body
@@ -19,12 +20,16 @@ import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
+import com.app.builder.core.locale.toInstant
 import com.app.builder.core.platform.Env
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.core.telemetry.TelemetryEngine
 import com.app.builder.data.http.Header
+import com.app.builder.data.http.Query
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.Registry
@@ -398,6 +403,29 @@ class ExtensionsTest: TestCase() {
             }.status
         )
         assertEquals(expected = HttpStatusCode.OK, actual = client.get(urlString = "/test/time-development").status)
+    }
+
+    /** Verifies that validateLastSync() lets a full sync and a watermark within the tombstone retention through, and rejects an older watermark with 410. */
+    @Test
+    fun validateLastSync() = runServerTest {
+        installRouting()
+        application {
+            routing {
+                get("/test/last-sync") {
+                    val lastSyncUtc = call.request.queryParameters[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
+                    if (!call.validateLastSync(lastSyncUtc = lastSyncUtc)) return@get
+                    call.respondSafely(status = HttpStatusCode.OK, message = "ok")
+                }
+            }
+        }
+
+        val client = createClient(token = null)
+        val retention = ServerConfigs.value.tombstoneRetention.milliseconds
+
+        assertEquals(expected = HttpStatusCode.OK, actual = client.get(urlString = "/test/last-sync").status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.get(urlString = "/test/last-sync?${Query.LastSyncUtc.parameter}=${Instant.UNIX_EPOCH}").status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.get(urlString = "/test/last-sync?${Query.LastSyncUtc.parameter}=${now() - retention + 1.minutes}").status)
+        assertEquals(expected = HttpStatusCode.Gone, actual = client.get(urlString = "/test/last-sync?${Query.LastSyncUtc.parameter}=${now() - retention - 1.minutes}").status)
     }
 
     /** Verifies that toRegistry() returns null when the registry headers are missing, and correctly assembles a [Registry] when they are present. */
