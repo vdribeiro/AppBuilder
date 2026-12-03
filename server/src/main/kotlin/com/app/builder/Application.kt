@@ -124,6 +124,8 @@ private suspend fun Dependency.start(scope: CoroutineScope) {
     broadcastService.start()
     Telemetry.info(tag = TAG, message = "Starting push service")
     pushService.start()
+    Telemetry.info(tag = TAG, message = "Starting tombstone purge")
+    scope.launch { useCases.tombstoneUseCases.purgePeriodically() }
 }
 
 /** Sets the telemetry engines. */
