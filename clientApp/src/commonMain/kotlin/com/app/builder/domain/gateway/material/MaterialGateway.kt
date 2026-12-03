@@ -20,7 +20,6 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.MaterialSchema
 import com.app.builder.data.database.asFlow
-import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -301,7 +300,7 @@ class MaterialGateway(
 
     /**
      * Deletes the local materials deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the materials it didn't receive.
-     * The materials with a job in the queue are kept.
+     * The materials with a pending or running job are kept.
      *
      * @param receivedUuids The uuids of the materials a full sync received, or `null` after a delta sync.
      */
@@ -309,7 +308,8 @@ class MaterialGateway(
         val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
         val purged = materialDao.getDeletedMaterials().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
         val unreceived = receivedUuids?.let { received -> materialDao.getMaterialUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        database.deleteRowsWithoutJobs(entityType = EntityType.MATERIAL, uuids = (purged + unreceived).toSet()) { materialDao.deleteMaterialsByUuids(materialUuids = it) }
+        val active = scheduler.getActiveEntityUuids(entityType = EntityType.MATERIAL)
+        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { materialDao.deleteMaterialsByUuids(materialUuids = it) }
     }
 
     companion object {

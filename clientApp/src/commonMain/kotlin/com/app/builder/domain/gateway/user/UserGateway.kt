@@ -20,7 +20,6 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.UserSchema
 import com.app.builder.data.database.asFlow
-import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -315,7 +314,7 @@ class UserGateway(
 
     /**
      * Deletes the local users deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the users it didn't receive.
-     * The users with a job in the queue are kept.
+     * The users with a pending or running job are kept.
      *
      * @param receivedUuids The uuids of the users a full sync received, or `null` after a delta sync.
      */
@@ -323,7 +322,8 @@ class UserGateway(
         val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
         val purged = userDao.getDeletedUsers().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
         val unreceived = receivedUuids?.let { received -> userDao.getUserUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        database.deleteRowsWithoutJobs(entityType = EntityType.USER, uuids = (purged + unreceived).toSet()) { userDao.deleteUsersByUuids(userUuids = it) }
+        val active = scheduler.getActiveEntityUuids(entityType = EntityType.USER)
+        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { userDao.deleteUsersByUuids(userUuids = it) }
     }
 
     companion object {

@@ -1,9 +1,11 @@
 package com.app.builder.domain.scheduler
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import com.app.builder.domain.EntityType
 
 /** Implementation of [JobStore] that stores jobs in memory. */
 class LocalJobStore: JobStore {
@@ -45,4 +47,9 @@ class LocalJobStore: JobStore {
         _jobs.value = _jobs.value.map { if (it.uuid == job.uuid) it.copy(state = job.state, attempt = job.attempt, nextAttemptAt = job.nextAttemptAt) else it }
         return true
     }
+
+    override suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid> = _jobs.value
+        .filter { it.entityType == entityType && (it.state == Job.State.PENDING || it.state == Job.State.RUNNING) }
+        .mapNotNull { it.entityUuid }
+        .toSet()
 }

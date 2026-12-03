@@ -2,6 +2,7 @@ package com.app.builder.domain.scheduler
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -93,6 +94,7 @@ class JobSchedulerTest: TestCase() {
         override suspend fun getDuplicateJobsCount(job: Job): Long = throw IllegalStateException("boom")
         override suspend fun resetZombieJobs(): Long = throw IllegalStateException("boom")
         override suspend fun updateJobStateAndAttempt(job: Job): Boolean = throw IllegalStateException("boom")
+        override suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid> = throw IllegalStateException("boom")
     }
 
     /** [ClockService] fixture that reports a fixed trusted state. */
@@ -559,5 +561,19 @@ class JobSchedulerTest: TestCase() {
         scheduler.stop()
 
         assertTrue(actual = now() < stranded, message = "the job waited out a deadline it should have ignored")
+    }
+
+    /** Verifies that the active entity uuids come from the job store, and that a job store failure is thrown rather than reported as no active entities. */
+    @Test
+    fun getActiveEntityUuids() = runUnitTest {
+        val jobStore = LocalJobStore()
+        val scheduler = JobScheduler(jobStore = jobStore, jobFactory = FakeJobFactory(), clockService = FakeClockService())
+        val job = Job(userUuid = Uuid.NIL, entityUuid = uuid(), entityType = EntityType.TASK, type = Job.Type.POST)
+        jobStore.upsertJob(job = job)
+
+        assertEquals(expected = setOf(job.entityUuid), actual = scheduler.getActiveEntityUuids(entityType = EntityType.TASK))
+        assertFailsWith<IllegalStateException> {
+            JobScheduler(jobStore = ThrowingJobStore(), jobFactory = FakeJobFactory(), clockService = FakeClockService()).getActiveEntityUuids(entityType = EntityType.TASK)
+        }
     }
 }

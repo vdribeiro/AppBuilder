@@ -1,6 +1,8 @@
 package com.app.builder.domain.scheduler
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import com.app.builder.domain.EntityType
 
 /** Persistence contract for the background job queue. */
 interface JobStore {
@@ -57,4 +59,12 @@ interface JobStore {
      * @return `true` if successfully updated; `false` if an error occurred or no rows were affected.
      */
     suspend fun updateJobStateAndAttempt(job: Job): Boolean
+
+    /**
+     * Gets the uuids of the entities of [entityType] with a job either awaiting or currently in execution.
+     *
+     * @param entityType The entity type of the jobs.
+     * @return The uuids of the entities with a pending or running job.
+     */
+    suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid>
 }

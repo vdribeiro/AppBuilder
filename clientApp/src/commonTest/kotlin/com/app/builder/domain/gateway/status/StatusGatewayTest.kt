@@ -31,6 +31,7 @@ class StatusGatewayTest: TestCase() {
         override suspend fun queue(job: Job) {}
         override suspend fun cancel(job: Job) {}
         override fun observeActiveJobs(): Flow<List<Job>> = activeJobs
+        override suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid> = emptySet()
     }
 
     /** [ClockService] fixture that reports a trusted clock. */

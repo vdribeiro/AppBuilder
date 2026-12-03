@@ -78,7 +78,7 @@ class TaskRepositoryTest: TestCase() {
         assertEquals(expected = listOf(null, watermark), actual = taskRequests.map { request -> request.url.parameters[Query.LastSyncUtc.parameter] })
     }
 
-    /** Verifies that a tasks sync whose watermark is older than the tombstone retention runs a full sync, and deletes the local tasks it didn't receive unless they have a queued job. */
+    /** Verifies that a tasks sync whose watermark is older than the tombstone retention runs a full sync, and deletes the local tasks it didn't receive unless they have a pending or running job. */
     @Test
     fun executeSyncTasksWithExpiredWatermarkRunsAFullSync() = runUnitTest {
         val userDependency = dependency.get().getUserDependency(account = FakeData.adminAccount)
@@ -103,7 +103,7 @@ class TaskRepositoryTest: TestCase() {
         assertTrue(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.TASKS_LAST_SYNC_UTC] != expired)
     }
 
-    /** Verifies that a tasks sync deletes the local tasks deleted longer than the tombstone retention ago, unless they have a queued job, and keeps the recently deleted ones. */
+    /** Verifies that a tasks sync deletes the local tasks deleted longer than the tombstone retention ago, unless they have a pending or running job, and keeps the recently deleted ones. */
     @Test
     fun executeSyncTasksPurgesOldDeletedTasks() = runUnitTest {
         val userDependency = dependency.get().getUserDependency(account = FakeData.adminAccount)
@@ -113,13 +113,16 @@ class TaskRepositoryTest: TestCase() {
         val expiredDeletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days
         val old = FakeData.task.copy(uuid = uuid(), deletedAt = expiredDeletedAt)
         val oldQueued = FakeData.task.copy(uuid = uuid(), deletedAt = expiredDeletedAt)
+        val oldCompleted = FakeData.task.copy(uuid = uuid(), deletedAt = expiredDeletedAt)
         val recent = FakeData.task.copy(uuid = uuid(), deletedAt = now() - 1.days)
-        listOf(old, oldQueued, recent).forEach { database.taskQueries.upsertTask(Task = it.toTaskSchema()) }
+        listOf(old, oldQueued, oldCompleted, recent).forEach { database.taskQueries.upsertTask(Task = it.toTaskSchema()) }
         database.jobQueries.upsertJob(Job = Job(userUuid = FakeData.adminAccount.userUuid, entityUuid = oldQueued.uuid, entityType = EntityType.TASK, type = Job.Type.POST).toJobSchema())
+        database.jobQueries.upsertJob(Job = Job(userUuid = FakeData.adminAccount.userUuid, entityUuid = oldCompleted.uuid, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.COMPLETE).toJobSchema())
 
         assertTrue(actual = taskRepository.executeSyncTasks(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)) is JobResult.Success)
 
         assertNull(actual = taskUseCases.observeTask(uuid = old.uuid).firstOrNull())
+        assertNull(actual = taskUseCases.observeTask(uuid = oldCompleted.uuid).firstOrNull())
         assertEquals(expected = oldQueued, actual = taskUseCases.observeTask(uuid = oldQueued.uuid).firstOrNull())
         assertEquals(expected = recent, actual = taskUseCases.observeTask(uuid = recent.uuid).firstOrNull())
     }

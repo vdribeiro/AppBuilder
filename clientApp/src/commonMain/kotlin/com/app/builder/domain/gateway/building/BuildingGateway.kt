@@ -20,7 +20,6 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.BuildingSchema
 import com.app.builder.data.database.asFlow
-import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -301,7 +300,7 @@ class BuildingGateway(
 
     /**
      * Deletes the local buildings deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the buildings it didn't receive.
-     * The buildings with a job in the queue are kept.
+     * The buildings with a pending or running job are kept.
      *
      * @param receivedUuids The uuids of the buildings a full sync received, or `null` after a delta sync.
      */
@@ -309,7 +308,8 @@ class BuildingGateway(
         val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
         val purged = buildingDao.getDeletedBuildings().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
         val unreceived = receivedUuids?.let { received -> buildingDao.getBuildingUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        database.deleteRowsWithoutJobs(entityType = EntityType.BUILDING, uuids = (purged + unreceived).toSet()) { buildingDao.deleteBuildingsByUuids(buildingUuids = it) }
+        val active = scheduler.getActiveEntityUuids(entityType = EntityType.BUILDING)
+        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { buildingDao.deleteBuildingsByUuids(buildingUuids = it) }
     }
 
     companion object {

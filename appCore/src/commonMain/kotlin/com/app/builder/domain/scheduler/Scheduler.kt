@@ -1,6 +1,8 @@
 package com.app.builder.domain.scheduler
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import com.app.builder.domain.EntityType
 
 /**
  * Defines the core capabilities for staging and tracking asynchronous background work.
@@ -41,4 +43,13 @@ interface Scheduler {
      * @return A flow emitting the pending and running jobs, or an empty list when the job store fails.
      */
     fun observeActiveJobs(): Flow<List<Job>>
+
+    /**
+     * Gets the uuids of the entities of [entityType] with a pending or running job.
+     *
+     * @param entityType The entity type of the jobs.
+     * @return The uuids of the entities with a pending or running job.
+     * @throws Throwable If the job store fails.
+     */
+    suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid>
 }

@@ -400,7 +400,7 @@ A deleted row stays as a tombstone, with `deletedAt` set, so delta sync can tell
 * **Expired watermark**: a delta sync whose `last_sync_utc` is older than the retention may have missed purged tombstones, so the server answers **410 Gone**. The device then runs a full sync and deletes the local rows it didn't receive. Time domains synced without `READ` only sweep the user's own rows.
 * **Device purge**: after every collection sync, the device deletes its local rows deleted longer than the retention ago.
 
-Rows with a job in the queue are never deleted on the device, so unsent work survives both.
+Rows with a pending or running job are never deleted on the device, so unsent work survives both.
 
 ### Push-Triggered Entity Sync
 

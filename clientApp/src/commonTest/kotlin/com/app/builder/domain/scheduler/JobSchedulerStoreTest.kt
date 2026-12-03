@@ -120,4 +120,19 @@ class JobSchedulerStoreTest: TestCase() {
         assertTrue(actual = jobStore.observePendingJobs().firstOrNull().orEmpty().isEmpty())
         assertEquals(expected = listOf(retried), actual = jobDao.getJobsByState(states = listOf(Job.State.FAILED)).awaitAsList().map { it.toJob() })
     }
+
+    /** Verifies that the active entity uuids are those of the pending and running jobs of the entity type, leaving out finished jobs, other entity types and jobs without an entity. */
+    @Test
+    fun getActiveEntityUuids() = runUnitTest {
+        val jobStore = jobStore()
+        val job = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST)
+        val pending = job.copy(uuid = uuid(), entityUuid = uuid())
+        val running = job.copy(uuid = uuid(), entityUuid = uuid(), state = Job.State.RUNNING)
+        val finished = listOf(Job.State.COMPLETE, Job.State.FAILED, Job.State.CANCELED).map { job.copy(uuid = uuid(), entityUuid = uuid(), state = it) }
+        val otherType = job.copy(uuid = uuid(), entityUuid = uuid(), entityType = EntityType.BUILDING)
+        val withoutEntity = job.copy(uuid = uuid(), type = Job.Type.GET)
+        (listOf(pending, running, otherType, withoutEntity) + finished).forEach { jobStore.upsertJob(job = it) }
+
+        assertEquals(expected = setOf(pending.entityUuid, running.entityUuid), actual = jobStore.getActiveEntityUuids(entityType = EntityType.TASK))
+    }
 }

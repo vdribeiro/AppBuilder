@@ -1,5 +1,6 @@
 package com.app.builder.data.http
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -14,6 +15,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
+import com.app.builder.core.locale.toInstant
 import com.app.builder.core.security.toUuid
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -58,6 +60,7 @@ fun createMockHttpEngine(): MockEngine = TestEngine { request ->
             }
 
             HttpMethod.Get -> when {
+                request.isExpiredSync() -> respondMock(status = HttpStatusCode.Gone)
                 path == "${URL.Accounts.path}/${FakeData.adminAccount.userUuid}" -> respondMock(content = encode(value = FakeData.adminAccount))
                 path == "${URL.Accounts.path}/${FakeData.account.userUuid}" -> respondMock(content = encode(value = FakeData.account))
                 path == URL.Broadcast.path -> respondSse(pushPayload = FakeData.notification)
@@ -241,6 +244,17 @@ fun createMockHttpEngine(): MockEngine = TestEngine { request ->
  * @return The decoded body, or null if the body is not JSON text or fails to decode.
  */
 private inline fun <reified T> HttpRequestData.decodeBody(): T? = (body as? TextContent)?.text?.let { decode<T>(value = it) }
+
+/**
+ * Checks whether this request asks for a delta sync from a watermark older than [ServerConfigs.tombstoneRetention], which the server refuses with 410 Gone.
+ *
+ * @receiver The request.
+ * @return `true` if the watermark is older than the tombstone retention.
+ */
+private fun HttpRequestData.isExpiredSync(): Boolean {
+    val lastSyncUtc = url.parameters[Query.LastSyncUtc.parameter]?.toInstant() ?: return false
+    return lastSyncUtc < now() - ServerConfigs.value.tombstoneRetention.milliseconds
+}
 
 /**
  * Checks whether this path is [url]'s path followed by a single UUID segment.

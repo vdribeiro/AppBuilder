@@ -19,7 +19,6 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.DeviceLocationSchema
 import com.app.builder.data.database.asFlow
-import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -300,7 +299,7 @@ class DeviceLocationGateway(
 
     /**
      * Deletes the local device locations deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the device locations in the scope the sync fetched it didn't receive.
-     * The device locations with a job in the queue are kept.
+     * The device locations with a pending or running job are kept.
      *
      * @param receivedUuids The uuids of the device locations a full sync received, or `null` after a delta sync.
      */
@@ -314,7 +313,8 @@ class DeviceLocationGateway(
             }
             local.filterNot { it in received }
         }.orEmpty()
-        database.deleteRowsWithoutJobs(entityType = EntityType.DEVICE_LOCATION, uuids = (purged + unreceived).toSet()) { deviceLocationDao.deleteDeviceLocationsByUuids(deviceLocationUuids = it) }
+        val active = scheduler.getActiveEntityUuids(entityType = EntityType.DEVICE_LOCATION)
+        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { deviceLocationDao.deleteDeviceLocationsByUuids(deviceLocationUuids = it) }
     }
 
     companion object {

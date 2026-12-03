@@ -21,7 +21,6 @@ import com.app.builder.data.database.EquipmentSchema
 import com.app.builder.data.database.EquipmentUserSchema
 import com.app.builder.data.database.UserSchema
 import com.app.builder.data.database.asFlow
-import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -304,7 +303,7 @@ class EquipmentUserGateway(
 
     /**
      * Deletes the local equipment users deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the equipment users it didn't receive.
-     * The equipment users with a job in the queue are kept.
+     * The equipment users with a pending or running job are kept.
      *
      * @param receivedUuids The uuids of the equipment users a full sync received, or `null` after a delta sync.
      */
@@ -312,7 +311,8 @@ class EquipmentUserGateway(
         val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
         val purged = equipmentUserDao.getDeletedEquipmentUsers().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
         val unreceived = receivedUuids?.let { received -> equipmentUserDao.getEquipmentUserUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        database.deleteRowsWithoutJobs(entityType = EntityType.EQUIPMENT_USER, uuids = (purged + unreceived).toSet()) { equipmentUserDao.deleteEquipmentUsersByUuids(equipmentUserUuids = it) }
+        val active = scheduler.getActiveEntityUuids(entityType = EntityType.EQUIPMENT_USER)
+        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { equipmentUserDao.deleteEquipmentUsersByUuids(equipmentUserUuids = it) }
     }
 
     companion object {

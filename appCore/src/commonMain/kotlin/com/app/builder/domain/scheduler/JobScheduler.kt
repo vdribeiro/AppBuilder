@@ -163,6 +163,10 @@ class JobScheduler(
                 emit(value = emptyList())
             }
 
+    override suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid> = withContext(context = Dispatcher.IO) {
+        jobStore.getActiveEntityUuids(entityType = entityType)
+    }
+
     /**
      * Launches the reactive scheduler loop.
      * If the job is already running, this is a no-op.

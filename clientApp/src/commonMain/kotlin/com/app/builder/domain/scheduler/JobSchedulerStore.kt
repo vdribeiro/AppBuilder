@@ -1,11 +1,14 @@
 package com.app.builder.domain.scheduler
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.data.database.asFlow
+import com.app.builder.domain.EntityType
 import database.AppDatabase
 
 /**
@@ -59,5 +62,9 @@ class JobSchedulerStore(database: AppDatabase): JobStore {
 
     override suspend fun updateJobStateAndAttempt(job: Job): Boolean = withContext(context = Dispatcher.IO) {
         jobDao.updateJobStateAndAttempt(uuid = job.uuid, state = job.state, attempt = job.attempt, nextAttemptAt = job.nextAttemptAt) > 0
+    }
+
+    override suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid> = withContext(context = Dispatcher.IO) {
+        jobDao.getEntityUuidsByState(entityType = entityType, states = listOf(Job.State.PENDING, Job.State.RUNNING)).awaitAsList().toSet()
     }
 }

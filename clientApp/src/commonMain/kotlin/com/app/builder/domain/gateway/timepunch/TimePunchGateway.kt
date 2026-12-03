@@ -19,7 +19,6 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.TimePunchSchema
 import com.app.builder.data.database.asFlow
-import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -300,7 +299,7 @@ class TimePunchGateway(
 
     /**
      * Deletes the local time punches deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the time punches in the scope the sync fetched it didn't receive.
-     * The time punches with a job in the queue are kept.
+     * The time punches with a pending or running job are kept.
      *
      * @param receivedUuids The uuids of the time punches a full sync received, or `null` after a delta sync.
      */
@@ -314,7 +313,8 @@ class TimePunchGateway(
             }
             local.filterNot { it in received }
         }.orEmpty()
-        database.deleteRowsWithoutJobs(entityType = EntityType.TIME_PUNCH, uuids = (purged + unreceived).toSet()) { timePunchDao.deleteTimePunchesByUuids(timePunchUuids = it) }
+        val active = scheduler.getActiveEntityUuids(entityType = EntityType.TIME_PUNCH)
+        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { timePunchDao.deleteTimePunchesByUuids(timePunchUuids = it) }
     }
 
     companion object {
