@@ -6,11 +6,17 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
+import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.locale.now
+import com.app.builder.data.http.Query
+import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -46,6 +52,26 @@ class TaskRepositoryTest: TestCase() {
 
         assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.TASKS_LAST_SYNC_UTC])
         assertEquals(expected = listOf(element = FakeData.task), actual = taskUseCases.observeTasks().firstOrNull().orEmpty())
+    }
+
+    /** Verifies that a tasks sync saves the latest server receipt time less the sync overlap as its watermark, and that the next tasks sync sends that watermark. */
+    @Test
+    fun executeSyncTasksSendsTheSavedWatermark() = runUnitTest {
+        val taskRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .taskRepository
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)
+        val receivedAt = now()
+
+        assertTrue(actual = taskRepository.executeSyncTasks(job = job) is JobResult.Success)
+        val watermark = (receivedAt - ClientConfigs.value.syncOverlapMillis.milliseconds).toString()
+        assertEquals(expected = watermark, actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.TASKS_LAST_SYNC_UTC])
+
+        it.scheduler.advanceTimeBy(delayTime = 10.minutes)
+        assertTrue(actual = taskRepository.executeSyncTasks(job = job) is JobResult.Success)
+        val taskRequests = httpRequests.filter { request -> request.url.encodedPath == URL.Tasks.path }
+        assertEquals(expected = listOf(null, watermark), actual = taskRequests.map { request -> request.url.parameters[Query.LastSyncUtc.parameter] })
     }
 
     /** Verifies that executing a tasks sync job fails when the http client flag is disabled. */
