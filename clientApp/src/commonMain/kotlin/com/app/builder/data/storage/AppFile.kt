@@ -1,5 +1,7 @@
 package com.app.builder.data.storage
 
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
@@ -68,6 +70,29 @@ object AppFile {
 
         override val serializer: KSerializer<Map<Key, String>> =
             MapSerializer(keySerializer = Key.serializer(), valueSerializer = String.serializer())
+
+        /**
+         * Finds the latest server receipt time among [latest] and the [items].
+         *
+         * @param latest The latest receipt time found so far, or `null` when there is none.
+         * @param items The items of a delta sync page.
+         * @param receivedAt Returns the server receipt time of an item, or `null` when it has none.
+         * @return The latest receipt time, or `null` when there is none.
+         */
+        internal fun <T> latestReceivedAt(latest: Instant?, items: List<T>, receivedAt: (T) -> Instant?): Instant? =
+            (items.mapNotNull(transform = receivedAt) + listOfNotNull(latest)).maxOrNull()
+
+        /**
+         * Saves the delta sync watermark under [key]: [latestReceivedAt] less [ClientConfigs.syncOverlapMillis]. Nothing is saved when [latestReceivedAt] is `null`.
+         *
+         * @param key The key of the watermark.
+         * @param latestReceivedAt The latest server receipt time the sync received, or `null` when it received nothing.
+         */
+        internal suspend fun saveWatermark(key: Key, latestReceivedAt: Instant?) {
+            val latest = latestReceivedAt ?: return
+            val watermark = latest - ClientConfigs.value.syncOverlapMillis.milliseconds
+            save { it.orEmpty().plus(pair = (key to watermark.toString())) }
+        }
     }
 
     /** Client feature flags. */

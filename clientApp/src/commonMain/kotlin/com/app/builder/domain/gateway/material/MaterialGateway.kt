@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.material
 
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -14,7 +15,6 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.MaterialSchema
 import com.app.builder.data.database.asFlow
@@ -136,7 +136,7 @@ class MaterialGateway(
     override suspend fun executeSyncMaterials(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val syncStartUtc = now().toString()
+        var latestReceivedAt: Instant? = null
         val sync = AppFile.Sync.cache().value.orEmpty()
         val lastSync = sync[AppFile.Sync.Key.MATERIALS_LAST_SYNC_UTC]
         val queryMap: Map<Query, String> = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
@@ -148,8 +148,9 @@ class MaterialGateway(
                 queryMap = queryMap
             ),
             pageSize = ServerConfigs.value.pageSize,
-            cursorOf = { it.modifiedAt.toString() to it.uuid.toString() }
+            cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
         ) { materials ->
+            latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = materials) { it.receivedAt }
             database.safeTransaction {
                 syncMaterialsInDatabase(materials = materials)
             }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
@@ -162,7 +163,7 @@ class MaterialGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.Sync.save { it.orEmpty().plus(pair = (AppFile.Sync.Key.MATERIALS_LAST_SYNC_UTC to syncStartUtc)) }
+                AppFile.Sync.saveWatermark(key = AppFile.Sync.Key.MATERIALS_LAST_SYNC_UTC, latestReceivedAt = latestReceivedAt)
                 Telemetry.info(tag = TAG, message = "Successfully fetched materials")
                 JobResult.Success
             }

@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.timepunch
 
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -13,7 +14,6 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.TimePunchSchema
 import com.app.builder.data.database.asFlow
@@ -132,7 +132,7 @@ class TimePunchGateway(
     }
 
     override suspend fun executeSyncTimePunches(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        val syncStartUtc = now().toString()
+        var latestReceivedAt: Instant? = null
         val sync = AppFile.Sync.cache().value.orEmpty()
         val lastSyncKey = when {
             account.hasPermission(entityType = EntityType.TIME_PUNCH, permission = Permission.READ) -> AppFile.Sync.Key.TIME_PUNCHES_LAST_SYNC_UTC
@@ -148,8 +148,9 @@ class TimePunchGateway(
                 queryMap = queryMap
             ),
             pageSize = ServerConfigs.value.pageSize,
-            cursorOf = { it.modifiedAt.toString() to it.uuid.toString() }
+            cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
         ) { timePunches ->
+            latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = timePunches) { it.receivedAt }
             database.safeTransaction {
                 syncTimePunchesInDatabase(timePunches = timePunches)
             }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
@@ -162,7 +163,7 @@ class TimePunchGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.Sync.save { it.orEmpty().plus(pair = (lastSyncKey to syncStartUtc)) }
+                AppFile.Sync.saveWatermark(key = lastSyncKey, latestReceivedAt = latestReceivedAt)
                 Telemetry.info(tag = TAG, message = "Successfully fetched time punches")
                 JobResult.Success
             }

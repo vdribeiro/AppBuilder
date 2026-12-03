@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.registry
 
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -11,7 +12,6 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
@@ -101,7 +101,7 @@ class RegistryGateway(
     override suspend fun executeSyncRegistries(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.REGISTRY, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val syncStartUtc = now().toString()
+        var latestReceivedAt: Instant? = null
         val sync = AppFile.Sync.cache().value.orEmpty()
         val lastSync = sync[AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC]
         val queryMap: Map<Query, String> = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
@@ -113,8 +113,9 @@ class RegistryGateway(
                 queryMap = queryMap
             ),
             pageSize = ServerConfigs.value.pageSize,
-            cursorOf = { it.requestUtc.toString() to it.requestUuid.toString() }
+            cursorOf = { it.receivedAt.toString() to it.requestUuid.toString() }
         ) { registries ->
+            latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = registries) { it.receivedAt }
             database.safeTransaction {
                 registries.forEach { upsertRegistryInDatabase(registry = it) }
             }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
@@ -127,7 +128,7 @@ class RegistryGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.Sync.save { it.orEmpty().plus(pair = (AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC to syncStartUtc)) }
+                AppFile.Sync.saveWatermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC, latestReceivedAt = latestReceivedAt)
                 Telemetry.info(tag = TAG, message = "Successfully fetched registries")
                 JobResult.Success
             }
