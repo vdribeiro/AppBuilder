@@ -516,7 +516,10 @@ class EquipmentDetailScreenTest: TestCase() {
         val useCases = storedEquipmentUseCases()
         val (store, sessionStore, _, userPickerStore) = setEquipmentDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.equipment != null && userPickerStore.state.candidates.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
+        waitUntil { store.state.equipment != null }
+        waitUntil { userPickerStore.state.candidates.isNotEmpty() }
+        waitUntil { sessionStore.state.account != null }
+        waitUntil { store.state.writable }
         onNodeWithTag(testTag = "equipment_users_link").assertDoesNotExist()
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
