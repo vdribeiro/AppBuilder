@@ -14,6 +14,7 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
 import com.app.builder.core.locale.toInstant
 import com.app.builder.core.platform.Env
@@ -168,6 +169,20 @@ suspend fun ApplicationCall.validateTime(skip: Boolean = Env.developmentMode): B
     Telemetry.error(tag = TAG, message = "Invalid time", throwable = it)
     respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid time")
 }.getOrDefault(defaultValue = false)
+
+/**
+ * Validates that a delta sync watermark is within [ServerConfigs.tombstoneRetention], since the deleted rows stored before it may already be purged.
+ * Responds with [HttpStatusCode.Gone] when it is older.
+ *
+ * @receiver [ApplicationCall] The context of the call.
+ * @param lastSyncUtc The watermark of the delta sync, or [Instant.UNIX_EPOCH] for a full sync.
+ * @return `true` if the sync may proceed, `false` once the response has been sent.
+ */
+suspend fun ApplicationCall.validateLastSync(lastSyncUtc: Instant): Boolean {
+    if (lastSyncUtc == Instant.UNIX_EPOCH || lastSyncUtc >= now() - ServerConfigs.value.tombstoneRetention.milliseconds) return true
+    respondSafely(status = HttpStatusCode.Gone, message = "Last sync is older than the tombstone retention")
+    return false
+}
 
 /**
  * Safely extracts the JWT payload from the authenticated [ApplicationCall].

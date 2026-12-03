@@ -26,6 +26,7 @@ import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.buildinguser.BuildingUserUseCases
@@ -53,6 +54,7 @@ fun Route.buildingUserRoutes(
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
+                if (!call.validateLastSync(lastSyncUtc = lastSyncUtc)) return@get
                 val cursorUtc = queryMap[Query.CursorUtc.parameter]?.toInstant()
                 val cursorUuid = queryMap[Query.CursorUuid.parameter]?.toUuid()
                 val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize

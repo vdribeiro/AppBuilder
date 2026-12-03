@@ -43,6 +43,8 @@ import com.app.builder.domain.usecase.ticket.TicketGateway
 import com.app.builder.domain.usecase.ticket.TicketUseCases
 import com.app.builder.domain.usecase.timepunch.TimePunchGateway
 import com.app.builder.domain.usecase.timepunch.TimePunchUseCases
+import com.app.builder.domain.usecase.tombstone.TombstoneGateway
+import com.app.builder.domain.usecase.tombstone.TombstoneUseCases
 import com.app.builder.domain.usecase.translation.TranslationGateway
 import com.app.builder.domain.usecase.translation.TranslationUseCases
 import com.app.builder.domain.usecase.user.UserGateway
@@ -71,6 +73,7 @@ class Gateways(
     override val userUseCases: UserUseCases = UserGateway(database = database)
     override val accountUseCases: AccountUseCases = AccountGateway(database = database)
     override val seedUseCases: SeedUseCases = SeedGateway(database = database, authenticationUseCases = authenticationUseCases, accountUseCases = accountUseCases)
+    override val tombstoneUseCases: TombstoneUseCases = TombstoneGateway(database = database)
     override val deviceLocationUseCases: DeviceLocationUseCases = DeviceLocationGateway(database = database, notificationsUseCases = notificationsUseCases)
     override val taskUseCases: TaskUseCases = TaskGateway(database = database, notificationsUseCases = notificationsUseCases)
     override val timePunchUseCases: TimePunchUseCases = TimePunchGateway(database = database, notificationsUseCases = notificationsUseCases)

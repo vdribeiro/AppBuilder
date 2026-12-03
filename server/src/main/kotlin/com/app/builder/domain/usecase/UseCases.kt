@@ -20,6 +20,7 @@ import com.app.builder.domain.usecase.seed.SeedUseCases
 import com.app.builder.domain.usecase.task.TaskUseCases
 import com.app.builder.domain.usecase.ticket.TicketUseCases
 import com.app.builder.domain.usecase.timepunch.TimePunchUseCases
+import com.app.builder.domain.usecase.tombstone.TombstoneUseCases
 import com.app.builder.domain.usecase.translation.TranslationUseCases
 import com.app.builder.domain.usecase.user.UserUseCases
 
@@ -47,6 +48,8 @@ interface UseCases {
     val accountUseCases: AccountUseCases
     /** The seed use cases. */
     val seedUseCases: SeedUseCases
+    /** The use cases purging deleted rows of the synced entities. */
+    val tombstoneUseCases: TombstoneUseCases
     /** The device location use cases. */
     val deviceLocationUseCases: DeviceLocationUseCases
     /** The task use cases. */
