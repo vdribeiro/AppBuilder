@@ -6,11 +6,15 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
@@ -48,6 +52,28 @@ class TimePunchRepositoryTest: TestCase() {
 
         assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.TIME_PUNCHES_LAST_SYNC_UTC])
         assertEquals(expected = listOf(element = FakeData.timePunch), actual = timePunchUseCases.observeTimePunches().firstOrNull().orEmpty())
+    }
+
+    /** Verifies that a full sync of the own time punches, run after an expired watermark, deletes the own time punches it didn't receive and keeps the ones of other users. */
+    @Test
+    fun executeSyncOwnTimePunchesWithExpiredWatermarkKeepsOtherUsers() = runUnitTest {
+        val timePunchRepository = dependency.get()
+            .getUserDependency(account = FakeData.account)
+            .repositories
+            .timePunchRepository
+        val timePunchDao = dependency.get().database.timePunchQueries
+        val ownRemoved = FakeData.timePunch.copy(uuid = uuid())
+        val otherUser = FakeData.timePunch.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
+        timePunchDao.upsertTimePunch(TimePunch = ownRemoved.toTimePunchSchema())
+        timePunchDao.upsertTimePunch(TimePunch = otherUser.toTimePunchSchema())
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC to expired) }
+
+        assertTrue(actual = timePunchRepository.executeSyncTimePunches(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TIME_PUNCH, type = Job.Type.GET)) is JobResult.Success)
+
+        assertNull(actual = timePunchDao.getTimePunch(timePunchUuid = ownRemoved.uuid).awaitAsOneOrNull())
+        assertNotNull(actual = timePunchDao.getTimePunch(timePunchUuid = otherUser.uuid).awaitAsOneOrNull())
+        assertNotNull(actual = timePunchDao.getTimePunch(timePunchUuid = FakeData.timePunch.uuid).awaitAsOneOrNull())
     }
 
     /** Verifies that executing a time punches sync job fails when the http client flag is disabled. */

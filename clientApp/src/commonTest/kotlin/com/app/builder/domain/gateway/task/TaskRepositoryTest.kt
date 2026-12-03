@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -14,7 +15,9 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
@@ -23,6 +26,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.scheduler.toJobSchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -72,6 +76,52 @@ class TaskRepositoryTest: TestCase() {
         assertTrue(actual = taskRepository.executeSyncTasks(job = job) is JobResult.Success)
         val taskRequests = httpRequests().filter { request -> request.url.encodedPath == URL.Tasks.path }
         assertEquals(expected = listOf(null, watermark), actual = taskRequests.map { request -> request.url.parameters[Query.LastSyncUtc.parameter] })
+    }
+
+    /** Verifies that a tasks sync whose watermark is older than the tombstone retention runs a full sync, and deletes the local tasks it didn't receive unless they have a queued job. */
+    @Test
+    fun executeSyncTasksWithExpiredWatermarkRunsAFullSync() = runUnitTest {
+        val userDependency = dependency.get().getUserDependency(account = FakeData.adminAccount)
+        val taskUseCases = userDependency.useCases.taskUseCases
+        val taskRepository = userDependency.repositories.taskRepository
+        val database = dependency.get().database
+        val removed = FakeData.task.copy(uuid = uuid(), title = "Removed")
+        val queued = FakeData.task.copy(uuid = uuid(), title = "Queued")
+        database.taskQueries.upsertTask(Task = removed.toTaskSchema())
+        database.taskQueries.upsertTask(Task = queued.toTaskSchema())
+        database.jobQueries.upsertJob(Job = Job(userUuid = FakeData.adminAccount.userUuid, entityUuid = queued.uuid, entityType = EntityType.TASK, type = Job.Type.POST).toJobSchema())
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.Key.TASKS_LAST_SYNC_UTC to expired) }
+
+        assertTrue(actual = taskRepository.executeSyncTasks(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)) is JobResult.Success)
+
+        val taskRequests = httpRequests().filter { request -> request.url.encodedPath == URL.Tasks.path }
+        assertEquals(expected = listOf(expired, null), actual = taskRequests.map { request -> request.url.parameters[Query.LastSyncUtc.parameter] })
+        assertNull(actual = taskUseCases.observeTask(uuid = removed.uuid).firstOrNull())
+        assertEquals(expected = queued, actual = taskUseCases.observeTask(uuid = queued.uuid).firstOrNull())
+        assertEquals(expected = FakeData.task, actual = taskUseCases.observeTask(uuid = FakeData.task.uuid).firstOrNull())
+        assertTrue(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.TASKS_LAST_SYNC_UTC] != expired)
+    }
+
+    /** Verifies that a tasks sync deletes the local tasks deleted longer than the tombstone retention ago, unless they have a queued job, and keeps the recently deleted ones. */
+    @Test
+    fun executeSyncTasksPurgesOldDeletedTasks() = runUnitTest {
+        val userDependency = dependency.get().getUserDependency(account = FakeData.adminAccount)
+        val taskUseCases = userDependency.useCases.taskUseCases
+        val taskRepository = userDependency.repositories.taskRepository
+        val database = dependency.get().database
+        val expiredDeletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days
+        val old = FakeData.task.copy(uuid = uuid(), deletedAt = expiredDeletedAt)
+        val oldQueued = FakeData.task.copy(uuid = uuid(), deletedAt = expiredDeletedAt)
+        val recent = FakeData.task.copy(uuid = uuid(), deletedAt = now() - 1.days)
+        listOf(old, oldQueued, recent).forEach { database.taskQueries.upsertTask(Task = it.toTaskSchema()) }
+        database.jobQueries.upsertJob(Job = Job(userUuid = FakeData.adminAccount.userUuid, entityUuid = oldQueued.uuid, entityType = EntityType.TASK, type = Job.Type.POST).toJobSchema())
+
+        assertTrue(actual = taskRepository.executeSyncTasks(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)) is JobResult.Success)
+
+        assertNull(actual = taskUseCases.observeTask(uuid = old.uuid).firstOrNull())
+        assertEquals(expected = oldQueued, actual = taskUseCases.observeTask(uuid = oldQueued.uuid).firstOrNull())
+        assertEquals(expected = recent, actual = taskUseCases.observeTask(uuid = recent.uuid).firstOrNull())
     }
 
     /** Verifies that executing a tasks sync job fails when the http client flag is disabled. */
