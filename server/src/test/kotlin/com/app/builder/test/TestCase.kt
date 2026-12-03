@@ -1,11 +1,15 @@
 package com.app.builder.test
 
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
@@ -25,6 +29,8 @@ import com.app.builder.data.database.create
 import com.app.builder.data.database.reset
 import com.app.builder.data.http.Header
 import com.app.builder.data.http.installHttpPlugins
+import com.app.builder.data.serializer.decodeFromJson
+import com.app.builder.data.serializer.encodeToJson
 import com.app.builder.data.signal.LocalSignal
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
@@ -178,4 +184,26 @@ abstract class TestCase: SharedTestCase() {
      * @return The authentication of the successful login.
      */
     protected fun LoginOutcome.authentication(): Authentication = assertIs<LoginOutcome.Success>(value = this).authentication
+
+    /**
+     * Copies this value without the `receivedAt` the server stamps on every stored row, at any depth.
+     *
+     * @return This value with every `receivedAt` removed.
+     */
+    protected inline fun <reified T> T.unstamped(): T {
+        val element = assertNotNull(actual = encodeToJson(value = this), message = "Unable to encode $this")
+        return assertNotNull(actual = decodeFromJson<T>(value = element.withoutReceivedAt()), message = "Unable to decode $element")
+    }
+
+    /**
+     * Removes every `receivedAt` from this JSON element, at any depth.
+     *
+     * @return This element without `receivedAt`.
+     */
+    @PublishedApi
+    internal fun JsonElement.withoutReceivedAt(): JsonElement = when (this) {
+        is JsonObject -> JsonObject(content = filterKeys { it != "receivedAt" }.mapValues { it.value.withoutReceivedAt() })
+        is JsonArray -> JsonArray(content = map { it.withoutReceivedAt() })
+        else -> this
+    }
 }

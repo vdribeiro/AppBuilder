@@ -8,7 +8,6 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.test.unstamped
 
 class TranslationUseCasesTest: TestCase() {
 

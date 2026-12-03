@@ -21,7 +21,6 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.TimePunch
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class TimePunchTest: TestCase() {

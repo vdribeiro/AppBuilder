@@ -2,6 +2,12 @@ package com.app.builder.data.storage
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import com.app.builder.core.config.ClientConfigs
+import com.app.builder.core.locale.now
+import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
 class AppFileTest: TestCase() {
@@ -27,5 +33,31 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "theme", actual = AppFile.Theme.path)
 
         assertEquals(expected = 16, actual = AppFile.all.size)
+    }
+
+    /** Verifies that the latest receipt time is the latest among the earlier one and the page's items, ignoring items without one. */
+    @Test
+    fun syncLatestReceivedAtKeepsTheLatest() = runUnitTest {
+        val earlier = now()
+        val later = earlier + 1.minutes
+        val items = listOf(FakeData.task.copy(receivedAt = later), FakeData.task.copy(receivedAt = null))
+
+        assertEquals(expected = later, actual = AppFile.Sync.latestReceivedAt(latest = earlier, items = items) { it.receivedAt })
+        assertEquals(expected = later + 1.minutes, actual = AppFile.Sync.latestReceivedAt(latest = later + 1.minutes, items = items) { it.receivedAt })
+        assertNull(actual = AppFile.Sync.latestReceivedAt(latest = null, items = listOf(FakeData.task)) { it.receivedAt })
+    }
+
+    /** Verifies that the sync watermark is the latest receipt time less the sync overlap, and that a sync that received nothing keeps the previous one. */
+    @Test
+    fun syncSaveWatermarkReachesBackByTheOverlap() = runUnitTest {
+        val key = AppFile.Sync.Key.TASKS_LAST_SYNC_UTC
+        val latest = now()
+
+        AppFile.Sync.saveWatermark(key = key, latestReceivedAt = latest)
+        val expected = (latest - ClientConfigs.value.syncOverlapMillis.milliseconds).toString()
+        assertEquals(expected = expected, actual = AppFile.Sync.cache().value.orEmpty()[key])
+
+        AppFile.Sync.saveWatermark(key = key, latestReceivedAt = null)
+        assertEquals(expected = expected, actual = AppFile.Sync.cache().value.orEmpty()[key])
     }
 }
