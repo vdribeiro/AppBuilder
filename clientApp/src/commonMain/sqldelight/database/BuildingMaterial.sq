@@ -42,3 +42,16 @@ JOIN BuildingMaterial ON BuildingMaterial.buildingUuid = Building.uuid
 WHERE BuildingMaterial.materialUuid = :materialUuid
     AND BuildingMaterial.deletedAt IS NULL
     AND Building.deletedAt IS NULL;
+
+getBuildingMaterialUuids:
+SELECT uuid
+FROM BuildingMaterial;
+
+getDeletedBuildingMaterials:
+SELECT uuid, deletedAt
+FROM BuildingMaterial
+WHERE deletedAt IS NOT NULL;
+
+deleteBuildingMaterialsByUuids:
+DELETE FROM BuildingMaterial
+WHERE uuid IN :buildingMaterialUuids;

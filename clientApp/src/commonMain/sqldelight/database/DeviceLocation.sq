@@ -40,3 +40,21 @@ getDeviceLocation:
 SELECT *
 FROM DeviceLocation
 WHERE uuid = :deviceLocationUuid;
+
+getDeviceLocationUuids:
+SELECT uuid
+FROM DeviceLocation;
+
+getDeviceLocationUuidsOfUser:
+SELECT uuid
+FROM DeviceLocation
+WHERE userUuid = :userUuid;
+
+getDeletedDeviceLocations:
+SELECT uuid, deletedAt
+FROM DeviceLocation
+WHERE deletedAt IS NOT NULL;
+
+deleteDeviceLocationsByUuids:
+DELETE FROM DeviceLocation
+WHERE uuid IN :deviceLocationUuids;

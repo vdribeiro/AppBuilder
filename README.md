@@ -392,6 +392,16 @@ If any page fails, the watermark is left untouched and the next attempt restarts
 A missing `READ` permission is checked before the request and is a terminal failure.
 Time punches and device locations are the exception: an account without `READ` still syncs its own, under a watermark of its own, so one that is granted `READ` later starts from the beginning and receives every user's.
 
+### Tombstones
+
+A deleted row stays as a tombstone, with `deletedAt` set, so delta sync can tell other devices about the deletion and `WRITE` users can restore it.
+
+* **Server purge**: every `ServerConfigs.tombstonePurgeInterval`, each instance deletes the tombstones whose `receivedAt` is older than `ServerConfigs.tombstoneRetention`. A purged user takes its account, sessions, device tokens, connections, tickets and notifications with it. After that, the row can't be restored.
+* **Expired watermark**: a delta sync whose `last_sync_utc` is older than the retention may have missed purged tombstones, so the server answers **410 Gone**. The device then runs a full sync and deletes the local rows it didn't receive. Time domains synced without `READ` only sweep the user's own rows.
+* **Device purge**: after every collection sync, the device deletes its local rows deleted longer than the retention ago.
+
+Rows with a job in the queue are never deleted on the device, so unsent work survives both.
+
 ### Push-Triggered Entity Sync
 
 1. When an entity is upserted, the server sends a `PushPayload.EntityNotification` carrying its `entityType` and `entityUuid`. A plain `PushPayload.Notification` triggers no sync.

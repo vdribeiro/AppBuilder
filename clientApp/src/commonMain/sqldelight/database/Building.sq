@@ -28,3 +28,16 @@ getBuilding:
 SELECT *
 FROM Building
 WHERE uuid = :buildingUuid;
+
+getBuildingUuids:
+SELECT uuid
+FROM Building;
+
+getDeletedBuildings:
+SELECT uuid, deletedAt
+FROM Building
+WHERE deletedAt IS NOT NULL;
+
+deleteBuildingsByUuids:
+DELETE FROM Building
+WHERE uuid IN :buildingUuids;

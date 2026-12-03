@@ -40,3 +40,16 @@ JOIN BuildingUser ON BuildingUser.buildingUuid = Building.uuid
 WHERE BuildingUser.userUuid = :userUuid
     AND BuildingUser.deletedAt IS NULL
     AND Building.deletedAt IS NULL;
+
+getBuildingUserUuids:
+SELECT uuid
+FROM BuildingUser;
+
+getDeletedBuildingUsers:
+SELECT uuid, deletedAt
+FROM BuildingUser
+WHERE deletedAt IS NOT NULL;
+
+deleteBuildingUsersByUuids:
+DELETE FROM BuildingUser
+WHERE uuid IN :buildingUserUuids;

@@ -40,3 +40,16 @@ JOIN EquipmentUser ON EquipmentUser.equipmentUuid = Equipment.uuid
 WHERE EquipmentUser.userUuid = :userUuid
     AND EquipmentUser.deletedAt IS NULL
     AND Equipment.deletedAt IS NULL;
+
+getEquipmentUserUuids:
+SELECT uuid
+FROM EquipmentUser;
+
+getDeletedEquipmentUsers:
+SELECT uuid, deletedAt
+FROM EquipmentUser
+WHERE deletedAt IS NOT NULL;
+
+deleteEquipmentUsersByUuids:
+DELETE FROM EquipmentUser
+WHERE uuid IN :equipmentUserUuids;

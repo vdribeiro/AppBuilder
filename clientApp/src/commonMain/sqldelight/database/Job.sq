@@ -58,3 +58,9 @@ WHERE userUuid = :userUuid
     AND entityType = :entityType
     AND type = :type
     AND state = :state;
+
+getEntityUuidsWithJobs:
+SELECT DISTINCT entityUuid
+FROM Job
+WHERE entityType = :entityType
+    AND entityUuid IS NOT NULL;

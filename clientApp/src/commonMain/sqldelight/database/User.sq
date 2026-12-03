@@ -31,3 +31,16 @@ SELECT User.*
 FROM User
 INNER JOIN Session ON uuid = userUuid
 WHERE username = :username;
+
+getUserUuids:
+SELECT uuid
+FROM User;
+
+getDeletedUsers:
+SELECT uuid, deletedAt
+FROM User
+WHERE deletedAt IS NOT NULL;
+
+deleteUsersByUuids:
+DELETE FROM User
+WHERE uuid IN :userUuids;

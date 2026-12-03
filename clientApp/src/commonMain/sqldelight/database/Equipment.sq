@@ -27,3 +27,16 @@ getEquipment:
 SELECT *
 FROM Equipment
 WHERE uuid = :equipmentUuid;
+
+getEquipmentUuids:
+SELECT uuid
+FROM Equipment;
+
+getDeletedEquipments:
+SELECT uuid, deletedAt
+FROM Equipment
+WHERE deletedAt IS NOT NULL;
+
+deleteEquipmentsByUuids:
+DELETE FROM Equipment
+WHERE uuid IN :equipmentUuids;

@@ -25,3 +25,16 @@ getMaterial:
 SELECT *
 FROM Material
 WHERE uuid = :materialUuid;
+
+getMaterialUuids:
+SELECT uuid
+FROM Material;
+
+getDeletedMaterials:
+SELECT uuid, deletedAt
+FROM Material
+WHERE deletedAt IS NOT NULL;
+
+deleteMaterialsByUuids:
+DELETE FROM Material
+WHERE uuid IN :materialUuids;

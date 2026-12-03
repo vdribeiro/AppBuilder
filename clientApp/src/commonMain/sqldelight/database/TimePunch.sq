@@ -35,3 +35,21 @@ getTimePunch:
 SELECT *
 FROM TimePunch
 WHERE uuid = :timePunchUuid;
+
+getTimePunchUuids:
+SELECT uuid
+FROM TimePunch;
+
+getTimePunchUuidsOfUser:
+SELECT uuid
+FROM TimePunch
+WHERE userUuid = :userUuid;
+
+getDeletedTimePunches:
+SELECT uuid, deletedAt
+FROM TimePunch
+WHERE deletedAt IS NOT NULL;
+
+deleteTimePunchesByUuids:
+DELETE FROM TimePunch
+WHERE uuid IN :timePunchUuids;

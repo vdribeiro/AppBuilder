@@ -40,3 +40,16 @@ JOIN BuildingEquipment ON BuildingEquipment.buildingUuid = Building.uuid
 WHERE BuildingEquipment.equipmentUuid = :equipmentUuid
     AND BuildingEquipment.deletedAt IS NULL
     AND Building.deletedAt IS NULL;
+
+getBuildingEquipmentUuids:
+SELECT uuid
+FROM BuildingEquipment;
+
+getDeletedBuildingEquipments:
+SELECT uuid, deletedAt
+FROM BuildingEquipment
+WHERE deletedAt IS NOT NULL;
+
+deleteBuildingEquipmentsByUuids:
+DELETE FROM BuildingEquipment
+WHERE uuid IN :buildingEquipmentUuids;

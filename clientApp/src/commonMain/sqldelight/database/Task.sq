@@ -27,3 +27,16 @@ getTask:
 SELECT *
 FROM Task
 WHERE uuid = :taskUuid;
+
+getTaskUuids:
+SELECT uuid
+FROM Task;
+
+getDeletedTasks:
+SELECT uuid, deletedAt
+FROM Task
+WHERE deletedAt IS NOT NULL;
+
+deleteTasksByUuids:
+DELETE FROM Task
+WHERE uuid IN :taskUuids;
