@@ -99,6 +99,18 @@ class InterceptorTest: TestCase() {
         }
     }
 
+    /** Verifies a gone response causes a gone exception to be thrown. */
+    @Test
+    fun throwsGoneOnGoneResponse() = runUnitTest {
+        val client = HttpClient(engine = TestEngine { respondMock(status = HttpStatusCode.Gone) }) {
+            installInterceptor()
+        }
+
+        assertFailsWith<GoneException> {
+            client.get(urlString = baseUrl)
+        }
+    }
+
     /** Verifies an error response status causes an unsuccessful status exception to be thrown. */
     @Test
     fun throwsUnsuccessfulStatusOnErrorResponse() = runUnitTest {

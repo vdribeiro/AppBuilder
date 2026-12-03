@@ -60,6 +60,7 @@ internal fun <T: HttpClientEngineConfig> HttpClientConfig<T>.installInterceptor(
             val call = proceed(requestBuilder = request)
             val response = call.response
             if (response.status == HttpStatusCode.Unauthorized) throw UnauthorizedException()
+            if (response.status == HttpStatusCode.Gone) throw GoneException()
             if (response.status != HttpStatusCode.SwitchingProtocols && response.status.value !in (200 until 300) && response.status != HttpStatusCode.NotModified) throw UnsuccessfulStatusException(
                 status = response.status,
                 body = runSuspendCatching { response.bodyAsText() }.getOrDefault(defaultValue = "")
@@ -107,6 +108,9 @@ class InternetDisabledException: Throwable(message = "No internet connection ava
 
 /** Thrown when the server responds with a 401 Unauthorized status code. */
 class UnauthorizedException: Throwable(message = "Unauthorized response")
+
+/** Thrown when the server responds with a 410 Gone status code. */
+class GoneException: Throwable(message = "Gone response")
 
 /**
  * Thrown when the server responds with a status code outside the acceptable success range.

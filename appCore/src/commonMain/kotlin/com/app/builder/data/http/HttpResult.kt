@@ -1,8 +1,5 @@
 package com.app.builder.data.http
 
-import io.ktor.http.HttpStatusCode
-import com.app.builder.data.http.plugin.UnsuccessfulStatusException
-
 /**
  * Represents the outcome of a network request, encapsulating either a successful response payload or a caught exception.
  *
@@ -26,10 +23,3 @@ sealed interface HttpResult<T> {
      */
     data class Error<T>(val error: Throwable): HttpResult<T>
 }
-
-/**
- * Checks whether the server answered this request with [HttpStatusCode.Gone].
- *
- * @return `true` if this is an [HttpResult.Error] caused by a 410 Gone response.
- */
-fun HttpResult<*>.isGone(): Boolean = this is HttpResult.Error && (error as? UnsuccessfulStatusException)?.status == HttpStatusCode.Gone
