@@ -70,7 +70,7 @@ class TaskRepositoryTest: TestCase() {
 
         it.scheduler.advanceTimeBy(delayTime = 10.minutes)
         assertTrue(actual = taskRepository.executeSyncTasks(job = job) is JobResult.Success)
-        val taskRequests = httpRequests.filter { request -> request.url.encodedPath == URL.Tasks.path }
+        val taskRequests = httpRequests().filter { request -> request.url.encodedPath == URL.Tasks.path }
         assertEquals(expected = listOf(null, watermark), actual = taskRequests.map { request -> request.url.parameters[Query.LastSyncUtc.parameter] })
     }
 

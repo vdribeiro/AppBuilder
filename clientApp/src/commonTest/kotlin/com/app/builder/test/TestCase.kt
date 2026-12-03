@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.request.HttpRequestData
 import com.app.builder.App
 import com.app.builder.Application.reset
 import com.app.builder.Dependency
@@ -57,6 +59,10 @@ abstract class TestCase: PlatformTestCase() {
         dependency.reset()
         router.backStack.clear()
     }
+
+    /** The requests the mock http engine of [dependency] received, in order. */
+    protected suspend fun httpRequests(): List<HttpRequestData> =
+        (dependency.get().httpClientEngine as MockEngine).requestHistory
 
     /**
      * Render a Composable within the test harness.

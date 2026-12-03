@@ -1,7 +1,7 @@
 package com.app.builder.data.http
 
 import kotlin.uuid.Uuid
-import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
@@ -37,11 +37,11 @@ import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
 
 /**
- * Creates a platform-specific [HttpClientEngine] instance for test cases.
+ * Creates a platform-specific [MockEngine] instance for test cases.
  *
- * @return An [HttpClientEngine] configured for the current target platform.
+ * @return A [MockEngine] configured for the current target platform.
  */
-fun createMockHttpEngine(): HttpClientEngine = TestEngine { request ->
+fun createMockHttpEngine(): MockEngine = TestEngine { request ->
     val path = request.url.encodedPath
     when (request.url.protocol) {
         URLProtocol.WS,
