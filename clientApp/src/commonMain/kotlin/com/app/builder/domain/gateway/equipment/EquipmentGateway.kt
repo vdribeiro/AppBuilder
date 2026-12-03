@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.equipment
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
@@ -15,9 +16,11 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.EquipmentSchema
 import com.app.builder.data.database.asFlow
+import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -25,6 +28,7 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.getPaginated
+import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -139,22 +143,28 @@ class EquipmentGateway(
         var latestReceivedAt: Instant? = null
         val sync = AppFile.Sync.cache().value.orEmpty()
         val lastSync = sync[AppFile.Sync.Key.EQUIPMENTS_LAST_SYNC_UTC]
-        val queryMap: Map<Query, String> = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
+        val receivedUuids = mutableSetOf<Uuid>()
 
-        val result = httpClient.getPaginated<Equipment>(
+        suspend fun fetchEquipments(lastSync: String?): HttpResult<Unit> = httpClient.getPaginated<Equipment>(
             request = HttpRequest(
                 url = URL.Equipments,
                 headerMap = job.toHeaderMap(),
-                queryMap = queryMap
+                queryMap = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
             ),
             pageSize = ServerConfigs.value.pageSize,
             cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
         ) { equipments ->
             latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = equipments) { it.receivedAt }
+            receivedUuids += equipments.map { it.uuid }
             database.safeTransaction {
                 syncEquipmentsInDatabase(equipments = equipments)
             }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
         }
+
+        val deltaResult = fetchEquipments(lastSync = lastSync)
+        val fullSync = (deltaResult as? HttpResult.Error)?.error is GoneException
+        if (fullSync) Telemetry.info(tag = TAG, message = "Watermark older than the tombstone retention, running a full sync of equipments")
+        val result = if (fullSync) fetchEquipments(lastSync = null) else deltaResult
 
         when (result) {
             is HttpResult.Error -> {
@@ -163,6 +173,10 @@ class EquipmentGateway(
             }
 
             is HttpResult.Success -> {
+                database.safeTransaction { deleteStaleEquipmentsFromDatabase(receivedUuids = receivedUuids.takeIf { fullSync }) }.onFailure {
+                    Telemetry.error(tag = TAG, message = "Unable to delete stale equipments", throwable = it)
+                    return@withContext it.toJobResult()
+                }
                 AppFile.Sync.saveWatermark(key = AppFile.Sync.Key.EQUIPMENTS_LAST_SYNC_UTC, latestReceivedAt = latestReceivedAt)
                 Telemetry.info(tag = TAG, message = "Successfully fetched equipments")
                 JobResult.Success
@@ -284,6 +298,19 @@ class EquipmentGateway(
      */
     private suspend fun upsertEquipmentInDatabase(equipment: Equipment): Boolean =
         equipmentDao.upsertEquipment(Equipment = equipment.toEquipmentSchema()) > 0
+
+    /**
+     * Deletes the local equipments deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the equipments it didn't receive.
+     * The equipments with a job in the queue are kept.
+     *
+     * @param receivedUuids The uuids of the equipments a full sync received, or `null` after a delta sync.
+     */
+    private suspend fun deleteStaleEquipmentsFromDatabase(receivedUuids: Set<Uuid>?) {
+        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
+        val purged = equipmentDao.getDeletedEquipments().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
+        val unreceived = receivedUuids?.let { received -> equipmentDao.getEquipmentUuids().awaitAsList().filterNot { it in received } }.orEmpty()
+        database.deleteRowsWithoutJobs(entityType = EntityType.EQUIPMENT, uuids = (purged + unreceived).toSet()) { equipmentDao.deleteEquipmentsByUuids(equipmentUuids = it) }
+    }
 
     companion object {
         private const val TAG = "EquipmentGateway"

@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.buildingmaterial
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
@@ -14,9 +15,11 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.BuildingMaterialSchema
 import com.app.builder.data.database.asFlow
+import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -24,6 +27,7 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.getPaginated
+import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -126,22 +130,28 @@ class BuildingMaterialGateway(
         var latestReceivedAt: Instant? = null
         val sync = AppFile.Sync.cache().value.orEmpty()
         val lastSync = sync[AppFile.Sync.Key.BUILDING_MATERIALS_LAST_SYNC_UTC]
-        val queryMap: Map<Query, String> = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
+        val receivedUuids = mutableSetOf<Uuid>()
 
-        val result = httpClient.getPaginated<BuildingMaterial>(
+        suspend fun fetchBuildingMaterials(lastSync: String?): HttpResult<Unit> = httpClient.getPaginated<BuildingMaterial>(
             request = HttpRequest(
                 url = URL.BuildingMaterials,
                 headerMap = job.toHeaderMap(),
-                queryMap = queryMap
+                queryMap = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
             ),
             pageSize = ServerConfigs.value.pageSize,
             cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
         ) { buildingMaterials ->
             latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = buildingMaterials) { it.receivedAt }
+            receivedUuids += buildingMaterials.map { it.uuid }
             database.safeTransaction {
                 syncBuildingMaterialsInDatabase(buildingMaterials = buildingMaterials)
             }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
         }
+
+        val deltaResult = fetchBuildingMaterials(lastSync = lastSync)
+        val fullSync = (deltaResult as? HttpResult.Error)?.error is GoneException
+        if (fullSync) Telemetry.info(tag = TAG, message = "Watermark older than the tombstone retention, running a full sync of building materials")
+        val result = if (fullSync) fetchBuildingMaterials(lastSync = null) else deltaResult
 
         when (result) {
             is HttpResult.Error -> {
@@ -150,6 +160,10 @@ class BuildingMaterialGateway(
             }
 
             is HttpResult.Success -> {
+                database.safeTransaction { deleteStaleBuildingMaterialsFromDatabase(receivedUuids = receivedUuids.takeIf { fullSync }) }.onFailure {
+                    Telemetry.error(tag = TAG, message = "Unable to delete stale building materials", throwable = it)
+                    return@withContext it.toJobResult()
+                }
                 AppFile.Sync.saveWatermark(key = AppFile.Sync.Key.BUILDING_MATERIALS_LAST_SYNC_UTC, latestReceivedAt = latestReceivedAt)
                 Telemetry.info(tag = TAG, message = "Successfully fetched building materials")
                 JobResult.Success
@@ -281,6 +295,19 @@ class BuildingMaterialGateway(
      */
     private suspend fun upsertBuildingMaterialInDatabase(buildingMaterial: BuildingMaterial): Boolean =
         buildingMaterialDao.upsertBuildingMaterial(BuildingMaterial = buildingMaterial.toBuildingMaterialSchema()) > 0
+
+    /**
+     * Deletes the local building materials deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the building materials it didn't receive.
+     * The building materials with a job in the queue are kept.
+     *
+     * @param receivedUuids The uuids of the building materials a full sync received, or `null` after a delta sync.
+     */
+    private suspend fun deleteStaleBuildingMaterialsFromDatabase(receivedUuids: Set<Uuid>?) {
+        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
+        val purged = buildingMaterialDao.getDeletedBuildingMaterials().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
+        val unreceived = receivedUuids?.let { received -> buildingMaterialDao.getBuildingMaterialUuids().awaitAsList().filterNot { it in received } }.orEmpty()
+        database.deleteRowsWithoutJobs(entityType = EntityType.BUILDING_MATERIAL, uuids = (purged + unreceived).toSet()) { buildingMaterialDao.deleteBuildingMaterialsByUuids(buildingMaterialUuids = it) }
+    }
 
     companion object {
         private const val TAG = "BuildingMaterialGateway"

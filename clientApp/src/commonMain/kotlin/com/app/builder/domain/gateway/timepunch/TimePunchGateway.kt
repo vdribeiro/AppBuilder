@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.timepunch
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
@@ -14,9 +15,11 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.TimePunchSchema
 import com.app.builder.data.database.asFlow
+import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -24,6 +27,7 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.getPaginated
+import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -139,22 +143,28 @@ class TimePunchGateway(
             else -> AppFile.Sync.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC
         }
         val lastSync = sync[lastSyncKey]
-        val queryMap: Map<Query, String> = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
+        val receivedUuids = mutableSetOf<Uuid>()
 
-        val result = httpClient.getPaginated<TimePunch>(
+        suspend fun fetchTimePunches(lastSync: String?): HttpResult<Unit> = httpClient.getPaginated<TimePunch>(
             request = HttpRequest(
                 url = URL.TimePunches,
                 headerMap = job.toHeaderMap(),
-                queryMap = queryMap
+                queryMap = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
             ),
             pageSize = ServerConfigs.value.pageSize,
             cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
         ) { timePunches ->
             latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = timePunches) { it.receivedAt }
+            receivedUuids += timePunches.map { it.uuid }
             database.safeTransaction {
                 syncTimePunchesInDatabase(timePunches = timePunches)
             }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
         }
+
+        val deltaResult = fetchTimePunches(lastSync = lastSync)
+        val fullSync = (deltaResult as? HttpResult.Error)?.error is GoneException
+        if (fullSync) Telemetry.info(tag = TAG, message = "Watermark older than the tombstone retention, running a full sync of time punches")
+        val result = if (fullSync) fetchTimePunches(lastSync = null) else deltaResult
 
         when (result) {
             is HttpResult.Error -> {
@@ -163,6 +173,10 @@ class TimePunchGateway(
             }
 
             is HttpResult.Success -> {
+                database.safeTransaction { deleteStaleTimePunchesFromDatabase(receivedUuids = receivedUuids.takeIf { fullSync }) }.onFailure {
+                    Telemetry.error(tag = TAG, message = "Unable to delete stale time punches", throwable = it)
+                    return@withContext it.toJobResult()
+                }
                 AppFile.Sync.saveWatermark(key = lastSyncKey, latestReceivedAt = latestReceivedAt)
                 Telemetry.info(tag = TAG, message = "Successfully fetched time punches")
                 JobResult.Success
@@ -283,6 +297,25 @@ class TimePunchGateway(
      */
     private suspend fun upsertTimePunchInDatabase(timePunch: TimePunch): Boolean =
         timePunchDao.upsertTimePunch(TimePunch = timePunch.toTimePunchSchema()) > 0
+
+    /**
+     * Deletes the local time punches deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the time punches in the scope the sync fetched it didn't receive.
+     * The time punches with a job in the queue are kept.
+     *
+     * @param receivedUuids The uuids of the time punches a full sync received, or `null` after a delta sync.
+     */
+    private suspend fun deleteStaleTimePunchesFromDatabase(receivedUuids: Set<Uuid>?) {
+        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
+        val purged = timePunchDao.getDeletedTimePunches().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
+        val unreceived = receivedUuids?.let { received ->
+            val local = when {
+                account.hasPermission(entityType = EntityType.TIME_PUNCH, permission = Permission.READ) -> timePunchDao.getTimePunchUuids().awaitAsList()
+                else -> timePunchDao.getTimePunchUuidsOfUser(userUuid = account.userUuid).awaitAsList()
+            }
+            local.filterNot { it in received }
+        }.orEmpty()
+        database.deleteRowsWithoutJobs(entityType = EntityType.TIME_PUNCH, uuids = (purged + unreceived).toSet()) { timePunchDao.deleteTimePunchesByUuids(timePunchUuids = it) }
+    }
 
     companion object {
         private const val TAG = "TimePunchGateway"

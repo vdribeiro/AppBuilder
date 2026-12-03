@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.buildingequipment
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
@@ -14,11 +15,13 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.BuildingEquipmentSchema
 import com.app.builder.data.database.BuildingSchema
 import com.app.builder.data.database.EquipmentSchema
 import com.app.builder.data.database.asFlow
+import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -26,6 +29,7 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.getPaginated
+import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -132,22 +136,28 @@ class BuildingEquipmentGateway(
         var latestReceivedAt: Instant? = null
         val sync = AppFile.Sync.cache().value.orEmpty()
         val lastSync = sync[AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC]
-        val queryMap: Map<Query, String> = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
+        val receivedUuids = mutableSetOf<Uuid>()
 
-        val result = httpClient.getPaginated<BuildingEquipment>(
+        suspend fun fetchBuildingEquipments(lastSync: String?): HttpResult<Unit> = httpClient.getPaginated<BuildingEquipment>(
             request = HttpRequest(
                 url = URL.BuildingEquipments,
                 headerMap = job.toHeaderMap(),
-                queryMap = queryMap
+                queryMap = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
             ),
             pageSize = ServerConfigs.value.pageSize,
             cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
         ) { buildingEquipments ->
             latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = buildingEquipments) { it.receivedAt }
+            receivedUuids += buildingEquipments.map { it.uuid }
             database.safeTransaction {
                 syncBuildingEquipmentsInDatabase(buildingEquipments = buildingEquipments)
             }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
         }
+
+        val deltaResult = fetchBuildingEquipments(lastSync = lastSync)
+        val fullSync = (deltaResult as? HttpResult.Error)?.error is GoneException
+        if (fullSync) Telemetry.info(tag = TAG, message = "Watermark older than the tombstone retention, running a full sync of building equipments")
+        val result = if (fullSync) fetchBuildingEquipments(lastSync = null) else deltaResult
 
         when (result) {
             is HttpResult.Error -> {
@@ -156,6 +166,10 @@ class BuildingEquipmentGateway(
             }
 
             is HttpResult.Success -> {
+                database.safeTransaction { deleteStaleBuildingEquipmentsFromDatabase(receivedUuids = receivedUuids.takeIf { fullSync }) }.onFailure {
+                    Telemetry.error(tag = TAG, message = "Unable to delete stale building equipments", throwable = it)
+                    return@withContext it.toJobResult()
+                }
                 AppFile.Sync.saveWatermark(key = AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC, latestReceivedAt = latestReceivedAt)
                 Telemetry.info(tag = TAG, message = "Successfully fetched building equipments")
                 JobResult.Success
@@ -287,6 +301,19 @@ class BuildingEquipmentGateway(
      */
     private suspend fun upsertBuildingEquipmentInDatabase(buildingEquipment: BuildingEquipment): Boolean =
         buildingEquipmentDao.upsertBuildingEquipment(BuildingEquipment = buildingEquipment.toBuildingEquipmentSchema()) > 0
+
+    /**
+     * Deletes the local building equipments deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the building equipments it didn't receive.
+     * The building equipments with a job in the queue are kept.
+     *
+     * @param receivedUuids The uuids of the building equipments a full sync received, or `null` after a delta sync.
+     */
+    private suspend fun deleteStaleBuildingEquipmentsFromDatabase(receivedUuids: Set<Uuid>?) {
+        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
+        val purged = buildingEquipmentDao.getDeletedBuildingEquipments().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
+        val unreceived = receivedUuids?.let { received -> buildingEquipmentDao.getBuildingEquipmentUuids().awaitAsList().filterNot { it in received } }.orEmpty()
+        database.deleteRowsWithoutJobs(entityType = EntityType.BUILDING_EQUIPMENT, uuids = (purged + unreceived).toSet()) { buildingEquipmentDao.deleteBuildingEquipmentsByUuids(buildingEquipmentUuids = it) }
+    }
 
     companion object {
         private const val TAG = "BuildingEquipmentGateway"

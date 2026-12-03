@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.user
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
@@ -15,9 +16,11 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.UserSchema
 import com.app.builder.data.database.asFlow
+import com.app.builder.data.database.deleteRowsWithoutJobs
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -25,6 +28,7 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.getPaginated
+import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -142,22 +146,28 @@ class UserGateway(
         var latestReceivedAt: Instant? = null
         val sync = AppFile.Sync.cache().value.orEmpty()
         val lastSync = sync[AppFile.Sync.Key.USERS_LAST_SYNC_UTC]
-        val queryMap: Map<Query, String> = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
+        val receivedUuids = mutableSetOf<Uuid>()
 
-        val result = httpClient.getPaginated<User>(
+        suspend fun fetchUsers(lastSync: String?): HttpResult<Unit> = httpClient.getPaginated<User>(
             request = HttpRequest(
                 url = URL.Users,
                 headerMap = job.toHeaderMap(),
-                queryMap = queryMap
+                queryMap = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
             ),
             pageSize = ServerConfigs.value.pageSize,
             cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
         ) { users ->
             latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = users) { it.receivedAt }
+            receivedUuids += users.map { it.uuid }
             database.safeTransaction {
                 syncUsersInDatabase(users = users)
             }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
         }
+
+        val deltaResult = fetchUsers(lastSync = lastSync)
+        val fullSync = (deltaResult as? HttpResult.Error)?.error is GoneException
+        if (fullSync) Telemetry.info(tag = TAG, message = "Watermark older than the tombstone retention, running a full sync of users")
+        val result = if (fullSync) fetchUsers(lastSync = null) else deltaResult
 
         when (result) {
             is HttpResult.Error -> {
@@ -166,6 +176,10 @@ class UserGateway(
             }
 
             is HttpResult.Success -> {
+                database.safeTransaction { deleteStaleUsersFromDatabase(receivedUuids = receivedUuids.takeIf { fullSync }) }.onFailure {
+                    Telemetry.error(tag = TAG, message = "Unable to delete stale users", throwable = it)
+                    return@withContext it.toJobResult()
+                }
                 AppFile.Sync.saveWatermark(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC, latestReceivedAt = latestReceivedAt)
                 Telemetry.info(tag = TAG, message = "Successfully fetched users")
                 JobResult.Success
@@ -298,6 +312,19 @@ class UserGateway(
      */
     private suspend fun upsertUserInDatabase(user: User): Boolean =
         userDao.upsertUser(User = user.toUserSchema()) > 0
+
+    /**
+     * Deletes the local users deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the users it didn't receive.
+     * The users with a job in the queue are kept.
+     *
+     * @param receivedUuids The uuids of the users a full sync received, or `null` after a delta sync.
+     */
+    private suspend fun deleteStaleUsersFromDatabase(receivedUuids: Set<Uuid>?) {
+        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
+        val purged = userDao.getDeletedUsers().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
+        val unreceived = receivedUuids?.let { received -> userDao.getUserUuids().awaitAsList().filterNot { it in received } }.orEmpty()
+        database.deleteRowsWithoutJobs(entityType = EntityType.USER, uuids = (purged + unreceived).toSet()) { userDao.deleteUsersByUuids(userUuids = it) }
+    }
 
     companion object {
         private const val TAG = "UserGateway"
