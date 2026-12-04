@@ -21,7 +21,6 @@ class BuildingListScreenStoreTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
-        mockServer.buildings = emptyList()
     }
 
     /** A live building, modified in 2020. */

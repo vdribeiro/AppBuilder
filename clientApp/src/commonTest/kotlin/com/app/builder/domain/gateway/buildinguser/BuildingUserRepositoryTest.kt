@@ -23,6 +23,7 @@ class BuildingUserRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true) }
+        mockServer.buildingUsers = listOf(FakeData.buildingUser)
     }
 
     /** Verifies that executing a building users sync job succeeds, records the last sync timestamp, and stores the building users. */

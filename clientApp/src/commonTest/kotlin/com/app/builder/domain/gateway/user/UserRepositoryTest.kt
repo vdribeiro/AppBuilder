@@ -25,6 +25,7 @@ class UserRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
+        mockServer.users = listOf(FakeData.adminUser, FakeData.user)
     }
 
     /** Verifies that executing a users sync job succeeds, records the last sync timestamp, and populates the user list. */

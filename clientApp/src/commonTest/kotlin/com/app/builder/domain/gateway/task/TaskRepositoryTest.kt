@@ -35,6 +35,7 @@ class TaskRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
+        mockServer.tasks = listOf(FakeData.task)
     }
 
     /** Verifies that executing a tasks sync job succeeds, records the last sync timestamp, and populates the task list. */

@@ -23,6 +23,7 @@ class EquipmentUserRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true) }
+        mockServer.equipmentUsers = listOf(FakeData.equipmentUser)
     }
 
     /** Verifies that executing an equipment users sync job succeeds, records the last sync timestamp, and stores the equipment users. */

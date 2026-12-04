@@ -25,6 +25,7 @@ class MaterialRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
+        mockServer.materials = listOf(FakeData.material)
     }
 
     /** Verifies that executing a materials sync job succeeds, records the last sync timestamp, and populates the material list. */

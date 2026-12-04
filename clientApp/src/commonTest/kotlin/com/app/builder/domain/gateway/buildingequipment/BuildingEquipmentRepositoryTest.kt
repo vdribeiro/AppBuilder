@@ -23,6 +23,7 @@ class BuildingEquipmentRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true) }
+        mockServer.buildingEquipments = listOf(FakeData.buildingEquipment)
     }
 
     /** Verifies that executing a building equipments sync job succeeds, records the last sync timestamp, and stores the building equipments. */

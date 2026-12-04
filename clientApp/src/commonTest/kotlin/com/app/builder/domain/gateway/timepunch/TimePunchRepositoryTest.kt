@@ -31,6 +31,7 @@ class TimePunchRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
+        mockServer.timePunches = listOf(FakeData.timePunch)
     }
 
     /** Verifies that executing a time punches sync job succeeds, records the last sync timestamp, and populates the time punch list. */

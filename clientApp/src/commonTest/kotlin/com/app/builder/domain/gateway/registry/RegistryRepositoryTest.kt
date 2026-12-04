@@ -21,6 +21,7 @@ class RegistryRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
+        mockServer.registries = listOf(FakeData.registry)
     }
 
     /** Verifies that syncing registries queues a GET job for a user allowed to read them. */

@@ -23,6 +23,7 @@ class BuildingMaterialRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true) }
+        mockServer.buildingMaterials = listOf(FakeData.buildingMaterial)
     }
 
     /** Verifies that executing a building materials sync job succeeds, records the last sync timestamp, and stores the building materials. */

@@ -26,6 +26,7 @@ class DeviceLocationRepositoryTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
+        mockServer.deviceLocations = listOf(FakeData.deviceLocation)
     }
 
     /** Verifies that executing a device locations sync job succeeds, records the last sync timestamp, and populates the device location list. */
