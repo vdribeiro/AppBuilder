@@ -13,6 +13,7 @@ import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.authentication.LoginOutcome
+import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.authentication
@@ -147,7 +148,7 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = FakeData.buildingMaterial, actual = useCases.buildingMaterialUseCases.getBuildingMaterial(uuid = FakeData.buildingMaterial.uuid).successData().unstamped())
         assertEquals(expected = FakeData.buildingUser, actual = useCases.buildingUserUseCases.getBuildingUser(uuid = FakeData.buildingUser.uuid).successData().unstamped())
         assertEquals(expected = FakeData.equipmentUser, actual = useCases.equipmentUserUseCases.getEquipmentUser(uuid = FakeData.equipmentUser.uuid).successData().unstamped())
-        assertEquals(expected = listOf(element = FakeData.registry), actual = registries().unstamped())
+        assertEquals(expected = listOf(element = FakeData.registry), actual = dependency.get().useCases.registryUseCases.getAllRegistries().unstamped())
     }
 
     /** Verifies that seeding inserts only the entities that are not stored yet, keeping the stored ones unchanged. */
@@ -162,7 +163,7 @@ class SeedUseCasesTest: TestCase() {
 
         assertEquals(expected = stored, actual = useCases.buildingUseCases.getBuilding(uuid = stored.uuid).successData().unstamped())
         assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData().unstamped())
-        assertEquals(expected = listOf(element = FakeData.registry), actual = registries().unstamped())
+        assertEquals(expected = listOf(element = FakeData.registry), actual = dependency.get().useCases.registryUseCases.getAllRegistries().unstamped())
     }
 
     /** Verifies that seeding a list holding the same uuid twice stores the first one. */

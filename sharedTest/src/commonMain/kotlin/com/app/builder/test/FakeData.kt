@@ -165,6 +165,11 @@ object FakeData {
         entityType = EntityType.TRANSLATION
     )
 
+    val adminEntityNotification: PushPayload.EntityNotification = entityNotification.copy(
+        entityType = EntityType.NOTIFICATION,
+        entityUuid = uuid()
+    )
+
     val registry: Registry = Registry(
         requestUuid = uuid(),
         requestType = "POST",

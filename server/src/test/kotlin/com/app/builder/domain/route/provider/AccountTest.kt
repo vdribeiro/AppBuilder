@@ -20,6 +20,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.successData
@@ -71,8 +72,8 @@ class AccountTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = client.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}") { registryHeaders().forEach { header(key = it.key.header, value = it.value) } }.status)
         assertEquals(expected = HttpStatusCode.OK, actual = client.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.adminUser.uuid}") { registryHeaders().forEach { header(key = it.key.header, value = it.value) } }.status)
 
-        awaitUntil { registries().isNotEmpty() }
-        val registry = registries().single()
+        awaitUntil { dependency.get().useCases.registryUseCases.getAllRegistries().isNotEmpty() }
+        val registry = dependency.get().useCases.registryUseCases.getAllRegistries().single()
         assertEquals(expected = "GET", actual = registry.requestType)
         assertEquals(expected = EntityType.ACCOUNT, actual = registry.entityType)
         assertEquals(expected = FakeData.adminUser.uuid, actual = registry.entityUuid)

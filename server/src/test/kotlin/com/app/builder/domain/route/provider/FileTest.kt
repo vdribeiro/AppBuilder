@@ -22,6 +22,7 @@ import com.app.builder.data.http.Header
 import com.app.builder.data.http.URL
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.FileMetadata
+import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -61,7 +62,7 @@ class FileTest: TestCase() {
         assertTrue(actual = download.headers[HttpHeaders.ContentDisposition].orEmpty().contains(other = "notes.txt"))
         assertContentEquals(expected = content, actual = download.bodyAsBytes())
 
-        assertTrue(actual = registries().any { it.entityType == EntityType.FILE && it.entityUuid == uuid })
+        assertTrue(actual = dependency.get().useCases.registryUseCases.getAllRegistries().any { it.entityType == EntityType.FILE && it.entityUuid == uuid })
     }
 
     /** Verifies that the file name is read from a UTF-8 `filename*` or a plain `filename`, and sent back as `filename*` on download. */

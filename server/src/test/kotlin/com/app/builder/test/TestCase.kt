@@ -2,7 +2,6 @@ package com.app.builder.test
 
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
@@ -17,7 +16,6 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import com.app.builder.Dependency
 import com.app.builder.core.flow.LazyData
-import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.data.database.DatabaseFactory
 import com.app.builder.data.database.create
 import com.app.builder.data.database.reset
@@ -26,7 +24,6 @@ import com.app.builder.data.signal.LocalSignal
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
 import com.app.builder.domain.RegistrationForm
-import com.app.builder.domain.Registry
 import com.app.builder.domain.file.FakeFileStorage
 import com.app.builder.domain.push.NoOpFcmService
 import com.app.builder.domain.route.installRouting
@@ -84,15 +81,6 @@ abstract class TestCase: SharedTestCase() {
         require(value = login is LoginOutcome.Success) { "Unable to log in the seeded user account." }
         return login.authentication
     }
-
-    /**
-     * Gets every recorded registry.
-     *
-     * @return The list of [Registry].
-     */
-    protected suspend fun registries(): List<Registry> = dependency.get().useCases.registryUseCases
-        .getRegistries(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = Int.MAX_VALUE)
-        .successData()
 
     /** Installs HTTP plugins and routing, and starts the broadcast and push service. */
     protected fun ApplicationTestBuilder.installRouting() {

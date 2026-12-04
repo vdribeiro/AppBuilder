@@ -3,7 +3,8 @@ package com.app.builder.domain.usecase.notification
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeout
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.domain.PushPayload
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -30,11 +32,12 @@ class NotificationsUseCasesTest: TestCase() {
             .notificationsUseCases
 
         val userUuid = FakeData.adminUser.uuid
-        assertNull(actual = notificationsUseCases.observeNotifications(userUuid = userUuid).firstOrNull()?.firstOrNull { it == FakeData.entityNotification })
-        assertTrue(actual = notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
-        assertEquals(expected = FakeData.entityNotification, actual = notificationsUseCases.observeNotifications(userUuid = userUuid).firstOrNull()?.firstOrNull { it == FakeData.entityNotification })
-        assertTrue(actual = notificationsUseCases.deleteNotification(notificationUuid = FakeData.entityNotification.uuid))
-        assertNull(actual = notificationsUseCases.observeNotifications(userUuid = userUuid).firstOrNull()?.firstOrNull { it == FakeData.entityNotification })
+        assertEquals(expected = emptyList(), actual = notificationsUseCases.getAdminEntityNotifications())
+        assertTrue(actual = notificationsUseCases.saveAdminEntityNotification())
+        assertEquals(expected = listOf(FakeData.adminEntityNotification), actual = notificationsUseCases.getAdminEntityNotifications())
+        val saved = assertNotNull(actual = notificationsUseCases.observeNotifications(userUuid = userUuid).first().singleOrNull())
+        assertTrue(actual = notificationsUseCases.deleteNotification(notificationUuid = saved.uuid))
+        assertEquals(expected = emptyList(), actual = notificationsUseCases.getAdminEntityNotifications())
     }
 
     /** Verifies that a saved notification is emitted to the saved notifications observer. */
@@ -46,8 +49,9 @@ class NotificationsUseCasesTest: TestCase() {
 
         coroutineScope {
             val saved = async(start = CoroutineStart.UNDISPATCHED) { notificationsUseCases.observeSavedNotifications().first() }
-            assertTrue(actual = notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
-            assertEquals(expected = FakeData.entityNotification, actual = withTimeout(timeMillis = 5_000L) { saved.await() })
+            assertTrue(actual = notificationsUseCases.saveAdminEntityNotification())
+            val notification = assertIs<PushPayload.EntityNotification>(value = withTimeout(timeMillis = 5_000L) { saved.await() })
+            assertEquals(expected = FakeData.adminEntityNotification, actual = notification.copy(uuid = FakeData.adminEntityNotification.uuid))
         }
     }
 
@@ -59,7 +63,7 @@ class NotificationsUseCasesTest: TestCase() {
             .useCases
             .notificationsUseCases
 
-        assertFalse(actual = notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
+        assertFalse(actual = notificationsUseCases.saveAdminEntityNotification())
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isEmpty())
     }
 }

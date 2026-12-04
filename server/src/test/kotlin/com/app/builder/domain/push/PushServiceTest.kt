@@ -17,6 +17,8 @@ import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.file.NoOpFileStorage
 import com.app.builder.domain.usecase.Gateways
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.domain.usecase.notification.getAdminEntityNotifications
+import com.app.builder.domain.usecase.notification.saveAdminEntityNotification
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.successData
@@ -181,8 +183,7 @@ class PushServiceTest: TestCase() {
         awaitUntil { instanceSignal.subscriptions.value > 0 }
 
         val otherGateways = Gateways(database = database.get(), instanceSignal = instanceSignal, fileStorage = NoOpFileStorage)
-        val notification = FakeData.entityNotification
-        assertTrue(actual = otherGateways.notificationsUseCases.saveNotification(notification = notification))
+        assertTrue(actual = otherGateways.notificationsUseCases.saveAdminEntityNotification())
 
         awaitUntil { session.sent }
         assertTrue(actual = session.sent)
@@ -197,8 +198,8 @@ class PushServiceTest: TestCase() {
             .useCases
             .notificationsUseCases
 
-        val notification = FakeData.entityNotification
-        assertTrue(actual = notificationsUseCases.saveNotification(notification = notification))
+        assertTrue(actual = notificationsUseCases.saveAdminEntityNotification())
+        val notification = assertNotNull(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).first().singleOrNull())
         assertTrue(actual = pushService.acknowledgePush(pushUuid = notification.uuid))
         assertFalse(actual = pushService.acknowledgePush(pushUuid = notification.uuid))
     }
@@ -243,7 +244,7 @@ class PushServiceTest: TestCase() {
     /** Verifies that starting the service is a no-op while the push socket and push Firebase flags are off, so saved notifications are not dispatched to connected sessions. */
     @Test
     fun startIsNoOpWhenPushIsDisabled() = runServerTest {
-        assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
+        assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveAdminEntityNotification())
         ServerFlags.set { it.copy(pushSocket = false, pushFirebase = false) }
         val pushService = dependency.get().pushService
         val session = FakeWebSocketSession()
@@ -272,13 +273,13 @@ class PushServiceTest: TestCase() {
 
         ServerFlags.set { it.copy(pushSocket = false, pushFirebase = false) }
         awaitUntil { instanceSignal.subscriptions.value == 0 }
-        assertFalse(actual = dependency.get().useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
+        assertFalse(actual = dependency.get().useCases.notificationsUseCases.saveAdminEntityNotification())
         delay(timeMillis = 200)
         assertFalse(actual = session.sent)
 
         ServerFlags.set { it.copy(pushSocket = true, pushFirebase = true) }
         awaitUntil { instanceSignal.subscriptions.value > 0 }
-        assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
+        assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveAdminEntityNotification())
         awaitUntil { session.sent }
         pushService.stop()
     }
@@ -297,13 +298,13 @@ class PushServiceTest: TestCase() {
 
         ServerFlags.set { it.copy(pushSocket = false) }
         awaitUntil { instanceSignal.subscriptions.value == 0 }
-        assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
+        assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveAdminEntityNotification())
         delay(timeMillis = 200)
         assertFalse(actual = session.sent)
 
         ServerFlags.set { it.copy(pushSocket = true) }
         awaitUntil { instanceSignal.subscriptions.value > 0 }
-        assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification.copy(uuid = uuid())))
+        assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveAdminEntityNotification())
         awaitUntil { session.sent }
         pushService.stop()
     }
@@ -317,10 +318,10 @@ class PushServiceTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = FakeData.adminUser.uuid, registration = DeviceToken(deviceUuid = uuid(), token = "token")))
         pushService.start()
 
-        assertTrue(actual = useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
+        assertTrue(actual = useCases.notificationsUseCases.saveAdminEntityNotification())
 
         assertEquals(expected = listOf("token"), actual = withTimeout(timeMillis = 5_000L) { fakeFcmService.multicasts.receive() })
-        assertEquals(expected = listOf(FakeData.entityNotification), actual = useCases.notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).first())
+        assertEquals(expected = listOf(FakeData.adminEntityNotification), actual = useCases.notificationsUseCases.getAdminEntityNotifications())
         pushService.stop()
     }
 
@@ -338,7 +339,7 @@ class PushServiceTest: TestCase() {
         ServerFlags.set { it.copy(pushSocket = false) }
         pushService.start()
 
-        assertTrue(actual = useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
+        assertTrue(actual = useCases.notificationsUseCases.saveAdminEntityNotification())
 
         assertEquals(expected = listOf("token"), actual = withTimeout(timeMillis = 5_000L) { fakeFcmService.multicasts.receive() })
         awaitUntil { useCases.notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).first().isEmpty() }
