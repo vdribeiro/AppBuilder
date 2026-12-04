@@ -44,7 +44,6 @@ import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.authentication.AuthenticationUseCases
 import com.app.builder.domain.usecase.authentication.RegisterOutcome
-import com.app.builder.domain.usecase.getOrNull
 
 /**
  * Gateway implementation for seed use cases.
@@ -90,15 +89,23 @@ class SeedGateway(
             permissions = EntityType.entries.associateWith { Permission.WRITE }
         )
 
-        val result = authenticationUseCases.register(registrationForm = RegistrationForm(user = superUser, account = superAccount, password = password))
-        if (result == RegisterOutcome.Success) {
-            Telemetry.info(tag = TAG, message = "Su account created")
-            return Outcome.Success(data = Unit)
-        }
+        val account = when (val stored = accountUseCases.getAccount(userUuid = uuid)) {
+            is Outcome.Success -> stored.data
 
-        val account = accountUseCases.getAccount(userUuid = uuid).getOrNull() ?: run {
-            Telemetry.error(tag = TAG, message = "Su account not created")
-            return Outcome.Error
+            is Outcome.NotFound -> {
+                val result = authenticationUseCases.register(registrationForm = RegistrationForm(user = superUser, account = superAccount, password = password))
+                if (result == RegisterOutcome.Success) {
+                    Telemetry.info(tag = TAG, message = "Su account created")
+                    return Outcome.Success(data = Unit)
+                }
+                Telemetry.error(tag = TAG, message = "Su account not created")
+                return Outcome.Error
+            }
+
+            else -> {
+                Telemetry.error(tag = TAG, message = "Unable to check the su account")
+                return Outcome.Error
+            }
         }
 
         if (account.permissions == superAccount.permissions) {
