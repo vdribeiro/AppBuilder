@@ -10,18 +10,12 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.EquipmentSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -35,8 +29,10 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -62,14 +58,7 @@ class EquipmentGateway(
 
         return equipmentDao.getEquipments(mapper = ::EquipmentSchema)
             .asFlow { it.toEquipment() }
-            .onStart {
-                val job = Job(
-                    userUuid = account.userUuid,
-                    entityType = EntityType.EQUIPMENT,
-                    type = Job.Type.GET,
-                )
-                scheduler.queue(job = job)
-            }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.EQUIPMENT) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe equipments", throwable = it)
@@ -111,24 +100,13 @@ class EquipmentGateway(
     override suspend fun syncEquipments() = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.EQUIPMENT,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.EQUIPMENT)
     }
 
     override suspend fun syncEquipment(uuid: Uuid) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.EQUIPMENT,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.EQUIPMENT, entityUuid = uuid)
     }
 
     override suspend fun executeSyncEquipments(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -143,15 +121,7 @@ class EquipmentGateway(
             lastSyncKey = AppFile.Sync.Key.EQUIPMENTS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> equipmentDao.getEquipmentsByUuids(equipmentUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertEquipmentInDatabase(equipment = it) }
-                )
-            },
+            savePage = ::syncEquipmentsInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.EQUIPMENT,
@@ -167,78 +137,41 @@ class EquipmentGateway(
     override suspend fun executeSyncEquipment(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<Equipment>(
-            request = HttpRequest(
-                url = URL.Equipments,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote equipment $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncEquipmentInDatabase(equipment = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync equipment $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched equipment $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<Equipment>(
+            tag = TAG,
+            name = "equipment",
+            job = job,
+            database = database,
+            url = URL.Equipments,
+            save = { syncEquipmentsInDatabase(equipments = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertEquipment(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
-        val equipment = job.payload?.let { decode<Equipment>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode equipment")
-            Telemetry.error(tag = TAG, message = "Invalid equipment payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-
-        when (val result = httpClient.post<Equipment, Equipment>(
-            request = HttpRequest(
-                url = URL.Equipments,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = equipment
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post equipment", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncEquipmentInDatabase(equipment = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync equipment", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted equipment")
-                JobResult.Success
-            }
-        }
+        httpClient.postItem<Equipment>(
+            tag = TAG,
+            name = "equipment",
+            job = job,
+            database = database,
+            url = URL.Equipments,
+            save = { syncEquipmentsInDatabase(equipments = listOf(it)) }
+        )
     }
 
     /**
-     * Synchronizes a single remote equipment with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the equipment and comparing their `modifiedAt` timestamps.
-     * The equipment is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the equipments that have no local row, or that are not older than it.
      *
-     * @param equipment The remote [Equipment] domain model to evaluate and potentially save.
+     * @param equipments The equipments to save.
      */
-    private suspend fun syncEquipmentInDatabase(equipment: Equipment) {
-        val localEquipment = equipmentDao.getEquipment(equipmentUuid = equipment.uuid).awaitAsOneOrNull()
-        if (localEquipment == null || equipment.modifiedAt >= localEquipment.modifiedAt) upsertEquipmentInDatabase(equipment = equipment)
-    }
+    private suspend fun syncEquipmentsInDatabase(equipments: List<Equipment>) = mergePage(
+        items = equipments,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> equipmentDao.getEquipmentsByUuids(equipmentUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertEquipmentInDatabase(equipment = it) }
+    )
 
     /**
      * Inserts or updates an equipment in the local database.

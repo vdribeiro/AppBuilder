@@ -9,20 +9,13 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.data.database.BuildingEquipmentSchema
 import com.app.builder.data.database.BuildingSchema
 import com.app.builder.data.database.EquipmentSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -40,8 +33,10 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -67,7 +62,7 @@ class BuildingEquipmentGateway(
 
         return buildingEquipmentDao.getEquipmentsInBuilding(buildingUuid = buildingUuid, mapper = ::EquipmentSchema)
             .asFlow { it.toEquipment() }
-            .onStart { queueSync() }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe the equipments in building $buildingUuid", throwable = it)
@@ -80,7 +75,7 @@ class BuildingEquipmentGateway(
 
         return buildingEquipmentDao.getBuildingsOfEquipment(equipmentUuid = equipmentUuid, mapper = ::BuildingSchema)
             .asFlow { it.toBuilding() }
-            .onStart { queueSync() }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe the buildings of equipment $equipmentUuid", throwable = it)
@@ -109,19 +104,13 @@ class BuildingEquipmentGateway(
     override suspend fun syncBuildingEquipments() = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
 
-        queueSync()
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT)
     }
 
     override suspend fun syncBuildingEquipment(uuid: Uuid) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.BUILDING_EQUIPMENT,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT, entityUuid = uuid)
     }
 
     override suspend fun executeSyncBuildingEquipments(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -136,15 +125,7 @@ class BuildingEquipmentGateway(
             lastSyncKey = AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> buildingEquipmentDao.getBuildingEquipmentsByUuids(buildingEquipmentUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertBuildingEquipmentInDatabase(buildingEquipment = it) }
-                )
-            },
+            savePage = ::syncBuildingEquipmentsInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.BUILDING_EQUIPMENT,
@@ -160,88 +141,41 @@ class BuildingEquipmentGateway(
     override suspend fun executeSyncBuildingEquipment(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<BuildingEquipment>(
-            request = HttpRequest(
-                url = URL.BuildingEquipments,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote building equipment $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncBuildingEquipmentInDatabase(buildingEquipment = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync building equipment $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched building equipment $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<BuildingEquipment>(
+            tag = TAG,
+            name = "building equipment",
+            job = job,
+            database = database,
+            url = URL.BuildingEquipments,
+            save = { syncBuildingEquipmentsInDatabase(buildingEquipments = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertBuildingEquipment(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_EQUIPMENT, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
-        val buildingEquipment = job.payload?.let { decode<BuildingEquipment>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode building equipment")
-            Telemetry.error(tag = TAG, message = "Invalid building equipment payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-
-        when (val result = httpClient.post<BuildingEquipment, BuildingEquipment>(
-            request = HttpRequest(
-                url = URL.BuildingEquipments,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = buildingEquipment
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post building equipment", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncBuildingEquipmentInDatabase(buildingEquipment = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync building equipment", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted building equipment")
-                JobResult.Success
-            }
-        }
-    }
-
-    /** Queues a job fetching the building equipments changed since the last sync. */
-    private suspend fun queueSync() {
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.BUILDING_EQUIPMENT,
-            type = Job.Type.GET,
+        httpClient.postItem<BuildingEquipment>(
+            tag = TAG,
+            name = "building equipment",
+            job = job,
+            database = database,
+            url = URL.BuildingEquipments,
+            save = { syncBuildingEquipmentsInDatabase(buildingEquipments = listOf(it)) }
         )
-        scheduler.queue(job = job)
     }
 
     /**
-     * Synchronizes a single remote building equipment with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the building equipment and comparing their `modifiedAt` timestamps.
-     * The building equipment is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the building equipments that have no local row, or that are not older than it.
      *
-     * @param buildingEquipment The remote [BuildingEquipment] domain model to evaluate and potentially save.
+     * @param buildingEquipments The building equipments to save.
      */
-    private suspend fun syncBuildingEquipmentInDatabase(buildingEquipment: BuildingEquipment) {
-        val localBuildingEquipment = buildingEquipmentDao.getBuildingEquipment(buildingEquipmentUuid = buildingEquipment.uuid).awaitAsOneOrNull()
-        if (localBuildingEquipment == null || buildingEquipment.modifiedAt >= localBuildingEquipment.modifiedAt) upsertBuildingEquipmentInDatabase(buildingEquipment = buildingEquipment)
-    }
+    private suspend fun syncBuildingEquipmentsInDatabase(buildingEquipments: List<BuildingEquipment>) = mergePage(
+        items = buildingEquipments,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> buildingEquipmentDao.getBuildingEquipmentsByUuids(buildingEquipmentUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertBuildingEquipmentInDatabase(buildingEquipment = it) }
+    )
 
     /**
      * Inserts or updates a building equipment in the local database.

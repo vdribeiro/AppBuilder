@@ -9,18 +9,11 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.data.database.BuildingMaterialSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -34,8 +27,10 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -61,7 +56,7 @@ class BuildingMaterialGateway(
 
         return buildingMaterialDao.getMaterialsInBuilding(buildingUuid = buildingUuid)
             .asFlow { it.toMaterialInBuilding() }
-            .onStart { queueSync() }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe the materials in building $buildingUuid", throwable = it)
@@ -74,7 +69,7 @@ class BuildingMaterialGateway(
 
         return buildingMaterialDao.getBuildingsOfMaterial(materialUuid = materialUuid)
             .asFlow { it.toBuildingOfMaterial() }
-            .onStart { queueSync() }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe the buildings of material $materialUuid", throwable = it)
@@ -103,19 +98,13 @@ class BuildingMaterialGateway(
     override suspend fun syncBuildingMaterials() = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext }
 
-        queueSync()
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL)
     }
 
     override suspend fun syncBuildingMaterial(uuid: Uuid) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.BUILDING_MATERIAL,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL, entityUuid = uuid)
     }
 
     override suspend fun executeSyncBuildingMaterials(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -130,15 +119,7 @@ class BuildingMaterialGateway(
             lastSyncKey = AppFile.Sync.Key.BUILDING_MATERIALS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> buildingMaterialDao.getBuildingMaterialsByUuids(buildingMaterialUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertBuildingMaterialInDatabase(buildingMaterial = it) }
-                )
-            },
+            savePage = ::syncBuildingMaterialsInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.BUILDING_MATERIAL,
@@ -154,88 +135,41 @@ class BuildingMaterialGateway(
     override suspend fun executeSyncBuildingMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<BuildingMaterial>(
-            request = HttpRequest(
-                url = URL.BuildingMaterials,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote building material $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncBuildingMaterialInDatabase(buildingMaterial = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync building material $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched building material $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<BuildingMaterial>(
+            tag = TAG,
+            name = "building material",
+            job = job,
+            database = database,
+            url = URL.BuildingMaterials,
+            save = { syncBuildingMaterialsInDatabase(buildingMaterials = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertBuildingMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
-        val buildingMaterial = job.payload?.let { decode<BuildingMaterial>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode building material")
-            Telemetry.error(tag = TAG, message = "Invalid building material payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-
-        when (val result = httpClient.post<BuildingMaterial, BuildingMaterial>(
-            request = HttpRequest(
-                url = URL.BuildingMaterials,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = buildingMaterial
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post building material", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncBuildingMaterialInDatabase(buildingMaterial = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync building material", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted building material")
-                JobResult.Success
-            }
-        }
-    }
-
-    /** Queues a job fetching the building materials changed since the last sync. */
-    private suspend fun queueSync() {
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.BUILDING_MATERIAL,
-            type = Job.Type.GET,
+        httpClient.postItem<BuildingMaterial>(
+            tag = TAG,
+            name = "building material",
+            job = job,
+            database = database,
+            url = URL.BuildingMaterials,
+            save = { syncBuildingMaterialsInDatabase(buildingMaterials = listOf(it)) }
         )
-        scheduler.queue(job = job)
     }
 
     /**
-     * Synchronizes a single remote building material with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the building material and comparing their `modifiedAt` timestamps.
-     * The building material is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the building materials that have no local row, or that are not older than it.
      *
-     * @param buildingMaterial The remote [BuildingMaterial] domain model to evaluate and potentially save.
+     * @param buildingMaterials The building materials to save.
      */
-    private suspend fun syncBuildingMaterialInDatabase(buildingMaterial: BuildingMaterial) {
-        val localBuildingMaterial = buildingMaterialDao.getBuildingMaterial(buildingMaterialUuid = buildingMaterial.uuid).awaitAsOneOrNull()
-        if (localBuildingMaterial == null || buildingMaterial.modifiedAt >= localBuildingMaterial.modifiedAt) upsertBuildingMaterialInDatabase(buildingMaterial = buildingMaterial)
-    }
+    private suspend fun syncBuildingMaterialsInDatabase(buildingMaterials: List<BuildingMaterial>) = mergePage(
+        items = buildingMaterials,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> buildingMaterialDao.getBuildingMaterialsByUuids(buildingMaterialUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertBuildingMaterialInDatabase(buildingMaterial = it) }
+    )
 
     /**
      * Inserts or updates a building material in the local database.

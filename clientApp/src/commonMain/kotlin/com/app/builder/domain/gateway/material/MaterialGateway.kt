@@ -10,18 +10,12 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.MaterialSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -35,8 +29,10 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -62,14 +58,7 @@ class MaterialGateway(
 
         return materialDao.getMaterials(mapper = ::MaterialSchema)
             .asFlow { it.toMaterial() }
-            .onStart {
-                val job = Job(
-                    userUuid = account.userUuid,
-                    entityType = EntityType.MATERIAL,
-                    type = Job.Type.GET,
-                )
-                scheduler.queue(job = job)
-            }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.MATERIAL) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe materials", throwable = it)
@@ -111,24 +100,13 @@ class MaterialGateway(
     override suspend fun syncMaterials() = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.MATERIAL, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.MATERIAL,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.MATERIAL)
     }
 
     override suspend fun syncMaterial(uuid: Uuid) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.MATERIAL, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.MATERIAL,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.MATERIAL, entityUuid = uuid)
     }
 
     override suspend fun executeSyncMaterials(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -143,15 +121,7 @@ class MaterialGateway(
             lastSyncKey = AppFile.Sync.Key.MATERIALS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> materialDao.getMaterialsByUuids(materialUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertMaterialInDatabase(material = it) }
-                )
-            },
+            savePage = ::syncMaterialsInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.MATERIAL,
@@ -167,78 +137,41 @@ class MaterialGateway(
     override suspend fun executeSyncMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<Material>(
-            request = HttpRequest(
-                url = URL.Materials,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote material $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncMaterialInDatabase(material = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync material $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched material $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<Material>(
+            tag = TAG,
+            name = "material",
+            job = job,
+            database = database,
+            url = URL.Materials,
+            save = { syncMaterialsInDatabase(materials = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.MATERIAL, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
-        val material = job.payload?.let { decode<Material>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode material")
-            Telemetry.error(tag = TAG, message = "Invalid material payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-
-        when (val result = httpClient.post<Material, Material>(
-            request = HttpRequest(
-                url = URL.Materials,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = material
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post material", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncMaterialInDatabase(material = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync material", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted material")
-                JobResult.Success
-            }
-        }
+        httpClient.postItem<Material>(
+            tag = TAG,
+            name = "material",
+            job = job,
+            database = database,
+            url = URL.Materials,
+            save = { syncMaterialsInDatabase(materials = listOf(it)) }
+        )
     }
 
     /**
-     * Synchronizes a single remote material with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the material and comparing their `modifiedAt` timestamps.
-     * The material is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the materials that have no local row, or that are not older than it.
      *
-     * @param material The remote [Material] domain model to evaluate and potentially save.
+     * @param materials The materials to save.
      */
-    private suspend fun syncMaterialInDatabase(material: Material) {
-        val localMaterial = materialDao.getMaterial(materialUuid = material.uuid).awaitAsOneOrNull()
-        if (localMaterial == null || material.modifiedAt >= localMaterial.modifiedAt) upsertMaterialInDatabase(material = material)
-    }
+    private suspend fun syncMaterialsInDatabase(materials: List<Material>) = mergePage(
+        items = materials,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> materialDao.getMaterialsByUuids(materialUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertMaterialInDatabase(material = it) }
+    )
 
     /**
      * Inserts or updates a material in the local database.

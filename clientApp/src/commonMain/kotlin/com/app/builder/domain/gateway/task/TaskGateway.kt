@@ -10,18 +10,12 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.TaskSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -35,8 +29,10 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -62,14 +58,7 @@ class TaskGateway(
 
         return taskDao.getTasks(mapper = ::TaskSchema)
             .asFlow { it.toTask() }
-            .onStart {
-                val job = Job(
-                    userUuid = account.userUuid,
-                    entityType = EntityType.TASK,
-                    type = Job.Type.GET,
-                )
-                scheduler.queue(job = job)
-            }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TASK) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe tasks", throwable = it)
@@ -111,24 +100,13 @@ class TaskGateway(
     override suspend fun syncTasks() = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.TASK,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TASK)
     }
 
     override suspend fun syncTask(uuid: Uuid) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.TASK,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TASK, entityUuid = uuid)
     }
 
     override suspend fun executeSyncTasks(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -143,15 +121,7 @@ class TaskGateway(
             lastSyncKey = AppFile.Sync.Key.TASKS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> taskDao.getTasksByUuids(taskUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertTaskInDatabase(task = it) }
-                )
-            },
+            savePage = ::syncTasksInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.TASK,
@@ -167,78 +137,41 @@ class TaskGateway(
     override suspend fun executeSyncTask(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<Task>(
-            request = HttpRequest(
-                url = URL.Tasks,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote task $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncTaskInDatabase(task = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync task $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched task $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<Task>(
+            tag = TAG,
+            name = "task",
+            job = job,
+            database = database,
+            url = URL.Tasks,
+            save = { syncTasksInDatabase(tasks = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertTask(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
-        val task = job.payload?.let { decode<Task>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode task")
-            Telemetry.error(tag = TAG, message = "Invalid task payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-
-        when (val result = httpClient.post<Task, Task>(
-            request = HttpRequest(
-                url = URL.Tasks,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = task
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post task", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncTaskInDatabase(task = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync task", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted task")
-                JobResult.Success
-            }
-        }
+        httpClient.postItem<Task>(
+            tag = TAG,
+            name = "task",
+            job = job,
+            database = database,
+            url = URL.Tasks,
+            save = { syncTasksInDatabase(tasks = listOf(it)) }
+        )
     }
 
     /**
-     * Synchronizes a single remote task with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the task and comparing their `modifiedAt` timestamps.
-     * The task is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the tasks that have no local row, or that are not older than it.
      *
-     * @param task The remote [Task] domain model to evaluate and potentially save.
+     * @param tasks The tasks to save.
      */
-    private suspend fun syncTaskInDatabase(task: Task) {
-        val localTask = taskDao.getTask(taskUuid = task.uuid).awaitAsOneOrNull()
-        if (localTask == null || task.modifiedAt >= localTask.modifiedAt) upsertTaskInDatabase(task = task)
-    }
+    private suspend fun syncTasksInDatabase(tasks: List<Task>) = mergePage(
+        items = tasks,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> taskDao.getTasksByUuids(taskUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertTaskInDatabase(task = it) }
+    )
 
     /**
      * Inserts or updates a task in the local database.

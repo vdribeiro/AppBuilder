@@ -10,18 +10,11 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.data.database.UserSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -37,8 +30,10 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -64,14 +59,7 @@ class UserGateway(
 
         return userDao.getUsers()
             .asFlow { it.toUser() }
-            .onStart {
-                val job = Job(
-                    userUuid = account.userUuid,
-                    entityType = EntityType.USER,
-                    type = Job.Type.GET,
-                )
-                scheduler.queue(job = job)
-            }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.USER) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe users", throwable = it)
@@ -114,24 +102,13 @@ class UserGateway(
     override suspend fun syncUsers() = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.USER,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.USER)
     }
 
     override suspend fun syncUser(uuid: Uuid) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.USER,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.USER, entityUuid = uuid)
     }
 
     override suspend fun executeSyncUsers(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -146,15 +123,7 @@ class UserGateway(
             lastSyncKey = AppFile.Sync.Key.USERS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> userDao.getUsersByUuids(userUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertUserInDatabase(user = it) }
-                )
-            },
+            savePage = ::syncUsersInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.USER,
@@ -170,65 +139,26 @@ class UserGateway(
     override suspend fun executeSyncUser(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<User>(
-            request = HttpRequest(
-                url = URL.Users,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote user $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncUserInDatabase(user = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync user $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched user $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<User>(
+            tag = TAG,
+            name = "user",
+            job = job,
+            database = database,
+            url = URL.Users,
+            save = { syncUsersInDatabase(users = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertUser(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        val user = job.payload?.let { decode<User>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode user")
-            Telemetry.error(tag = TAG, message = "Invalid user payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-
-        validateUpsert(user = user)?.let { return@withContext it.toJobResult() }
-
-        when (val result = httpClient.post<User, User>(
-            request = HttpRequest(
-                url = URL.Users,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = user
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post user", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncUserInDatabase(user = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync user", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted user")
-                JobResult.Success
-            }
-        }
+        httpClient.postItem<User>(
+            tag = TAG,
+            name = "user",
+            job = job,
+            database = database,
+            url = URL.Users,
+            validate = { validateUpsert(user = it) },
+            save = { syncUsersInDatabase(users = listOf(it)) }
+        )
     }
 
     /**
@@ -242,16 +172,17 @@ class UserGateway(
         if (user.uuid == account.userUuid) null else account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.WRITE)
 
     /**
-     * Synchronizes a single remote user with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the user and comparing their `modifiedAt` timestamps.
-     * The user is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the users that have no local row, or that are not older than it.
      *
-     * @param user The remote [User] domain model to evaluate and potentially save.
+     * @param users The users to save.
      */
-    private suspend fun syncUserInDatabase(user: User) {
-        val localUser = userDao.getUser(userUuid = user.uuid).awaitAsOneOrNull()
-        if (localUser == null || user.modifiedAt >= localUser.modifiedAt) upsertUserInDatabase(user = user)
-    }
+    private suspend fun syncUsersInDatabase(users: List<User>) = mergePage(
+        items = users,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> userDao.getUsersByUuids(userUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertUserInDatabase(user = it) }
+    )
 
     /**
      * Inserts or updates a user in the local database.

@@ -15,27 +15,23 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.DeviceLocationSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
+import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
-import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
-import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -66,14 +62,7 @@ class DeviceLocationGateway(
 
         return query
             .asFlow { it.toDeviceLocation() }
-            .onStart {
-                val job = Job(
-                    userUuid = account.userUuid,
-                    entityType = EntityType.DEVICE_LOCATION,
-                    type = Job.Type.GET,
-                )
-                scheduler.queue(job = job)
-            }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.DEVICE_LOCATION) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe device locations", throwable = it)
@@ -111,22 +100,11 @@ class DeviceLocationGateway(
     }
 
     override suspend fun syncDeviceLocations() = withContext(context = Dispatcher.IO) {
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.DEVICE_LOCATION,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.DEVICE_LOCATION)
     }
 
     override suspend fun syncDeviceLocation(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.DEVICE_LOCATION,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.DEVICE_LOCATION, entityUuid = uuid)
     }
 
     override suspend fun executeSyncDeviceLocations(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -143,15 +121,7 @@ class DeviceLocationGateway(
             lastSyncKey = lastSyncKey,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> deviceLocationDao.getDeviceLocationsByUuids(deviceLocationUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertDeviceLocationInDatabase(deviceLocation = it) }
-                )
-            },
+            savePage = ::syncDeviceLocationsInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.DEVICE_LOCATION,
@@ -170,79 +140,40 @@ class DeviceLocationGateway(
     }
 
     override suspend fun executeSyncDeviceLocation(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<DeviceLocation>(
-            request = HttpRequest(
-                url = URL.DeviceLocations,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote device location $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncDeviceLocationInDatabase(deviceLocation = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync device location $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched device location $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<DeviceLocation>(
+            tag = TAG,
+            name = "device location",
+            job = job,
+            database = database,
+            url = URL.DeviceLocations,
+            save = { syncDeviceLocationsInDatabase(deviceLocations = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertDeviceLocation(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        val deviceLocation = job.payload?.let { decode<DeviceLocation>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode device location")
-            Telemetry.error(tag = TAG, message = "Invalid device location payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-        if (deviceLocation.userUuid != account.userUuid || deviceLocation.deletedAt != null) {
-            account.validatePermission(tag = TAG, entityType = EntityType.DEVICE_LOCATION, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
-        }
-
-        when (val result = httpClient.post<DeviceLocation, DeviceLocation>(
-            request = HttpRequest(
-                url = URL.DeviceLocations,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = deviceLocation
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post device location", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncDeviceLocationInDatabase(deviceLocation = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync device location", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted device location")
-                JobResult.Success
-            }
-        }
+        httpClient.postItem<DeviceLocation>(
+            tag = TAG,
+            name = "device location",
+            job = job,
+            database = database,
+            url = URL.DeviceLocations,
+            validate = { if (it.userUuid != account.userUuid || it.deletedAt != null) account.validatePermission(tag = TAG, entityType = EntityType.DEVICE_LOCATION, permission = Permission.WRITE) else null },
+            save = { syncDeviceLocationsInDatabase(deviceLocations = listOf(it)) }
+        )
     }
 
     /**
-     * Synchronizes a single remote device location with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the device location and comparing their `modifiedAt` timestamps.
-     * The device location is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the device locations that have no local row, or that are not older than it.
      *
-     * @param deviceLocation The remote [DeviceLocation] domain model to evaluate and potentially save.
+     * @param deviceLocations The device locations to save.
      */
-    private suspend fun syncDeviceLocationInDatabase(deviceLocation: DeviceLocation) {
-        val localDeviceLocation = deviceLocationDao.getDeviceLocation(deviceLocationUuid = deviceLocation.uuid).awaitAsOneOrNull()
-        if (localDeviceLocation == null || deviceLocation.modifiedAt >= localDeviceLocation.modifiedAt) upsertDeviceLocationInDatabase(deviceLocation = deviceLocation)
-    }
+    private suspend fun syncDeviceLocationsInDatabase(deviceLocations: List<DeviceLocation>) = mergePage(
+        items = deviceLocations,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> deviceLocationDao.getDeviceLocationsByUuids(deviceLocationUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertDeviceLocationInDatabase(deviceLocation = it) }
+    )
 
     /**
      * Inserts or updates a device location in the local database.

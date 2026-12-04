@@ -14,8 +14,11 @@ import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
+import com.app.builder.data.http.get
 import com.app.builder.data.http.getPaginated
 import com.app.builder.data.http.plugin.GoneException
+import com.app.builder.data.http.post
+import com.app.builder.data.serializer.decode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
@@ -145,3 +148,105 @@ internal suspend fun Scheduler.deleteStaleRows(
     val active = getActiveEntityUuids(entityType = entityType)
     ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { delete(it) }
 }
+
+/**
+ * Runs the sync job of one item: fetches the item of [url] with the uuid of the [job] and saves it with [save].
+ *
+ * @param T The type of the item.
+ * @receiver The HTTP client used to fetch the item.
+ * @param tag The telemetry tag.
+ * @param name The name of the item in telemetry messages.
+ * @param job The sync job.
+ * @param database The database the item is saved to.
+ * @param url The URL of the collection the item belongs to.
+ * @param save Saves the item, inside a transaction.
+ * @return The [JobResult] of the sync.
+ */
+internal suspend inline fun <reified T> HttpClient.syncItem(
+    tag: String,
+    name: String,
+    job: Job,
+    database: SuspendingTransacter,
+    url: URL,
+    noinline save: suspend (T) -> Unit
+): JobResult {
+    val entityUuid = job.entityUuid ?: return Throwable(message = "Missing entity uuid").toJobResult()
+
+    return when (val result = get<T>(request = HttpRequest(url = url, headerMap = job.toHeaderMap()), uuid = entityUuid)) {
+        is HttpResult.Error -> {
+            Telemetry.error(tag = tag, message = "Unable to get remote $name $entityUuid", throwable = result.error)
+            result.error.toJobResult()
+        }
+
+        is HttpResult.Success -> database.safeTransaction { save(result.data) }.fold(
+            onSuccess = {
+                Telemetry.info(tag = tag, message = "Successfully fetched $name $entityUuid")
+                JobResult.Success
+            },
+            onFailure = {
+                Telemetry.error(tag = tag, message = "Unable to sync $name $entityUuid", throwable = it)
+                it.toJobResult()
+            }
+        )
+    }
+}
+
+/**
+ * Runs the upsert job of one item: decodes the item from the payload of the [job], posts it to [url] and saves the answer with [save].
+ *
+ * @param T The type of the item.
+ * @receiver The HTTP client used to post the item.
+ * @param tag The telemetry tag.
+ * @param name The name of the item in telemetry messages.
+ * @param job The upsert job.
+ * @param database The database the answer is saved to.
+ * @param url The URL of the collection the item belongs to.
+ * @param validate Returns why the decoded item may not be posted, or `null` when it may.
+ * @param save Saves the answer, inside a transaction.
+ * @return The [JobResult] of the upsert.
+ */
+internal suspend inline fun <reified T> HttpClient.postItem(
+    tag: String,
+    name: String,
+    job: Job,
+    database: SuspendingTransacter,
+    url: URL,
+    noinline validate: (T) -> Throwable? = { null },
+    noinline save: suspend (T) -> Unit
+): JobResult {
+    val item = job.payload?.let { decode<T>(value = it) } ?: run {
+        val throwable = Throwable(message = "Unable to decode $name")
+        Telemetry.error(tag = tag, message = "Invalid $name payload", throwable = throwable)
+        return throwable.toJobResult()
+    }
+    validate(item)?.let { return it.toJobResult() }
+
+    return when (val result = post<T, T>(request = HttpRequest(url = url, headerMap = job.toHeaderMap()), body = item)) {
+        is HttpResult.Error -> {
+            Telemetry.error(tag = tag, message = "Unable to post $name", throwable = result.error)
+            result.error.toJobResult()
+        }
+
+        is HttpResult.Success -> database.safeTransaction { save(result.data) }.fold(
+            onSuccess = {
+                Telemetry.info(tag = tag, message = "Successfully upserted $name")
+                JobResult.Success
+            },
+            onFailure = {
+                Telemetry.error(tag = tag, message = "Unable to sync $name", throwable = it)
+                it.toJobResult()
+            }
+        )
+    }
+}
+
+/**
+ * Queues a job fetching the rows of [entityType], or only the row with [entityUuid].
+ *
+ * @receiver The scheduler the job is queued on.
+ * @param userUuid The uuid of the user the job runs for.
+ * @param entityType The entity type of the rows.
+ * @param entityUuid The uuid of the row to fetch, or `null` to fetch every row changed since the last sync.
+ */
+internal suspend fun Scheduler.queueGet(userUuid: Uuid, entityType: EntityType, entityUuid: Uuid? = null) =
+    queue(job = Job(userUuid = userUuid, entityUuid = entityUuid, entityType = entityType, type = Job.Type.GET))

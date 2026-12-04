@@ -15,12 +15,7 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.TimePunchSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -30,12 +25,13 @@ import com.app.builder.domain.TimePunch
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
-import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -66,14 +62,7 @@ class TimePunchGateway(
 
         return query
             .asFlow { it.toTimePunch() }
-            .onStart {
-                val job = Job(
-                    userUuid = account.userUuid,
-                    entityType = EntityType.TIME_PUNCH,
-                    type = Job.Type.GET,
-                )
-                scheduler.queue(job = job)
-            }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TIME_PUNCH) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe time punches", throwable = it)
@@ -111,22 +100,11 @@ class TimePunchGateway(
     }
 
     override suspend fun syncTimePunches() = withContext(context = Dispatcher.IO) {
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.TIME_PUNCH,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TIME_PUNCH)
     }
 
     override suspend fun syncTimePunch(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.TIME_PUNCH,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TIME_PUNCH, entityUuid = uuid)
     }
 
     override suspend fun executeSyncTimePunches(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -143,15 +121,7 @@ class TimePunchGateway(
             lastSyncKey = lastSyncKey,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> timePunchDao.getTimePunchesByUuids(timePunchUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertTimePunchInDatabase(timePunch = it) }
-                )
-            },
+            savePage = ::syncTimePunchesInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.TIME_PUNCH,
@@ -170,79 +140,40 @@ class TimePunchGateway(
     }
 
     override suspend fun executeSyncTimePunch(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<TimePunch>(
-            request = HttpRequest(
-                url = URL.TimePunches,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote time punch $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncTimePunchInDatabase(timePunch = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync time punch $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched time punch $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<TimePunch>(
+            tag = TAG,
+            name = "time punch",
+            job = job,
+            database = database,
+            url = URL.TimePunches,
+            save = { syncTimePunchesInDatabase(timePunches = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertTimePunch(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        val timePunch = job.payload?.let { decode<TimePunch>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode time punch")
-            Telemetry.error(tag = TAG, message = "Invalid time punch payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-        if (timePunch.userUuid != account.userUuid || timePunch.deletedAt != null) {
-            account.validatePermission(tag = TAG, entityType = EntityType.TIME_PUNCH, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
-        }
-
-        when (val result = httpClient.post<TimePunch, TimePunch>(
-            request = HttpRequest(
-                url = URL.TimePunches,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = timePunch
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post time punch", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncTimePunchInDatabase(timePunch = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync time punch", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted time punch")
-                JobResult.Success
-            }
-        }
+        httpClient.postItem<TimePunch>(
+            tag = TAG,
+            name = "time punch",
+            job = job,
+            database = database,
+            url = URL.TimePunches,
+            validate = { if (it.userUuid != account.userUuid || it.deletedAt != null) account.validatePermission(tag = TAG, entityType = EntityType.TIME_PUNCH, permission = Permission.WRITE) else null },
+            save = { syncTimePunchesInDatabase(timePunches = listOf(it)) }
+        )
     }
 
     /**
-     * Synchronizes a single remote time punch with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the time punch and comparing their `modifiedAt` timestamps.
-     * The time punch is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the time punches that have no local row, or that are not older than it.
      *
-     * @param timePunch The remote [TimePunch] domain model to evaluate and potentially save.
+     * @param timePunches The time punches to save.
      */
-    private suspend fun syncTimePunchInDatabase(timePunch: TimePunch) {
-        val localTimePunch = timePunchDao.getTimePunch(timePunchUuid = timePunch.uuid).awaitAsOneOrNull()
-        if (localTimePunch == null || timePunch.modifiedAt >= localTimePunch.modifiedAt) upsertTimePunchInDatabase(timePunch = timePunch)
-    }
+    private suspend fun syncTimePunchesInDatabase(timePunches: List<TimePunch>) = mergePage(
+        items = timePunches,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> timePunchDao.getTimePunchesByUuids(timePunchUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertTimePunchInDatabase(timePunch = it) }
+    )
 
     /**
      * Inserts or updates a time punch in the local database.

@@ -10,18 +10,12 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.BuildingSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -35,8 +29,10 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -62,14 +58,7 @@ class BuildingGateway(
 
         return buildingDao.getBuildings(mapper = ::BuildingSchema)
             .asFlow { it.toBuilding() }
-            .onStart {
-                val job = Job(
-                    userUuid = account.userUuid,
-                    entityType = EntityType.BUILDING,
-                    type = Job.Type.GET,
-                )
-                scheduler.queue(job = job)
-            }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe buildings", throwable = it)
@@ -111,24 +100,13 @@ class BuildingGateway(
     override suspend fun syncBuildings() = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.BUILDING,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING)
     }
 
     override suspend fun syncBuilding(uuid: Uuid) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.BUILDING,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING, entityUuid = uuid)
     }
 
     override suspend fun executeSyncBuildings(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -143,15 +121,7 @@ class BuildingGateway(
             lastSyncKey = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> buildingDao.getBuildingsByUuids(buildingUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertBuildingInDatabase(building = it) }
-                )
-            },
+            savePage = ::syncBuildingsInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.BUILDING,
@@ -167,78 +137,41 @@ class BuildingGateway(
     override suspend fun executeSyncBuilding(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<Building>(
-            request = HttpRequest(
-                url = URL.Buildings,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote building $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncBuildingInDatabase(building = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync building $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched building $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<Building>(
+            tag = TAG,
+            name = "building",
+            job = job,
+            database = database,
+            url = URL.Buildings,
+            save = { syncBuildingsInDatabase(buildings = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertBuilding(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
-        val building = job.payload?.let { decode<Building>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode building")
-            Telemetry.error(tag = TAG, message = "Invalid building payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-
-        when (val result = httpClient.post<Building, Building>(
-            request = HttpRequest(
-                url = URL.Buildings,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = building
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post building", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncBuildingInDatabase(building = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync building", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted building")
-                JobResult.Success
-            }
-        }
+        httpClient.postItem<Building>(
+            tag = TAG,
+            name = "building",
+            job = job,
+            database = database,
+            url = URL.Buildings,
+            save = { syncBuildingsInDatabase(buildings = listOf(it)) }
+        )
     }
 
     /**
-     * Synchronizes a single remote building with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the building and comparing their `modifiedAt` timestamps.
-     * The building is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the buildings that have no local row, or that are not older than it.
      *
-     * @param building The remote [Building] domain model to evaluate and potentially save.
+     * @param buildings The buildings to save.
      */
-    private suspend fun syncBuildingInDatabase(building: Building) {
-        val localBuilding = buildingDao.getBuilding(buildingUuid = building.uuid).awaitAsOneOrNull()
-        if (localBuilding == null || building.modifiedAt >= localBuilding.modifiedAt) upsertBuildingInDatabase(building = building)
-    }
+    private suspend fun syncBuildingsInDatabase(buildings: List<Building>) = mergePage(
+        items = buildings,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> buildingDao.getBuildingsByUuids(buildingUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertBuildingInDatabase(building = it) }
+    )
 
     /**
      * Inserts or updates a building in the local database.

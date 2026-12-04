@@ -9,20 +9,13 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.BuildingSchema
-import com.app.builder.data.database.BuildingUserSchema
 import com.app.builder.data.database.UserSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.post
-import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -40,8 +33,10 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.postItem
+import com.app.builder.domain.scheduler.queueGet
 import com.app.builder.domain.scheduler.syncCollection
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
@@ -67,7 +62,7 @@ class BuildingUserGateway(
 
         return buildingUserDao.getUsersInBuilding(buildingUuid = buildingUuid, mapper = ::UserSchema)
             .asFlow { it.toUser() }
-            .onStart { queueSync() }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_USER) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe the users in building $buildingUuid", throwable = it)
@@ -80,7 +75,7 @@ class BuildingUserGateway(
 
         return buildingUserDao.getBuildingsOfUser(userUuid = userUuid, mapper = ::BuildingSchema)
             .asFlow { it.toBuilding() }
-            .onStart { queueSync() }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_USER) }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe the buildings of user $userUuid", throwable = it)
@@ -109,19 +104,13 @@ class BuildingUserGateway(
     override suspend fun syncBuildingUsers() = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_USER, permission = Permission.READ)?.let { return@withContext }
 
-        queueSync()
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_USER)
     }
 
     override suspend fun syncBuildingUser(uuid: Uuid) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_USER, permission = Permission.READ)?.let { return@withContext }
 
-        val job = Job(
-            userUuid = account.userUuid,
-            entityUuid = uuid,
-            entityType = EntityType.BUILDING_USER,
-            type = Job.Type.GET,
-        )
-        scheduler.queue(job = job)
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_USER, entityUuid = uuid)
     }
 
     override suspend fun executeSyncBuildingUsers(job: Job): JobResult = withContext(context = Dispatcher.IO) {
@@ -136,15 +125,7 @@ class BuildingUserGateway(
             lastSyncKey = AppFile.Sync.Key.BUILDING_USERS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = { items ->
-                mergePage(
-                    items = items,
-                    uuidOf = { it.uuid },
-                    modifiedAtOf = { it.modifiedAt },
-                    getLocal = { uuids -> buildingUserDao.getBuildingUsersByUuids(buildingUserUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
-                    upsert = { upsertBuildingUserInDatabase(buildingUser = it) }
-                )
-            },
+            savePage = ::syncBuildingUsersInDatabase,
             deleteStale = { receivedUuids ->
                 scheduler.deleteStaleRows(
                     entityType = EntityType.BUILDING_USER,
@@ -160,88 +141,41 @@ class BuildingUserGateway(
     override suspend fun executeSyncBuildingUser(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_USER, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-
-        when (val result = httpClient.get<BuildingUser>(
-            request = HttpRequest(
-                url = URL.BuildingUsers,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get remote building user $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncBuildingUserInDatabase(buildingUser = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync building user $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched building user $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<BuildingUser>(
+            tag = TAG,
+            name = "building user",
+            job = job,
+            database = database,
+            url = URL.BuildingUsers,
+            save = { syncBuildingUsersInDatabase(buildingUsers = listOf(it)) }
+        )
     }
 
     override suspend fun executeUpsertBuildingUser(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_USER, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
-        val buildingUser = job.payload?.let { decode<BuildingUser>(value = it) } ?: run {
-            val throwable = Throwable(message = "Unable to decode building user")
-            Telemetry.error(tag = TAG, message = "Invalid building user payload", throwable = throwable)
-            return@withContext throwable.toJobResult()
-        }
-
-        when (val result = httpClient.post<BuildingUser, BuildingUser>(
-            request = HttpRequest(
-                url = URL.BuildingUsers,
-                headerMap = job.toHeaderMap(),
-            ),
-            body = buildingUser
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to post building user", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncBuildingUserInDatabase(buildingUser = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync building user", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully upserted building user")
-                JobResult.Success
-            }
-        }
-    }
-
-    /** Queues a job fetching the building users changed since the last sync. */
-    private suspend fun queueSync() {
-        val job = Job(
-            userUuid = account.userUuid,
-            entityType = EntityType.BUILDING_USER,
-            type = Job.Type.GET,
+        httpClient.postItem<BuildingUser>(
+            tag = TAG,
+            name = "building user",
+            job = job,
+            database = database,
+            url = URL.BuildingUsers,
+            save = { syncBuildingUsersInDatabase(buildingUsers = listOf(it)) }
         )
-        scheduler.queue(job = job)
     }
 
     /**
-     * Synchronizes a single remote building user with the local database.
-     * This function performs a conflict-aware update by fetching the local equivalent of the building user and comparing their `modifiedAt` timestamps.
-     * The building user is only saved to the database if it does not exist locally, or if the remote version is not older than the local one.
+     * Saves the building users that have no local row, or that are not older than it.
      *
-     * @param buildingUser The remote [BuildingUser] domain model to evaluate and potentially save.
+     * @param buildingUsers The building users to save.
      */
-    private suspend fun syncBuildingUserInDatabase(buildingUser: BuildingUser) {
-        val localBuildingUser = buildingUserDao.getBuildingUser(buildingUserUuid = buildingUser.uuid).awaitAsOneOrNull()
-        if (localBuildingUser == null || buildingUser.modifiedAt >= localBuildingUser.modifiedAt) upsertBuildingUserInDatabase(buildingUser = buildingUser)
-    }
+    private suspend fun syncBuildingUsersInDatabase(buildingUsers: List<BuildingUser>) = mergePage(
+        items = buildingUsers,
+        uuidOf = { it.uuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { uuids -> buildingUserDao.getBuildingUsersByUuids(buildingUserUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+        upsert = { upsertBuildingUserInDatabase(buildingUser = it) }
+    )
 
     /**
      * Inserts or updates a building user in the local database.
