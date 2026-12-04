@@ -10,6 +10,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
@@ -48,13 +49,22 @@ import com.app.builder.domain.usecase.authentication.RegisterOutcome
 /** Abstract class for defining test cases. It provides a hermetic testing environment. */
 abstract class TestCase: SharedTestCase() {
 
+    /** In memory database. */
+    protected val database: LazyData<R2dbcDatabase> = LazyData { DatabaseFactory.create(connectionFactory = DatabaseFactory.getInMemoryConnectionFactory()) }
+    /** In process pub/sub bus, signaling within this server instance only. */
+    protected val instanceSignal: LocalSignal = LocalSignal()
+    /** Push notification service, which sends nothing. */
+    protected val fcmService: NoOpFcmService = NoOpFcmService
+    /** File storage, holding file contents in memory. */
+    protected val fileStorage: FakeFileStorage = FakeFileStorage()
+
     /** Dependency index for test cases with in memory database and fake or no-op services. */
     protected val dependency: LazyData<Dependency> = LazyData {
         Dependency(
-            database = DatabaseFactory.create(connectionFactory = DatabaseFactory.getInMemoryConnectionFactory()),
-            instanceSignal = LocalSignal(),
-            fcmService = NoOpFcmService,
-            fileStorage = FakeFileStorage()
+            database = database.get(),
+            instanceSignal = instanceSignal,
+            fcmService = fcmService,
+            fileStorage = fileStorage
         )
     }
 
