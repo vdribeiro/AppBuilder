@@ -11,6 +11,7 @@ import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
@@ -21,6 +22,8 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class AccountTest: TestCase() {
@@ -53,7 +56,7 @@ class AccountTest: TestCase() {
     fun getAccountRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noAccountAuth = seedUser(registrationForm = registrationForm(username = "no_account_permission", permissions = mapOf(EntityType.USER to Permission.WRITE)))
+        val noAccountAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_account_permission", permissions = mapOf(EntityType.USER to Permission.WRITE)))
         val client = createClient(token = noAccountAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").status)
@@ -132,4 +135,21 @@ class AccountTest: TestCase() {
         assertTrue(actual = deviceTokenUseCases.getTokens(userUuid = FakeData.user.uuid).successData().isEmpty())
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(request = HttpRequest(url = URL.Users)).status)
     }
+
+    /**
+     * Builds the headers a request needs to be recorded in the registry.
+     *
+     * @return The registry headers of a new request.
+     */
+    fun registryHeaders(): Map<Header, String> = mapOf(
+        Header.RequestUuid to uuid().toString(),
+        Header.RequestUtc to now().toString(),
+        Header.RequestSentUtc to now().toString(),
+        Header.AppVersion to "1.0.0",
+        Header.Os to "android",
+        Header.OsVersion to "14",
+        Header.Brand to "Google",
+        Header.Model to "Pixel 8",
+        Header.DeviceUuid to uuid().toString()
+    )
 }

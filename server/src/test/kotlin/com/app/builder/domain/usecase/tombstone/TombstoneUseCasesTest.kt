@@ -45,7 +45,7 @@ class TombstoneUseCasesTest: TestCase() {
     fun purgeCoversEverySyncedEntity() = runServerTest {
         val useCases = dependency.get().useCases
         val deletedAt = now()
-        val deletedUser = seedUser(registrationForm = registrationForm(username = "deleted_user", permissions = emptyMap())).user.copy(modifiedAt = now(), deletedAt = deletedAt)
+        val deletedUser = seedUser(registrationForm = FakeData.registrationForm(username = "deleted_user", permissions = emptyMap())).user.copy(modifiedAt = now(), deletedAt = deletedAt)
 
         listOf(
             useCases.userUseCases.upsertUser(user = deletedUser),
@@ -69,7 +69,7 @@ class TombstoneUseCasesTest: TestCase() {
     @Test
     fun purgeDeletesTheAccountOfAPurgedUser() = runServerTest {
         val useCases = dependency.get().useCases
-        val authentication = seedUser(registrationForm = registrationForm(username = "purged_user", permissions = mapOf(EntityType.TASK to Permission.READ)))
+        val authentication = seedUser(registrationForm = FakeData.registrationForm(username = "purged_user", permissions = mapOf(EntityType.TASK to Permission.READ)))
         assertIs<Outcome.Success<Unit>>(value = useCases.userUseCases.upsertUser(user = authentication.user.copy(modifiedAt = now(), deletedAt = now())))
 
         assertEquals(expected = Outcome.Success(data = 1), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
@@ -101,7 +101,7 @@ class TombstoneUseCasesTest: TestCase() {
     @Test
     fun databaseFailureIsAnError() = runServerTest {
         val useCases = dependency.get().useCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         assertEquals(expected = Outcome.Error, actual = useCases.tombstoneUseCases.purgeTombstones(before = now()))
     }

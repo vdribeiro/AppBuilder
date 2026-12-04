@@ -15,14 +15,16 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class UserUseCasesTest: TestCase() {
 
     /** Verifies that a user can be upserted, updated, and retrieved by UUID. */
     @Test
     fun upsertAndGetUser() = runServerTest {
-        dependency.get().database.reset()
-        dependency.get().database.create()
+        database.get().reset()
+        database.get().create()
 
         val userUseCases = dependency.get()
             .useCases
@@ -41,8 +43,8 @@ class UserUseCasesTest: TestCase() {
     /** Verifies that fetching users since a last sync timestamp only returns users the server stored after that time, however old their modification time. */
     @Test
     fun getUsersSinceLastSync() = runServerTest {
-        dependency.get().database.reset()
-        dependency.get().database.create()
+        database.get().reset()
+        database.get().create()
 
         val userUseCases = dependency.get()
             .useCases
@@ -65,8 +67,8 @@ class UserUseCasesTest: TestCase() {
     /** Verifies that fetching users paginates results using the cursor timestamp and UUID. */
     @Test
     fun getUsersPaginated() = runServerTest {
-        dependency.get().database.reset()
-        dependency.get().database.create()
+        database.get().reset()
+        database.get().create()
 
         val userUseCases = dependency.get()
             .useCases
@@ -97,7 +99,7 @@ class UserUseCasesTest: TestCase() {
         val userUseCases = dependency.get()
             .useCases
             .userUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "getUsers" to userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),

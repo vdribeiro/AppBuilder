@@ -24,6 +24,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.TimePunch
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class TimePunchTest: TestCase() {
@@ -165,7 +166,7 @@ class TimePunchTest: TestCase() {
         val adminClient = createClient(token = adminBearerToken.accessToken)
         adminClient.post(request = HttpRequest(url = URL.TimePunches), body = adminTimePunch)
 
-        val readerAuth = seedUser(registrationForm = registrationForm(username = "time_punch_reader", permissions = mapOf(EntityType.TIME_PUNCH to Permission.READ)))
+        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "time_punch_reader", permissions = mapOf(EntityType.TIME_PUNCH to Permission.READ)))
         val readerClient = createClient(token = readerAuth.bearer.accessToken)
 
         assertEquals(expected = listOf(adminTimePunch), actual = readerClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>().unstamped())
@@ -197,7 +198,7 @@ class TimePunchTest: TestCase() {
     fun getTimePunchesDatabaseFailure() = runServerTest {
         installRouting()
         val authenticatedClient = createClient(token = adminBearerToken.accessToken)
-        dependency.get().database.reset()
+        database.get().reset()
 
         assertEquals(expected = HttpStatusCode.InternalServerError, actual = authenticatedClient.get(request = HttpRequest(url = URL.TimePunches)).status)
     }

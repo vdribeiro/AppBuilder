@@ -243,4 +243,20 @@ object FakeData {
         bearing = 90.0,
         speed = 1.5,
     )
+
+    /**
+     * Builds a registration form for a new user, based on [user] and [account] with a fresh uuid.
+     *
+     * @param username The login username of the new account.
+     * @param permissions The permissions granted to the new account.
+     * @return The [RegistrationForm] of the new user.
+     */
+    fun registrationForm(username: String, permissions: Map<EntityType, Permission>): RegistrationForm {
+        val newUser = user.copy(uuid = uuid())
+        return RegistrationForm(
+            user = newUser,
+            account = account.copy(userUuid = newUser.uuid, username = username, permissions = permissions),
+            password = credentials.password
+        )
+    }
 }

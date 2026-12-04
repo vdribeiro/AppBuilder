@@ -8,6 +8,8 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class TranslationUseCasesTest: TestCase() {
 
@@ -62,7 +64,7 @@ class TranslationUseCasesTest: TestCase() {
         val translationUseCases = dependency.get()
             .useCases
             .translationUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "getTranslations" to translationUseCases.getTranslations(),

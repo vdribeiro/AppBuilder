@@ -22,6 +22,7 @@ import com.app.builder.domain.Translation
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 
 class TranslationTest: TestCase() {
 
@@ -58,7 +59,7 @@ class TranslationTest: TestCase() {
     fun getTranslationsDatabaseFailure() = runServerTest {
         installRouting()
         val client = createClient(token = null)
-        dependency.get().database.reset()
+        database.get().reset()
 
         assertEquals(expected = HttpStatusCode.InternalServerError, actual = client.get(request = HttpRequest(url = URL.Translations)).status)
     }

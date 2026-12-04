@@ -17,6 +17,8 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class TimePunchUseCasesTest: TestCase() {
 
@@ -35,7 +37,7 @@ class TimePunchUseCasesTest: TestCase() {
             .useCases
             .notificationsUseCases
         val lastSyncUtc = now() - 1.days
-        val other = seedUser(registrationForm = registrationForm(username = "other_time_punch_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_time_punch_user", permissions = mapOf(EntityType.USER to Permission.READ)))
 
         assertTrue(actual = timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
         assertEquals(expected = Outcome.Success(data = Unit), actual = timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch))
@@ -87,7 +89,7 @@ class TimePunchUseCasesTest: TestCase() {
         val timePunchUseCases = dependency.get()
             .useCases
             .timePunchUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "getTimePunches" to timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),

@@ -23,6 +23,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.User
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class UserTest: TestCase() {
@@ -159,14 +160,14 @@ class UserTest: TestCase() {
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.ktorGet(urlString = "${URL.Users.path}/${FakeData.user.uuid}").status)
 
-        val noUserPermissionAuth = seedUser(registrationForm = registrationForm(username = "no_user_permission", permissions = mapOf(EntityType.TASK to Permission.READ)))
+        val noUserPermissionAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_user_permission", permissions = mapOf(EntityType.TASK to Permission.READ)))
         val noUserPermissionClient = createClient(token = noUserPermissionAuth.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = noUserPermissionClient.get(request = HttpRequest(url = URL.Users)).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = noUserPermissionClient.ktorGet(urlString = "${URL.Users.path}/${FakeData.user.uuid}").status)
         assertEquals(expected = HttpStatusCode.OK, actual = noUserPermissionClient.post(request = HttpRequest(url = URL.Users), body = noUserPermissionAuth.user.copy(name = "Renamed")).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = noUserPermissionClient.post(request = HttpRequest(url = URL.Users), body = FakeData.user.copy(name = "Renamed")).status)
 
-        val readOnlyAuth = seedUser(registrationForm = registrationForm(username = "read_only_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+        val readOnlyAuth = seedUser(registrationForm = FakeData.registrationForm(username = "read_only_user", permissions = mapOf(EntityType.USER to Permission.READ)))
         val readOnlyClient = createClient(token = readOnlyAuth.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = readOnlyClient.get(request = HttpRequest(url = URL.Users)).status)
         assertEquals(expected = HttpStatusCode.OK, actual = readOnlyClient.post(request = HttpRequest(url = URL.Users), body = readOnlyAuth.user.copy(name = "Renamed")).status)
