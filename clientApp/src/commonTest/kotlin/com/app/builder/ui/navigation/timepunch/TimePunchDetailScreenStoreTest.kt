@@ -13,9 +13,9 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.gateway.UseCases
-import com.app.builder.ui.navigation.Screen
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.ui.navigation.Screen
 
 class TimePunchDetailScreenStoreTest: TestCase() {
 

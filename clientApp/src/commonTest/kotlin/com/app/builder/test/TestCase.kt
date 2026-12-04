@@ -1,5 +1,6 @@
 package com.app.builder.test
 
+import io.ktor.client.engine.mock.MockEngine
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
@@ -7,8 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.request.HttpRequestData
 import app.cash.sqldelight.db.SqlDriver
 import com.app.builder.App
 import com.app.builder.Application.reset

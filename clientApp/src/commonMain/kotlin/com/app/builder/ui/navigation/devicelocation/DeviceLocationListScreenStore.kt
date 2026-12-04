@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
-import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
@@ -23,6 +22,7 @@ import com.app.builder.ui.component.devicelocation.toDeviceLocationItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 /**
  * Store backing the device location list, combining device locations with their users and the shared action bar state to filter, sort, and select them.

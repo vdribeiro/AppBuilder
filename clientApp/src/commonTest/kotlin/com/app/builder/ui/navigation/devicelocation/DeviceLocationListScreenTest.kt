@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
@@ -31,6 +30,7 @@ import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.permission.LocalPermissionManager
 import com.app.builder.ui.permission.Permission
 import com.app.builder.ui.permission.PermissionManager
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 /** A location provider that reports itself available, without reaching any platform location API. */
 private class AvailableDeviceLocationProvider: DeviceLocationProvider() {
