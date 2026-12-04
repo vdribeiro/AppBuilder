@@ -93,20 +93,22 @@ internal suspend fun Application.module() {
 /** Stops [Dependency] services once the underlying engine has closed its connectors and routing, as part of its own shutdown. */
 private fun Application.stopOnShutdown(dependency: Dependency) {
     monitor.subscribe(definition = ApplicationStopping) {
-        Telemetry.info(tag = TAG, message = "Stopping dependencies")
-        val stopped = runBlocking { withTimeoutOrNull(timeout = STOP_TIMEOUT) { dependency.stop() } } != null
-        if (!stopped) Telemetry.error(tag = TAG, message = "Timed out stopping dependencies after $STOP_TIMEOUT")
+        runBlocking { dependency.stop() }
     }
 }
 
-/** Stops [Dependency] services. */
+/** Stops [Dependency] services, giving up after [STOP_TIMEOUT]. */
 private suspend fun Dependency.stop() {
-    Telemetry.info(tag = TAG, message = "Stopping push service")
-    pushService.stop()
-    Telemetry.info(tag = TAG, message = "Stopping broadcast service")
-    broadcastService.stop()
-    Telemetry.info(tag = TAG, message = "Stopping user role cache")
-    permissionService.stop()
+    Telemetry.info(tag = TAG, message = "Stopping dependencies")
+    val stopped = withTimeoutOrNull(timeout = STOP_TIMEOUT) {
+        Telemetry.info(tag = TAG, message = "Stopping push service")
+        pushService.stop()
+        Telemetry.info(tag = TAG, message = "Stopping broadcast service")
+        broadcastService.stop()
+        Telemetry.info(tag = TAG, message = "Stopping user role cache")
+        permissionService.stop()
+    } != null
+    if (!stopped) Telemetry.error(tag = TAG, message = "Timed out stopping dependencies after $STOP_TIMEOUT")
 }
 
 /**
