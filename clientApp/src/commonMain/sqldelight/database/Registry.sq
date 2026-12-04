@@ -25,10 +25,16 @@ INSERT OR REPLACE INTO Registry VALUES ?;
 getRegistries:
 SELECT Registry.*, User.name AS userName
 FROM Registry
-LEFT JOIN User ON User.uuid = Registry.userUuid AND :canReadUsers;
+LEFT JOIN User ON User.uuid = Registry.userUuid AND (:canReadUsers OR User.uuid = :currentUserUuid);
+
+getRegistriesOfUser:
+SELECT Registry.*, User.name AS userName
+FROM Registry
+LEFT JOIN User ON User.uuid = Registry.userUuid
+WHERE Registry.userUuid = :userUuid;
 
 getRegistry:
 SELECT Registry.*, User.name AS userName
 FROM Registry
-LEFT JOIN User ON User.uuid = Registry.userUuid AND :canReadUsers
+LEFT JOIN User ON User.uuid = Registry.userUuid AND (:canReadUsers OR User.uuid = :currentUserUuid)
 WHERE requestUuid = :requestUuid;
