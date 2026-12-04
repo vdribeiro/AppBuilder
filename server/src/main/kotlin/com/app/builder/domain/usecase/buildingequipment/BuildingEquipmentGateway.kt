@@ -2,27 +2,18 @@ package com.app.builder.domain.usecase.buildingequipment
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.select
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingEquipmentTable
-import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.data.serializer.decode
 import com.app.builder.domain.BuildingEquipment
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PushPayload
-import com.app.builder.domain.grants
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
@@ -78,41 +69,14 @@ class BuildingEquipmentGateway(
             Telemetry.error(tag = TAG, message = "Unable to upsert building equipment ${buildingEquipment.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
 
-        saveNotification(buildingEquipment = buildingEquipment)
+        notificationsUseCases.saveNotification(
+            title = "building_equipment",
+            description = "building_equipment_updated",
+            entityType = EntityType.BUILDING_EQUIPMENT,
+            entityUuid = buildingEquipment.uuid
+        )
 
         return@withContext result
-    }
-
-    /**
-     * Persists a notification to the users with an active account that can read building equipments.
-     * If the notification service is active, it will trigger a push notification to the users.
-     *
-     * @param buildingEquipment The [BuildingEquipment] to use for the notification.
-     */
-    private suspend fun saveNotification(buildingEquipment: BuildingEquipment) {
-        val users = database.safeTransaction {
-            UserAccountTable
-                .select(UserAccountTable.userUuid, UserAccountTable.permissions)
-                .where { UserAccountTable.deletedAt.isNull() }
-                .toList()
-                .filter { decode<Map<EntityType, Permission>>(value = it[UserAccountTable.permissions])?.grants(entityType = EntityType.BUILDING_EQUIPMENT, permission = Permission.READ) == true }
-                .map { it[UserAccountTable.userUuid] }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to get users of this building equipment", throwable = it)
-        }.getOrDefault(defaultValue = emptyList())
-
-        users.forEach { userUuid ->
-            notificationsUseCases.saveNotification(
-                PushPayload.EntityNotification(
-                    uuid = uuid(),
-                    userUuid = userUuid,
-                    title = "building_equipment",
-                    description = "building_equipment_updated",
-                    entityType = EntityType.BUILDING_EQUIPMENT,
-                    entityUuid = buildingEquipment.uuid,
-                ),
-            )
-        }
     }
 
     /**

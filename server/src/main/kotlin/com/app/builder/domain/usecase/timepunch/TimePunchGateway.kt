@@ -2,26 +2,18 @@ package com.app.builder.domain.usecase.timepunch
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.select
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.TimePunchTable
-import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.data.serializer.decode
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PushPayload
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
@@ -82,41 +74,15 @@ class TimePunchGateway(
             Telemetry.error(tag = TAG, message = "Unable to upsert time punch ${timePunch.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
 
-        saveNotification(timePunch = timePunch)
+        notificationsUseCases.saveNotification(
+            title = "time_punch",
+            description = "time_punch_updated",
+            entityType = EntityType.TIME_PUNCH,
+            entityUuid = timePunch.uuid,
+            ownerUuid = timePunch.userUuid
+        )
 
         return@withContext result
-    }
-
-    /**
-     * Persists a notification to the users with an active account that can read the time punch: its user, and the users with a time punch permission.
-     * If the notification service is active, it will trigger a push notification to the users.
-     *
-     * @param timePunch The [timePunch] to use for the notification.
-     */
-    private suspend fun saveNotification(timePunch: TimePunch) {
-        val users = database.safeTransaction {
-            UserAccountTable
-                .select(UserAccountTable.userUuid, UserAccountTable.permissions)
-                .where { UserAccountTable.deletedAt.isNull() }
-                .toList()
-                .filter { it[UserAccountTable.userUuid] == timePunch.userUuid || decode<Map<EntityType, Permission>>(value = it[UserAccountTable.permissions])?.get(EntityType.TIME_PUNCH) != null }
-                .map { it[UserAccountTable.userUuid] }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to get users of this time punch", throwable = it)
-        }.getOrDefault(defaultValue = emptyList())
-
-        users.forEach { userUuid ->
-            notificationsUseCases.saveNotification(
-                PushPayload.EntityNotification(
-                    uuid = uuid(),
-                    userUuid = userUuid,
-                    title = "time_punch",
-                    description = "time_punch_updated",
-                    entityType = EntityType.TIME_PUNCH,
-                    entityUuid = timePunch.uuid,
-                ),
-            )
-        }
     }
 
     /**

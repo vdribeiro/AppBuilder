@@ -2,27 +2,19 @@ package com.app.builder.domain.usecase.devicelocation
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.select
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.DeviceLocationTable
-import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.data.serializer.decode
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PushPayload
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
@@ -87,41 +79,15 @@ class DeviceLocationGateway(
             Telemetry.error(tag = TAG, message = "Unable to upsert device location ${deviceLocation.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
 
-        saveNotification(deviceLocation = deviceLocation)
+        notificationsUseCases.saveNotification(
+            title = "device_location",
+            description = "device_location_updated",
+            entityType = EntityType.DEVICE_LOCATION,
+            entityUuid = deviceLocation.uuid,
+            ownerUuid = deviceLocation.userUuid
+        )
 
         return@withContext result
-    }
-
-    /**
-     * Persists a notification to the users with an active account that can read the device location: its user, and the users with a device location permission.
-     * If the notification service is active, it will trigger a push notification to the users.
-     *
-     * @param deviceLocation The [deviceLocation] to use for the notification.
-     */
-    private suspend fun saveNotification(deviceLocation: DeviceLocation) {
-        val users = database.safeTransaction {
-            UserAccountTable
-                .select(UserAccountTable.userUuid, UserAccountTable.permissions)
-                .where { UserAccountTable.deletedAt.isNull() }
-                .toList()
-                .filter { it[UserAccountTable.userUuid] == deviceLocation.userUuid || decode<Map<EntityType, Permission>>(value = it[UserAccountTable.permissions])?.get(EntityType.DEVICE_LOCATION) != null }
-                .map { it[UserAccountTable.userUuid] }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to get users of this device location", throwable = it)
-        }.getOrDefault(defaultValue = emptyList())
-
-        users.forEach { userUuid ->
-            notificationsUseCases.saveNotification(
-                PushPayload.EntityNotification(
-                    uuid = uuid(),
-                    userUuid = userUuid,
-                    title = "device_location",
-                    description = "device_location_updated",
-                    entityType = EntityType.DEVICE_LOCATION,
-                    entityUuid = deviceLocation.uuid,
-                ),
-            )
-        }
     }
 
     /**

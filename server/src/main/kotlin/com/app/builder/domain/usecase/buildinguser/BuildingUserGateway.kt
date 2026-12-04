@@ -2,27 +2,18 @@ package com.app.builder.domain.usecase.buildinguser
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.select
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingUserTable
-import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.data.serializer.decode
 import com.app.builder.domain.BuildingUser
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PushPayload
-import com.app.builder.domain.grants
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
@@ -78,41 +69,14 @@ class BuildingUserGateway(
             Telemetry.error(tag = TAG, message = "Unable to upsert building user ${buildingUser.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
 
-        saveNotification(buildingUser = buildingUser)
+        notificationsUseCases.saveNotification(
+            title = "building_user",
+            description = "building_user_updated",
+            entityType = EntityType.BUILDING_USER,
+            entityUuid = buildingUser.uuid
+        )
 
         return@withContext result
-    }
-
-    /**
-     * Persists a notification to the users with an active account that can read building users.
-     * If the notification service is active, it will trigger a push notification to the users.
-     *
-     * @param buildingUser The [BuildingUser] to use for the notification.
-     */
-    private suspend fun saveNotification(buildingUser: BuildingUser) {
-        val users = database.safeTransaction {
-            UserAccountTable
-                .select(UserAccountTable.userUuid, UserAccountTable.permissions)
-                .where { UserAccountTable.deletedAt.isNull() }
-                .toList()
-                .filter { decode<Map<EntityType, Permission>>(value = it[UserAccountTable.permissions])?.grants(entityType = EntityType.BUILDING_USER, permission = Permission.READ) == true }
-                .map { it[UserAccountTable.userUuid] }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to get users of this building user", throwable = it)
-        }.getOrDefault(defaultValue = emptyList())
-
-        users.forEach { userUuid ->
-            notificationsUseCases.saveNotification(
-                PushPayload.EntityNotification(
-                    uuid = uuid(),
-                    userUuid = userUuid,
-                    title = "building_user",
-                    description = "building_user_updated",
-                    entityType = EntityType.BUILDING_USER,
-                    entityUuid = buildingUser.uuid,
-                ),
-            )
-        }
     }
 
     /**

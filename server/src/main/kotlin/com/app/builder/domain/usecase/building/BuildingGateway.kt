@@ -2,26 +2,18 @@ package com.app.builder.domain.usecase.building
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.select
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingTable
-import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.data.serializer.decode
 import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PushPayload
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
@@ -80,41 +72,14 @@ class BuildingGateway(
             Telemetry.error(tag = TAG, message = "Unable to upsert building ${building.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
 
-        saveNotification(building = building)
+        notificationsUseCases.saveNotification(
+            title = "building",
+            description = "building_updated",
+            entityType = EntityType.BUILDING,
+            entityUuid = building.uuid
+        )
 
         return@withContext result
-    }
-
-    /**
-     * Persists a notification to the users with an active account that can read buildings.
-     * If the notification service is active, it will trigger a push notification to the users.
-     *
-     * @param building The [building] to use for the notification.
-     */
-    private suspend fun saveNotification(building: Building) {
-        val users = database.safeTransaction {
-            UserAccountTable
-                .select(UserAccountTable.userUuid, UserAccountTable.permissions)
-                .where { UserAccountTable.deletedAt.isNull() }
-                .toList()
-                .filter { decode<Map<EntityType, Permission>>(value = it[UserAccountTable.permissions])?.get(EntityType.BUILDING) != null }
-                .map { it[UserAccountTable.userUuid] }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to get users of this building", throwable = it)
-        }.getOrDefault(defaultValue = emptyList())
-
-        users.forEach { userUuid ->
-            notificationsUseCases.saveNotification(
-                PushPayload.EntityNotification(
-                    uuid = uuid(),
-                    userUuid = userUuid,
-                    title = "building",
-                    description = "building_updated",
-                    entityType = EntityType.BUILDING,
-                    entityUuid = building.uuid,
-                ),
-            )
-        }
     }
 
     /**
