@@ -1,5 +1,6 @@
 package com.app.builder.data.http
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -30,7 +31,9 @@ import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.WebSocketExtension
 import io.ktor.websocket.WebSocketSession
+import com.app.builder.core.security.toUuid
 import com.app.builder.data.serializer.encode
+import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.PushPayload
 
 /**
@@ -85,6 +88,29 @@ fun MockRequestHandleScope.respondMock(
 )
 
 /**
+ * Checks whether this path is [url]'s path followed by a single UUID segment.
+ *
+ * @param url The collection URL the item belongs to.
+ * @return `true` if this path addresses an item of [url].
+ */
+fun String.isItemOf(url: URL): Boolean = substringBeforeLast(delimiter = '/') == url.path && substringAfterLast(delimiter = '/').toUuid() != null
+
+/**
+ * Responds with the row whose uuid is the last segment of the request path, or 404 Not Found when no row has it.
+ *
+ * @param T The type of the rows.
+ * @param request The request addressing the row.
+ * @param rows The rows to look the uuid up in.
+ * @param uuidOf Gets the uuid of a row.
+ * @return [HttpResponseData] to send.
+ */
+inline fun <reified T> MockRequestHandleScope.respondItem(request: HttpRequestData, rows: List<T>, uuidOf: (T) -> Uuid): HttpResponseData {
+    val uuid = request.url.encodedPath.substringAfterLast(delimiter = '/').toUuid()
+    val row = rows.firstOrNull { uuidOf(it) == uuid } ?: return notFound(request = request)
+    return respondMock(content = encode(value = row))
+}
+
+/**
  * Send bad request response.
  *
  * @param request [HttpRequestData] to send.
@@ -101,6 +127,15 @@ fun MockRequestHandleScope.badRequest(request: HttpRequestData): HttpResponseDat
  */
 fun MockRequestHandleScope.notFound(request: HttpRequestData): HttpResponseData =
     respondMock(status = HttpStatusCode.NotFound, content = "Resource not found for path: ${request.url.encodedPath}")
+
+/**
+ * Responds 400 Bad Request with the reason a password was refused.
+ *
+ * @param failure Why the password was refused.
+ * @return [HttpResponseData] to send.
+ */
+fun MockRequestHandleScope.passwordRefused(failure: PasswordFailure): HttpResponseData =
+    respondMock(status = HttpStatusCode.BadRequest, content = encode(value = failure))
 
 /**
  * Send SSE response with a push payload event followed by stream end.
