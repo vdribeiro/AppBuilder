@@ -19,7 +19,6 @@ import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.upsert
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.NotificationTable
@@ -76,36 +75,32 @@ class NotificationsGateway(
             Telemetry.error(tag = TAG, message = "Unable to get the readers of $entityType $entityUuid", throwable = it)
         }.getOrDefault(defaultValue = emptyList())
 
-        users.forEach { userUuid ->
+        users.map { userUuid ->
             val notification = PushPayload.EntityNotification(
-                uuid = uuid(),
                 userUuid = userUuid,
                 title = title,
                 description = description,
                 entityType = entityType,
                 entityUuid = entityUuid
             )
-
-            val notificationUserUuid = notification.userUuid
-            val persisted = database.safeTransaction {
+            database.safeTransaction {
                 NotificationTable.upsert {
-                    it[uuid] = notification.uuid
-                    it[userUuid] = notificationUserUuid
-                    it[title] = notification.title
-                    it[description] = notification.description
-                    it[entityType] = notification.entityType.name
-                    it[entityUuid] = notification.entityUuid
+                    it[NotificationTable.uuid] = notification.uuid
+                    it[NotificationTable.userUuid] = notification.userUuid
+                    it[NotificationTable.title] = notification.title
+                    it[NotificationTable.description] = notification.description
+                    it[NotificationTable.entityType] = notification.entityType.name
+                    it[NotificationTable.entityUuid] = notification.entityUuid
                 }.insertedCount > 0
             }.onFailure {
                 Telemetry.error(tag = TAG, message = "Failed to save notification", throwable = it)
-            }.getOrDefault(defaultValue = false)
-            if (!persisted) return@withContext false
-
-            savedNotifications.emit(value = notification)
-            instanceSignal.notify(channel = NOTIFICATION_CHANNEL, payload = notificationUserUuid.toString())
-
-        }
-        return@withContext true
+            }.getOrDefault(defaultValue = false).also {
+                if (it) {
+                    savedNotifications.emit(value = notification)
+                    instanceSignal.notify(channel = NOTIFICATION_CHANNEL, payload = notification.userUuid.toString())
+                }
+            }
+        }.all { it }
     }
 
     override suspend fun deleteNotification(notificationUuid: Uuid): Boolean = withContext(context = Dispatcher.IO) {
