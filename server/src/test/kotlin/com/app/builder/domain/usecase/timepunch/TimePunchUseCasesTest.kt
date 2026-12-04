@@ -41,7 +41,10 @@ class TimePunchUseCasesTest: TestCase() {
 
         assertTrue(actual = timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
         assertEquals(expected = Outcome.Success(data = Unit), actual = timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch))
-        assertEquals(expected = listOf(element = FakeData.timePunch), actual = timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
+        assertEquals(
+            expected = listOf(element = FakeData.timePunch),
+            actual = timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped()
+        )
 
         // FakeData.user owns the time punch without any time punch permission, and the admin can write every entity type.
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.user.uuid).firstOrNull().orEmpty().isNotEmpty())
