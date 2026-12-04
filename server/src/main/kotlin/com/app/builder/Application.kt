@@ -51,7 +51,9 @@ import io.r2dbc.postgresql.PostgresqlConnectionFactory
 @ExcludeFromTesting
 fun main() {
     val port = Env.port ?: DEV_PORT
-    val environment = applicationEnvironment { config = MapApplicationConfig("ktor.application.startupTimeoutMillis" to STARTUP_TIMEOUT.inWholeMilliseconds.toString()) }
+    val environment = applicationEnvironment {
+        config = MapApplicationConfig(STARTUP_TIMEOUT_KEY to STARTUP_TIMEOUT.inWholeMilliseconds.toString())
+    }
     val server = EmbeddedServer(
         rootConfig = serverConfig(environment = environment) { module(body = Application::module) },
         engineFactory = Netty
@@ -212,5 +214,6 @@ private suspend fun createDependency(): Dependency {
 
 private const val TAG = "Server"
 
+private const val STARTUP_TIMEOUT_KEY = "ktor.application.startupTimeoutMillis"
 private val STARTUP_TIMEOUT = 120.seconds
 private val STOP_TIMEOUT = 15.seconds
