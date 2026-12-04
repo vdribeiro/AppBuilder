@@ -63,13 +63,13 @@ abstract class TestCase: PlatformTestCase() {
 
     override suspend fun afterTest() {
         resetData()
+        sqlDriver.get().close()
     }
 
     /** Resets push registration, provider state, dependency data, translation cache, and navigation back stack between tests. */
     private suspend fun resetData() {
         val dependency = dependency.get()
         dependency.reset()
-        sqlDriver.get().close()
         router.backStack.clear()
     }
 
