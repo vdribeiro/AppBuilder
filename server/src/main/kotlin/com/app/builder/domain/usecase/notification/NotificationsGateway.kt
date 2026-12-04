@@ -17,7 +17,6 @@ import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.upsert
-import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
@@ -62,8 +61,6 @@ class NotificationsGateway(
         entityUuid: Uuid,
         ownerUuid: Uuid?
     ): Boolean = withContext(context = Dispatcher.IO) {
-        if (!ServerFlags.value.pushSocket && !ServerFlags.value.pushFirebase) return@withContext false
-
         val users = database.safeTransaction {
             UserAccountTable
                 .select(UserAccountTable.userUuid, UserAccountTable.permissions)
@@ -71,9 +68,10 @@ class NotificationsGateway(
                 .toList()
                 .filter { it[UserAccountTable.userUuid] == ownerUuid || decode<Map<EntityType, Permission>>(value = it[UserAccountTable.permissions])?.grants(entityType = entityType, permission = Permission.READ) == true }
                 .map { it[UserAccountTable.userUuid] }
-        }.onFailure {
+        }.getOrElse {
             Telemetry.error(tag = TAG, message = "Unable to get the readers of $entityType $entityUuid", throwable = it)
-        }.getOrDefault(defaultValue = emptyList())
+            return@withContext false
+        }
 
         users.map { userUuid ->
             val notification = PushPayload.EntityNotification(

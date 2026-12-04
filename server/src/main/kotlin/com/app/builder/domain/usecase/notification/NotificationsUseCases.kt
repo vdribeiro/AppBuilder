@@ -33,7 +33,7 @@ interface NotificationsUseCases {
      * @param entityType The type of the entity.
      * @param entityUuid The UUID of the entity.
      * @param ownerUuid The UUID of the user that owns the entity or `null` when the entity has no owner.
-     * @return `true` if every notification was saved, or there was no user to notify; `false` if the push flags are off or any notification was not saved.
+     * @return `true` if every notification was saved, or there was no user to notify, otherise `false` if the users could not be read, or any notification was not saved.
      */
     suspend fun saveNotification(title: String, description: String, entityType: EntityType, entityUuid: Uuid, ownerUuid: Uuid? = null): Boolean
 
