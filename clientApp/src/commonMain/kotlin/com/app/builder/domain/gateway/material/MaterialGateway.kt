@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.material
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -12,10 +11,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.MaterialSchema
 import com.app.builder.data.database.asFlow
@@ -37,6 +33,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -145,8 +143,24 @@ class MaterialGateway(
             lastSyncKey = AppFile.Sync.Key.MATERIALS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncMaterialsInDatabase,
-            deleteStale = ::deleteStaleMaterialsFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> materialDao.getMaterialsByUuids(materialUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertMaterialInDatabase(material = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.MATERIAL,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { materialDao.getDeletedMaterials().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = { materialDao.getMaterialUuids().awaitAsList() },
+                    delete = { materialDao.deleteMaterialsByUuids(materialUuids = it) }
+                )
+            }
         )
     }
 
@@ -227,36 +241,6 @@ class MaterialGateway(
     }
 
     /**
-     * Synchronizes a batch of remote materials with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing materials.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote material that is not older than its local counterpart.
-     * Finally, it upserts the outdated materials.
-     *
-     * @param materials The list of remote [Material] objects to synchronize locally.
-     */
-    private suspend fun syncMaterialsInDatabase(materials: List<Material>) {
-        val localMaterialsMap = getMaterialsByUuidsFromDatabase(uuids = materials.map { it.uuid }).associateBy { it.uuid }
-        materials.forEach { material ->
-            val localMaterial = localMaterialsMap[material.uuid]
-            if (localMaterial == null || material.modifiedAt >= localMaterial.modifiedAt) upsertMaterialInDatabase(material = material)
-        }
-    }
-
-    /**
-     * Retrieves materials matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement, so large lists are split into batches before querying.
-     *
-     * @param uuids The material UUIDs to look up.
-     * @return The matching [MaterialSchema] entities, merged across all chunks.
-     */
-    private suspend fun getMaterialsByUuidsFromDatabase(uuids: List<Uuid>): List<MaterialSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = materialDao.getMaterialsByUuids(materialUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates a material in the local database.
      *
      * @param material The [Material] domain model containing the details to save.
@@ -264,20 +248,6 @@ class MaterialGateway(
      */
     private suspend fun upsertMaterialInDatabase(material: Material): Boolean =
         materialDao.upsertMaterial(Material = material.toMaterialSchema()) > 0
-
-    /**
-     * Deletes the local materials deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the materials it didn't receive.
-     * The materials with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the materials a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleMaterialsFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = materialDao.getDeletedMaterials().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received -> materialDao.getMaterialUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.MATERIAL)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { materialDao.deleteMaterialsByUuids(materialUuids = it) }
-    }
 
     companion object {
         private const val TAG = "MaterialGateway"

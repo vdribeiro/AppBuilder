@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.task
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -12,10 +11,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.TaskSchema
 import com.app.builder.data.database.asFlow
@@ -37,6 +33,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -145,8 +143,24 @@ class TaskGateway(
             lastSyncKey = AppFile.Sync.Key.TASKS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncTasksInDatabase,
-            deleteStale = ::deleteStaleTasksFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> taskDao.getTasksByUuids(taskUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertTaskInDatabase(task = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.TASK,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { taskDao.getDeletedTasks().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = { taskDao.getTaskUuids().awaitAsList() },
+                    delete = { taskDao.deleteTasksByUuids(taskUuids = it) }
+                )
+            }
         )
     }
 
@@ -227,36 +241,6 @@ class TaskGateway(
     }
 
     /**
-     * Synchronizes a batch of remote tasks with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing tasks.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote task that is not older than its local counterpart.
-     * Finally, it upserts the outdated tasks.
-     *
-     * @param tasks The list of remote [Task] objects to synchronize locally.
-     */
-    private suspend fun syncTasksInDatabase(tasks: List<Task>) {
-        val localTasksMap = getTasksByUuidsFromDatabase(uuids = tasks.map { it.uuid }).associateBy { it.uuid }
-        tasks.forEach { task ->
-            val localTask = localTasksMap[task.uuid]
-            if (localTask == null || task.modifiedAt >= localTask.modifiedAt) upsertTaskInDatabase(task = task)
-        }
-    }
-
-    /**
-     * Retrieves tasks matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement, so large lists are split into batches before querying.
-     *
-     * @param uuids The task UUIDs to look up.
-     * @return The matching [TaskSchema] entities, merged across all chunks.
-     */
-    private suspend fun getTasksByUuidsFromDatabase(uuids: List<Uuid>): List<TaskSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = taskDao.getTasksByUuids(taskUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates a task in the local database.
      *
      * @param task The [Task] domain model containing the details to save.
@@ -264,20 +248,6 @@ class TaskGateway(
      */
     private suspend fun upsertTaskInDatabase(task: Task): Boolean =
         taskDao.upsertTask(Task = task.toTaskSchema()) > 0
-
-    /**
-     * Deletes the local tasks deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the tasks it didn't receive.
-     * The tasks with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the tasks a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleTasksFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = taskDao.getDeletedTasks().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received -> taskDao.getTaskUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.TASK)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { taskDao.deleteTasksByUuids(taskUuids = it) }
-    }
 
     companion object {
         private const val TAG = "TaskGateway"

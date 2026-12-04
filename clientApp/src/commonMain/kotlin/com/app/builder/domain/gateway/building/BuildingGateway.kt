@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.building
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -12,10 +11,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.BuildingSchema
 import com.app.builder.data.database.asFlow
@@ -37,6 +33,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -145,8 +143,24 @@ class BuildingGateway(
             lastSyncKey = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncBuildingsInDatabase,
-            deleteStale = ::deleteStaleBuildingsFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> buildingDao.getBuildingsByUuids(buildingUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertBuildingInDatabase(building = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.BUILDING,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { buildingDao.getDeletedBuildings().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = { buildingDao.getBuildingUuids().awaitAsList() },
+                    delete = { buildingDao.deleteBuildingsByUuids(buildingUuids = it) }
+                )
+            }
         )
     }
 
@@ -227,36 +241,6 @@ class BuildingGateway(
     }
 
     /**
-     * Synchronizes a batch of remote buildings with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing buildings.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote building that is not older than its local counterpart.
-     * Finally, it upserts the outdated buildings.
-     *
-     * @param buildings The list of remote [Building] objects to synchronize locally.
-     */
-    private suspend fun syncBuildingsInDatabase(buildings: List<Building>) {
-        val localBuildingsMap = getBuildingsByUuidsFromDatabase(uuids = buildings.map { it.uuid }).associateBy { it.uuid }
-        buildings.forEach { building ->
-            val localBuilding = localBuildingsMap[building.uuid]
-            if (localBuilding == null || building.modifiedAt >= localBuilding.modifiedAt) upsertBuildingInDatabase(building = building)
-        }
-    }
-
-    /**
-     * Retrieves buildings matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement, so large lists are split into batches before querying.
-     *
-     * @param uuids The building UUIDs to look up.
-     * @return The matching [BuildingSchema] entities, merged across all chunks.
-     */
-    private suspend fun getBuildingsByUuidsFromDatabase(uuids: List<Uuid>): List<BuildingSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = buildingDao.getBuildingsByUuids(buildingUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates a building in the local database.
      *
      * @param building The [Building] domain model containing the details to save.
@@ -264,20 +248,6 @@ class BuildingGateway(
      */
     private suspend fun upsertBuildingInDatabase(building: Building): Boolean =
         buildingDao.upsertBuilding(Building = building.toBuildingSchema()) > 0
-
-    /**
-     * Deletes the local buildings deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the buildings it didn't receive.
-     * The buildings with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the buildings a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleBuildingsFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = buildingDao.getDeletedBuildings().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received -> buildingDao.getBuildingUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.BUILDING)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { buildingDao.deleteBuildingsByUuids(buildingUuids = it) }
-    }
 
     companion object {
         private const val TAG = "BuildingGateway"

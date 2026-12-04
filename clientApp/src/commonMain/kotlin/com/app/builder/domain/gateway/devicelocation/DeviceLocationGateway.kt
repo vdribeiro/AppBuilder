@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.devicelocation
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -11,10 +10,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.DeviceLocationSchema
 import com.app.builder.data.database.asFlow
@@ -36,6 +32,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -145,8 +143,29 @@ class DeviceLocationGateway(
             lastSyncKey = lastSyncKey,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncDeviceLocationsInDatabase,
-            deleteStale = ::deleteStaleDeviceLocationsFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> deviceLocationDao.getDeviceLocationsByUuids(deviceLocationUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertDeviceLocationInDatabase(deviceLocation = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.DEVICE_LOCATION,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { deviceLocationDao.getDeletedDeviceLocations().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = {
+                        when {
+                            account.hasPermission(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ) -> deviceLocationDao.getDeviceLocationUuids().awaitAsList()
+                            else -> deviceLocationDao.getDeviceLocationUuidsOfUser(userUuid = account.userUuid).awaitAsList()
+                        }
+                    },
+                    delete = { deviceLocationDao.deleteDeviceLocationsByUuids(deviceLocationUuids = it) }
+                )
+            }
         )
     }
 
@@ -226,36 +245,6 @@ class DeviceLocationGateway(
     }
 
     /**
-     * Synchronizes a batch of remote device locations with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing device locations.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote device location that is not older than its local counterpart.
-     * Finally, it upserts the outdated device locations.
-     *
-     * @param deviceLocations The list of remote [DeviceLocation] objects to synchronize locally.
-     */
-    private suspend fun syncDeviceLocationsInDatabase(deviceLocations: List<DeviceLocation>) {
-        val localDeviceLocationsMap = getDeviceLocationsByUuidsFromDatabase(uuids = deviceLocations.map { it.uuid }).associateBy { it.uuid }
-        deviceLocations.forEach { deviceLocation ->
-            val localDeviceLocation = localDeviceLocationsMap[deviceLocation.uuid]
-            if (localDeviceLocation == null || deviceLocation.modifiedAt >= localDeviceLocation.modifiedAt) upsertDeviceLocationInDatabase(deviceLocation = deviceLocation)
-        }
-    }
-
-    /**
-     * Retrieves device locations matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement, so large lists are split into batches before querying.
-     *
-     * @param uuids The device location UUIDs to look up.
-     * @return The matching [DeviceLocationSchema] entities, merged across all chunks.
-     */
-    private suspend fun getDeviceLocationsByUuidsFromDatabase(uuids: List<Uuid>): List<DeviceLocationSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = deviceLocationDao.getDeviceLocationsByUuids(deviceLocationUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates a device location in the local database.
      *
      * @param deviceLocation The [DeviceLocation] domain model containing the details to save.
@@ -263,26 +252,6 @@ class DeviceLocationGateway(
      */
     private suspend fun upsertDeviceLocationInDatabase(deviceLocation: DeviceLocation): Boolean =
         deviceLocationDao.upsertDeviceLocation(DeviceLocation = deviceLocation.toDeviceLocationSchema()) > 0
-
-    /**
-     * Deletes the local device locations deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the device locations in the scope the sync fetched it didn't receive.
-     * The device locations with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the device locations a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleDeviceLocationsFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = deviceLocationDao.getDeletedDeviceLocations().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received ->
-            val local = when {
-                account.hasPermission(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ) -> deviceLocationDao.getDeviceLocationUuids().awaitAsList()
-                else -> deviceLocationDao.getDeviceLocationUuidsOfUser(userUuid = account.userUuid).awaitAsList()
-            }
-            local.filterNot { it in received }
-        }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.DEVICE_LOCATION)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { deviceLocationDao.deleteDeviceLocationsByUuids(deviceLocationUuids = it) }
-    }
 
     companion object {
         private const val TAG = "DeviceLocationGateway"

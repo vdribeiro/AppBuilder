@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.buildingequipment
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -11,10 +10,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.BuildingEquipmentSchema
 import com.app.builder.data.database.BuildingSchema
@@ -42,6 +38,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -138,8 +136,24 @@ class BuildingEquipmentGateway(
             lastSyncKey = AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncBuildingEquipmentsInDatabase,
-            deleteStale = ::deleteStaleBuildingEquipmentsFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> buildingEquipmentDao.getBuildingEquipmentsByUuids(buildingEquipmentUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertBuildingEquipmentInDatabase(buildingEquipment = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.BUILDING_EQUIPMENT,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { buildingEquipmentDao.getDeletedBuildingEquipments().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = { buildingEquipmentDao.getBuildingEquipmentUuids().awaitAsList() },
+                    delete = { buildingEquipmentDao.deleteBuildingEquipmentsByUuids(buildingEquipmentUuids = it) }
+                )
+            }
         )
     }
 
@@ -230,36 +244,6 @@ class BuildingEquipmentGateway(
     }
 
     /**
-     * Synchronizes a batch of remote building equipments with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing building equipments.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote building equipment that is not older than its local counterpart.
-     * Finally, it upserts the outdated building equipments.
-     *
-     * @param buildingEquipments The list of remote [BuildingEquipment] objects to synchronize locally.
-     */
-    private suspend fun syncBuildingEquipmentsInDatabase(buildingEquipments: List<BuildingEquipment>) {
-        val localBuildingEquipmentsMap = getBuildingEquipmentsByUuidsFromDatabase(uuids = buildingEquipments.map { it.uuid }).associateBy { it.uuid }
-        buildingEquipments.forEach { buildingEquipment ->
-            val localBuildingEquipment = localBuildingEquipmentsMap[buildingEquipment.uuid]
-            if (localBuildingEquipment == null || buildingEquipment.modifiedAt >= localBuildingEquipment.modifiedAt) upsertBuildingEquipmentInDatabase(buildingEquipment = buildingEquipment)
-        }
-    }
-
-    /**
-     * Retrieves building equipments matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement, so large lists are split into batches before querying.
-     *
-     * @param uuids The building equipment UUIDs to look up.
-     * @return The matching [BuildingEquipmentSchema] entities, merged across all chunks.
-     */
-    private suspend fun getBuildingEquipmentsByUuidsFromDatabase(uuids: List<Uuid>): List<BuildingEquipmentSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = buildingEquipmentDao.getBuildingEquipmentsByUuids(buildingEquipmentUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates a building equipment in the local database.
      *
      * @param buildingEquipment The [BuildingEquipment] domain model containing the details to save.
@@ -267,20 +251,6 @@ class BuildingEquipmentGateway(
      */
     private suspend fun upsertBuildingEquipmentInDatabase(buildingEquipment: BuildingEquipment): Boolean =
         buildingEquipmentDao.upsertBuildingEquipment(BuildingEquipment = buildingEquipment.toBuildingEquipmentSchema()) > 0
-
-    /**
-     * Deletes the local building equipments deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the building equipments it didn't receive.
-     * The building equipments with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the building equipments a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleBuildingEquipmentsFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = buildingEquipmentDao.getDeletedBuildingEquipments().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received -> buildingEquipmentDao.getBuildingEquipmentUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.BUILDING_EQUIPMENT)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { buildingEquipmentDao.deleteBuildingEquipmentsByUuids(buildingEquipmentUuids = it) }
-    }
 
     companion object {
         private const val TAG = "BuildingEquipmentGateway"

@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.user
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -12,10 +11,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.UserSchema
 import com.app.builder.data.database.asFlow
@@ -39,6 +35,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -148,8 +146,24 @@ class UserGateway(
             lastSyncKey = AppFile.Sync.Key.USERS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncUsersInDatabase,
-            deleteStale = ::deleteStaleUsersFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> userDao.getUsersByUuids(userUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertUserInDatabase(user = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.USER,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { userDao.getDeletedUsers().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = { userDao.getUserUuids().awaitAsList() },
+                    delete = { userDao.deleteUsersByUuids(userUuids = it) }
+                )
+            }
         )
     }
 
@@ -240,37 +254,6 @@ class UserGateway(
     }
 
     /**
-     * Synchronizes a batch of remote users with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing users.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote user that is not older than its local counterpart.
-     * Finally, it upserts the outdated users.
-     *
-     * @param users The list of remote [User] objects to synchronize locally.
-     */
-    private suspend fun syncUsersInDatabase(users: List<User>) {
-        val localUsersMap = getUsersByUuidsFromDatabase(uuids = users.map { it.uuid }).associateBy { it.uuid }
-        for (user in users) {
-            val localUser = localUsersMap[user.uuid]
-            if (localUser == null || user.modifiedAt >= localUser.modifiedAt) upsertUserInDatabase(user = user)
-        }
-    }
-
-    /**
-     * Retrieves users matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement,
-     * so large lists are split into batches before querying.
-     *
-     * @param uuids The user UUIDs to look up. Unlike the task equivalent, this lookup is not scoped to the current user.
-     * @return The matching [UserSchema] entities, merged across all chunks.
-     */
-    private suspend fun getUsersByUuidsFromDatabase(uuids: List<Uuid>): List<UserSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = userDao.getUsersByUuids(userUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates a user in the local database.
      *
      * @param user The [User] domain model containing the details to save.
@@ -278,20 +261,6 @@ class UserGateway(
      */
     private suspend fun upsertUserInDatabase(user: User): Boolean =
         userDao.upsertUser(User = user.toUserSchema()) > 0
-
-    /**
-     * Deletes the local users deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the users it didn't receive.
-     * The users with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the users a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleUsersFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = userDao.getDeletedUsers().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received -> userDao.getUserUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.USER)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { userDao.deleteUsersByUuids(userUuids = it) }
-    }
 
     companion object {
         private const val TAG = "UserGateway"

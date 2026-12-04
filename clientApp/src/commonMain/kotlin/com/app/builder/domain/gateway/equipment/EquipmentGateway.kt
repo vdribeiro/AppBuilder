@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.equipment
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -12,10 +11,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.EquipmentSchema
 import com.app.builder.data.database.asFlow
@@ -37,6 +33,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -145,8 +143,24 @@ class EquipmentGateway(
             lastSyncKey = AppFile.Sync.Key.EQUIPMENTS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncEquipmentsInDatabase,
-            deleteStale = ::deleteStaleEquipmentsFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> equipmentDao.getEquipmentsByUuids(equipmentUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertEquipmentInDatabase(equipment = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.EQUIPMENT,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { equipmentDao.getDeletedEquipments().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = { equipmentDao.getEquipmentUuids().awaitAsList() },
+                    delete = { equipmentDao.deleteEquipmentsByUuids(equipmentUuids = it) }
+                )
+            }
         )
     }
 
@@ -227,36 +241,6 @@ class EquipmentGateway(
     }
 
     /**
-     * Synchronizes a batch of remote equipments with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing equipments.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote equipment that is not older than its local counterpart.
-     * Finally, it upserts the outdated equipments.
-     *
-     * @param equipments The list of remote [Equipment] objects to synchronize locally.
-     */
-    private suspend fun syncEquipmentsInDatabase(equipments: List<Equipment>) {
-        val localEquipmentsMap = getEquipmentsByUuidsFromDatabase(uuids = equipments.map { it.uuid }).associateBy { it.uuid }
-        equipments.forEach { equipment ->
-            val localEquipment = localEquipmentsMap[equipment.uuid]
-            if (localEquipment == null || equipment.modifiedAt >= localEquipment.modifiedAt) upsertEquipmentInDatabase(equipment = equipment)
-        }
-    }
-
-    /**
-     * Retrieves equipments matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement, so large lists are split into batches before querying.
-     *
-     * @param uuids The equipment UUIDs to look up.
-     * @return The matching [EquipmentSchema] entities, merged across all chunks.
-     */
-    private suspend fun getEquipmentsByUuidsFromDatabase(uuids: List<Uuid>): List<EquipmentSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = equipmentDao.getEquipmentsByUuids(equipmentUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates an equipment in the local database.
      *
      * @param equipment The [Equipment] domain model containing the details to save.
@@ -264,20 +248,6 @@ class EquipmentGateway(
      */
     private suspend fun upsertEquipmentInDatabase(equipment: Equipment): Boolean =
         equipmentDao.upsertEquipment(Equipment = equipment.toEquipmentSchema()) > 0
-
-    /**
-     * Deletes the local equipments deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the equipments it didn't receive.
-     * The equipments with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the equipments a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleEquipmentsFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = equipmentDao.getDeletedEquipments().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received -> equipmentDao.getEquipmentUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.EQUIPMENT)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { equipmentDao.deleteEquipmentsByUuids(equipmentUuids = it) }
-    }
 
     companion object {
         private const val TAG = "EquipmentGateway"

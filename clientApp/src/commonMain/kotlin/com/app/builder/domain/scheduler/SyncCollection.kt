@@ -1,10 +1,13 @@
 package com.app.builder.domain.scheduler
 
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.SuspendingTransacter
+import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
@@ -14,6 +17,7 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.getPaginated
 import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 
 /**
@@ -90,4 +94,54 @@ internal suspend inline fun <reified T> HttpClient.syncCollection(
             JobResult.Success
         }
     }
+}
+
+/**
+ * Saves the items of a page that have no local row, or that are not older than it by `modifiedAt`.
+ * The local rows are looked up in chunks of [ClientConfigs] `batchSize`.
+ *
+ * @param T The type of the items.
+ * @param items The items of the page.
+ * @param uuidOf Returns the uuid of an item.
+ * @param modifiedAtOf Returns the time an item was last updated.
+ * @param getLocal Returns the uuid and `modifiedAt` of the local rows with the given uuids.
+ * @param upsert Saves an item.
+ */
+internal suspend fun <T> mergePage(
+    items: List<T>,
+    uuidOf: (T) -> Uuid,
+    modifiedAtOf: (T) -> Instant,
+    getLocal: suspend (uuids: List<Uuid>) -> List<Pair<Uuid, Instant>>,
+    upsert: suspend (T) -> Unit
+) {
+    val local = items.map(transform = uuidOf).chunked(size = ClientConfigs.value.batchSize).flatMap { getLocal(it) }.toMap()
+    items.forEach { item ->
+        val localModifiedAt = local[uuidOf(item)]
+        if (localModifiedAt == null || modifiedAtOf(item) >= localModifiedAt) upsert(item)
+    }
+}
+
+/**
+ * Deletes the local rows deleted longer than [ServerConfigs] `tombstoneRetention` ago and, after a full sync, the rows it didn't receive.
+ * The rows with a pending or running job are kept.
+ *
+ * @receiver The scheduler holding the jobs.
+ * @param entityType The entity type of the rows.
+ * @param receivedUuids The uuids of the rows a full sync received, or `null` after a delta sync.
+ * @param getDeleted Returns the uuid and `deletedAt` of the deleted local rows.
+ * @param getUuids Returns the uuids of the local rows a full sync replaces.
+ * @param delete Deletes the local rows with the given uuids.
+ */
+internal suspend fun Scheduler.deleteStaleRows(
+    entityType: EntityType,
+    receivedUuids: Set<Uuid>?,
+    getDeleted: suspend () -> List<Pair<Uuid, Instant>>,
+    getUuids: suspend () -> List<Uuid>,
+    delete: suspend (uuids: List<Uuid>) -> Unit
+) {
+    val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
+    val purged = getDeleted().filter { (_, deletedAt) -> deletedAt < before }.map { (uuid, _) -> uuid }
+    val unreceived = receivedUuids?.let { received -> getUuids().filterNot { it in received } }.orEmpty()
+    val active = getActiveEntityUuids(entityType = entityType)
+    ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { delete(it) }
 }

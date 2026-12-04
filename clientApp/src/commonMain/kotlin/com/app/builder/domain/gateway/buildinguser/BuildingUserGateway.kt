@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.buildinguser
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -11,10 +10,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.BuildingSchema
 import com.app.builder.data.database.BuildingUserSchema
@@ -42,6 +38,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -138,8 +136,24 @@ class BuildingUserGateway(
             lastSyncKey = AppFile.Sync.Key.BUILDING_USERS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncBuildingUsersInDatabase,
-            deleteStale = ::deleteStaleBuildingUsersFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> buildingUserDao.getBuildingUsersByUuids(buildingUserUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertBuildingUserInDatabase(buildingUser = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.BUILDING_USER,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { buildingUserDao.getDeletedBuildingUsers().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = { buildingUserDao.getBuildingUserUuids().awaitAsList() },
+                    delete = { buildingUserDao.deleteBuildingUsersByUuids(buildingUserUuids = it) }
+                )
+            }
         )
     }
 
@@ -230,36 +244,6 @@ class BuildingUserGateway(
     }
 
     /**
-     * Synchronizes a batch of remote building users with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing building users.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote building user that is not older than its local counterpart.
-     * Finally, it upserts the outdated building users.
-     *
-     * @param buildingUsers The list of remote [BuildingUser] objects to synchronize locally.
-     */
-    private suspend fun syncBuildingUsersInDatabase(buildingUsers: List<BuildingUser>) {
-        val localBuildingUsersMap = getBuildingUsersByUuidsFromDatabase(uuids = buildingUsers.map { it.uuid }).associateBy { it.uuid }
-        buildingUsers.forEach { buildingUser ->
-            val localBuildingUser = localBuildingUsersMap[buildingUser.uuid]
-            if (localBuildingUser == null || buildingUser.modifiedAt >= localBuildingUser.modifiedAt) upsertBuildingUserInDatabase(buildingUser = buildingUser)
-        }
-    }
-
-    /**
-     * Retrieves building users matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement, so large lists are split into batches before querying.
-     *
-     * @param uuids The building user UUIDs to look up.
-     * @return The matching [BuildingUserSchema] entities, merged across all chunks.
-     */
-    private suspend fun getBuildingUsersByUuidsFromDatabase(uuids: List<Uuid>): List<BuildingUserSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = buildingUserDao.getBuildingUsersByUuids(buildingUserUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates a building user in the local database.
      *
      * @param buildingUser The [BuildingUser] domain model containing the details to save.
@@ -267,20 +251,6 @@ class BuildingUserGateway(
      */
     private suspend fun upsertBuildingUserInDatabase(buildingUser: BuildingUser): Boolean =
         buildingUserDao.upsertBuildingUser(BuildingUser = buildingUser.toBuildingUserSchema()) > 0
-
-    /**
-     * Deletes the local building users deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the building users it didn't receive.
-     * The building users with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the building users a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleBuildingUsersFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = buildingUserDao.getDeletedBuildingUsers().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received -> buildingUserDao.getBuildingUserUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.BUILDING_USER)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { buildingUserDao.deleteBuildingUsersByUuids(buildingUserUuids = it) }
-    }
 
     companion object {
         private const val TAG = "BuildingUserGateway"

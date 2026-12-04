@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.equipmentuser
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -11,10 +10,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.EquipmentSchema
 import com.app.builder.data.database.EquipmentUserSchema
@@ -42,6 +38,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -138,8 +136,24 @@ class EquipmentUserGateway(
             lastSyncKey = AppFile.Sync.Key.EQUIPMENT_USERS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncEquipmentUsersInDatabase,
-            deleteStale = ::deleteStaleEquipmentUsersFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> equipmentUserDao.getEquipmentUsersByUuids(equipmentUserUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertEquipmentUserInDatabase(equipmentUser = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.EQUIPMENT_USER,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { equipmentUserDao.getDeletedEquipmentUsers().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = { equipmentUserDao.getEquipmentUserUuids().awaitAsList() },
+                    delete = { equipmentUserDao.deleteEquipmentUsersByUuids(equipmentUserUuids = it) }
+                )
+            }
         )
     }
 
@@ -230,36 +244,6 @@ class EquipmentUserGateway(
     }
 
     /**
-     * Synchronizes a batch of remote equipment users with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing equipment users.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote equipment user that is not older than its local counterpart.
-     * Finally, it upserts the outdated equipment users.
-     *
-     * @param equipmentUsers The list of remote [EquipmentUser] objects to synchronize locally.
-     */
-    private suspend fun syncEquipmentUsersInDatabase(equipmentUsers: List<EquipmentUser>) {
-        val localEquipmentUsersMap = getEquipmentUsersByUuidsFromDatabase(uuids = equipmentUsers.map { it.uuid }).associateBy { it.uuid }
-        equipmentUsers.forEach { equipmentUser ->
-            val localEquipmentUser = localEquipmentUsersMap[equipmentUser.uuid]
-            if (localEquipmentUser == null || equipmentUser.modifiedAt >= localEquipmentUser.modifiedAt) upsertEquipmentUserInDatabase(equipmentUser = equipmentUser)
-        }
-    }
-
-    /**
-     * Retrieves equipment users matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement, so large lists are split into batches before querying.
-     *
-     * @param uuids The equipment user UUIDs to look up.
-     * @return The matching [EquipmentUserSchema] entities, merged across all chunks.
-     */
-    private suspend fun getEquipmentUsersByUuidsFromDatabase(uuids: List<Uuid>): List<EquipmentUserSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = equipmentUserDao.getEquipmentUsersByUuids(equipmentUserUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates an equipment user in the local database.
      *
      * @param equipmentUser The [EquipmentUser] domain model containing the details to save.
@@ -267,20 +251,6 @@ class EquipmentUserGateway(
      */
     private suspend fun upsertEquipmentUserInDatabase(equipmentUser: EquipmentUser): Boolean =
         equipmentUserDao.upsertEquipmentUser(EquipmentUser = equipmentUser.toEquipmentUserSchema()) > 0
-
-    /**
-     * Deletes the local equipment users deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the equipment users it didn't receive.
-     * The equipment users with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the equipment users a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleEquipmentUsersFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = equipmentUserDao.getDeletedEquipmentUsers().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received -> equipmentUserDao.getEquipmentUserUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.EQUIPMENT_USER)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { equipmentUserDao.deleteEquipmentUsersByUuids(equipmentUserUuids = it) }
-    }
 
     companion object {
         private const val TAG = "EquipmentUserGateway"

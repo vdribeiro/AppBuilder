@@ -1,6 +1,5 @@
 package com.app.builder.domain.gateway.buildingmaterial
 
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -11,10 +10,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.BuildingMaterialSchema
 import com.app.builder.data.database.asFlow
@@ -36,6 +32,8 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
 import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
@@ -132,8 +130,24 @@ class BuildingMaterialGateway(
             lastSyncKey = AppFile.Sync.Key.BUILDING_MATERIALS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
-            savePage = ::syncBuildingMaterialsInDatabase,
-            deleteStale = ::deleteStaleBuildingMaterialsFromDatabase
+            savePage = { items ->
+                mergePage(
+                    items = items,
+                    uuidOf = { it.uuid },
+                    modifiedAtOf = { it.modifiedAt },
+                    getLocal = { uuids -> buildingMaterialDao.getBuildingMaterialsByUuids(buildingMaterialUuids = uuids).awaitAsList().map { it.uuid to it.modifiedAt } },
+                    upsert = { upsertBuildingMaterialInDatabase(buildingMaterial = it) }
+                )
+            },
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.BUILDING_MATERIAL,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { buildingMaterialDao.getDeletedBuildingMaterials().awaitAsList().map { it.uuid to it.deletedAt } },
+                    getUuids = { buildingMaterialDao.getBuildingMaterialUuids().awaitAsList() },
+                    delete = { buildingMaterialDao.deleteBuildingMaterialsByUuids(buildingMaterialUuids = it) }
+                )
+            }
         )
     }
 
@@ -224,36 +238,6 @@ class BuildingMaterialGateway(
     }
 
     /**
-     * Synchronizes a batch of remote building materials with the local database.
-     * This function performs an optimized, conflict-aware synchronization.
-     * It first queries the local database in chunks to find existing building materials.
-     * It then compares the `modifiedAt` timestamps in memory, keeping any remote building material that is not older than its local counterpart.
-     * Finally, it upserts the outdated building materials.
-     *
-     * @param buildingMaterials The list of remote [BuildingMaterial] objects to synchronize locally.
-     */
-    private suspend fun syncBuildingMaterialsInDatabase(buildingMaterials: List<BuildingMaterial>) {
-        val localBuildingMaterialsMap = getBuildingMaterialsByUuidsFromDatabase(uuids = buildingMaterials.map { it.uuid }).associateBy { it.uuid }
-        buildingMaterials.forEach { buildingMaterial ->
-            val localBuildingMaterial = localBuildingMaterialsMap[buildingMaterial.uuid]
-            if (localBuildingMaterial == null || buildingMaterial.modifiedAt >= localBuildingMaterial.modifiedAt) upsertBuildingMaterialInDatabase(buildingMaterial = buildingMaterial)
-        }
-    }
-
-    /**
-     * Retrieves building materials matching the given UUIDs from the local database, in chunks.
-     * SQLite limits the number of bound parameters allowed in a single statement, so large lists are split into batches before querying.
-     *
-     * @param uuids The building material UUIDs to look up.
-     * @return The matching [BuildingMaterialSchema] entities, merged across all chunks.
-     */
-    private suspend fun getBuildingMaterialsByUuidsFromDatabase(uuids: List<Uuid>): List<BuildingMaterialSchema> = buildList {
-        uuids.chunked(size = ClientConfigs.value.batchSize).forEach { uuidChunk ->
-            addAll(elements = buildingMaterialDao.getBuildingMaterialsByUuids(buildingMaterialUuids = uuidChunk).awaitAsList())
-        }
-    }
-
-    /**
      * Inserts or updates a building material in the local database.
      *
      * @param buildingMaterial The [BuildingMaterial] domain model containing the details to save.
@@ -261,20 +245,6 @@ class BuildingMaterialGateway(
      */
     private suspend fun upsertBuildingMaterialInDatabase(buildingMaterial: BuildingMaterial): Boolean =
         buildingMaterialDao.upsertBuildingMaterial(BuildingMaterial = buildingMaterial.toBuildingMaterialSchema()) > 0
-
-    /**
-     * Deletes the local building materials deleted longer than [ServerConfigs.tombstoneRetention] ago and, after a full sync, the building materials it didn't receive.
-     * The building materials with a pending or running job are kept.
-     *
-     * @param receivedUuids The uuids of the building materials a full sync received, or `null` after a delta sync.
-     */
-    private suspend fun deleteStaleBuildingMaterialsFromDatabase(receivedUuids: Set<Uuid>?) {
-        val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-        val purged = buildingMaterialDao.getDeletedBuildingMaterials().awaitAsList().filter { it.deletedAt < before }.map { it.uuid }
-        val unreceived = receivedUuids?.let { received -> buildingMaterialDao.getBuildingMaterialUuids().awaitAsList().filterNot { it in received } }.orEmpty()
-        val active = scheduler.getActiveEntityUuids(entityType = EntityType.BUILDING_MATERIAL)
-        ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { buildingMaterialDao.deleteBuildingMaterialsByUuids(buildingMaterialUuids = it) }
-    }
 
     companion object {
         private const val TAG = "BuildingMaterialGateway"
