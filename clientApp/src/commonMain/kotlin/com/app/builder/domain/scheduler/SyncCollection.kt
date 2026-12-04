@@ -1,0 +1,93 @@
+package com.app.builder.domain.scheduler
+
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
+import io.ktor.client.HttpClient
+import app.cash.sqldelight.SuspendingTransacter
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.database.safeTransaction
+import com.app.builder.data.http.HttpRequest
+import com.app.builder.data.http.HttpResult
+import com.app.builder.data.http.Query
+import com.app.builder.data.http.URL
+import com.app.builder.data.http.getPaginated
+import com.app.builder.data.http.plugin.GoneException
+import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
+
+/**
+ * Runs the sync job of a collection.
+ * Fetches the pages of [url] changed since the watermark under [lastSyncKey] and saves each page with [savePage].
+ * When the server answers with [GoneException], fetches the whole collection instead.
+ * Then deletes the stale rows with [deleteStale] and saves the new watermark.
+ *
+ * @param T The type of the collection items.
+ * @receiver The HTTP client used to fetch the pages.
+ * @param tag The telemetry tag.
+ * @param name The name of the collection in telemetry messages.
+ * @param job The sync job.
+ * @param database The database the pages are saved to.
+ * @param url The URL of the collection.
+ * @param lastSyncKey The key of the watermark.
+ * @param uuidOf Returns the uuid of an item.
+ * @param receivedAtOf Returns the server receipt time of an item.
+ * @param savePage Saves a page of items, inside a transaction.
+ * @param deleteStale Deletes the stale rows, inside a transaction. Receives the UUIDs of every item fetched after a full sync, or `null` after a delta sync.
+ * @return The [JobResult] of the sync.
+ */
+internal suspend inline fun <reified T> HttpClient.syncCollection(
+    tag: String,
+    name: String,
+    job: Job,
+    database: SuspendingTransacter,
+    url: URL,
+    lastSyncKey: AppFile.Sync.Key,
+    noinline uuidOf: (T) -> Uuid,
+    noinline receivedAtOf: (T) -> Instant?,
+    noinline savePage: suspend (List<T>) -> Unit,
+    noinline deleteStale: suspend (receivedUuids: Set<Uuid>?) -> Unit
+): JobResult {
+    val lastSync = AppFile.Sync.cache().value.orEmpty()[lastSyncKey]
+    var latestReceivedAt: Instant? = null
+    val receivedUuids = mutableSetOf<Uuid>()
+    var fullSync = false
+    var result: HttpResult<Unit>
+
+    while (true) {
+        result = getPaginated<T>(
+            request = HttpRequest(
+                url = url,
+                headerMap = job.toHeaderMap(),
+                queryMap = buildMap { if (!fullSync && !lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
+            ),
+            pageSize = ServerConfigs.value.pageSize,
+            cursorOf = { receivedAtOf(it).toString() to uuidOf(it).toString() }
+        ) { items ->
+            latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = items, receivedAt = receivedAtOf)
+            receivedUuids += items.map(transform = uuidOf)
+            database.safeTransaction { savePage(items) }
+                .fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
+        }
+        if (fullSync || (result as? HttpResult.Error)?.error !is GoneException) break
+        Telemetry.info(tag = tag, message = "Watermark older than the tombstone retention, running a full sync of $name")
+        fullSync = true
+    }
+
+    return when (result) {
+        is HttpResult.Error -> {
+            Telemetry.error(tag = tag, message = "Unable to sync $name", throwable = result.error)
+            result.error.toJobResult()
+        }
+
+        is HttpResult.Success -> {
+            database.safeTransaction { deleteStale(receivedUuids.takeIf { fullSync }) }.onFailure {
+                Telemetry.error(tag = tag, message = "Unable to delete stale $name", throwable = it)
+                return it.toJobResult()
+            }
+            AppFile.Sync.saveWatermark(key = lastSyncKey, latestReceivedAt = latestReceivedAt)
+            Telemetry.info(tag = tag, message = "Successfully fetched $name")
+            JobResult.Success
+        }
+    }
+}

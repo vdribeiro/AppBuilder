@@ -1,7 +1,6 @@
 package com.app.builder.domain.gateway.timepunch
 
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -22,11 +21,8 @@ import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
-import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
-import com.app.builder.data.http.getPaginated
-import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -40,6 +36,7 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
 
@@ -135,52 +132,22 @@ class TimePunchGateway(
     }
 
     override suspend fun executeSyncTimePunches(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        var latestReceivedAt: Instant? = null
-        val sync = AppFile.Sync.cache().value.orEmpty()
         val lastSyncKey = when {
             account.hasPermission(entityType = EntityType.TIME_PUNCH, permission = Permission.READ) -> AppFile.Sync.Key.TIME_PUNCHES_LAST_SYNC_UTC
             else -> AppFile.Sync.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC
         }
-        val lastSync = sync[lastSyncKey]
-        val receivedUuids = mutableSetOf<Uuid>()
-
-        suspend fun fetchTimePunches(lastSync: String?): HttpResult<Unit> = httpClient.getPaginated<TimePunch>(
-            request = HttpRequest(
-                url = URL.TimePunches,
-                headerMap = job.toHeaderMap(),
-                queryMap = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
-            ),
-            pageSize = ServerConfigs.value.pageSize,
-            cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
-        ) { timePunches ->
-            latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = timePunches) { it.receivedAt }
-            receivedUuids += timePunches.map { it.uuid }
-            database.safeTransaction {
-                syncTimePunchesInDatabase(timePunches = timePunches)
-            }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
-        }
-
-        val deltaResult = fetchTimePunches(lastSync = lastSync)
-        val fullSync = (deltaResult as? HttpResult.Error)?.error is GoneException
-        if (fullSync) Telemetry.info(tag = TAG, message = "Watermark older than the tombstone retention, running a full sync of time punches")
-        val result = if (fullSync) fetchTimePunches(lastSync = null) else deltaResult
-
-        when (result) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to sync time punches", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction { deleteStaleTimePunchesFromDatabase(receivedUuids = receivedUuids.takeIf { fullSync }) }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to delete stale time punches", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                AppFile.Sync.saveWatermark(key = lastSyncKey, latestReceivedAt = latestReceivedAt)
-                Telemetry.info(tag = TAG, message = "Successfully fetched time punches")
-                JobResult.Success
-            }
-        }
+        httpClient.syncCollection<TimePunch>(
+            tag = TAG,
+            name = "time punches",
+            job = job,
+            database = database,
+            url = URL.TimePunches,
+            lastSyncKey = lastSyncKey,
+            uuidOf = { it.uuid },
+            receivedAtOf = { it.receivedAt },
+            savePage = ::syncTimePunchesInDatabase,
+            deleteStale = ::deleteStaleTimePunchesFromDatabase
+        )
     }
 
     override suspend fun executeSyncTimePunch(job: Job): JobResult = withContext(context = Dispatcher.IO) {

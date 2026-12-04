@@ -1,7 +1,6 @@
 package com.app.builder.domain.gateway.building
 
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -23,11 +22,8 @@ import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
-import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
-import com.app.builder.data.http.getPaginated
-import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -41,6 +37,7 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
 
@@ -139,48 +136,18 @@ class BuildingGateway(
     override suspend fun executeSyncBuildings(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
-        var latestReceivedAt: Instant? = null
-        val sync = AppFile.Sync.cache().value.orEmpty()
-        val lastSync = sync[AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC]
-        val receivedUuids = mutableSetOf<Uuid>()
-
-        suspend fun fetchBuildings(lastSync: String?): HttpResult<Unit> = httpClient.getPaginated<Building>(
-            request = HttpRequest(
-                url = URL.Buildings,
-                headerMap = job.toHeaderMap(),
-                queryMap = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
-            ),
-            pageSize = ServerConfigs.value.pageSize,
-            cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
-        ) { buildings ->
-            latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = buildings) { it.receivedAt }
-            receivedUuids += buildings.map { it.uuid }
-            database.safeTransaction {
-                syncBuildingsInDatabase(buildings = buildings)
-            }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
-        }
-
-        val deltaResult = fetchBuildings(lastSync = lastSync)
-        val fullSync = (deltaResult as? HttpResult.Error)?.error is GoneException
-        if (fullSync) Telemetry.info(tag = TAG, message = "Watermark older than the tombstone retention, running a full sync of buildings")
-        val result = if (fullSync) fetchBuildings(lastSync = null) else deltaResult
-
-        when (result) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to sync buildings", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction { deleteStaleBuildingsFromDatabase(receivedUuids = receivedUuids.takeIf { fullSync }) }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to delete stale buildings", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                AppFile.Sync.saveWatermark(key = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC, latestReceivedAt = latestReceivedAt)
-                Telemetry.info(tag = TAG, message = "Successfully fetched buildings")
-                JobResult.Success
-            }
-        }
+        httpClient.syncCollection<Building>(
+            tag = TAG,
+            name = "buildings",
+            job = job,
+            database = database,
+            url = URL.Buildings,
+            lastSyncKey = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC,
+            uuidOf = { it.uuid },
+            receivedAtOf = { it.receivedAt },
+            savePage = ::syncBuildingsInDatabase,
+            deleteStale = ::deleteStaleBuildingsFromDatabase
+        )
     }
 
     override suspend fun executeSyncBuilding(job: Job): JobResult = withContext(context = Dispatcher.IO) {

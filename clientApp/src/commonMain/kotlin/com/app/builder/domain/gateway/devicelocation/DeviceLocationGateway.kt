@@ -1,7 +1,6 @@
 package com.app.builder.domain.gateway.devicelocation
 
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -22,11 +21,8 @@ import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
-import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
-import com.app.builder.data.http.getPaginated
-import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -40,6 +36,7 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
+import com.app.builder.domain.scheduler.syncCollection
 import com.app.builder.domain.scheduler.toHeaderMap
 import database.AppDatabase
 
@@ -135,52 +132,22 @@ class DeviceLocationGateway(
     }
 
     override suspend fun executeSyncDeviceLocations(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        var latestReceivedAt: Instant? = null
-        val sync = AppFile.Sync.cache().value.orEmpty()
         val lastSyncKey = when {
             account.hasPermission(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ) -> AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC
             else -> AppFile.Sync.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC
         }
-        val lastSync = sync[lastSyncKey]
-        val receivedUuids = mutableSetOf<Uuid>()
-
-        suspend fun fetchDeviceLocations(lastSync: String?): HttpResult<Unit> = httpClient.getPaginated<DeviceLocation>(
-            request = HttpRequest(
-                url = URL.DeviceLocations,
-                headerMap = job.toHeaderMap(),
-                queryMap = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
-            ),
-            pageSize = ServerConfigs.value.pageSize,
-            cursorOf = { it.receivedAt.toString() to it.uuid.toString() }
-        ) { deviceLocations ->
-            latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = deviceLocations) { it.receivedAt }
-            receivedUuids += deviceLocations.map { it.uuid }
-            database.safeTransaction {
-                syncDeviceLocationsInDatabase(deviceLocations = deviceLocations)
-            }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
-        }
-
-        val deltaResult = fetchDeviceLocations(lastSync = lastSync)
-        val fullSync = (deltaResult as? HttpResult.Error)?.error is GoneException
-        if (fullSync) Telemetry.info(tag = TAG, message = "Watermark older than the tombstone retention, running a full sync of device locations")
-        val result = if (fullSync) fetchDeviceLocations(lastSync = null) else deltaResult
-
-        when (result) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to sync device locations", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction { deleteStaleDeviceLocationsFromDatabase(receivedUuids = receivedUuids.takeIf { fullSync }) }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to delete stale device locations", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                AppFile.Sync.saveWatermark(key = lastSyncKey, latestReceivedAt = latestReceivedAt)
-                Telemetry.info(tag = TAG, message = "Successfully fetched device locations")
-                JobResult.Success
-            }
-        }
+        httpClient.syncCollection<DeviceLocation>(
+            tag = TAG,
+            name = "device locations",
+            job = job,
+            database = database,
+            url = URL.DeviceLocations,
+            lastSyncKey = lastSyncKey,
+            uuidOf = { it.uuid },
+            receivedAtOf = { it.receivedAt },
+            savePage = ::syncDeviceLocationsInDatabase,
+            deleteStale = ::deleteStaleDeviceLocationsFromDatabase
+        )
     }
 
     override suspend fun executeSyncDeviceLocation(job: Job): JobResult = withContext(context = Dispatcher.IO) {
