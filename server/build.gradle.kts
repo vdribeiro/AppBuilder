@@ -13,8 +13,14 @@ application {
 
     applicationDefaultJvmArgs = listOf(
         "-Dserver.name=$appServerName",
-        "-Dserver.version=$appServerVersion"
+        "-Dserver.version=$appServerVersion",
+        "--enable-native-access=ALL-UNNAMED"
     )
+}
+
+/** Lets the jar load native libraries when started with `java -jar`, without the JVM warning about it. */
+tasks.withType<Jar>().configureEach {
+    manifest { attributes("Enable-Native-Access" to "ALL-UNNAMED") }
 }
 
 /** Dependencies available only to development runs and tests, never shipped in the production artifact. */

@@ -9,11 +9,10 @@ import org.slf4j.event.Level
 /**
  * Installs and configures the [CallLogging] plugin for the Ktor [Application].
  * This logs incoming HTTP client requests to the server at the [Level.INFO] level.
- * The logging is filtered to only include requests where the URL path starts with "/".
  */
 fun Application.installLogging() {
     install(plugin = CallLogging) {
         level = Level.INFO
-        filter { call -> call.request.path().startsWith(prefix = "/") }
+        filter { call -> call.request.path() != "/" }
     }
 }
