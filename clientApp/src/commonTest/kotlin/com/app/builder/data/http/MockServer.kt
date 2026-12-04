@@ -17,7 +17,6 @@ import com.app.builder.domain.TimePunch
 import com.app.builder.domain.Translation
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
-import com.app.builder.test.FakeData
 
 /**
  * The data the mock server answers with.
@@ -40,39 +39,21 @@ import com.app.builder.test.FakeData
  * @property equipmentUsers The rows of [URL.EquipmentUsers].
  */
 class MockServer {
-    var logins: Map<UserCredentials, Authentication> = mapOf(FakeData.adminCredentials to FakeData.adminAuthentication, FakeData.credentials to FakeData.authentication)
-    var accounts: List<Account> = listOf(FakeData.adminAccount, FakeData.account)
-    var translations: List<Translation> = FakeData.translations
-    var notification: PushPayload = FakeData.notification
+    var logins: Map<UserCredentials, Authentication> = emptyMap()
+    var accounts: List<Account> = emptyList()
+    var translations: List<Translation> = emptyList()
+    var notification: PushPayload? = null
 
-    var registries: List<Registry> = listOf(FakeData.registry)
-    var users: List<User> = listOf(FakeData.adminUser, FakeData.user)
-    var tasks: List<Task> = listOf(FakeData.task)
-    var deviceLocations: List<DeviceLocation> = listOf(FakeData.deviceLocation)
-    var timePunches: List<TimePunch> = listOf(FakeData.timePunch)
-    var buildings: List<Building> = listOf(FakeData.building)
-    var equipments: List<Equipment> = listOf(FakeData.equipment)
-    var buildingEquipments: List<BuildingEquipment> = listOf(FakeData.buildingEquipment)
-    var materials: List<Material> = listOf(FakeData.material)
-    var buildingMaterials: List<BuildingMaterial> = listOf(FakeData.buildingMaterial)
-    var buildingUsers: List<BuildingUser> = listOf(FakeData.buildingUser)
-    var equipmentUsers: List<EquipmentUser> = listOf(FakeData.equipmentUser)
-
-    /** Empties every collection, keeping the logins. */
-    fun clear() {
-        accounts = emptyList()
-        translations = emptyList()
-        registries = emptyList()
-        users = emptyList()
-        tasks = emptyList()
-        deviceLocations = emptyList()
-        timePunches = emptyList()
-        buildings = emptyList()
-        equipments = emptyList()
-        buildingEquipments = emptyList()
-        materials = emptyList()
-        buildingMaterials = emptyList()
-        buildingUsers = emptyList()
-        equipmentUsers = emptyList()
-    }
+    var registries: List<Registry> = emptyList()
+    var users: List<User> = emptyList()
+    var tasks: List<Task> = emptyList()
+    var deviceLocations: List<DeviceLocation> = emptyList()
+    var timePunches: List<TimePunch> = emptyList()
+    var buildings: List<Building> = emptyList()
+    var equipments: List<Equipment> = emptyList()
+    var buildingEquipments: List<BuildingEquipment> = emptyList()
+    var materials: List<Material> = emptyList()
+    var buildingMaterials: List<BuildingMaterial> = emptyList()
+    var buildingUsers: List<BuildingUser> = emptyList()
+    var equipmentUsers: List<EquipmentUser> = emptyList()
 }

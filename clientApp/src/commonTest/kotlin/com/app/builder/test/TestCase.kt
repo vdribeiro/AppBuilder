@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.request.HttpRequestData
+import app.cash.sqldelight.db.SqlDriver
 import com.app.builder.App
 import com.app.builder.Application.reset
 import com.app.builder.Dependency
@@ -34,14 +35,20 @@ abstract class TestCase: PlatformTestCase() {
         )
     }
 
-    /** The rows the mock http engine of [dependency] answers on its collection routes. */
+    /** The data the mock http engine answers with, seeded with the logins and notification before each test. */
     protected val mockServer: MockServer by lazy { MockServer() }
+
+    /** Mock http engine, answering from [mockServer]. */
+    protected val httpClientEngine: MockEngine by lazy { createMockHttpEngine(mockServer = mockServer) }
+
+    /** In memory database. */
+    protected val sqlDriver: LazyData<SqlDriver> = LazyData { createMockSqlDriver() }
 
     /** Dependency index for test cases with in memory database and a mock http engine. */
     protected val dependency: LazyData<Dependency.AppGraph> = LazyData {
         Dependency.AppGraph(
-            sqlDriver = createMockSqlDriver(),
-            httpClientEngine = createMockHttpEngine(mockServer = mockServer)
+            sqlDriver = sqlDriver.get(),
+            httpClientEngine = httpClientEngine
         )
     }
 
@@ -51,7 +58,8 @@ abstract class TestCase: PlatformTestCase() {
     override suspend fun beforeTest() {
         resetData()
         ClientFlags.off()
-        mockServer.clear()
+        mockServer.logins = mapOf(FakeData.adminCredentials to FakeData.adminAuthentication, FakeData.credentials to FakeData.authentication)
+        mockServer.notification = FakeData.notification
     }
 
     override suspend fun afterTest() {
@@ -62,12 +70,9 @@ abstract class TestCase: PlatformTestCase() {
     private suspend fun resetData() {
         val dependency = dependency.get()
         dependency.reset()
+        sqlDriver.get().close()
         router.backStack.clear()
     }
-
-    /** The requests the mock http engine of [dependency] received, in order. */
-    protected suspend fun httpRequests(): List<HttpRequestData> =
-        (dependency.get().httpClientEngine as MockEngine).requestHistory
 
     /**
      * Render a Composable within the test harness.

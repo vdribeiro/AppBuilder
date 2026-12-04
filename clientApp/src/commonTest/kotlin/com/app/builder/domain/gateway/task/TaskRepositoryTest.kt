@@ -75,7 +75,7 @@ class TaskRepositoryTest: TestCase() {
 
         it.scheduler.advanceTimeBy(delayTime = 10.minutes)
         assertTrue(actual = taskRepository.executeSyncTasks(job = job) is JobResult.Success)
-        val taskRequests = httpRequests().filter { request -> request.url.encodedPath == URL.Tasks.path }
+        val taskRequests = httpClientEngine.requestHistory.filter { request -> request.url.encodedPath == URL.Tasks.path }
         assertEquals(expected = listOf(null, watermark), actual = taskRequests.map { request -> request.url.parameters[Query.LastSyncUtc.parameter] })
     }
 
@@ -96,7 +96,7 @@ class TaskRepositoryTest: TestCase() {
 
         assertTrue(actual = taskRepository.executeSyncTasks(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)) is JobResult.Success)
 
-        val taskRequests = httpRequests().filter { request -> request.url.encodedPath == URL.Tasks.path }
+        val taskRequests = httpClientEngine.requestHistory.filter { request -> request.url.encodedPath == URL.Tasks.path }
         assertEquals(expected = listOf(expired, null), actual = taskRequests.map { request -> request.url.parameters[Query.LastSyncUtc.parameter] })
         assertNull(actual = taskUseCases.observeTask(uuid = removed.uuid).firstOrNull())
         assertEquals(expected = queued, actual = taskUseCases.observeTask(uuid = queued.uuid).firstOrNull())

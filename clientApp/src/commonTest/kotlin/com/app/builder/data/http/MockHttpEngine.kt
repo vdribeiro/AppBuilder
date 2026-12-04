@@ -46,7 +46,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
     when (request.url.protocol) {
         URLProtocol.WS,
         URLProtocol.WSS -> when {
-            path == URL.Push.path -> respondWebSocket(pushPayload = mockServer.notification)
+            path == URL.Push.path -> mockServer.notification?.let { respondWebSocket(pushPayload = it) } ?: notFound(request = request)
             else -> notFound(request = request)
         }
 
@@ -60,7 +60,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
             HttpMethod.Get -> when {
                 request.isExpiredSync() -> respondMock(status = HttpStatusCode.Gone)
                 path.isItemOf(url = URL.Accounts) -> respondItem(request = request, rows = mockServer.accounts) { it.userUuid }
-                path == URL.Broadcast.path -> respondSse(pushPayload = mockServer.notification)
+                path == URL.Broadcast.path -> mockServer.notification?.let { respondSse(pushPayload = it) } ?: notFound(request = request)
                 path == URL.ClientFlags.path -> respondMock(content = encode(value = ClientFlags.value))
                 path == URL.ClientConfigs.path -> respondMock(content = encode(value = ClientConfigs.value))
                 path == URL.ServerFlags.path -> respondMock(content = encode(value = ServerFlags.value))
