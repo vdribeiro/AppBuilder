@@ -16,11 +16,12 @@ import com.app.builder.data.http.URL
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.permission.PermissionService
+import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.respondSafely
-import com.app.builder.domain.route.validatePermission
+import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
@@ -41,7 +42,8 @@ fun Route.registryRoutes(
             get {
                 if (!call.validateTime()) return@get
                 val userUuid = call.getUserUuid() ?: return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.REGISTRY, permission = Permission.READ)) return@get
+                val access = call.getAccess(permissionService = permissionService) ?: return@get
+                if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -50,7 +52,13 @@ fun Route.registryRoutes(
                 val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize
 
                 val registries = call.getOrRespond(
-                    outcome = registryUseCases.getRegistries(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
+                    outcome = registryUseCases.getRegistries(
+                        userUuid = access.ownerFilter(userUuid = userUuid, entityType = EntityType.REGISTRY),
+                        lastSyncUtc = lastSyncUtc,
+                        cursorUtc = cursorUtc,
+                        cursorUuid = cursorUuid,
+                        pageSize = pageSize
+                    ),
                     error = "Error getting registries"
                 ) ?: return@get
                 call.respondSafely(status = HttpStatusCode.OK, message = registries)

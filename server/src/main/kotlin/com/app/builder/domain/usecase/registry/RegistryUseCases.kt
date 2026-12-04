@@ -12,13 +12,20 @@ interface RegistryUseCases {
     /**
      * Gets a page of registry entries updated after the given timestamp, newest first.
      *
+     * @param userUuid The user whose registry entries are returned, or `null` to return the entries of every user.
      * @param lastSyncUtc The fixed lower bound below which results are already synced.
      * @param cursorUtc The `receivedAt` of the last registry entry consumed in the previous page, for descending cursor continuation.
      * @param cursorUuid The `requestUuid` of the last registry entry consumed in the previous page, tie-breaking [cursorUtc].
      * @param pageSize The maximum number of entries to return, clamped to [ServerConfigs.maxPageSize].
      * @return [Outcome.Success] with the registry entries, or [Outcome.Error] when the operation failed.
      */
-    suspend fun getRegistries(lastSyncUtc: Instant, cursorUtc: Instant?, cursorUuid: Uuid?, pageSize: Int): Outcome<List<Registry>>
+    suspend fun getRegistries(
+        userUuid: Uuid?,
+        lastSyncUtc: Instant,
+        cursorUtc: Instant?,
+        cursorUuid: Uuid?,
+        pageSize: Int
+    ): Outcome<List<Registry>>
 
     /**
      * Persists a registry entry to the database.

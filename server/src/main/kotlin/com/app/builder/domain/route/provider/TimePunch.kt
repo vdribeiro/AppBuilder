@@ -18,7 +18,6 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.TimePunch
-import com.app.builder.domain.grants
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
@@ -30,6 +29,7 @@ import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
+import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.Outcome
@@ -58,9 +58,6 @@ fun Route.timePunchRoutes(
                 val access = call.getAccess(permissionService = permissionService) ?: return@get
                 if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
 
-                // A user with read permission gets the time punches of every user, while any other user only gets its own
-                val readable = access.permissions.grants(entityType = EntityType.TIME_PUNCH, permission = Permission.READ)
-
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
                 if (!call.validateLastSync(lastSyncUtc = lastSyncUtc)) return@get
@@ -70,7 +67,7 @@ fun Route.timePunchRoutes(
 
                 val timePunches = call.getOrRespond(
                     outcome = timePunchUseCases.getTimePunches(
-                        userUuid = userUuid.takeUnless { readable },
+                        userUuid = access.ownerFilter(userUuid = userUuid, entityType = EntityType.TIME_PUNCH),
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
@@ -84,7 +81,6 @@ fun Route.timePunchRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                val userUuid = call.getUserUuid() ?: return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid time punch uuid")
@@ -98,11 +94,7 @@ fun Route.timePunchRoutes(
                 ) ?: return@get
 
                 // A user with read permission can get any time punch, while any other user can only get its own
-                val authorized = when (timePunch.userUuid) {
-                    userUuid -> call.validateActiveOrDraining(permissionService = permissionService)
-                    else -> call.validatePermission(permissionService = permissionService, entityType = EntityType.TIME_PUNCH, permission = Permission.READ)
-                }
-                if (!authorized) return@get
+                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = timePunch.userUuid, entityType = EntityType.TIME_PUNCH, permission = Permission.READ)) return@get
 
                 call.respondSafely(status = HttpStatusCode.OK, message = timePunch)
                 Telemetry.info(tag = TAG, message = "Fetched time punch $uuid")

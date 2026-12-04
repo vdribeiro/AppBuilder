@@ -40,20 +40,6 @@ class UserUseCasesTest: TestCase() {
         assertEquals(expected = renamed, actual = userUseCases.getUser(uuid = FakeData.user.uuid).successData().unstamped())
     }
 
-    /** Verifies that listing the users for one user returns that user alone. */
-    @Test
-    fun getUsersOfUser() = runServerTest {
-        val userUseCases = dependency.get()
-            .useCases
-            .userUseCases
-
-        assertEquals(
-            expected = listOf(element = FakeData.user.uuid),
-            actual = userUseCases.getUsers(userUuid = FakeData.user.uuid, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().map { it.uuid }
-        )
-        assertTrue(actual = userUseCases.getUsers(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().size > 1)
-    }
-
     /** Verifies that fetching users since a last sync timestamp only returns users the server stored after that time, however old their modification time. */
     @Test
     fun getUsersSinceLastSync() = runServerTest {
@@ -64,7 +50,7 @@ class UserUseCasesTest: TestCase() {
             .useCases
             .userUseCases
 
-        assertTrue(actual = userUseCases.getUsers(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
+        assertTrue(actual = userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
 
         val old = FakeData.user.copy(uuid = uuid(), modifiedAt = now(), name = "Old")
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = old))
@@ -73,9 +59,9 @@ class UserUseCasesTest: TestCase() {
         val recent = FakeData.user.copy(uuid = uuid(), modifiedAt = now - 1.days, name = "Recent")
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = recent))
 
-        assertEquals(expected = 2, actual = userUseCases.getUsers(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().size)
-        assertEquals(expected = listOf(recent), actual = userUseCases.getUsers(userUuid = null, lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
-        assertTrue(actual = userUseCases.getUsers(userUuid = null, lastSyncUtc = now + 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
+        assertEquals(expected = 2, actual = userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().size)
+        assertEquals(expected = listOf(recent), actual = userUseCases.getUsers(lastSyncUtc = now - 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
+        assertTrue(actual = userUseCases.getUsers(lastSyncUtc = now + 1.minutes, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
     }
 
     /** Verifies that fetching users paginates results using the cursor timestamp and UUID. */
@@ -95,11 +81,10 @@ class UserUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = old))
         assertEquals(expected = Outcome.Success(data = Unit), actual = userUseCases.upsertUser(user = recent))
 
-        val firstPage = userUseCases.getUsers(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = 1).successData()
+        val firstPage = userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = 1).successData()
         assertEquals(expected = listOf(recent), actual = firstPage.unstamped())
 
         val secondPage = userUseCases.getUsers(
-            userUuid = null,
             lastSyncUtc = Instant.UNIX_EPOCH,
             cursorUtc = firstPage.last().receivedAt,
             cursorUuid = firstPage.last().uuid,
@@ -117,7 +102,7 @@ class UserUseCasesTest: TestCase() {
         database.get().reset()
 
         listOf(
-            "getUsers" to userUseCases.getUsers(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
+            "getUsers" to userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getUser" to userUseCases.getUser(uuid = FakeData.user.uuid),
             "upsertUser" to userUseCases.upsertUser(user = FakeData.user)
         ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }

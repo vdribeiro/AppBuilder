@@ -266,6 +266,30 @@ suspend fun ApplicationCall.validateActiveOrDraining(permissionService: Permissi
 }.getOrDefault(defaultValue = false)
 
 /**
+ * Checks that the caller can access a row of [entityType] owned by [ownerUuid], responding to the call when it cannot.
+ * The caller's own rows only require its account to be active or draining, while the rows of any other user also require [permission].
+ *
+ * @receiver [ApplicationCall] The context of the call.
+ * @param permissionService The permission service.
+ * @param ownerUuid The UUID of the user who owns the row.
+ * @param entityType The entity type of the row.
+ * @param permission The permission required for the rows of any other user.
+ * @return `true` if the caller is authorized, `false` otherwise.
+ */
+suspend fun ApplicationCall.validateOwnerOrPermission(
+    permissionService: PermissionService,
+    ownerUuid: Uuid,
+    entityType: EntityType,
+    permission: Permission
+): Boolean {
+    val userUuid = getUserUuid() ?: return false
+    return when (ownerUuid) {
+        userUuid -> validateActiveOrDraining(permissionService = permissionService)
+        else -> validatePermission(permissionService = permissionService, entityType = entityType, permission = permission)
+    }
+}
+
+/**
  * Checks if the call is one an account deleted at [deletedAt] can still make: `GET` calls never are, and any other call only when the action predates the deletion.
  *
  * @receiver [ApplicationCall] The context of the call.

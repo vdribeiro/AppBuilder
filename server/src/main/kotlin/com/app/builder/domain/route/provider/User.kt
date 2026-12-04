@@ -23,12 +23,11 @@ import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
-import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
-import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
+import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.Outcome
@@ -71,12 +70,13 @@ fun Route.userRoutes(
             }
 
             get(path = "/{uuid}") {
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.USER, permission = Permission.READ)) return@get
-
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid user uuid")
                     return@get
                 }
+
+                // A user with read permission can get any user, while any other user can only get itself
+                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = uuid, entityType = EntityType.USER, permission = Permission.READ)) return@get
 
                 val user = call.getOrRespond(
                     outcome = userUseCases.getUser(uuid = uuid),
@@ -89,15 +89,10 @@ fun Route.userRoutes(
 
             post {
                 if (!call.validateTime()) return@post
-                val userUuid = call.getUserUuid() ?: return@post
                 val user = call.receive<User>() ?: return@post
 
                 // A user with write permission can change any user, while any other user can only change itself
-                val authorized = when (user.uuid) {
-                    userUuid -> call.validateActiveOrDraining(permissionService = permissionService)
-                    else -> call.validatePermission(permissionService = permissionService, entityType = EntityType.USER, permission = Permission.WRITE)
-                }
-                if (!authorized) return@post
+                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = user.uuid, entityType = EntityType.USER, permission = Permission.WRITE)) return@post
                 val hasPermission = call.getAccess(permissionService = permissionService)?.permissions?.get(EntityType.USER) == Permission.WRITE
                 val dbUser = when (val outcome = userUseCases.getUser(uuid = user.uuid)) {
                     is Outcome.Success -> outcome.data

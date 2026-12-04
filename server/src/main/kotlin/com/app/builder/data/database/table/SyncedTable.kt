@@ -3,39 +3,33 @@ package com.app.builder.data.database.table
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.toList
-import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.statements.UpsertStatement
 import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.upsert
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
 
 /**
- * Table of rows synced to clients by the time the server stored them, and soft deleted as tombstones.
+ * Table of rows edited on clients, synced to them by the time the server stored them, and soft deleted as tombstones.
  *
  * @param name The table name.
  */
-abstract class SyncedTable(name: String): Table(name = name) {
+abstract class SyncedTable(name: String): PagedTable(name = name) {
     /** The unique, immutable identifier for the row. */
     val uuid = uuid(name = "uuid")
     /** The timestamp indicating when this row was last updated. */
     val modifiedAt = timestamp(name = "modified_at")
-    /** The timestamp at which the server last stored the row. */
-    val receivedAt = timestamp(name = "received_at")
     /** The timestamp indicating when this row was deleted. */
     val deletedAt = timestamp(name = "deleted_at").nullable()
+
+    override val key: Column<Uuid> get() = uuid
 
     override val primaryKey = PrimaryKey(firstColumn = uuid)
 
@@ -43,36 +37,6 @@ abstract class SyncedTable(name: String): Table(name = name) {
         index(isUnique = false, receivedAt, uuid)
     }
 }
-
-/**
- * Selects a page of rows stored since [lastSyncUtc], newest first, ordered by `receivedAt` then `uuid`. Must run inside a transaction.
- *
- * @receiver The table to select from.
- * @param lastSyncUtc The `receivedAt` from which rows are selected.
- * @param cursorUtc The `receivedAt` of the last row of the previous page, or `null` for the first page.
- * @param cursorUuid The `uuid` of the last row of the previous page, or `null` for the first page.
- * @param pageSize The maximum number of rows, coerced between 1 and [ServerConfigs] `maxPageSize`.
- * @param where An additional condition the rows must meet, or `null` for none.
- * @return The selected rows.
- */
-suspend fun SyncedTable.getPage(
-    lastSyncUtc: Instant,
-    cursorUtc: Instant?,
-    cursorUuid: Uuid?,
-    pageSize: Int,
-    where: Op<Boolean>? = null
-): List<ResultRow> = selectAll()
-    .where {
-        val sinceLastSync = receivedAt greaterEq lastSyncUtc
-        val page = when {
-            cursorUtc == null || cursorUuid == null -> sinceLastSync
-            else -> sinceLastSync and ((receivedAt less cursorUtc) or ((receivedAt eq cursorUtc) and (uuid less cursorUuid)))
-        }
-        if (where == null) page else page and where
-    }
-    .orderBy(receivedAt to SortOrder.DESC, uuid to SortOrder.DESC)
-    .limit(count = pageSize.coerceIn(minimumValue = 1, maximumValue = ServerConfigs.value.maxPageSize))
-    .toList()
 
 /**
  * Selects the row with the given [uuid]. Must run inside a transaction.

@@ -18,7 +18,6 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
-import com.app.builder.domain.grants
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
@@ -30,6 +29,7 @@ import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
+import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.Outcome
@@ -58,9 +58,6 @@ fun Route.deviceLocationRoutes(
                 val access = call.getAccess(permissionService = permissionService) ?: return@get
                 if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
 
-                // A user with read permission gets the device locations of every user, while any other user only gets its own
-                val readable = access.permissions.grants(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ)
-
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
                 if (!call.validateLastSync(lastSyncUtc = lastSyncUtc)) return@get
@@ -70,7 +67,7 @@ fun Route.deviceLocationRoutes(
 
                 val deviceLocations = call.getOrRespond(
                     outcome = deviceLocationUseCases.getDeviceLocations(
-                        userUuid = userUuid.takeUnless { readable },
+                        userUuid = access.ownerFilter(userUuid = userUuid, entityType = EntityType.DEVICE_LOCATION),
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
@@ -84,7 +81,6 @@ fun Route.deviceLocationRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                val userUuid = call.getUserUuid() ?: return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid device location uuid")
@@ -98,11 +94,7 @@ fun Route.deviceLocationRoutes(
                 ) ?: return@get
 
                 // A user with read permission can get any device location, while any other user can only get its own
-                val authorized = when (deviceLocation.userUuid) {
-                    userUuid -> call.validateActiveOrDraining(permissionService = permissionService)
-                    else -> call.validatePermission(permissionService = permissionService, entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ)
-                }
-                if (!authorized) return@get
+                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = deviceLocation.userUuid, entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ)) return@get
 
                 call.respondSafely(status = HttpStatusCode.OK, message = deviceLocation)
                 Telemetry.info(tag = TAG, message = "Fetched device location $uuid")

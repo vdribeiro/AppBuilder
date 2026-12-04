@@ -21,6 +21,7 @@ import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.account.AccountUseCases
@@ -42,12 +43,14 @@ fun Route.accountRoutes(
         route(path = URL.Accounts.path) {
             get(path = "/{uuid}") {
                 val userUuid = call.getUserUuid() ?: return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.ACCOUNT, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid user uuid")
                     return@get
                 }
+
+                // A user with read permission can get any account, while any other user can only get its own
+                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = uuid, entityType = EntityType.ACCOUNT, permission = Permission.READ)) return@get
 
                 val account = call.getOrRespond(
                     outcome = accountUseCases.getAccount(userUuid = uuid),
