@@ -2,7 +2,7 @@
   "navigation": {
     "navigation_home":              { "en": "Home", "pt": "Início" },
     "navigation_task":              { "en": "Tasks", "pt": "Tarefas" },
-    "navigation_time_punch":        { "en": "Time Punches", "pt": "Picagens de Ponto" },
+    "navigation_time_punch":        { "en": "Time Punches", "pt": "Ponto" },
     "navigation_equipment":         { "en": "Equipments", "pt": "Equipamentos" },
     "navigation_material":          { "en": "Materials", "pt": "Materiais" },
     "navigation_building":          { "en": "Buildings", "pt": "Edifícios" },
