@@ -17,6 +17,7 @@ import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.upsert
+import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
@@ -61,6 +62,8 @@ class NotificationsGateway(
         entityUuid: Uuid,
         ownerUuid: Uuid?
     ): Boolean = withContext(context = Dispatcher.IO) {
+        if (!ServerFlags.value.pushSocket && !ServerFlags.value.pushFirebase) return@withContext false
+
         val users = database.safeTransaction {
             UserAccountTable
                 .select(UserAccountTable.userUuid, UserAccountTable.permissions)
