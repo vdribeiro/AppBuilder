@@ -31,12 +31,12 @@ class BuildingUserRepositoryTest: TestCase() {
     fun executeSyncBuildingUsers() = runUnitTest {
         val graph = dependency.get().getUserDependency(account = FakeData.adminAccount)
         graph.useCases.userUseCases.upsertUser(user = FakeData.user)
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.BUILDING_USERS_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDING_USERS_LAST_SYNC_UTC))
 
         val jobResult = graph.repositories.buildingUserRepository.executeSyncBuildingUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_USER, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.BUILDING_USERS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDING_USERS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.user), actual = graph.useCases.buildingUserUseCases.observeUsersInBuilding(buildingUuid = FakeData.building.uuid).firstOrNull())
     }
 

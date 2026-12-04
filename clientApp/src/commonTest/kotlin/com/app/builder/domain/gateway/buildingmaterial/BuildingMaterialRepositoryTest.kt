@@ -31,12 +31,12 @@ class BuildingMaterialRepositoryTest: TestCase() {
     fun executeSyncBuildingMaterials() = runUnitTest {
         val graph = dependency.get().getUserDependency(account = FakeData.adminAccount)
         graph.useCases.materialUseCases.upsertMaterial(material = FakeData.material)
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.BUILDING_MATERIALS_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDING_MATERIALS_LAST_SYNC_UTC))
 
         val jobResult = graph.repositories.buildingMaterialRepository.executeSyncBuildingMaterials(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_MATERIAL, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.BUILDING_MATERIALS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDING_MATERIALS_LAST_SYNC_UTC))
         assertEquals(
             expected = listOf(element = MaterialInBuilding(material = FakeData.material, quantity = FakeData.buildingMaterial.quantity)),
             actual = graph.useCases.buildingMaterialUseCases.observeMaterialsInBuilding(buildingUuid = FakeData.building.uuid).firstOrNull()

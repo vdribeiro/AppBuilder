@@ -39,13 +39,13 @@ class BuildingRepositoryTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .repositories
             .buildingRepository
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC))
         assertTrue(actual = buildingUseCases.observeBuildings().firstOrNull().orEmpty().isEmpty())
 
         val jobResult = buildingRepository.executeSyncBuildings(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.building), actual = buildingUseCases.observeBuildings().firstOrNull().orEmpty())
     }
 

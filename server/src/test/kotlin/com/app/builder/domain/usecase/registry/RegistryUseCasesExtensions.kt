@@ -12,4 +12,4 @@ import com.app.builder.test.successData
  * @return The list of [Registry].
  */
 internal suspend fun RegistryUseCases.getAllRegistries(): List<Registry> =
-    getRegistries(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = Int.MAX_VALUE).successData()
+    getRegistries(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = Int.MAX_VALUE).successData()

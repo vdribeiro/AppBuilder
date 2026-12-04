@@ -6,6 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.firstOrNull
 import com.app.builder.Dependency.getUserDependency
+import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.gateway.authentication.toUserSchema
 import com.app.builder.test.FakeData
@@ -51,7 +52,7 @@ class RegistryUseCasesTest: TestCase() {
         assertEquals(expected = entry, actual = registryUseCases.observeRegistry(uuid = FakeData.registry.requestUuid).firstOrNull())
     }
 
-    /** Verifies that observed registries carry no user name, even when the user is stored, for a user not allowed to read users. */
+    /** Verifies that observed registries carry the user name of the current user alone, even when other users are stored, for a user not allowed to read users. */
     @Test
     fun observeRegistriesWithoutUserPermission() = runUnitTest {
         val registryUseCases = dependency.get()
@@ -59,16 +60,20 @@ class RegistryUseCasesTest: TestCase() {
             .useCases
             .registryUseCases
         val database = dependency.get().database
+        val otherRegistry = FakeData.registry.copy(requestUuid = uuid(), userUuid = FakeData.user.uuid)
 
         database.registryQueries.upsertRegistry(Registry = FakeData.registry.toRegistrySchema())
+        database.registryQueries.upsertRegistry(Registry = otherRegistry.toRegistrySchema())
         database.userQueries.upsertUser(User = FakeData.adminUser.toUserSchema())
+        database.userQueries.upsertUser(User = FakeData.user.toUserSchema())
 
-        val entry = RegistryEntry(registry = FakeData.registry, userName = null)
-        assertEquals(expected = listOf(element = entry), actual = registryUseCases.observeRegistries().firstOrNull().orEmpty())
-        assertEquals(expected = entry, actual = registryUseCases.observeRegistry(uuid = FakeData.registry.requestUuid).firstOrNull())
+        val ownEntry = RegistryEntry(registry = FakeData.registry, userName = FakeData.adminUser.name)
+        val otherEntry = RegistryEntry(registry = otherRegistry, userName = null)
+        assertEquals(expected = setOf(ownEntry, otherEntry), actual = registryUseCases.observeRegistries().firstOrNull().orEmpty().toSet())
+        assertEquals(expected = otherEntry, actual = registryUseCases.observeRegistry(uuid = otherRegistry.requestUuid).firstOrNull())
     }
 
-    /** Verifies that a user without read permission on registries observes nothing, even when registries are stored. */
+    /** Verifies that a user without read permission on registries observes none of another user's registries, even when they are stored. */
     @Test
     fun observeRegistriesWithoutPermission() = runUnitTest {
         val registryUseCases = dependency.get()
@@ -81,7 +86,7 @@ class RegistryUseCasesTest: TestCase() {
 
         registryDao.upsertRegistry(Registry = FakeData.registry.toRegistrySchema())
 
-        assertNull(actual = registryUseCases.observeRegistries().firstOrNull())
+        assertEquals(expected = emptyList(), actual = registryUseCases.observeRegistries().firstOrNull())
         assertNull(actual = registryUseCases.observeRegistry(uuid = FakeData.registry.requestUuid).firstOrNull())
     }
 }

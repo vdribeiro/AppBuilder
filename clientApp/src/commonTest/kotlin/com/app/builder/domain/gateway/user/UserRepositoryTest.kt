@@ -39,13 +39,13 @@ class UserRepositoryTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .repositories
             .userRepository
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.USERS_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC))
         assertTrue(actual = userUseCases.observeUsers().firstOrNull().orEmpty().isEmpty())
 
         val jobResult = userRepository.executeSyncUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.USERS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(FakeData.adminUser, FakeData.user), actual = userUseCases.observeUsers().firstOrNull().orEmpty())
     }
 
@@ -127,7 +127,7 @@ class UserRepositoryTest: TestCase() {
         assertTrue(actual = jobResult is JobResult.Error)
     }
 
-    /** An account without any permission, so every user operation is refused. */
+    /** An account without any permission, limited to its own user. */
     private val unauthorizedAccount: Account = FakeData.account.copy(permissions = emptyMap())
 
     /**
@@ -156,22 +156,25 @@ class UserRepositoryTest: TestCase() {
         assertEquals(expected = setOf(null, FakeData.adminUser.uuid), actual = jobs.map { it.entityUuid }.toSet())
     }
 
-    /** Verifies that a user without read permission observes no users, queues no sync and fails every sync job. */
+    /** Verifies that a user without read permission syncs with its own watermark, observes only itself, and can neither sync nor observe another user. */
     @Test
     fun withoutReadPermission() = runUnitTest {
         val userDependency = dependency.get().getUserDependency(account = unauthorizedAccount)
         val userUseCases = userDependency.useCases.userUseCases
         val userRepository = userDependency.repositories.userRepository
 
-        assertNull(actual = userUseCases.observeUsers().firstOrNull())
+        assertTrue(actual = userRepository.executeSyncUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.GET)) is JobResult.Success)
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.OWN_USER_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC))
+
+        assertEquals(expected = listOf(element = FakeData.user.uuid), actual = userUseCases.observeUsers().firstOrNull().orEmpty().map { it.uuid })
+        assertEquals(expected = FakeData.user.uuid, actual = userUseCases.observeUser(uuid = FakeData.user.uuid).firstOrNull()?.uuid)
         assertNull(actual = userUseCases.observeUser(uuid = FakeData.adminUser.uuid).firstOrNull())
 
-        userRepository.syncUsers()
         userRepository.syncUser(uuid = FakeData.adminUser.uuid)
-        assertTrue(actual = queuedJobs().isEmpty())
+        assertTrue(actual = queuedJobs().none { it.entityUuid == FakeData.adminUser.uuid })
 
         val job = Job(userUuid = Uuid.NIL, entityUuid = FakeData.adminUser.uuid, entityType = EntityType.USER, type = Job.Type.GET)
-        assertTrue(actual = userRepository.executeSyncUsers(job = job) is JobResult.Error)
         assertTrue(actual = userRepository.executeSyncUser(job = job) is JobResult.Error)
     }
 

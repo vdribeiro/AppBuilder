@@ -2,6 +2,7 @@ package com.app.builder.data.storage
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -55,9 +56,21 @@ class AppFileTest: TestCase() {
 
         AppFile.Sync.saveWatermark(key = key, latestReceivedAt = latest)
         val expected = (latest - ClientConfigs.value.syncOverlapMillis.milliseconds).toString()
-        assertEquals(expected = expected, actual = AppFile.Sync.cache().value.orEmpty()[key])
+        assertEquals(expected = expected, actual = AppFile.Sync.watermark(key = key))
 
         AppFile.Sync.saveWatermark(key = key, latestReceivedAt = null)
-        assertEquals(expected = expected, actual = AppFile.Sync.cache().value.orEmpty()[key])
+        assertEquals(expected = expected, actual = AppFile.Sync.watermark(key = key))
+    }
+
+    /** Verifies that a watermark saved for one user is read back for that user alone. */
+    @Test
+    fun syncWatermarkOfOneUser() = runUnitTest {
+        val key = AppFile.Sync.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC
+
+        AppFile.Sync.saveWatermark(key = key, userUuid = FakeData.user.uuid, latestReceivedAt = now())
+
+        assertNotNull(actual = AppFile.Sync.watermark(key = key, userUuid = FakeData.user.uuid))
+        assertNull(actual = AppFile.Sync.watermark(key = key, userUuid = FakeData.adminUser.uuid))
+        assertNull(actual = AppFile.Sync.watermark(key = key))
     }
 }

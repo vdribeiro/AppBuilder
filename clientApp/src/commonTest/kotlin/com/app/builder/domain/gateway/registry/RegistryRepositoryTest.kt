@@ -6,9 +6,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.Job
@@ -41,7 +43,7 @@ class RegistryRepositoryTest: TestCase() {
         assertNotNull(actual = jobs.find { it.entityType == EntityType.REGISTRY && it.type == Job.Type.GET && it.userUuid == FakeData.adminUser.uuid })
     }
 
-    /** Verifies that syncing registries queues nothing for a user without read permission on them. */
+    /** Verifies that syncing registries queues a get job for a user without read permission on them, for its own registries. */
     @Test
     fun syncRegistriesWithoutPermission() = runUnitTest {
         val registryRepository = dependency.get()
@@ -55,7 +57,7 @@ class RegistryRepositoryTest: TestCase() {
         registryRepository.syncRegistries()
         val jobs = jobDao.getJobsByState(states = Job.State.entries).awaitAsList()
 
-        assertNull(actual = jobs.find { it.entityType == EntityType.REGISTRY })
+        assertNotNull(actual = jobs.find { it.entityType == EntityType.REGISTRY && it.type == Job.Type.GET && it.userUuid == FakeData.user.uuid })
     }
 
     /** Verifies that executing a registries sync job succeeds, records the last sync timestamp, and stores the fetched registries. */
@@ -68,32 +70,33 @@ class RegistryRepositoryTest: TestCase() {
         val registryDao = dependency.get()
             .database
             .registryQueries
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC])
-        assertTrue(actual = registryDao.getRegistries(canReadUsers = false).awaitAsList().isEmpty())
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC))
+        assertTrue(actual = registryDao.getRegistries(canReadUsers = false, currentUserUuid = FakeData.adminUser.uuid).awaitAsList().isEmpty())
 
         val jobResult = registryRepository.executeSyncRegistries(job = Job(userUuid = Uuid.NIL, entityType = EntityType.REGISTRY, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC])
-        assertEquals(expected = listOf(element = FakeData.registry), actual = registryDao.getRegistries(canReadUsers = false, mapper = ::toRegistryEntry).awaitAsList().map { it.registry })
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC))
+        assertEquals(expected = listOf(element = FakeData.registry), actual = registryDao.getRegistries(canReadUsers = false, currentUserUuid = FakeData.adminUser.uuid, mapper = ::toRegistryEntry).awaitAsList().map { it.registry })
     }
 
-    /** Verifies that executing a registries sync job fails and stores nothing for a user without read permission on them. */
+    /** Verifies that a user without read permission on registries syncs with its own watermark and observes only its own registries. */
     @Test
     fun executeSyncRegistriesWithoutPermission() = runUnitTest {
-        val registryRepository = dependency.get()
-            .getUserDependency(account = FakeData.account)
-            .repositories
-            .registryRepository
-        val registryDao = dependency.get()
-            .database
-            .registryQueries
+        val ownRegistry = FakeData.registry.copy(requestUuid = uuid(), userUuid = FakeData.user.uuid)
+        mockServer.registries = listOf(FakeData.registry, ownRegistry)
+        val userDependency = dependency.get().getUserDependency(account = FakeData.account)
+        val registryRepository = userDependency.repositories.registryRepository
+        val registryUseCases = userDependency.useCases.registryUseCases
 
         val jobResult = registryRepository.executeSyncRegistries(job = Job(userUuid = Uuid.NIL, entityType = EntityType.REGISTRY, type = Job.Type.GET))
-        assertTrue(actual = jobResult is JobResult.Error)
+        assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC])
-        assertTrue(actual = registryDao.getRegistries(canReadUsers = false).awaitAsList().isEmpty())
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.OWN_REGISTRIES_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC))
+        assertEquals(expected = listOf(element = ownRegistry.requestUuid), actual = registryUseCases.observeRegistries().firstOrNull().orEmpty().map { it.registry.requestUuid })
+        assertNotNull(actual = registryUseCases.observeRegistry(uuid = ownRegistry.requestUuid).firstOrNull())
+        assertNull(actual = registryUseCases.observeRegistry(uuid = FakeData.registry.requestUuid).firstOrNull())
     }
 
     /** Verifies that executing a registries sync job fails when the http client flag is disabled. */
@@ -107,6 +110,6 @@ class RegistryRepositoryTest: TestCase() {
 
         val jobResult = registryRepository.executeSyncRegistries(job = Job(userUuid = Uuid.NIL, entityType = EntityType.REGISTRY, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Error)
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC))
     }
 }

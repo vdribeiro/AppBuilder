@@ -52,7 +52,7 @@ class AccountTest: TestCase() {
         assertEquals(expected = FakeData.adminAccount, actual = response.body<Account>().unstamped())
     }
 
-    /** Verifies that reading an account is forbidden for a user without any account permission. */
+    /** Verifies that a user without any account permission can read its own account but not another user's. */
     @Test
     fun getAccountRequiresReadPermission() = runServerTest {
         installRouting()
@@ -61,6 +61,7 @@ class AccountTest: TestCase() {
         val client = createClient(token = noAccountAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.ktorGet(urlString = "${URL.Accounts.path}/${noAccountAuth.user.uuid}").status)
     }
 
     /** Verifies that reading the account of another user is recorded in the registry, while reading the caller's own account is not. */
@@ -110,13 +111,14 @@ class AccountTest: TestCase() {
         installRouting()
 
         val userClient = createClient(token = bearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.get(request = HttpRequest(url = URL.Users)).status)
+        val adminUserUrl = "${URL.Users.path}/${FakeData.adminUser.uuid}"
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.ktorGet(urlString = adminUserUrl).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
         val revoked = FakeData.account.copy(permissions = FakeData.account.permissions - EntityType.USER)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = revoked).status)
 
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(request = HttpRequest(url = URL.Users)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = adminUserUrl).status)
     }
 
     /** Verifies that disabling an account purges its user's device tokens and refuses its session further reads. */

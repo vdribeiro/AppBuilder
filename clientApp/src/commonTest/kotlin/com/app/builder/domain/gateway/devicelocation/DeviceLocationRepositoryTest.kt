@@ -40,13 +40,13 @@ class DeviceLocationRepositoryTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .repositories
             .deviceLocationRepository
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC))
         assertTrue(actual = deviceLocationUseCases.observeDeviceLocations().firstOrNull().orEmpty().isEmpty())
 
         val jobResult = deviceLocationRepository.executeSyncDeviceLocations(job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.deviceLocation), actual = deviceLocationUseCases.observeDeviceLocations().firstOrNull().orEmpty())
     }
 
@@ -145,8 +145,8 @@ class DeviceLocationRepositoryTest: TestCase() {
 
         val job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET)
         assertTrue(actual = deviceLocationRepository.executeSyncDeviceLocations(job = job) is JobResult.Success)
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC])
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC, userUuid = FakeData.account.userUuid))
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC))
 
         assertEquals(expected = listOf(element = FakeData.deviceLocation), actual = deviceLocationUseCases.observeDeviceLocations().firstOrNull().orEmpty())
         assertEquals(expected = FakeData.deviceLocation, actual = deviceLocationUseCases.observeDeviceLocation(uuid = FakeData.deviceLocation.uuid).firstOrNull())

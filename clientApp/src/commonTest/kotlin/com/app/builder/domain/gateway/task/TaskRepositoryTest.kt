@@ -49,13 +49,13 @@ class TaskRepositoryTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .repositories
             .taskRepository
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.TASKS_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.TASKS_LAST_SYNC_UTC))
         assertTrue(actual = taskUseCases.observeTasks().firstOrNull().orEmpty().isEmpty())
 
         val jobResult = taskRepository.executeSyncTasks(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.TASKS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.TASKS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.task), actual = taskUseCases.observeTasks().firstOrNull().orEmpty())
     }
 
@@ -71,7 +71,7 @@ class TaskRepositoryTest: TestCase() {
 
         assertTrue(actual = taskRepository.executeSyncTasks(job = job) is JobResult.Success)
         val watermark = (receivedAt - ClientConfigs.value.syncOverlapMillis.milliseconds).toString()
-        assertEquals(expected = watermark, actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.TASKS_LAST_SYNC_UTC])
+        assertEquals(expected = watermark, actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.TASKS_LAST_SYNC_UTC))
 
         it.scheduler.advanceTimeBy(delayTime = 10.minutes)
         assertTrue(actual = taskRepository.executeSyncTasks(job = job) is JobResult.Success)
@@ -92,7 +92,7 @@ class TaskRepositoryTest: TestCase() {
         database.taskQueries.upsertTask(Task = queued.toTaskSchema())
         database.jobQueries.upsertJob(Job = Job(userUuid = FakeData.adminAccount.userUuid, entityUuid = queued.uuid, entityType = EntityType.TASK, type = Job.Type.POST).toJobSchema())
         val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.Sync.save { mapOf(AppFile.Sync.Key.TASKS_LAST_SYNC_UTC to expired) }
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.TASKS_LAST_SYNC_UTC) to expired) }
 
         assertTrue(actual = taskRepository.executeSyncTasks(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)) is JobResult.Success)
 
@@ -101,7 +101,7 @@ class TaskRepositoryTest: TestCase() {
         assertNull(actual = taskUseCases.observeTask(uuid = removed.uuid).firstOrNull())
         assertEquals(expected = queued, actual = taskUseCases.observeTask(uuid = queued.uuid).firstOrNull())
         assertEquals(expected = FakeData.task, actual = taskUseCases.observeTask(uuid = FakeData.task.uuid).firstOrNull())
-        assertTrue(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.TASKS_LAST_SYNC_UTC] != expired)
+        assertTrue(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.TASKS_LAST_SYNC_UTC) != expired)
     }
 
     /** Verifies that a tasks sync deletes the local tasks deleted longer than the tombstone retention ago, unless they have a pending or running job, and keeps the recently deleted ones. */

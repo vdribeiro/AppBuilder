@@ -86,14 +86,20 @@ class AccountGatewayTest: TestCase() {
         assertNull(actual = accountUseCases.observeAccount(userUuid = FakeData.user.uuid).firstOrNull())
     }
 
-    /** Verifies that an account without read permission observes no account and fails the fetch job. */
+    /** Verifies that an account without read permission can fetch and observe only its own account. */
     @Test
     fun withoutReadPermission() = runUnitTest {
         val userDependency = dependency.get().getUserDependency(account = FakeData.account.copy(permissions = emptyMap()))
-        val job = Job(userUuid = Uuid.NIL, entityUuid = FakeData.user.uuid, entityType = EntityType.ACCOUNT, type = Job.Type.GET)
+        val accountRepository = userDependency.repositories.accountRepository
+        val accountUseCases = userDependency.useCases.accountUseCases
+        val otherJob = Job(userUuid = Uuid.NIL, entityUuid = FakeData.adminUser.uuid, entityType = EntityType.ACCOUNT, type = Job.Type.GET)
+        val ownJob = Job(userUuid = Uuid.NIL, entityUuid = FakeData.user.uuid, entityType = EntityType.ACCOUNT, type = Job.Type.GET)
 
-        assertNull(actual = userDependency.useCases.accountUseCases.observeAccount(userUuid = FakeData.user.uuid).firstOrNull())
-        assertTrue(actual = userDependency.repositories.accountRepository.executeSyncAccount(job = job) is JobResult.Error)
+        assertTrue(actual = accountRepository.executeSyncAccount(job = otherJob) is JobResult.Error)
+        assertNull(actual = accountUseCases.observeAccount(userUuid = FakeData.adminUser.uuid).firstOrNull())
+
+        assertTrue(actual = accountRepository.executeSyncAccount(job = ownJob) is JobResult.Success)
+        assertEquals(expected = FakeData.user.uuid, actual = accountUseCases.observeAccount(userUuid = FakeData.user.uuid).firstOrNull()?.userUuid)
     }
 
     /** Verifies that executing an account fetch job fails without a user UUID, stores the fetched account, and succeeds without storing anything for a user without an account. */

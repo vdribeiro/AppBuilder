@@ -39,13 +39,13 @@ class EquipmentRepositoryTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .repositories
             .equipmentRepository
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.EQUIPMENTS_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.EQUIPMENTS_LAST_SYNC_UTC))
         assertTrue(actual = equipmentUseCases.observeEquipments().firstOrNull().orEmpty().isEmpty())
 
         val jobResult = equipmentRepository.executeSyncEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.EQUIPMENTS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.EQUIPMENTS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.equipment), actual = equipmentUseCases.observeEquipments().firstOrNull().orEmpty())
     }
 

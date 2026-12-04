@@ -31,12 +31,12 @@ class BuildingEquipmentRepositoryTest: TestCase() {
     fun executeSyncBuildingEquipments() = runUnitTest {
         val graph = dependency.get().getUserDependency(account = FakeData.adminAccount)
         graph.useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC))
 
         val jobResult = graph.repositories.buildingEquipmentRepository.executeSyncBuildingEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_EQUIPMENT, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.equipment), actual = graph.useCases.buildingEquipmentUseCases.observeEquipmentsInBuilding(buildingUuid = FakeData.building.uuid).firstOrNull())
     }
 

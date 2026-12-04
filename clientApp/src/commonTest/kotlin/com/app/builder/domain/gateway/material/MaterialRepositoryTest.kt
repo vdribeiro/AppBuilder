@@ -39,13 +39,13 @@ class MaterialRepositoryTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .repositories
             .materialRepository
-        assertNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.MATERIALS_LAST_SYNC_UTC])
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.MATERIALS_LAST_SYNC_UTC))
         assertTrue(actual = materialUseCases.observeMaterials().firstOrNull().orEmpty().isEmpty())
 
         val jobResult = materialRepository.executeSyncMaterials(job = Job(userUuid = Uuid.NIL, entityType = EntityType.MATERIAL, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.cache().value.orEmpty()[AppFile.Sync.Key.MATERIALS_LAST_SYNC_UTC])
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.MATERIALS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.material), actual = materialUseCases.observeMaterials().firstOrNull().orEmpty())
     }
 
