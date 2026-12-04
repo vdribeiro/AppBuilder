@@ -71,6 +71,7 @@ data class NfcContent(val type: String, val value: String) {
                     type = "uri",
                     value = uriPrefixes.getOrNull(index = payload[0].toInt()).orEmpty() + payload.copyOfRange(fromIndex = 1, toIndex = payload.size).decodeToString()
                 )
+
                 FORMAT_ABSOLUTE_URI -> NfcContent(type = "uri", value = typeName)
                 else -> NfcContent(type = typeName, value = payload.toText())
             }
@@ -189,6 +190,7 @@ sealed interface NfcRecord {
                     "http", "https" -> webUriPattern.matches(input = content)
                     else -> otherUriPattern.matches(input = content)
                 }
+
                 format == Format.MIME && mimeType == NfcInfo.NFC_ACTION_MIME_TYPE -> runCatching { json.decodeFromString<NfcRecord>(string = content) }.isSuccess
                 else -> true
             }
