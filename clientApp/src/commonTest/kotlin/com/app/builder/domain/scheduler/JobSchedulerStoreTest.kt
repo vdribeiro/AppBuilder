@@ -39,7 +39,7 @@ class JobSchedulerStoreTest: TestCase() {
         assertEquals(expected = listOf(first, second), actual = jobStore.observePendingJobs().firstOrNull())
     }
 
-    /** Verifies that upserting a job with an existing uuid replaces it. */
+    /** Verifies that upserting a job with an existing UUID replaces it. */
     @Test
     fun upsertJob() = runUnitTest {
         val jobStore = jobStore()
@@ -51,7 +51,7 @@ class JobSchedulerStoreTest: TestCase() {
         assertEquals(expected = listOf(job.copy(payload = "second")), actual = jobStore.observePendingJobs().firstOrNull())
     }
 
-    /** Verifies that duplicates are counted among pending jobs sharing the user, entity, entity type and type, with and without an entity uuid. */
+    /** Verifies that duplicates are counted among pending jobs sharing the user, entity, entity type and type, with and without an entity UUID. */
     @Test
     fun getDuplicateJobsCount() = runUnitTest {
         val jobStore = jobStore()
@@ -104,7 +104,7 @@ class JobSchedulerStoreTest: TestCase() {
         assertEquals(expected = 0L, actual = jobStore.resetZombieJobs())
     }
 
-    /** Verifies that a job's state, attempt and next attempt are updated by uuid, and that an unknown job reports no update. */
+    /** Verifies that a job's state, attempt and next attempt are updated by UUID, and that an unknown job reports no update. */
     @Test
     fun updateJobStateAndAttempt() = runUnitTest {
         val jobStore = jobStore()
@@ -121,7 +121,7 @@ class JobSchedulerStoreTest: TestCase() {
         assertEquals(expected = listOf(retried), actual = jobDao.getJobsByState(states = listOf(Job.State.FAILED)).awaitAsList().map { it.toJob() })
     }
 
-    /** Verifies that the active entity uuids are those of the pending and running jobs of the entity type, leaving out finished jobs, other entity types and jobs without an entity. */
+    /** Verifies that the active entity UUIDs are those of the pending and running jobs of the entity type, leaving out finished jobs, other entity types and jobs without an entity. */
     @Test
     fun getActiveEntityUuids() = runUnitTest {
         val jobStore = jobStore()

@@ -43,7 +43,7 @@ class BuildingUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
 
-    /** Verifies that fetching a single building returns it, and null for an unknown uuid. */
+    /** Verifies that fetching a single building returns it, and null for an unknown UUID. */
     @Test
     fun getBuilding() = runServerTest {
         val buildingUseCases = dependency.get()

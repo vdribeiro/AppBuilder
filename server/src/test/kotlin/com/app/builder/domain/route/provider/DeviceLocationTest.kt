@@ -76,7 +76,7 @@ class DeviceLocationTest: TestCase() {
         assertEquals(expected = listOf(adminDeviceLocation), actual = listOf(response.body<DeviceLocation>().unstamped()))
     }
 
-    /** Verifies fetching a single device location by uuid: returns the device location, 404s when missing, and 400s on a malformed uuid. */
+    /** Verifies fetching a single device location by UUID: returns the device location, 404s when missing, and 400s on a malformed UUID. */
     @Test
     fun getDeviceLocation() = runServerTest {
         installRouting()
@@ -91,7 +91,7 @@ class DeviceLocationTest: TestCase() {
         assertEquals(expected = listOf(adminDeviceLocation), actual = listOf(response.body<DeviceLocation>().unstamped()))
     }
 
-    /** Verifies that fetching device locations paginates using the modifiedAt/uuid cursor. */
+    /** Verifies that fetching device locations paginates using the modifiedAt/UUID cursor. */
     @Test
     fun getDeviceLocationsPaginated() = runServerTest {
         installRouting()
@@ -118,7 +118,7 @@ class DeviceLocationTest: TestCase() {
         assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<DeviceLocation>>().unstamped())
     }
 
-    /** Verifies that a user without any device location permission creates its own device location and reads it back, alone, from the list and by uuid. */
+    /** Verifies that a user without any device location permission creates its own device location and reads it back, alone, from the list and by UUID. */
     @Test
     fun userWithoutPermissionReachesItsOwnDeviceLocations() = runServerTest {
         installRouting()

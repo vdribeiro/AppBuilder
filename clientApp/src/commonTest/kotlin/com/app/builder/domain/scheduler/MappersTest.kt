@@ -31,7 +31,7 @@ class MappersTest: TestCase() {
         assertEquals(expected = retried, actual = retried.toJobSchema().toJob())
     }
 
-    /** Verifies that a job identifies itself to the server through its request uuid and creation instant. */
+    /** Verifies that a job identifies itself to the server through its request UUID and creation instant. */
     @Test
     fun jobHeaderMap() = runUnitTest {
         val job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)

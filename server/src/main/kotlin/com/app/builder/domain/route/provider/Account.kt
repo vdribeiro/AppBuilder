@@ -27,7 +27,7 @@ import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
 /**
- * Configures the account routes. Accounts are identified by the uuid of the user they belong to, and are created through the registration route.
+ * Configures the account routes. Accounts are identified by the UUID of the user they belong to, and are created through the registration route.
  *
  * @param permissionService The permission service, updated whenever an account changes.
  * @param accountUseCases The collection of use cases handling account logic.

@@ -61,7 +61,7 @@ class DeviceLocationDetailScreenStoreTest: TestCase() {
         assertEquals(expected = FakeData.adminUser.name, actual = state.userNames[stored.userUuid])
     }
 
-    /** Verifies that the store shows no device location for an invalid uuid. */
+    /** Verifies that the store shows no device location for an invalid UUID. */
     @Test
     fun invalidUuidShowsNothing() = runUnitTest {
         val store = store(useCases = storedDeviceLocationUseCases(), deviceLocationUuid = "not-a-uuid")

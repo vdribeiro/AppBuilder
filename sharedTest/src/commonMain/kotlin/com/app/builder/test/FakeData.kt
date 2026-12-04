@@ -250,7 +250,7 @@ object FakeData {
     )
 
     /**
-     * Builds a registration form for a new user, based on [user] and [account] with a fresh uuid.
+     * Builds a registration form for a new user, based on [user] and [account] with a fresh UUID.
      *
      * @param username The login username of the new account.
      * @param permissions The permissions granted to the new account.

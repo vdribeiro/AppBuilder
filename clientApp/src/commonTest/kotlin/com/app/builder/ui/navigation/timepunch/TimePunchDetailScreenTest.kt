@@ -83,7 +83,7 @@ class TimePunchDetailScreenTest: TestCase() {
      * Renders the time punch detail screen of the time punch with [timePunchUuid] with a single user picker, as the time punch entry provider does.
      *
      * @param useCases The use cases backing the stores.
-     * @param timePunchUuid The uuid of the time punch to display.
+     * @param timePunchUuid The UUID of the time punch to display.
      * @param new Whether the time punch is new and not stored yet.
      * @return The [TimePunchStores] rendered.
      */

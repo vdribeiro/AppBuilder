@@ -27,7 +27,7 @@ class UuidTest: TestCase() {
         return uuid
     }
 
-    /** Verifies uuid generates distinct, well-formed UUIDs on each call. */
+    /** Verifies UUID generates distinct, well-formed UUIDs on each call. */
     @Test
     fun generateUuid() = runUnitTest {
         val uuid = testUuid(uuid = uuid())

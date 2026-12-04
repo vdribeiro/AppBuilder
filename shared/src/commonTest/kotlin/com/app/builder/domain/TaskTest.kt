@@ -13,7 +13,7 @@ import com.app.builder.test.TestCase
 
 class TaskTest: TestCase() {
 
-    /** Verifies a default task is an empty, undeleted TODO stamped with the current time and a fresh uuid. */
+    /** Verifies a default task is an empty, undeleted TODO stamped with the current time and a fresh UUID. */
     @Test
     fun defaults() = runUnitTest {
         val task = Task()
@@ -35,7 +35,7 @@ class TaskTest: TestCase() {
         )
     }
 
-    /** Verifies a task decodes from JSON holding only its uuid, filling every other field from its defaults. */
+    /** Verifies a task decodes from JSON holding only its UUID, filling every other field from its defaults. */
     @Test
     fun decodeFillsDefaults() = runUnitTest {
         val uuid = FakeData.task.uuid

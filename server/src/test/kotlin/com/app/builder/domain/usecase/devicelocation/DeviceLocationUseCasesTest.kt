@@ -23,7 +23,7 @@ import com.app.builder.test.unstamped
 
 class DeviceLocationUseCasesTest: TestCase() {
 
-    /** Verifies that a device location fix can be upserted and retrieved, from the list and by uuid. */
+    /** Verifies that a device location fix can be upserted and retrieved, from the list and by UUID. */
     @Test
     fun crudDeviceLocations() = runServerTest {
         val deviceLocationUseCases = dependency.get()
@@ -75,7 +75,7 @@ class DeviceLocationUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = other.user.uuid).firstOrNull().orEmpty().isEmpty())
     }
 
-    /** Verifies that fetching device locations filters by the time the server stored them, however old their modification time, and paginates using the receivedAt/uuid cursor. */
+    /** Verifies that fetching device locations filters by the time the server stored them, however old their modification time, and paginates using the receivedAt/UUID cursor. */
     @Test
     fun getDeviceLocationsSinceLastSyncAndPaginated() = runServerTest {
         val deviceLocationUseCases = dependency.get()

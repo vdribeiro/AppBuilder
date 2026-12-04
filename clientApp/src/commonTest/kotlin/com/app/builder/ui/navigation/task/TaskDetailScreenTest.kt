@@ -64,7 +64,7 @@ class TaskDetailScreenTest: TestCase() {
      * Renders the task detail screen of the task with [taskUuid] with an action bar offering every task detail action, as the task entry provider does.
      *
      * @param useCases The use cases backing the stores.
-     * @param taskUuid The uuid of the task to display.
+     * @param taskUuid The UUID of the task to display.
      * @param new Whether the task is new and not stored yet.
      * @return The [TaskDetailScreenStore] and the [SessionStore] rendered.
      */

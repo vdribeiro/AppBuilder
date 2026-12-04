@@ -193,11 +193,11 @@ suspend fun ApplicationCall.validateLastSync(lastSyncUtc: Instant): Boolean {
 private fun ApplicationCall.getJwtPayload(): Payload? = principal<JWTPrincipal>()?.payload
 
 /**
- * Get the user uuid from the JWT payload.
+ * Get the user UUID from the JWT payload.
  * Logs an error to telemetry if the process fails.
  *
  * @receiver [ApplicationCall] The context of the call.
- * @return [Uuid] The user uuid, or null if it fails.
+ * @return [Uuid] The user UUID, or null if it fails.
  */
 suspend fun ApplicationCall.getUserUuid(): Uuid? = runCatching {
     getJwtPayload()!!.subject.toUuid()!!
@@ -295,7 +295,7 @@ suspend fun ApplicationCall.validateActive(permissionService: PermissionService)
 }.getOrDefault(defaultValue = false)
 
 /**
- * Records a registry entry for the current request, sourcing client and device metadata from the request headers and the authenticated user's uuid from the JWT payload.
+ * Records a registry entry for the current request, sourcing client and device metadata from the request headers and the authenticated user's UUID from the JWT payload.
  * This is best-effort telemetry, not a business invariant: it never touches the response, and any failure (missing header, unparseable value, unauthenticated call) is only logged.
  *
  * @receiver [ApplicationCall] The context of the call.

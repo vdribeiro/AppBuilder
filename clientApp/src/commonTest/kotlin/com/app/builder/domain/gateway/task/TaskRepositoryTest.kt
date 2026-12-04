@@ -270,7 +270,7 @@ class TaskRepositoryTest: TestCase() {
         assertEquals(expected = FakeData.task, actual = taskUseCases.observeTask(uuid = FakeData.task.uuid).firstOrNull())
     }
 
-    /** Verifies that a single task sync job without an entity uuid fails. */
+    /** Verifies that a single task sync job without an entity UUID fails. */
     @Test
     fun executeSyncTaskWithoutEntityUuid() = runUnitTest {
         val taskRepository = dependency.get()

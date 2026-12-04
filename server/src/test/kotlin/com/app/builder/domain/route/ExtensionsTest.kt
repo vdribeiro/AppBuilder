@@ -148,7 +148,7 @@ class ExtensionsTest: TestCase() {
         }
     }
 
-    /** Verifies that getUserUuid() extracts the subject from a valid token and rejects a token whose subject is not a uuid. */
+    /** Verifies that getUserUuid() extracts the subject from a valid token and rejects a token whose subject is not a UUID. */
     @Test
     fun getUserUuid() = runServerTest {
         installRouting()

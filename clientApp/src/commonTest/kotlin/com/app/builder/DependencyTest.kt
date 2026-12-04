@@ -38,7 +38,7 @@ class DependencyTest: TestCase() {
         ClientFlags.set { it.copy(http = true) }
     }
 
-    /** Verifies that a user graph retains the original app graph and carries the given user uuid. */
+    /** Verifies that a user graph retains the original app graph and carries the given user UUID. */
     @Test
     fun noOpDependency() = runUnitTest {
         val dependency = Dependency.AppGraph(
@@ -51,7 +51,7 @@ class DependencyTest: TestCase() {
         assertEquals(expected = dependency, actual = userGraph.dependency)
     }
 
-    /** Verifies that a null or guest uuid resolves to the guest graph, a user with a stored account to their own graph, and an unknown user to nothing. */
+    /** Verifies that a null or guest UUID resolves to the guest graph, a user with a stored account to their own graph, and an unknown user to nothing. */
     @Test
     fun getUserGraph() = runUnitTest {
         val appGraph = dependency.get()

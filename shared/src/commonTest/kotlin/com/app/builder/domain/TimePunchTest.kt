@@ -13,7 +13,7 @@ import com.app.builder.test.TestCase
 
 class TimePunchTest: TestCase() {
 
-    /** Verifies a default time punch is an undeleted manual punch at the current time with a fresh uuid. */
+    /** Verifies a default time punch is an undeleted manual punch at the current time with a fresh UUID. */
     @Test
     fun defaults() = runUnitTest {
         val timePunch = TimePunch(userUuid = FakeData.user.uuid)
@@ -34,7 +34,7 @@ class TimePunchTest: TestCase() {
         )
     }
 
-    /** Verifies a time punch decodes from JSON holding only its uuid and user uuid, filling every other field from its defaults. */
+    /** Verifies a time punch decodes from JSON holding only its UUID and user UUID, filling every other field from its defaults. */
     @Test
     fun decodeFillsDefaults() = runUnitTest {
         val uuid = FakeData.timePunch.uuid

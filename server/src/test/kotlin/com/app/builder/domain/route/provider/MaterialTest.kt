@@ -72,7 +72,7 @@ class MaterialTest: TestCase() {
         assertEquals(expected = FakeData.material, actual = response.body<Material>().unstamped())
     }
 
-    /** Verifies fetching a single material by uuid: returns the material, 404s when missing, and 400s on a malformed uuid. */
+    /** Verifies fetching a single material by UUID: returns the material, 404s when missing, and 400s on a malformed UUID. */
     @Test
     fun getMaterial() = runServerTest {
         installRouting()
@@ -87,7 +87,7 @@ class MaterialTest: TestCase() {
         assertEquals(expected = FakeData.material, actual = response.body<Material>().unstamped())
     }
 
-    /** Verifies that fetching materials paginates using the modifiedAt/uuid cursor. */
+    /** Verifies that fetching materials paginates using the modifiedAt/UUID cursor. */
     @Test
     fun getMaterialsPaginated() = runServerTest {
         installRouting()

@@ -37,7 +37,7 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
  * @param database The database the pages are saved to.
  * @param url The URL of the collection.
  * @param lastSyncKey The key of the watermark.
- * @param uuidOf Returns the uuid of an item.
+ * @param uuidOf Returns the UUID of an item.
  * @param receivedAtOf Returns the server receipt time of an item.
  * @param savePage Saves a page of items, inside a transaction.
  * @param deleteStale Deletes the stale rows, inside a transaction. Receives the UUIDs of every item fetched after a full sync, or `null` after a delta sync.
@@ -105,9 +105,9 @@ internal suspend inline fun <reified T> HttpClient.syncCollection(
  *
  * @param T The type of the items.
  * @param items The items of the page.
- * @param uuidOf Returns the uuid of an item.
+ * @param uuidOf Returns the UUID of an item.
  * @param modifiedAtOf Returns the time an item was last updated.
- * @param getLocal Returns the uuid and `modifiedAt` of the local rows with the given uuids.
+ * @param getLocal Returns the UUID and `modifiedAt` of the local rows with the given UUIDs.
  * @param upsert Saves an item.
  */
 internal suspend fun <T> mergePage(
@@ -130,10 +130,10 @@ internal suspend fun <T> mergePage(
  *
  * @receiver The scheduler holding the jobs.
  * @param entityType The entity type of the rows.
- * @param receivedUuids The uuids of the rows a full sync received, or `null` after a delta sync.
- * @param getDeleted Returns the uuid and `deletedAt` of the deleted local rows.
- * @param getUuids Returns the uuids of the local rows a full sync replaces.
- * @param delete Deletes the local rows with the given uuids.
+ * @param receivedUuids The UUIDs of the rows a full sync received, or `null` after a delta sync.
+ * @param getDeleted Returns the UUID and `deletedAt` of the deleted local rows.
+ * @param getUuids Returns the UUIDs of the local rows a full sync replaces.
+ * @param delete Deletes the local rows with the given UUIDs.
  */
 internal suspend fun Scheduler.deleteStaleRows(
     entityType: EntityType,
@@ -150,7 +150,7 @@ internal suspend fun Scheduler.deleteStaleRows(
 }
 
 /**
- * Runs the sync job of one item: fetches the item of [url] with the uuid of the [job] and saves it with [save].
+ * Runs the sync job of one item: fetches the item of [url] with the UUID of the [job] and saves it with [save].
  *
  * @param T The type of the item.
  * @receiver The HTTP client used to fetch the item.
@@ -244,9 +244,9 @@ internal suspend inline fun <reified T> HttpClient.postItem(
  * Queues a job fetching the rows of [entityType], or only the row with [entityUuid].
  *
  * @receiver The scheduler the job is queued on.
- * @param userUuid The uuid of the user the job runs for.
+ * @param userUuid The UUID of the user the job runs for.
  * @param entityType The entity type of the rows.
- * @param entityUuid The uuid of the row to fetch, or `null` to fetch every row changed since the last sync.
+ * @param entityUuid The UUID of the row to fetch, or `null` to fetch every row changed since the last sync.
  */
 internal suspend fun Scheduler.queueGet(userUuid: Uuid, entityType: EntityType, entityUuid: Uuid? = null) =
     queue(job = Job(userUuid = userUuid, entityUuid = entityUuid, entityType = entityType, type = Job.Type.GET))

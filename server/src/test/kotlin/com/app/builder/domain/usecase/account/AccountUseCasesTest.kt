@@ -19,7 +19,7 @@ import com.app.builder.test.unstamped
 
 class AccountUseCasesTest: TestCase() {
 
-    /** Verifies that an existing account can be retrieved by user uuid and updated, and that a missing one is neither found nor created. */
+    /** Verifies that an existing account can be retrieved by user UUID and updated, and that a missing one is neither found nor created. */
     @Test
     fun upsertAndGetAccount() = runServerTest {
         val accountUseCases = dependency.get()

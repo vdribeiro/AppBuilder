@@ -73,7 +73,7 @@ class TimePunchUseCasesTest: TestCase() {
         )
     }
 
-    /** Verifies that fetching a single time punch returns it, its device location uuid included, and not found for an unknown uuid. */
+    /** Verifies that fetching a single time punch returns it, its device location UUID included, and not found for an unknown UUID. */
     @Test
     fun getTimePunch() = runServerTest {
         val timePunchUseCases = dependency.get()

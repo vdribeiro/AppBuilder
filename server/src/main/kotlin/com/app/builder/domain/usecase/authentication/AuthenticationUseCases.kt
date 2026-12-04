@@ -33,7 +33,7 @@ interface AuthenticationUseCases {
      * Invalidates the session associated with [refreshToken].
      *
      * @param refreshToken The refresh token identifying the session to terminate.
-     * @return [Outcome.Success] with the uuid of the user the session belonged to, [Outcome.Rejected] when no session matches, or [Outcome.Error] when the operation failed.
+     * @return [Outcome.Success] with the UUID of the user the session belonged to, [Outcome.Rejected] when no session matches, or [Outcome.Error] when the operation failed.
      */
     suspend fun logout(refreshToken: String): Outcome<Uuid>
 
@@ -51,7 +51,7 @@ interface AuthenticationUseCases {
      * A session that gives [ServerConfigs.maxPasswordAttempts] wrong current passwords without a successful change in between is ended.
      *
      * @param passwordChange The refresh token of the session, the current password and the new one.
-     * @return [PasswordChangeOutcome.Success] with the uuid of the user the account belongs to, [PasswordChangeOutcome.InvalidPassword] when the current password is wrong, with the attempts left, or the new one is blank, shorter than [ServerConfigs.minPasswordLength] or longer than 72 bytes, or the other [PasswordChangeOutcome] telling why it wasn't changed.
+     * @return [PasswordChangeOutcome.Success] with the UUID of the user the account belongs to, [PasswordChangeOutcome.InvalidPassword] when the current password is wrong, with the attempts left, or the new one is blank, shorter than [ServerConfigs.minPasswordLength] or longer than 72 bytes, or the other [PasswordChangeOutcome] telling why it wasn't changed.
      */
     suspend fun changePassword(passwordChange: PasswordChange): PasswordChangeOutcome
 }

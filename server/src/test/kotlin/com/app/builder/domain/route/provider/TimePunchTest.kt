@@ -76,7 +76,7 @@ class TimePunchTest: TestCase() {
         assertEquals(expected = adminTimePunch, actual = response.body<TimePunch>().unstamped())
     }
 
-    /** Verifies fetching a single time punch by uuid: returns the time punch, 404s when missing, and 400s on a malformed uuid. */
+    /** Verifies fetching a single time punch by UUID: returns the time punch, 404s when missing, and 400s on a malformed UUID. */
     @Test
     fun getTimePunch() = runServerTest {
         installRouting()
@@ -91,7 +91,7 @@ class TimePunchTest: TestCase() {
         assertEquals(expected = adminTimePunch, actual = response.body<TimePunch>().unstamped())
     }
 
-    /** Verifies that fetching time punches paginates using the modifiedAt/uuid cursor. */
+    /** Verifies that fetching time punches paginates using the modifiedAt/UUID cursor. */
     @Test
     fun getTimePunchesPaginated() = runServerTest {
         installRouting()
@@ -118,7 +118,7 @@ class TimePunchTest: TestCase() {
         assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<TimePunch>>().unstamped())
     }
 
-    /** Verifies that a user without any time punch permission creates its own time punch and reads it back, alone, from the list and by uuid. */
+    /** Verifies that a user without any time punch permission creates its own time punch and reads it back, alone, from the list and by UUID. */
     @Test
     fun userWithoutPermissionReachesItsOwnTimePunches() = runServerTest {
         installRouting()

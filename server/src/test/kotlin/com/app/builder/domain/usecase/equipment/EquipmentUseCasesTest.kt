@@ -43,7 +43,7 @@ class EquipmentUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
 
-    /** Verifies that fetching a single equipment returns it, and null for an unknown uuid. */
+    /** Verifies that fetching a single equipment returns it, and null for an unknown UUID. */
     @Test
     fun getEquipment() = runServerTest {
         val equipmentUseCases = dependency.get()

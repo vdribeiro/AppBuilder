@@ -75,7 +75,7 @@ class TagManagerTest: TestCase() {
         assertEquals(expected = DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TASK), actual = deepLink)
     }
 
-    /** Verifies that a task upsert record creates a task with the record's uuid. */
+    /** Verifies that a task upsert record creates a task with the record's UUID. */
     @Test
     fun taskUpsertRecordCreatesTheTask() = runUnitTest {
         val useCases = loggedInUseCases()
@@ -88,7 +88,7 @@ class TagManagerTest: TestCase() {
         tagManager.stop()
     }
 
-    /** Verifies that a task upsert record without a uuid creates a task with a new one. */
+    /** Verifies that a task upsert record without a UUID creates a task with a new one. */
     @Test
     fun taskUpsertRecordWithoutUuidCreatesANewTask() = runUnitTest {
         val useCases = loggedInUseCases()
@@ -102,7 +102,7 @@ class TagManagerTest: TestCase() {
         assertEquals(expected = 1, actual = created.size)
     }
 
-    /** Verifies that a time punch upsert record creates a new NFC time punch for the current user, whatever the uuid of the record. */
+    /** Verifies that a time punch upsert record creates a new NFC time punch for the current user, whatever the UUID of the record. */
     @Test
     fun timePunchUpsertRecordCreatesANewTimePunch() = runUnitTest {
         val useCases = loggedInUseCases()
@@ -150,7 +150,7 @@ class TagManagerTest: TestCase() {
         assertEquals(expected = fix.uuid, actual = created.single().deviceLocationUuid)
     }
 
-    /** Verifies that a user upsert record creates a user with the record's uuid. */
+    /** Verifies that a user upsert record creates a user with the record's UUID. */
     @Test
     fun userUpsertRecordCreatesTheUser() = runUnitTest {
         val useCases = loggedInUseCases()

@@ -64,7 +64,7 @@ class EquipmentUserUseCasesTest: TestCase() {
         assertEquals(expected = listOf(element = relinked), actual = links.unstamped())
     }
 
-    /** Verifies that fetching a single equipment user returns it, and not found for an unknown uuid. */
+    /** Verifies that fetching a single equipment user returns it, and not found for an unknown UUID. */
     @Test
     fun getEquipmentUser() = runServerTest {
         val equipmentUserUseCases = dependency.get()

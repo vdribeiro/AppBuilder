@@ -231,7 +231,7 @@ class UserRepositoryTest: TestCase() {
         assertEquals(expected = FakeData.adminUser, actual = userUseCases.observeUser(uuid = FakeData.adminUser.uuid).firstOrNull())
     }
 
-    /** Verifies that a single user sync job without an entity uuid fails. */
+    /** Verifies that a single user sync job without an entity UUID fails. */
     @Test
     fun executeSyncUserWithoutEntityUuid() = runUnitTest {
         val userRepository = dependency.get()

@@ -43,7 +43,7 @@ class TaskUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
 
-    /** Verifies that fetching a single task returns it, and null for an unknown uuid. */
+    /** Verifies that fetching a single task returns it, and null for an unknown UUID. */
     @Test
     fun getTask() = runServerTest {
         val taskUseCases = dependency.get()

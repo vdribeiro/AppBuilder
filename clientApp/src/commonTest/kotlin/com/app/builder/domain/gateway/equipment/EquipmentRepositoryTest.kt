@@ -191,7 +191,7 @@ class EquipmentRepositoryTest: TestCase() {
         assertEquals(expected = FakeData.equipment, actual = equipmentUseCases.observeEquipment(uuid = FakeData.equipment.uuid).firstOrNull())
     }
 
-    /** Verifies that a single equipment sync job without an entity uuid fails. */
+    /** Verifies that a single equipment sync job without an entity UUID fails. */
     @Test
     fun executeSyncEquipmentWithoutEntityUuid() = runUnitTest {
         val equipmentRepository = dependency.get()

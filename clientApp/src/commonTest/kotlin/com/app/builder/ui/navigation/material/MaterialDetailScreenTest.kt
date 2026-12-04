@@ -72,7 +72,7 @@ class MaterialDetailScreenTest: TestCase() {
      * Renders the material detail screen of the material with [materialUuid] with an action bar offering every material detail action, as the material entry provider does.
      *
      * @param useCases The use cases backing the stores.
-     * @param materialUuid The uuid of the material to display.
+     * @param materialUuid The UUID of the material to display.
      * @param new Whether the material is new and not stored yet.
      * @return The [MaterialDetailScreenStore], the [SessionStore] and the building picker store rendered.
      */

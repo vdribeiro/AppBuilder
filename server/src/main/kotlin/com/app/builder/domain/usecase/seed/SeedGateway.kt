@@ -324,7 +324,7 @@ class SeedGateway(
      * Inserts the accounts whose user has no account and whose username is not stored yet.
      *
      * @param registrations The registrations holding the accounts to insert.
-     * @param passwordHashes The hashed password of each account, by the uuid of its user.
+     * @param passwordHashes The hashed password of each account, by the UUID of its user.
      */
     private suspend fun insertMissingAccounts(registrations: List<RegistrationForm>, passwordHashes: Map<Uuid, String>) {
         val stored = UserAccountTable
@@ -348,12 +348,12 @@ class SeedGateway(
     }
 
     /**
-     * Inserts the entities whose uuid is not stored in this table yet, keeping the first of the entities that share a uuid.
+     * Inserts the entities whose UUID is not stored in this table yet, keeping the first of the entities that share a UUID.
      *
      * @receiver The table to insert into.
      * @param uuid The column identifying the rows of the table.
      * @param entities The entities to insert.
-     * @param uuidOf Gets the uuid of an entity.
+     * @param uuidOf Gets the UUID of an entity.
      * @param body Sets the columns of the row of an entity.
      */
     private suspend fun <E> Table.insertMissing(

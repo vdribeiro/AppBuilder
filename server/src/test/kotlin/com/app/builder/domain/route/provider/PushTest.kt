@@ -90,7 +90,7 @@ class PushTest: TestCase() {
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post<DeviceToken>(request = HttpRequest(url = URL.DeviceTokens), body = registration).status)
     }
 
-    /** Verifies that registering a device token rejects a blank token or a missing device uuid. */
+    /** Verifies that registering a device token rejects a blank token or a missing device UUID. */
     @Test
     fun deviceTokenInvalidParameters() = runServerTest {
         installRouting()

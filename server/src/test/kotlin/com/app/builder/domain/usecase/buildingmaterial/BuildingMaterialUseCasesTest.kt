@@ -64,7 +64,7 @@ class BuildingMaterialUseCasesTest: TestCase() {
         assertEquals(expected = listOf(element = relinked), actual = links.unstamped())
     }
 
-    /** Verifies that fetching a single building material returns it, and not found for an unknown uuid. */
+    /** Verifies that fetching a single building material returns it, and not found for an unknown UUID. */
     @Test
     fun getBuildingMaterial() = runServerTest {
         val buildingMaterialUseCases = dependency.get()

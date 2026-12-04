@@ -90,7 +90,7 @@ class EquipmentDetailScreenTest: TestCase() {
      * Renders the equipment detail screen of the equipment with [equipmentUuid] with an action bar offering every equipment detail action, as the equipment entry provider does.
      *
      * @param useCases The use cases backing the stores.
-     * @param equipmentUuid The uuid of the equipment to display.
+     * @param equipmentUuid The UUID of the equipment to display.
      * @param new Whether the equipment is new and not stored yet.
      * @return The stores rendered.
      */

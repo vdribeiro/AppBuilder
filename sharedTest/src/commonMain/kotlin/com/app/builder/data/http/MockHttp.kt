@@ -96,12 +96,12 @@ fun MockRequestHandleScope.respondMock(
 fun String.isItemOf(url: URL): Boolean = substringBeforeLast(delimiter = '/') == url.path && substringAfterLast(delimiter = '/').toUuid() != null
 
 /**
- * Responds with the row whose uuid is the last segment of the request path, or 404 Not Found when no row has it.
+ * Responds with the row whose UUID is the last segment of the request path, or 404 Not Found when no row has it.
  *
  * @param T The type of the rows.
  * @param request The request addressing the row.
- * @param rows The rows to look the uuid up in.
- * @param uuidOf Gets the uuid of a row.
+ * @param rows The rows to look the UUID up in.
+ * @param uuidOf Gets the UUID of a row.
  * @return [HttpResponseData] to send.
  */
 inline fun <reified T> MockRequestHandleScope.respondItem(request: HttpRequestData, rows: List<T>, uuidOf: (T) -> Uuid): HttpResponseData {

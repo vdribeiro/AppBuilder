@@ -487,7 +487,7 @@ class AuthenticationGateway(
     /**
      * Observes the unique identifier of the authenticated user.
      *
-     * @return A [Flow] emitting the authenticated user's uuid, or null when no user is authenticated.
+     * @return A [Flow] emitting the authenticated user's UUID, or null when no user is authenticated.
      */
     private fun observeCurrentUserUuid(): Flow<Uuid?> =
         flow { emitAll(flow = AppFile.Preferences.cache()) }

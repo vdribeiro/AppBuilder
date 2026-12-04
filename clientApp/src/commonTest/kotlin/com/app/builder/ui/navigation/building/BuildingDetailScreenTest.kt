@@ -120,7 +120,7 @@ class BuildingDetailScreenTest: TestCase() {
      * Renders the building detail screen of the building with [buildingUuid] with an action bar offering every building detail action, as the building entry provider does.
      *
      * @param useCases The use cases backing the stores.
-     * @param buildingUuid The uuid of the building to display.
+     * @param buildingUuid The UUID of the building to display.
      * @param new Whether the building is new and not stored yet.
      * @param deviceLocationProvider The location provider the screen reads.
      * @param permissionManager The permission manager the screen asks for the location permission.

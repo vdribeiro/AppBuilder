@@ -43,7 +43,7 @@ class PushProviderTest: TestCase() {
         assertEquals(expected = listOf<PushPayload>(payload), actual = received)
     }
 
-    /** Verifies that handling the same payload uuid twice is ignored the second time. */
+    /** Verifies that handling the same payload UUID twice is ignored the second time. */
     @Test
     fun duplicatePushPayloadIsIgnored() = runUnitTest {
         val payload = PushPayload.Flags()
@@ -52,7 +52,7 @@ class PushProviderTest: TestCase() {
         assertFalse(actual = PushProvider.handlePushPayload(pushPayload = payload))
     }
 
-    /** Verifies that once more than [ClientConfigs.maxHandledPayloads] payloads were handled, the oldest uuid is forgotten and handled again while the newer ones are still ignored. */
+    /** Verifies that once more than [ClientConfigs.maxHandledPayloads] payloads were handled, the oldest UUID is forgotten and handled again while the newer ones are still ignored. */
     @Test
     fun handledPayloadHistoryEvictsTheOldestUuid() = runUnitTest {
         ClientConfigs.set { it.copy(maxHandledPayloads = 2) }

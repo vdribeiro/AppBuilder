@@ -61,10 +61,10 @@ interface JobStore {
     suspend fun updateJobStateAndAttempt(job: Job): Boolean
 
     /**
-     * Gets the uuids of the entities of [entityType] with a job either awaiting or currently in execution.
+     * Gets the UUIDs of the entities of [entityType] with a job either awaiting or currently in execution.
      *
      * @param entityType The entity type of the jobs.
-     * @return The uuids of the entities with a pending or running job.
+     * @return The UUIDs of the entities with a pending or running job.
      */
     suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid>
 }

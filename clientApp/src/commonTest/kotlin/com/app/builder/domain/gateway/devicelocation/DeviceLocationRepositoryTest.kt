@@ -205,7 +205,7 @@ class DeviceLocationRepositoryTest: TestCase() {
         assertEquals(expected = FakeData.deviceLocation, actual = deviceLocationUseCases.observeDeviceLocation(uuid = FakeData.deviceLocation.uuid).firstOrNull())
     }
 
-    /** Verifies that a single device location sync job without an entity uuid fails. */
+    /** Verifies that a single device location sync job without an entity UUID fails. */
     @Test
     fun executeSyncDeviceLocationWithoutEntityUuid() = runUnitTest {
         val deviceLocationRepository = dependency.get()

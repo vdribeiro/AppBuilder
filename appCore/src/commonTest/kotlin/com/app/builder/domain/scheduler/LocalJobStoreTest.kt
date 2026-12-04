@@ -13,7 +13,7 @@ import com.app.builder.test.TestCase
 
 class LocalJobStoreTest: TestCase() {
 
-    /** Verifies that upserting a job with an existing uuid replaces it instead of adding a second entry. */
+    /** Verifies that upserting a job with an existing UUID replaces it instead of adding a second entry. */
     @Test
     fun upsertReplacesJobWithTheSameUuid() = runUnitTest {
         val jobStore = LocalJobStore()
@@ -39,7 +39,7 @@ class LocalJobStoreTest: TestCase() {
         assertTrue(actual = observed.all { it.state == Job.State.PENDING })
     }
 
-    /** Verifies that cancelling pending jobs only cancels pending jobs matching the user, entity type, entity uuid and job type of the blueprint. */
+    /** Verifies that cancelling pending jobs only cancels pending jobs matching the user, entity type, entity UUID and job type of the blueprint. */
     @Test
     fun cancelPendingJobsOnlyCancelsMatchingPendingJobs() = runUnitTest {
         val jobStore = LocalJobStore()
@@ -63,7 +63,7 @@ class LocalJobStoreTest: TestCase() {
         assertEquals(expected = Job.State.RUNNING, actual = states[running.uuid])
     }
 
-    /** Verifies that the duplicate count only includes pending jobs sharing the blueprint's user, entity type, entity uuid and job type. */
+    /** Verifies that the duplicate count only includes pending jobs sharing the blueprint's user, entity type, entity UUID and job type. */
     @Test
     fun getDuplicateJobsCountOnlyCountsMatchingPendingJobs() = runUnitTest {
         val jobStore = LocalJobStore()
@@ -110,7 +110,7 @@ class LocalJobStoreTest: TestCase() {
         assertEquals(expected = other, actual = jobStore.jobs.value.first { it.uuid == other.uuid })
     }
 
-    /** Verifies that the active entity uuids are those of the pending and running jobs of the entity type, leaving out finished jobs, other entity types and jobs without an entity. */
+    /** Verifies that the active entity UUIDs are those of the pending and running jobs of the entity type, leaving out finished jobs, other entity types and jobs without an entity. */
     @Test
     fun getActiveEntityUuids() = runUnitTest {
         val jobStore = LocalJobStore()

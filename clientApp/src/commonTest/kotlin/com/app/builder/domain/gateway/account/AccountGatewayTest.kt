@@ -96,7 +96,7 @@ class AccountGatewayTest: TestCase() {
         assertTrue(actual = userDependency.repositories.accountRepository.executeSyncAccount(job = job) is JobResult.Error)
     }
 
-    /** Verifies that executing an account fetch job fails without a user uuid, stores the fetched account, and succeeds without storing anything for a user without an account. */
+    /** Verifies that executing an account fetch job fails without a user UUID, stores the fetched account, and succeeds without storing anything for a user without an account. */
     @Test
     fun executeSyncAccount() = runUnitTest {
         val userDependency = dependency.get().getUserDependency(account = readOnlyAccount)

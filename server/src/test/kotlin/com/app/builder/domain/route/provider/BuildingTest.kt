@@ -90,7 +90,7 @@ class BuildingTest: TestCase() {
         }
     }
 
-    /** Verifies fetching a single building by uuid: returns the building, 404s when missing, and 400s on a malformed uuid. */
+    /** Verifies fetching a single building by UUID: returns the building, 404s when missing, and 400s on a malformed UUID. */
     @Test
     fun getBuilding() = runServerTest {
         installRouting()
@@ -105,7 +105,7 @@ class BuildingTest: TestCase() {
         assertEquals(expected = FakeData.building, actual = response.body<Building>().unstamped())
     }
 
-    /** Verifies that fetching buildings paginates using the modifiedAt/uuid cursor. */
+    /** Verifies that fetching buildings paginates using the modifiedAt/UUID cursor. */
     @Test
     fun getBuildingsPaginated() = runServerTest {
         installRouting()

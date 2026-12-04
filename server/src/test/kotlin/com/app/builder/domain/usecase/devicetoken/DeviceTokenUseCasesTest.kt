@@ -41,8 +41,8 @@ class DeviceTokenUseCasesTest: TestCase() {
     }
 
     /**
-     * Verifies that registering under another user's device uuid cannot drop that user's registration.
-     * The device uuid arrives from the client and is discoverable through the request registry, so nothing but the key's shape stops one account from silently cutting off another's push delivery.
+     * Verifies that registering under another user's device UUID cannot drop that user's registration.
+     * The device UUID arrives from the client and is discoverable through the request registry, so nothing but the key's shape stops one account from silently cutting off another's push delivery.
      */
     @Test
     fun registerTokenCannotDisplaceAnotherUsersDevice() = runServerTest {

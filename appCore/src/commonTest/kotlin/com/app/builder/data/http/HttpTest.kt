@@ -158,7 +158,7 @@ class HttpTest: TestCase() {
         assertEquals(expected = FakeData.notification, actual = decode(value = received.orEmpty()))
     }
 
-    /** Verifies that [HttpClient.get] with a trailing entity uuid appends it as a path segment. */
+    /** Verifies that [HttpClient.get] with a trailing entity UUID appends it as a path segment. */
     @Test
     fun getWithUuidAppendsUuidAsPathSegment() = runUnitTest {
         var capturedPath: String? = null

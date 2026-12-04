@@ -58,7 +58,7 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = null).post(request = HttpRequest(url = URL.Login), body = form.credentials).status)
     }
 
-    /** Verifies that registering an account whose user uuid differs from the form's user is rejected. */
+    /** Verifies that registering an account whose user UUID differs from the form's user is rejected. */
     @Test
     fun registerWithMismatchedUser() = runServerTest {
         installRouting()

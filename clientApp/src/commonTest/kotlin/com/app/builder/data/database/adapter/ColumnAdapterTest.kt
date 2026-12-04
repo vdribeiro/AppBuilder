@@ -21,7 +21,7 @@ class ColumnAdapterTest: TestCase() {
         assertEquals(expected = fixed, actual = InstantColumnAdapter.decode(databaseValue = "2024-01-02T03:04:05.678Z"))
     }
 
-    /** Verifies that uuids are stored as text, decoded back to the same uuid, and that malformed text is rejected. */
+    /** Verifies that UUIDs are stored as text, decoded back to the same UUID, and that malformed text is rejected. */
     @Test
     fun uuidColumnAdapter() = runUnitTest {
         val uuid = uuid()

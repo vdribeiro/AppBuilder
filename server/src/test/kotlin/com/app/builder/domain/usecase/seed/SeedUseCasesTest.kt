@@ -166,7 +166,7 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = listOf(element = FakeData.registry), actual = dependency.get().useCases.registryUseCases.getAllRegistries().unstamped())
     }
 
-    /** Verifies that seeding a list holding the same uuid twice stores the first one. */
+    /** Verifies that seeding a list holding the same UUID twice stores the first one. */
     @Test
     fun seedIgnoresDuplicateEntities() = runServerTest {
         val useCases = dependency.get().useCases

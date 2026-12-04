@@ -113,7 +113,7 @@ class UserDetailScreenTest: TestCase() {
      * Renders the user detail screen of the user with [userUuid] with an action bar offering every user detail action, as the user entry provider does.
      *
      * @param useCases The use cases backing the stores.
-     * @param userUuid The uuid of the user to display.
+     * @param userUuid The UUID of the user to display.
      * @param new Whether the user is new and not stored yet.
      * @return The stores rendered.
      */
@@ -469,7 +469,7 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithText(text = "user_account_password").assertIsDisplayed()
     }
 
-    /** Verifies that an invalid user uuid loads nothing. */
+    /** Verifies that an invalid user UUID loads nothing. */
     @Test
     fun invalidUserUuid() = runUITest {
         val (store, sessionStore) = setUserDetailScreen(useCases = storedUserUseCases(), userUuid = "invalid")

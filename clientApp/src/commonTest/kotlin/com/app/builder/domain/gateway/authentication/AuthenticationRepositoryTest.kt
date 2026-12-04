@@ -32,7 +32,7 @@ class AuthenticationRepositoryTest: TestCase() {
         ClientFlags.set { it.copy(http = true) }
     }
 
-    /** Verifies that executing a logout job fails without a payload and succeeds once the user uuid is set, removing the session. */
+    /** Verifies that executing a logout job fails without a payload and succeeds once the user UUID is set, removing the session. */
     @Test
     fun executeLogout() = runUnitTest {
         val authenticationRepository = dependency.get()

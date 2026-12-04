@@ -8,7 +8,7 @@ sealed interface PasswordChangeOutcome {
     /**
      * The password was changed.
      *
-     * @property userUuid The uuid of the user the account belongs to.
+     * @property userUuid The UUID of the user the account belongs to.
      */
     data class Success(val userUuid: Uuid): PasswordChangeOutcome
 

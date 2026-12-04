@@ -34,7 +34,7 @@ class AccountTest: TestCase() {
         ServerFlags.set { it.copy(users = true) }
     }
 
-    /** Verifies fetching a single account by user uuid: requires authentication, returns the account without its password hash, 404s when missing, and 400s on a malformed uuid. */
+    /** Verifies fetching a single account by user UUID: requires authentication, returns the account without its password hash, 404s when missing, and 400s on a malformed UUID. */
     @Test
     fun getAccount() = runServerTest {
         installRouting()

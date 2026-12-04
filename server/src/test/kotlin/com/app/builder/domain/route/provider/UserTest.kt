@@ -91,7 +91,7 @@ class UserTest: TestCase() {
         assertEquals(expected = newAdmin, actual = adminResponse.body<User>().unstamped())
     }
 
-    /** Verifies fetching a single user by uuid: returns the user, 404s when missing, and 400s on a malformed uuid. */
+    /** Verifies fetching a single user by UUID: returns the user, 404s when missing, and 400s on a malformed UUID. */
     @Test
     fun getUser() = runServerTest {
         installRouting()

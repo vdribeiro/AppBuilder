@@ -232,7 +232,7 @@ class TimePunchRepositoryTest: TestCase() {
         assertEquals(expected = FakeData.timePunch, actual = timePunchUseCases.observeTimePunch(uuid = FakeData.timePunch.uuid).firstOrNull())
     }
 
-    /** Verifies that a single time punch sync job without an entity uuid fails. */
+    /** Verifies that a single time punch sync job without an entity UUID fails. */
     @Test
     fun executeSyncTimePunchWithoutEntityUuid() = runUnitTest {
         val timePunchRepository = dependency.get()

@@ -78,7 +78,7 @@ suspend fun SyncedTable.getPage(
  * Selects the row with the given [uuid]. Must run inside a transaction.
  *
  * @receiver The table to select from.
- * @param uuid The uuid of the row.
+ * @param uuid The UUID of the row.
  * @return The row, or `null` if none has the [uuid].
  */
 suspend fun SyncedTable.getRow(uuid: Uuid): ResultRow? = selectAll()
@@ -89,7 +89,7 @@ suspend fun SyncedTable.getRow(uuid: Uuid): ResultRow? = selectAll()
  * Inserts or updates a row, setting its synced columns and stamping `receivedAt` with the current time. Must run inside a transaction.
  *
  * @receiver The table to write to.
- * @param uuid The uuid of the row.
+ * @param uuid The UUID of the row.
  * @param modifiedAt The time the row was last updated.
  * @param deletedAt The time the row was deleted, or `null`.
  * @param body Sets the remaining columns.

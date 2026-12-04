@@ -32,7 +32,7 @@ class NfcTagTest: TestCase() {
         }
     }
 
-    /** Verifies that every [NfcRecord] variant, with and without an entity uuid, round trips through encoding and decoding. */
+    /** Verifies that every [NfcRecord] variant, with and without an entity UUID, round trips through encoding and decoding. */
     @Test
     fun recordsRoundTrip() = runUnitTest {
         val uuid = Uuid.random()

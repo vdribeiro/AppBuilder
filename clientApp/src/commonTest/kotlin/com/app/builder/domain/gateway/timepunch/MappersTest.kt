@@ -10,7 +10,7 @@ import com.app.builder.test.TestCase
 
 class MappersTest: TestCase() {
 
-    /** Verifies that a time punch survives a round trip through its database schema, deletion timestamp, source and device location uuid included. */
+    /** Verifies that a time punch survives a round trip through its database schema, deletion timestamp, source and device location UUID included. */
     @Test
     fun timePunchRoundTrip() = runUnitTest {
         assertEquals(expected = FakeData.timePunch, actual = FakeData.timePunch.toTimePunchSchema().toTimePunch())

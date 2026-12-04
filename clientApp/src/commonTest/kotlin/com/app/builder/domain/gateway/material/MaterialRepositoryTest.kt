@@ -191,7 +191,7 @@ class MaterialRepositoryTest: TestCase() {
         assertEquals(expected = FakeData.material, actual = materialUseCases.observeMaterial(uuid = FakeData.material.uuid).firstOrNull())
     }
 
-    /** Verifies that a single material sync job without an entity uuid fails. */
+    /** Verifies that a single material sync job without an entity UUID fails. */
     @Test
     fun executeSyncMaterialWithoutEntityUuid() = runUnitTest {
         val materialRepository = dependency.get()

@@ -14,7 +14,7 @@ import com.app.builder.test.TestCase
 
 class BuildingMaterialTest: TestCase() {
 
-    /** Verifies a building material's uuid is derived from its building and material, whatever its timestamps and quantity, and differs for another pair. */
+    /** Verifies a building material's UUID is derived from its building and material, whatever its timestamps and quantity, and differs for another pair. */
     @Test
     fun uuidIsDerivedFromThePair() = runUnitTest {
         val link = FakeData.buildingMaterial
@@ -23,7 +23,7 @@ class BuildingMaterialTest: TestCase() {
         assertNotEquals(illegal = link.uuid, actual = link.copy(materialUuid = uuid()).uuid)
     }
 
-    /** Verifies a building material survives a JSON round trip without its uuid in the JSON, and derives the same uuid after decoding. */
+    /** Verifies a building material survives a JSON round trip without its UUID in the JSON, and derives the same UUID after decoding. */
     @Test
     fun serializationRoundTrip() = runUnitTest {
         val json = assertNotNull(actual = encode(value = FakeData.buildingMaterial))

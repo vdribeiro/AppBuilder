@@ -72,7 +72,7 @@ class EquipmentTest: TestCase() {
         assertEquals(expected = FakeData.equipment, actual = response.body<Equipment>().unstamped())
     }
 
-    /** Verifies fetching a single equipment by uuid: returns the equipment, 404s when missing, and 400s on a malformed uuid. */
+    /** Verifies fetching a single equipment by UUID: returns the equipment, 404s when missing, and 400s on a malformed UUID. */
     @Test
     fun getEquipment() = runServerTest {
         installRouting()
@@ -87,7 +87,7 @@ class EquipmentTest: TestCase() {
         assertEquals(expected = FakeData.equipment, actual = response.body<Equipment>().unstamped())
     }
 
-    /** Verifies that fetching equipments paginates using the modifiedAt/uuid cursor. */
+    /** Verifies that fetching equipments paginates using the modifiedAt/UUID cursor. */
     @Test
     fun getEquipmentsPaginated() = runServerTest {
         installRouting()

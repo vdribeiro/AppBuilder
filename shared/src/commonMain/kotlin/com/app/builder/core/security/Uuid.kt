@@ -81,7 +81,7 @@ fun uuidOf(vararg uuids: Uuid): Uuid {
  * Parses a string in the standard hex-and-dash or hexadecimal formats.
  * This function is case-insensitive.
  *
- * @receiver The string in one of the supported uuid formats.
+ * @receiver The string in one of the supported UUID formats.
  * @return The [Uuid] instance, or null on failure.
  */
 fun String.toUuid(): Uuid? = runCatching {

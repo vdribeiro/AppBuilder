@@ -45,10 +45,10 @@ interface Scheduler {
     fun observeActiveJobs(): Flow<List<Job>>
 
     /**
-     * Gets the uuids of the entities of [entityType] with a pending or running job.
+     * Gets the UUIDs of the entities of [entityType] with a pending or running job.
      *
      * @param entityType The entity type of the jobs.
-     * @return The uuids of the entities with a pending or running job.
+     * @return The UUIDs of the entities with a pending or running job.
      * @throws Throwable If the job store fails.
      */
     suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid>

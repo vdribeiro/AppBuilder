@@ -191,7 +191,7 @@ class BuildingRepositoryTest: TestCase() {
         assertEquals(expected = FakeData.building, actual = buildingUseCases.observeBuilding(uuid = FakeData.building.uuid).firstOrNull())
     }
 
-    /** Verifies that a single building sync job without an entity uuid fails. */
+    /** Verifies that a single building sync job without an entity UUID fails. */
     @Test
     fun executeSyncBuildingWithoutEntityUuid() = runUnitTest {
         val buildingRepository = dependency.get()

@@ -179,8 +179,8 @@ object Dependency {
     /**
      * Resolves the [UserGraph] of the user with [userUuid].
      *
-     * @param userUuid The uuid of the user, or `null` for the guest.
-     * @return The guest [AppGraph.userGraph] for a `null` or guest uuid, the user's [UserGraph] if its account is stored, or `null` otherwise.
+     * @param userUuid The UUID of the user, or `null` for the guest.
+     * @return The guest [AppGraph.userGraph] for a `null` or guest UUID, the user's [UserGraph] if its account is stored, or `null` otherwise.
      */
     suspend fun AppGraph.getUserGraph(userUuid: Uuid?): UserGraph? {
         if (userUuid == null || userUuid == guestAccount.userUuid) return userGraph

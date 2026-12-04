@@ -43,7 +43,7 @@ class MaterialUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
 
-    /** Verifies that fetching a single material returns it, and null for an unknown uuid. */
+    /** Verifies that fetching a single material returns it, and null for an unknown UUID. */
     @Test
     fun getMaterial() = runServerTest {
         val materialUseCases = dependency.get()

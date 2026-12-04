@@ -64,7 +64,7 @@ class BuildingUserUseCasesTest: TestCase() {
         assertEquals(expected = listOf(element = relinked), actual = links.unstamped())
     }
 
-    /** Verifies that fetching a single building user returns it, and not found for an unknown uuid. */
+    /** Verifies that fetching a single building user returns it, and not found for an unknown UUID. */
     @Test
     fun getBuildingUser() = runServerTest {
         val buildingUserUseCases = dependency.get()

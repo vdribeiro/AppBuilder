@@ -72,7 +72,7 @@ class TaskTest: TestCase() {
         assertEquals(expected = FakeData.task, actual = response.body<Task>().unstamped())
     }
 
-    /** Verifies fetching a single task by uuid: returns the task, 404s when missing, and 400s on a malformed uuid. */
+    /** Verifies fetching a single task by UUID: returns the task, 404s when missing, and 400s on a malformed UUID. */
     @Test
     fun getTask() = runServerTest {
         installRouting()
@@ -87,7 +87,7 @@ class TaskTest: TestCase() {
         assertEquals(expected = FakeData.task, actual = response.body<Task>().unstamped())
     }
 
-    /** Verifies that fetching tasks paginates using the modifiedAt/uuid cursor. */
+    /** Verifies that fetching tasks paginates using the modifiedAt/UUID cursor. */
     @Test
     fun getTasksPaginated() = runServerTest {
         installRouting()

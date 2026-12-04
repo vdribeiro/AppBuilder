@@ -129,7 +129,7 @@ class ConnectionUseCasesTest: TestCase() {
     }
 
     /**
-     * Verifies that connecting under another user's device uuid neither displaces their presence nor allows it to be removed on their behalf.
+     * Verifies that connecting under another user's device UUID neither displaces their presence nor allows it to be removed on their behalf.
      * Presence drives whether a payload goes over the socket or through FCM, so a displaced row misdirects delivery for a user who did nothing.
      */
     @Test

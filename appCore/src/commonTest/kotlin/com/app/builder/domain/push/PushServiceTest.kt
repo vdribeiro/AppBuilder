@@ -42,10 +42,10 @@ class PushServiceTest: TestCase() {
     /** Number of push stream connections received by the mock server. */
     private val pushConnections = MutableStateFlow(value = 0)
 
-    /** The ticket uuid query parameter of every push stream connection, in order. */
+    /** The ticket UUID query parameter of every push stream connection, in order. */
     private val connectedTickets = mutableListOf<String?>()
 
-    /** The device uuid query parameter of every push stream connection, in order. */
+    /** The device UUID query parameter of every push stream connection, in order. */
     private val connectedDevices = mutableListOf<String?>()
 
     /** The device token bodies received by the mock server, in order. */
@@ -104,7 +104,7 @@ class PushServiceTest: TestCase() {
         assertEquals(expected = FakeData.notification, actual = delivered)
     }
 
-    /** Verifies that the push stream is opened with the requested ticket and this device's uuid. */
+    /** Verifies that the push stream is opened with the requested ticket and this device's UUID. */
     @Test
     fun pushStreamUsesTheRequestedTicketAndDeviceUuid() = runUnitTest {
         val pushService = pushService(user = FakeData.adminUser)
@@ -157,7 +157,7 @@ class PushServiceTest: TestCase() {
         pushService.stop()
     }
 
-    /** Verifies that a push token set on [PushProvider] is registered with the server alongside this device's uuid. */
+    /** Verifies that a push token set on [PushProvider] is registered with the server alongside this device's UUID. */
     @Test
     fun pushTokenIsRegisteredWithTheDeviceUuid() = runUnitTest {
         val pushService = pushService(user = FakeData.adminUser)

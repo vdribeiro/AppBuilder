@@ -563,7 +563,7 @@ class JobSchedulerTest: TestCase() {
         assertTrue(actual = now() < stranded, message = "the job waited out a deadline it should have ignored")
     }
 
-    /** Verifies that the active entity uuids come from the job store, and that a job store failure is thrown rather than reported as no active entities. */
+    /** Verifies that the active entity UUIDs come from the job store, and that a job store failure is thrown rather than reported as no active entities. */
     @Test
     fun getActiveEntityUuids() = runUnitTest {
         val jobStore = LocalJobStore()

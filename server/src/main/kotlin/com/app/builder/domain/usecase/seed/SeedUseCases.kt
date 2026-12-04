@@ -12,7 +12,7 @@ interface SeedUseCases {
      * Each one is seeded even when another fails.
      *
      * @return [Outcome.Success] when all were seeded, or [Outcome.Error] when any failed.
-     * @throws IllegalStateException If the admin uuid, username or password is missing from the environment.
+     * @throws IllegalStateException If the admin UUID, username or password is missing from the environment.
      */
     suspend fun seed(): Outcome<Unit>
 

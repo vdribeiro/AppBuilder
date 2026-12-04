@@ -19,7 +19,7 @@ class MappersTest: TestCase() {
         assertEquals(expected = partial, actual = partial.toDeviceLocationSchema().toDeviceLocation())
     }
 
-    /** Verifies that a fix captured on this device maps to a device location of the given user, keeping its uuid, times and readings. */
+    /** Verifies that a fix captured on this device maps to a device location of the given user, keeping its UUID, times and readings. */
     @Test
     fun fixToDeviceLocation() = runUnitTest {
         val fix = DeviceLocationFix(

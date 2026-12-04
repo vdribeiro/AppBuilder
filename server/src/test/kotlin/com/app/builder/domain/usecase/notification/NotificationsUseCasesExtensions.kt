@@ -20,7 +20,7 @@ internal suspend fun NotificationsUseCases.saveAdminEntityNotification(): Boolea
 }
 
 /**
- * Gets the pending entity notifications of the admin, each with the uuid of [FakeData.adminEntityNotification].
+ * Gets the pending entity notifications of the admin, each with the UUID of [FakeData.adminEntityNotification].
  *
  * @receiver The notifications use cases to read them from.
  * @return The pending entity notifications of the admin.

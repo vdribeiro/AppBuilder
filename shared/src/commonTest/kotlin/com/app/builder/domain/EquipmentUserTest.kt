@@ -14,7 +14,7 @@ import com.app.builder.test.TestCase
 
 class EquipmentUserTest: TestCase() {
 
-    /** Verifies an equipment user's uuid is derived from its equipment and user, whatever its timestamps, and differs for another pair. */
+    /** Verifies an equipment user's UUID is derived from its equipment and user, whatever its timestamps, and differs for another pair. */
     @Test
     fun uuidIsDerivedFromThePair() = runUnitTest {
         val link = FakeData.equipmentUser
@@ -23,7 +23,7 @@ class EquipmentUserTest: TestCase() {
         assertNotEquals(illegal = link.uuid, actual = link.copy(userUuid = uuid()).uuid)
     }
 
-    /** Verifies an equipment user survives a JSON round trip without its uuid in the JSON, and derives the same uuid after decoding. */
+    /** Verifies an equipment user survives a JSON round trip without its UUID in the JSON, and derives the same UUID after decoding. */
     @Test
     fun serializationRoundTrip() = runUnitTest {
         val json = assertNotNull(actual = encode(value = FakeData.equipmentUser))
