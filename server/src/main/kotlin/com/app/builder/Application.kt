@@ -80,7 +80,10 @@ internal suspend fun Application.module() {
     installRouting(dependency = dependency)
 
     dependency.start(scope = this)
-    if (dependency.useCases.seedUseCases.seed() !is Outcome.Success) error(message = "Unable to seed the database")
+    if (dependency.useCases.seedUseCases.seed() !is Outcome.Success) {
+        dependency.stop()
+        error(message = "Unable to seed the database")
+    }
 
     stopOnShutdown(dependency = dependency)
 }
