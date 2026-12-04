@@ -52,9 +52,9 @@ val privacyPolicyUrl = "https://github.com/vdribeiro"
 
 val nfcActionMimeType: String = "application/vnd.${appName.lowercase().replace(oldValue = " ", newValue = "-")}.nfc-action+json"
 
-val jdkVersion = 21
-val jvmVersion = JvmTarget.JVM_21
-val javaVersion = JavaVersion.VERSION_21
+val jdkVersion = 25
+val jvmVersion = JvmTarget.JVM_25
+val javaVersion = JavaVersion.VERSION_25
 
 val androidMinSdk: Int = 26
 val androidTargetSdk: Int = 36

@@ -100,14 +100,15 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
 
 # Getting Started
 
-Everything below works with zero configuration: no Firebase project, no Postgres, no env vars, no `local.properties`.
+Everything below works with no project configuration: no Firebase project, no Postgres, no `local.properties`, and no env vars beyond the `JAVA_HOME` that desktop needs.
 
 **Prerequisites**
 
-* **JDK 21.** Gradle comes from the wrapper, but no toolchain resolver is configured, so Gradle will not download a JDK for you.
+* **JDK 25.** Gradle comes from the wrapper, but no toolchain resolver is configured, so Gradle will not download a JDK for you.
 * **Android**: the Android SDK.
 * **iOS**: Xcode and CocoaPods.
-* **Desktop and Web**: nothing else.
+* **Desktop**: `JAVA_HOME` set to JDK 25.
+* **Web**: nothing else.
 
 **Run it**
 
@@ -148,9 +149,9 @@ A **Kotlin Multiplatform** project following a **layered Clean Architecture** wi
 | `commonMain`  | All                            |
 | `androidMain` | Android API 26+                |
 | `appleMain`   | iOS 16+                        |
-| `desktopMain` | JVM 21 (Windows, macOS, Linux) |
+| `desktopMain` | JVM 25 (Windows, macOS, Linux) |
 | `webMain`     | WASM-JS                        |
-| `server`      | JVM 21                         |
+| `server`      | JVM 25                         |
 
 * **UI**: [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform)
 * **Client database**: [SQLDelight](https://sqldelight.github.io/sqldelight)
