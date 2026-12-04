@@ -2,29 +2,22 @@ package com.app.builder.domain.usecase.devicelocation
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.select
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.upsert
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.DeviceLocationTable
 import com.app.builder.data.database.table.UserAccountTable
+import com.app.builder.data.database.table.getPage
+import com.app.builder.data.database.table.getRow
+import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.data.serializer.decode
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
@@ -52,21 +45,9 @@ class DeviceLocationGateway(
         cursorUuid: Uuid?,
         pageSize: Int
     ): Outcome<List<DeviceLocation>> = withContext(context = Dispatcher.IO) {
-        val effectivePageSize = pageSize.coerceIn(minimumValue = 1, maximumValue = ServerConfigs.value.maxPageSize)
         database.safeTransaction {
             DeviceLocationTable
-                .selectAll()
-                .where {
-                    val sinceLastSync = DeviceLocationTable.receivedAt greaterEq lastSyncUtc
-                    val page = when {
-                        cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((DeviceLocationTable.receivedAt less cursorUtc) or ((DeviceLocationTable.receivedAt eq cursorUtc) and (DeviceLocationTable.uuid less cursorUuid)))
-                    }
-                    if (userUuid == null) page else page and (DeviceLocationTable.userUuid eq userUuid)
-                }
-                .orderBy(DeviceLocationTable.receivedAt to SortOrder.DESC, DeviceLocationTable.uuid to SortOrder.DESC)
-                .limit(count = effectivePageSize)
-                .toList()
+                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize, where = userUuid?.let { DeviceLocationTable.userUuid eq it })
                 .map { it.toDeviceLocation() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
@@ -78,9 +59,7 @@ class DeviceLocationGateway(
     override suspend fun getDeviceLocation(uuid: Uuid): Outcome<DeviceLocation> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             DeviceLocationTable
-                .selectAll()
-                .where { DeviceLocationTable.uuid eq uuid }
-                .firstOrNull()
+                .getRow(uuid = uuid)
                 ?.toDeviceLocation()
                 ?.let { Outcome.Success(data = it) }
                 ?: Outcome.NotFound
@@ -92,11 +71,7 @@ class DeviceLocationGateway(
 
     override suspend fun upsertDeviceLocation(deviceLocation: DeviceLocation): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            DeviceLocationTable.upsert {
-                it[DeviceLocationTable.uuid] = deviceLocation.uuid
-                it[DeviceLocationTable.modifiedAt] = deviceLocation.modifiedAt
-                it[DeviceLocationTable.receivedAt] = now()
-                it[DeviceLocationTable.deletedAt] = deviceLocation.deletedAt
+            DeviceLocationTable.upsertStamped(uuid = deviceLocation.uuid, modifiedAt = deviceLocation.modifiedAt, deletedAt = deviceLocation.deletedAt) {
                 it[DeviceLocationTable.userUuid] = deviceLocation.userUuid
                 it[DeviceLocationTable.provider] = deviceLocation.provider
                 it[DeviceLocationTable.fixTime] = deviceLocation.fixTime
@@ -107,7 +82,7 @@ class DeviceLocationGateway(
                 it[DeviceLocationTable.accuracy] = deviceLocation.accuracy
                 it[DeviceLocationTable.bearing] = deviceLocation.bearing
                 it[DeviceLocationTable.speed] = deviceLocation.speed
-            }.insertedCount > 0
+            }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert device location ${deviceLocation.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()

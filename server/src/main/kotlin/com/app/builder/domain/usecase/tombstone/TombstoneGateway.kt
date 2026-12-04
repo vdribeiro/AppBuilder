@@ -7,8 +7,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import org.jetbrains.exposed.v1.core.Column
-import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
@@ -38,6 +36,7 @@ import com.app.builder.data.database.table.TimePunchTable
 import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.database.table.UserSessionTable
 import com.app.builder.data.database.table.UserTable
+import com.app.builder.data.database.table.purge
 import com.app.builder.domain.usecase.Outcome
 
 /**
@@ -66,17 +65,17 @@ class TombstoneGateway(
             }
 
             val purged = listOf(
-                UserTable.purge(deletedAt = UserTable.deletedAt, receivedAt = UserTable.receivedAt, before = before),
-                TaskTable.purge(deletedAt = TaskTable.deletedAt, receivedAt = TaskTable.receivedAt, before = before),
-                TimePunchTable.purge(deletedAt = TimePunchTable.deletedAt, receivedAt = TimePunchTable.receivedAt, before = before),
-                DeviceLocationTable.purge(deletedAt = DeviceLocationTable.deletedAt, receivedAt = DeviceLocationTable.receivedAt, before = before),
-                BuildingTable.purge(deletedAt = BuildingTable.deletedAt, receivedAt = BuildingTable.receivedAt, before = before),
-                EquipmentTable.purge(deletedAt = EquipmentTable.deletedAt, receivedAt = EquipmentTable.receivedAt, before = before),
-                MaterialTable.purge(deletedAt = MaterialTable.deletedAt, receivedAt = MaterialTable.receivedAt, before = before),
-                BuildingEquipmentTable.purge(deletedAt = BuildingEquipmentTable.deletedAt, receivedAt = BuildingEquipmentTable.receivedAt, before = before),
-                BuildingMaterialTable.purge(deletedAt = BuildingMaterialTable.deletedAt, receivedAt = BuildingMaterialTable.receivedAt, before = before),
-                BuildingUserTable.purge(deletedAt = BuildingUserTable.deletedAt, receivedAt = BuildingUserTable.receivedAt, before = before),
-                EquipmentUserTable.purge(deletedAt = EquipmentUserTable.deletedAt, receivedAt = EquipmentUserTable.receivedAt, before = before)
+                UserTable.purge(before = before),
+                TaskTable.purge(before = before),
+                TimePunchTable.purge(before = before),
+                DeviceLocationTable.purge(before = before),
+                BuildingTable.purge(before = before),
+                EquipmentTable.purge(before = before),
+                MaterialTable.purge(before = before),
+                BuildingEquipmentTable.purge(before = before),
+                BuildingMaterialTable.purge(before = before),
+                BuildingUserTable.purge(before = before),
+                EquipmentUserTable.purge(before = before)
             ).sum()
             Outcome.Success(data = purged)
         }.getOrElse {
@@ -92,18 +91,6 @@ class TombstoneGateway(
             delay(timeMillis = ServerConfigs.value.tombstonePurgeInterval)
         }
     }
-
-    /**
-     * Deletes the rows of this table whose [deletedAt] is set and whose [receivedAt] is before [before].
-     *
-     * @receiver The table to purge.
-     * @param deletedAt The deletion time column of the table.
-     * @param receivedAt The server receipt time column of the table.
-     * @param before The `receivedAt` before which deleted rows are purged.
-     * @return The number of deleted rows.
-     */
-    private suspend fun Table.purge(deletedAt: Column<Instant?>, receivedAt: Column<Instant>, before: Instant): Int =
-        deleteWhere { deletedAt.isNotNull() and (receivedAt less before) }
 
     companion object {
         private const val TAG = "TombstoneGateway"

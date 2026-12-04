@@ -2,29 +2,21 @@ package com.app.builder.domain.usecase.buildinguser
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.select
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.upsert
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingUserTable
 import com.app.builder.data.database.table.UserAccountTable
+import com.app.builder.data.database.table.getPage
+import com.app.builder.data.database.table.getRow
+import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.data.serializer.decode
 import com.app.builder.domain.BuildingUser
 import com.app.builder.domain.EntityType
@@ -52,20 +44,9 @@ class BuildingUserGateway(
         cursorUuid: Uuid?,
         pageSize: Int
     ): Outcome<List<BuildingUser>> = withContext(context = Dispatcher.IO) {
-        val effectivePageSize = pageSize.coerceIn(minimumValue = 1, maximumValue = ServerConfigs.value.maxPageSize)
         database.safeTransaction {
             BuildingUserTable
-                .selectAll()
-                .where {
-                    val sinceLastSync = BuildingUserTable.receivedAt greaterEq lastSyncUtc
-                    when {
-                        cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((BuildingUserTable.receivedAt less cursorUtc) or ((BuildingUserTable.receivedAt eq cursorUtc) and (BuildingUserTable.uuid less cursorUuid)))
-                    }
-                }
-                .orderBy(BuildingUserTable.receivedAt to SortOrder.DESC, BuildingUserTable.uuid to SortOrder.DESC)
-                .limit(count = effectivePageSize)
-                .toList()
+                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize)
                 .map { it.toBuildingUser() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
@@ -77,9 +58,7 @@ class BuildingUserGateway(
     override suspend fun getBuildingUser(uuid: Uuid): Outcome<BuildingUser> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             BuildingUserTable
-                .selectAll()
-                .where { BuildingUserTable.uuid eq uuid }
-                .firstOrNull()
+                .getRow(uuid = uuid)
                 ?.toBuildingUser()
                 ?.let { Outcome.Success(data = it) }
                 ?: Outcome.NotFound
@@ -91,14 +70,10 @@ class BuildingUserGateway(
 
     override suspend fun upsertBuildingUser(buildingUser: BuildingUser): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            BuildingUserTable.upsert {
-                it[BuildingUserTable.uuid] = buildingUser.uuid
-                it[BuildingUserTable.modifiedAt] = buildingUser.modifiedAt
-                it[BuildingUserTable.receivedAt] = now()
-                it[BuildingUserTable.deletedAt] = buildingUser.deletedAt
+            BuildingUserTable.upsertStamped(uuid = buildingUser.uuid, modifiedAt = buildingUser.modifiedAt, deletedAt = buildingUser.deletedAt) {
                 it[BuildingUserTable.buildingUuid] = buildingUser.buildingUuid
                 it[BuildingUserTable.userUuid] = buildingUser.userUuid
-            }.insertedCount > 0
+            }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert building user ${buildingUser.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()

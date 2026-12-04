@@ -2,29 +2,22 @@ package com.app.builder.domain.usecase.timepunch
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.select
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.upsert
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.TimePunchTable
 import com.app.builder.data.database.table.UserAccountTable
+import com.app.builder.data.database.table.getPage
+import com.app.builder.data.database.table.getRow
+import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.data.serializer.decode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
@@ -53,21 +46,9 @@ class TimePunchGateway(
         cursorUuid: Uuid?,
         pageSize: Int
     ): Outcome<List<TimePunch>> = withContext(context = Dispatcher.IO) {
-        val effectivePageSize = pageSize.coerceIn(minimumValue = 1, maximumValue = ServerConfigs.value.maxPageSize)
         database.safeTransaction {
             TimePunchTable
-                .selectAll()
-                .where {
-                    val sinceLastSync = TimePunchTable.receivedAt greaterEq lastSyncUtc
-                    val page = when {
-                        cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((TimePunchTable.receivedAt less cursorUtc) or ((TimePunchTable.receivedAt eq cursorUtc) and (TimePunchTable.uuid less cursorUuid)))
-                    }
-                    if (userUuid == null) page else page and (TimePunchTable.userUuid eq userUuid)
-                }
-                .orderBy(TimePunchTable.receivedAt to SortOrder.DESC, TimePunchTable.uuid to SortOrder.DESC)
-                .limit(count = effectivePageSize)
-                .toList()
+                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize, where = userUuid?.let { TimePunchTable.userUuid eq it })
                 .mapNotNull { it.toTimePunch() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
@@ -79,9 +60,7 @@ class TimePunchGateway(
     override suspend fun getTimePunch(uuid: Uuid): Outcome<TimePunch> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             TimePunchTable
-                .selectAll()
-                .where { TimePunchTable.uuid eq uuid }
-                .firstOrNull()
+                .getRow(uuid = uuid)
                 ?.toTimePunch()
                 ?.let { Outcome.Success(data = it) }
                 ?: Outcome.NotFound
@@ -93,16 +72,12 @@ class TimePunchGateway(
 
     override suspend fun upsertTimePunch(timePunch: TimePunch): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            TimePunchTable.upsert {
-                it[TimePunchTable.uuid] = timePunch.uuid
-                it[TimePunchTable.modifiedAt] = timePunch.modifiedAt
-                it[TimePunchTable.receivedAt] = now()
-                it[TimePunchTable.deletedAt] = timePunch.deletedAt
+            TimePunchTable.upsertStamped(uuid = timePunch.uuid, modifiedAt = timePunch.modifiedAt, deletedAt = timePunch.deletedAt) {
                 it[TimePunchTable.userUuid] = timePunch.userUuid
                 it[TimePunchTable.time] = timePunch.time
                 it[TimePunchTable.punchSource] = timePunch.source.name
                 it[TimePunchTable.deviceLocationUuid] = timePunch.deviceLocationUuid
-            }.insertedCount > 0
+            }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert time punch ${timePunch.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()

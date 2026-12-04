@@ -2,29 +2,21 @@ package com.app.builder.domain.usecase.building
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.SortOrder
-import org.jetbrains.exposed.v1.core.and
-import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.isNull
-import org.jetbrains.exposed.v1.core.less
-import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.select
-import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.upsert
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.core.locale.now
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingTable
 import com.app.builder.data.database.table.UserAccountTable
+import com.app.builder.data.database.table.getPage
+import com.app.builder.data.database.table.getRow
+import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.data.serializer.decode
 import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
@@ -51,20 +43,9 @@ class BuildingGateway(
         cursorUuid: Uuid?,
         pageSize: Int
     ): Outcome<List<Building>> = withContext(context = Dispatcher.IO) {
-        val effectivePageSize = pageSize.coerceIn(minimumValue = 1, maximumValue = ServerConfigs.value.maxPageSize)
         database.safeTransaction {
             BuildingTable
-                .selectAll()
-                .where {
-                    val sinceLastSync = BuildingTable.receivedAt greaterEq lastSyncUtc
-                    when {
-                        cursorUtc == null || cursorUuid == null -> sinceLastSync
-                        else -> sinceLastSync and ((BuildingTable.receivedAt less cursorUtc) or ((BuildingTable.receivedAt eq cursorUtc) and (BuildingTable.uuid less cursorUuid)))
-                    }
-                }
-                .orderBy(BuildingTable.receivedAt to SortOrder.DESC, BuildingTable.uuid to SortOrder.DESC)
-                .limit(count = effectivePageSize)
-                .toList()
+                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize)
                 .map { it.toBuilding() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
@@ -76,9 +57,7 @@ class BuildingGateway(
     override suspend fun getBuilding(uuid: Uuid): Outcome<Building> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             BuildingTable
-                .selectAll()
-                .where { BuildingTable.uuid eq uuid }
-                .firstOrNull()
+                .getRow(uuid = uuid)
                 ?.toBuilding()
                 ?.let { Outcome.Success(data = it) }
                 ?: Outcome.NotFound
@@ -90,17 +69,13 @@ class BuildingGateway(
 
     override suspend fun upsertBuilding(building: Building): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            BuildingTable.upsert {
-                it[BuildingTable.uuid] = building.uuid
-                it[BuildingTable.modifiedAt] = building.modifiedAt
-                it[BuildingTable.receivedAt] = now()
-                it[BuildingTable.deletedAt] = building.deletedAt
+            BuildingTable.upsertStamped(uuid = building.uuid, modifiedAt = building.modifiedAt, deletedAt = building.deletedAt) {
                 it[BuildingTable.name] = building.name
                 it[BuildingTable.description] = building.description
                 it[BuildingTable.address] = building.address
                 it[BuildingTable.latitude] = building.latitude
                 it[BuildingTable.longitude] = building.longitude
-            }.insertedCount > 0
+            }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert building ${building.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
