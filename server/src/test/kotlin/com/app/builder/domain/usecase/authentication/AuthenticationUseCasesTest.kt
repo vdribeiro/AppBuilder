@@ -29,14 +29,16 @@ import com.app.builder.domain.permission.getAccess
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class AuthenticationUseCasesTest: TestCase() {
 
     /** Verifies that a registered account can log in with correct credentials and is rejected with wrong ones, and that registering opens no session. */
     @Test
     fun registerLogin() = runServerTest {
-        dependency.get().database.reset()
-        dependency.get().database.create()
+        database.get().reset()
+        database.get().create()
 
         val authenticationUseCases = dependency.get()
             .useCases
@@ -63,7 +65,7 @@ class AuthenticationUseCasesTest: TestCase() {
 
         assertEquals(expected = RegisterOutcome.Conflict, actual = authenticationUseCases.register(registrationForm = FakeData.registrationForm.copy(account = FakeData.account.copy(username = "another_username"))))
 
-        val form = registrationForm(username = FakeData.account.username, permissions = emptyMap())
+        val form = FakeData.registrationForm(username = FakeData.account.username, permissions = emptyMap())
         assertEquals(expected = RegisterOutcome.Conflict, actual = authenticationUseCases.register(registrationForm = form))
         assertEquals(expected = RegisterOutcome.Invalid, actual = authenticationUseCases.register(registrationForm = form.copy(account = form.account.copy(userUuid = uuid(), username = "new_username"))))
         assertEquals(expected = Outcome.NotFound, actual = dependency.get().useCases.userUseCases.getUser(uuid = form.user.uuid))
@@ -73,7 +75,7 @@ class AuthenticationUseCasesTest: TestCase() {
     @Test
     fun registerRejectsInvalidPassword() = runServerTest {
         val useCases = dependency.get().useCases
-        val form = registrationForm(username = "invalid_password", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "invalid_password", permissions = emptyMap())
 
         val minLength = ServerConfigs.value.minPasswordLength
         listOf("", " ".repeat(n = minLength), "a".repeat(n = minLength - 1)).forEach { password ->
@@ -86,7 +88,7 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.NotFound, actual = useCases.accountUseCases.getAccount(userUuid = form.user.uuid))
 
         assertEquals(expected = RegisterOutcome.Success, actual = useCases.authenticationUseCases.register(registrationForm = form.copy(password = "a".repeat(n = minLength))))
-        val longest = registrationForm(username = "longest_password", permissions = emptyMap()).copy(password = "a".repeat(n = 72))
+        val longest = FakeData.registrationForm(username = "longest_password", permissions = emptyMap()).copy(password = "a".repeat(n = 72))
         assertEquals(expected = RegisterOutcome.Success, actual = useCases.authenticationUseCases.register(registrationForm = longest))
         assertIs<LoginOutcome.Success>(value = useCases.authenticationUseCases.login(credentials = longest.credentials))
     }
@@ -95,7 +97,7 @@ class AuthenticationUseCasesTest: TestCase() {
     @Test
     fun registerFollowsMinPasswordLength() = runServerTest {
         val authenticationUseCases = dependency.get().useCases.authenticationUseCases
-        val form = registrationForm(username = "configured_password", permissions = emptyMap()).copy(password = "a".repeat(n = 20))
+        val form = FakeData.registrationForm(username = "configured_password", permissions = emptyMap()).copy(password = "a".repeat(n = 20))
 
         ServerConfigs.set { it.copy(minPasswordLength = 21) }
         assertEquals(expected = RegisterOutcome.InvalidPassword(failure = PasswordFailure.TooShort(minLength = 21)), actual = authenticationUseCases.register(registrationForm = form))
@@ -107,7 +109,7 @@ class AuthenticationUseCasesTest: TestCase() {
     @Test
     fun registerKeepsExistingUser() = runServerTest {
         val useCases = dependency.get().useCases
-        val form = registrationForm(username = "existing_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "existing_user", permissions = emptyMap())
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.userUseCases.upsertUser(user = form.user))
 
         assertEquals(expected = RegisterOutcome.Success, actual = useCases.authenticationUseCases.register(registrationForm = form.copy(user = form.user.copy(name = "Overwritten"))))
@@ -117,7 +119,7 @@ class AuthenticationUseCasesTest: TestCase() {
     /** Verifies that logging out with a valid refresh token succeeds and an invalid one is rejected. */
     @Test
     fun logout() = runServerTest {
-        val result = seedUser(registrationForm = registrationForm(username = "logout_user", permissions = emptyMap()))
+        val result = seedUser(registrationForm = FakeData.registrationForm(username = "logout_user", permissions = emptyMap()))
         val authenticationUseCases = dependency.get()
             .useCases
             .authenticationUseCases
@@ -131,7 +133,7 @@ class AuthenticationUseCasesTest: TestCase() {
     fun disabledAccountCannotLoginButKeepsRefreshing() = runServerTest {
         val useCases = dependency.get().useCases
         val authenticationUseCases = useCases.authenticationUseCases
-        val form = registrationForm(username = "disabled_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "disabled_user", permissions = emptyMap())
         val result = seedUser(registrationForm = form)
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = form.account.copy(deletedAt = now())))
@@ -150,7 +152,7 @@ class AuthenticationUseCasesTest: TestCase() {
         val validity = 60_000L
         ServerConfigs.set { it.copy(deletedAccountSessionValidity = validity) }
 
-        suspend fun sessionExpiry(): Instant? = dependency.get().database.safeTransaction {
+        suspend fun sessionExpiry(): Instant? = database.get().safeTransaction {
             UserSessionTable.selectAll()
                 .where { UserSessionTable.userUuid eq FakeData.user.uuid }
                 .firstOrNull()
@@ -231,7 +233,7 @@ class AuthenticationUseCasesTest: TestCase() {
             .useCases
             .authenticationUseCases
 
-        suspend fun storedRefreshToken(): String? = dependency.get().database.safeTransaction {
+        suspend fun storedRefreshToken(): String? = database.get().safeTransaction {
             UserSessionTable.selectAll()
                 .where { UserSessionTable.userUuid eq FakeData.user.uuid }
                 .firstOrNull()
@@ -264,7 +266,7 @@ class AuthenticationUseCasesTest: TestCase() {
         val authenticationUseCases = dependency.get()
             .useCases
             .authenticationUseCases
-        val form = registrationForm(username = "change_password_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "change_password_user", permissions = emptyMap())
         val session = seedUser(registrationForm = form)
         val otherSession = assertIs<LoginOutcome.Success>(value = authenticationUseCases.login(credentials = form.credentials)).authentication
         val newCredentials = UserCredentials(username = form.account.username, password = "new_password")
@@ -283,7 +285,7 @@ class AuthenticationUseCasesTest: TestCase() {
     fun changePasswordFailures() = runServerTest {
         val useCases = dependency.get().useCases
         val authenticationUseCases = useCases.authenticationUseCases
-        val form = registrationForm(username = "change_password_failures_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "change_password_failures_user", permissions = emptyMap())
         val session = seedUser(registrationForm = form)
         val passwordChange = PasswordChange(refreshToken = session.bearer.refreshToken, currentPassword = form.password, newPassword = "new_password")
 
@@ -315,7 +317,7 @@ class AuthenticationUseCasesTest: TestCase() {
     fun changePasswordEndsSessionAfterMaxAttempts() = runServerTest {
         ServerConfigs.set { it.copy(maxPasswordAttempts = 3) }
         val authenticationUseCases = dependency.get().useCases.authenticationUseCases
-        val form = registrationForm(username = "change_password_attempts_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "change_password_attempts_user", permissions = emptyMap())
         val session = seedUser(registrationForm = form)
         val otherSession = assertIs<LoginOutcome.Success>(value = authenticationUseCases.login(credentials = form.credentials)).authentication
         val passwordChange = PasswordChange(refreshToken = session.bearer.refreshToken, currentPassword = "wrong_password", newPassword = "new_password")
@@ -372,7 +374,7 @@ class AuthenticationUseCasesTest: TestCase() {
     fun changePasswordSuccessResetsAttempts() = runServerTest {
         ServerConfigs.set { it.copy(maxPasswordAttempts = 2) }
         val authenticationUseCases = dependency.get().useCases.authenticationUseCases
-        val form = registrationForm(username = "change_password_reset_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "change_password_reset_user", permissions = emptyMap())
         val session = seedUser(registrationForm = form)
         val wrong = PasswordChange(refreshToken = session.bearer.refreshToken, currentPassword = "wrong_password", newPassword = "new_password")
 
@@ -388,7 +390,7 @@ class AuthenticationUseCasesTest: TestCase() {
         val authenticationUseCases = dependency.get()
             .useCases
             .authenticationUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         assertEquals(expected = LoginOutcome.Error, actual = authenticationUseCases.login(credentials = FakeData.credentials))
         assertEquals(expected = Outcome.Error, actual = authenticationUseCases.refreshTokens(refreshToken = bearerToken.refreshToken))

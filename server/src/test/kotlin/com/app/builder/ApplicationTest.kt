@@ -47,8 +47,8 @@ class ApplicationTest: TestCase() {
     /** Verifies that the application fails to start when the seed fails, here because the admin has no account and its password is shorter than the minimum length. */
     @Test
     fun appFailsWhenSeedFails() = runServerTest {
-        dependency.get().database.reset()
-        dependency.get().database.create()
+        database.get().reset()
+        database.get().create()
         ServerConfigs.set { it.copy(minPasswordLength = Int.MAX_VALUE) }
         application { module() }
 

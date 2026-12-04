@@ -13,6 +13,9 @@ import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.authentication
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class AccountUseCasesTest: TestCase() {
 
@@ -85,7 +88,7 @@ class AccountUseCasesTest: TestCase() {
         val accountUseCases = dependency.get()
             .useCases
             .accountUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "getAccount" to accountUseCases.getAccount(userUuid = FakeData.user.uuid),

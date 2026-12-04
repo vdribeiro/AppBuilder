@@ -15,6 +15,9 @@ import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.authentication
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class SeedUseCasesTest: TestCase() {
 
@@ -22,7 +25,7 @@ class SeedUseCasesTest: TestCase() {
     private val seedUser = FakeData.user.copy(uuid = uuid(), name = "Seed User")
 
     /** A user with an account. */
-    private val seedRegistration: RegistrationForm = registrationForm(username = "seed", permissions = mapOf(EntityType.TASK to Permission.READ))
+    private val seedRegistration: RegistrationForm = FakeData.registrationForm(username = "seed", permissions = mapOf(EntityType.TASK to Permission.READ))
 
     /** A seed holding one entity of each kind. */
     private val seed = Seed(
@@ -179,7 +182,7 @@ class SeedUseCasesTest: TestCase() {
     fun seedSkipsStoredAccounts() = runServerTest {
         val useCases = dependency.get().useCases
         val sameUser = FakeData.registrationForm.copy(account = FakeData.account.copy(username = "renamed"))
-        val sameUsername = registrationForm(username = FakeData.account.username, permissions = emptyMap())
+        val sameUsername = FakeData.registrationForm(username = FakeData.account.username, permissions = emptyMap())
 
         assertEquals(
             expected = Outcome.Success(data = Unit),
@@ -195,7 +198,7 @@ class SeedUseCasesTest: TestCase() {
     @Test
     fun databaseFailureIsAnError() = runServerTest {
         val seedUseCases = dependency.get().useCases.seedUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "seed" to seedUseCases.seed(),

@@ -80,7 +80,7 @@ class ConnectionUseCasesTest: TestCase() {
     /** Verifies that touching connections keeps owned ones alive while removing stale connections from other instances. */
     @Test
     fun touchKeepsOwnedConnectionsAliveAndReapsStaleOnes() = runServerTest {
-        val database = dependency.get().database
+        val database = database.get()
         val connectionUseCases = dependency.get()
             .useCases
             .connectionUseCases

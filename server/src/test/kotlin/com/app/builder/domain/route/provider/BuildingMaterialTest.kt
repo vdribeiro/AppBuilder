@@ -21,6 +21,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class BuildingMaterialTest: TestCase() {
@@ -63,7 +64,7 @@ class BuildingMaterialTest: TestCase() {
         )
         cases.forEach { (user, expected) ->
             val (username, permissions) = user
-            val auth = seedUser(registrationForm = registrationForm(username = username, permissions = permissions))
+            val auth = seedUser(registrationForm = FakeData.registrationForm(username = username, permissions = permissions))
             val client = createClient(token = auth.bearer.accessToken)
             val actual = client.get(request = request).status to client.post(request = request, body = FakeData.buildingMaterial).status
             assertEquals(expected = expected, actual = actual, message = username)
@@ -90,7 +91,7 @@ class BuildingMaterialTest: TestCase() {
     fun getBuildingMaterialsDatabaseFailure() = runServerTest {
         installRouting()
         val authenticatedClient = createClient(token = adminBearerToken.accessToken)
-        dependency.get().database.reset()
+        database.get().reset()
 
         assertEquals(expected = HttpStatusCode.InternalServerError, actual = authenticatedClient.get(request = HttpRequest(url = URL.BuildingMaterials)).status)
     }

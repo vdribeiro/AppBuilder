@@ -18,6 +18,8 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class DeviceLocationUseCasesTest: TestCase() {
 
@@ -63,7 +65,7 @@ class DeviceLocationUseCasesTest: TestCase() {
         val notificationsUseCases = dependency.get()
             .useCases
             .notificationsUseCases
-        val other = seedUser(registrationForm = registrationForm(username = "other_device_location_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_device_location_user", permissions = mapOf(EntityType.USER to Permission.READ)))
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation))
 
@@ -142,7 +144,7 @@ class DeviceLocationUseCasesTest: TestCase() {
         val deviceLocationUseCases = dependency.get()
             .useCases
             .deviceLocationUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "getDeviceLocations" to deviceLocationUseCases.getDeviceLocations(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),

@@ -13,13 +13,13 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.http.FakeWebSocketSession
-import com.app.builder.data.signal.LocalSignal
 import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.file.NoOpFileStorage
 import com.app.builder.domain.usecase.Gateways
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
 
 class PushServiceTest: TestCase() {
 
@@ -172,16 +172,15 @@ class PushServiceTest: TestCase() {
     @Test
     fun webSocketDeliversNotificationsSavedOnAnotherInstance() = runServerTest {
         val pushService = dependency.get().pushService
-        val signal = dependency.get().instanceSignal as LocalSignal
         val session = FakeWebSocketSession()
         pushService.start()
 
         val ticket = pushService.generateTicket(userUuid = FakeData.adminUser.uuid)
         assertNotNull(actual = ticket)
         assertEquals(expected = FakeData.adminUser.uuid, actual = pushService.addConnection(ticketUuid = ticket, deviceUuid = uuid(), session = session))
-        awaitUntil { signal.subscriptions.value > 0 }
+        awaitUntil { instanceSignal.subscriptions.value > 0 }
 
-        val otherGateways = Gateways(database = dependency.get().database, instanceSignal = signal, fileStorage = NoOpFileStorage)
+        val otherGateways = Gateways(database = database.get(), instanceSignal = instanceSignal, fileStorage = NoOpFileStorage)
         val notification = FakeData.entityNotification
         assertTrue(actual = otherGateways.notificationsUseCases.saveNotification(notification = notification))
 
@@ -263,23 +262,22 @@ class PushServiceTest: TestCase() {
     @Test
     fun startedServiceFollowsItsFlag() = runServerTest {
         val pushService = dependency.get().pushService
-        val signal = dependency.get().instanceSignal as LocalSignal
         val session = FakeWebSocketSession()
         pushService.start()
 
         val ticket = pushService.generateTicket(userUuid = FakeData.adminUser.uuid)
         assertNotNull(actual = ticket)
         assertEquals(expected = FakeData.adminUser.uuid, actual = pushService.addConnection(ticketUuid = ticket, deviceUuid = uuid(), session = session))
-        awaitUntil { signal.subscriptions.value > 0 }
+        awaitUntil { instanceSignal.subscriptions.value > 0 }
 
         ServerFlags.set { it.copy(pushSocket = false, pushFirebase = false) }
-        awaitUntil { signal.subscriptions.value == 0 }
+        awaitUntil { instanceSignal.subscriptions.value == 0 }
         assertFalse(actual = dependency.get().useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
         delay(timeMillis = 200)
         assertFalse(actual = session.sent)
 
         ServerFlags.set { it.copy(pushSocket = true, pushFirebase = true) }
-        awaitUntil { signal.subscriptions.value > 0 }
+        awaitUntil { instanceSignal.subscriptions.value > 0 }
         assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
         awaitUntil { session.sent }
         pushService.stop()
@@ -289,23 +287,22 @@ class PushServiceTest: TestCase() {
     @Test
     fun startedServiceFollowsItsSocketFlag() = runServerTest {
         val pushService = dependency.get().pushService
-        val signal = dependency.get().instanceSignal as LocalSignal
         val session = FakeWebSocketSession()
         pushService.start()
 
         val ticket = pushService.generateTicket(userUuid = FakeData.adminUser.uuid)
         assertNotNull(actual = ticket)
         assertEquals(expected = FakeData.adminUser.uuid, actual = pushService.addConnection(ticketUuid = ticket, deviceUuid = uuid(), session = session))
-        awaitUntil { signal.subscriptions.value > 0 }
+        awaitUntil { instanceSignal.subscriptions.value > 0 }
 
         ServerFlags.set { it.copy(pushSocket = false) }
-        awaitUntil { signal.subscriptions.value == 0 }
+        awaitUntil { instanceSignal.subscriptions.value == 0 }
         assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification))
         delay(timeMillis = 200)
         assertFalse(actual = session.sent)
 
         ServerFlags.set { it.copy(pushSocket = true) }
-        awaitUntil { signal.subscriptions.value > 0 }
+        awaitUntil { instanceSignal.subscriptions.value > 0 }
         assertTrue(actual = dependency.get().useCases.notificationsUseCases.saveNotification(notification = FakeData.entityNotification.copy(uuid = uuid())))
         awaitUntil { session.sent }
         pushService.stop()

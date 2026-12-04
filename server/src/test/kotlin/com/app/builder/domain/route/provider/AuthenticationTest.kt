@@ -28,6 +28,7 @@ import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class AuthenticationTest: TestCase() {
@@ -42,7 +43,7 @@ class AuthenticationTest: TestCase() {
     fun register() = runServerTest {
         installRouting()
         val client = createClient(token = adminBearerToken.accessToken)
-        val form = registrationForm(username = "new_user", permissions = mapOf(EntityType.TASK to Permission.READ))
+        val form = FakeData.registrationForm(username = "new_user", permissions = mapOf(EntityType.TASK to Permission.READ))
 
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Register), body = "No form").status)
         val response = client.post(request = HttpRequest(url = URL.Register), body = form)
@@ -62,7 +63,7 @@ class AuthenticationTest: TestCase() {
     fun registerWithMismatchedUser() = runServerTest {
         installRouting()
         val client = createClient(token = adminBearerToken.accessToken)
-        val form = registrationForm(username = "mismatched_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "mismatched_user", permissions = emptyMap())
 
         val response = client.post(request = HttpRequest(url = URL.Register), body = form.copy(account = form.account.copy(userUuid = uuid())))
         assertEquals(expected = HttpStatusCode.BadRequest, actual = response.status)
@@ -73,7 +74,7 @@ class AuthenticationTest: TestCase() {
     fun registerRejectsInvalidPassword() = runServerTest {
         installRouting()
         val client = createClient(token = adminBearerToken.accessToken)
-        val form = registrationForm(username = "invalid_password", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "invalid_password", permissions = emptyMap())
 
         val minLength = ServerConfigs.value.minPasswordLength
         mapOf(
@@ -95,7 +96,7 @@ class AuthenticationTest: TestCase() {
         val client = createClient(token = adminBearerToken.accessToken)
 
         assertEquals(expected = HttpStatusCode.Conflict, actual = client.post(request = HttpRequest(url = URL.Register), body = FakeData.registrationForm).status)
-        val takenUsername = registrationForm(username = FakeData.account.username, permissions = emptyMap())
+        val takenUsername = FakeData.registrationForm(username = FakeData.account.username, permissions = emptyMap())
         assertEquals(expected = HttpStatusCode.Conflict, actual = client.post(request = HttpRequest(url = URL.Register), body = takenUsername).status)
     }
 
@@ -104,7 +105,7 @@ class AuthenticationTest: TestCase() {
     fun registerKeepsExistingUser() = runServerTest {
         installRouting()
         val client = createClient(token = adminBearerToken.accessToken)
-        val form = registrationForm(username = "existing_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "existing_user", permissions = emptyMap())
         val existingUser = form.user.copy(name = "Existing")
         assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Users), body = existingUser).status)
 
@@ -117,13 +118,13 @@ class AuthenticationTest: TestCase() {
     @Test
     fun registerWithoutAccountWritePermission() = runServerTest {
         installRouting()
-        val form = registrationForm(username = "another_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "another_user", permissions = emptyMap())
 
         // FakeData.account only has ACCOUNT -> READ.
         val client = createClient(token = bearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = HttpRequest(url = URL.Register), body = form).status)
 
-        val userWriter = seedUser(registrationForm = registrationForm(username = "user_writer", permissions = mapOf(EntityType.USER to Permission.WRITE)))
+        val userWriter = seedUser(registrationForm = FakeData.registrationForm(username = "user_writer", permissions = mapOf(EntityType.USER to Permission.WRITE)))
         val userWriterClient = createClient(token = userWriter.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userWriterClient.post(request = HttpRequest(url = URL.Register), body = form).status)
     }
@@ -184,7 +185,7 @@ class AuthenticationTest: TestCase() {
     fun refreshTokenWithExpiredSession() = runServerTest {
         installRouting()
         ServerConfigs.set { it.copy(refreshTokenValidity = -1_000L) }
-        val expiredAuth = seedUser(registrationForm = registrationForm(username = "expired_session_user", permissions = emptyMap()))
+        val expiredAuth = seedUser(registrationForm = FakeData.registrationForm(username = "expired_session_user", permissions = emptyMap()))
 
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.RefreshTokens), body = expiredAuth.bearer.refreshToken).status)
@@ -206,7 +207,7 @@ class AuthenticationTest: TestCase() {
     fun changePassword() = runServerTest {
         installRouting()
         val client = createClient(token = null)
-        val form = registrationForm(username = "change_password_user", permissions = emptyMap())
+        val form = FakeData.registrationForm(username = "change_password_user", permissions = emptyMap())
         val session = seedUser(registrationForm = form)
         val passwordChange = PasswordChange(refreshToken = session.bearer.refreshToken, currentPassword = form.password, newPassword = "new_password")
 

@@ -16,11 +16,15 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.URL
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.FileMetadata
+import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 import io.ktor.client.request.post as ktorPost
 
@@ -99,7 +103,7 @@ class FileTest: TestCase() {
         val uploadPath = "${URL.Files.path}/$uuid"
         assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = adminBearerToken.accessToken).ktorPost(urlString = uploadPath) { fileName(name = "notes.txt"); setBody(body = "content") }.status)
 
-        val noPermission = createClient(token = seedUser(registrationForm = registrationForm(username = "no_files", permissions = emptyMap())).bearer.accessToken)
+        val noPermission = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "no_files", permissions = emptyMap())).bearer.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = noPermission.ktorGet(urlString = "${URL.Files.path}/$uuid/content").status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = noPermission.ktorPost(urlString = uploadPath) { fileName(name = "notes.txt"); setBody(body = "content") }.status)
 
@@ -138,4 +142,21 @@ class FileTest: TestCase() {
     private fun HttpRequestBuilder.fileName(name: String) {
         header(key = HttpHeaders.ContentDisposition, value = ContentDisposition.Attachment.withParameter(key = ContentDisposition.Parameters.FileNameAsterisk, value = name).toString())
     }
+
+    /**
+     * Builds the headers a request needs to be recorded in the registry.
+     *
+     * @return The registry headers of a new request.
+     */
+    private fun registryHeaders(): Map<Header, String> = mapOf(
+        Header.RequestUuid to uuid().toString(),
+        Header.RequestUtc to now().toString(),
+        Header.RequestSentUtc to now().toString(),
+        Header.AppVersion to "1.0.0",
+        Header.Os to "android",
+        Header.OsVersion to "14",
+        Header.Brand to "Google",
+        Header.Model to "Pixel 8",
+        Header.DeviceUuid to uuid().toString()
+    )
 }

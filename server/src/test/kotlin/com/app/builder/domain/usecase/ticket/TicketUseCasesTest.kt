@@ -11,6 +11,7 @@ import com.app.builder.data.database.table.TicketTable
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
 
 class TicketUseCasesTest: TestCase() {
 
@@ -46,7 +47,7 @@ class TicketUseCasesTest: TestCase() {
         val ticketUseCases = dependency.get()
             .useCases
             .ticketUseCases
-        val database = dependency.get().database
+        val database = database.get()
 
         ServerConfigs.set { it.copy(ticketTtl = -1_000L) }
         val expiredTicketUuid = ticketUseCases.createTicket(userUuid = FakeData.adminUser.uuid).successData()
@@ -65,7 +66,7 @@ class TicketUseCasesTest: TestCase() {
         val ticketUseCases = dependency.get()
             .useCases
             .ticketUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "createTicket" to ticketUseCases.createTicket(userUuid = FakeData.adminUser.uuid),

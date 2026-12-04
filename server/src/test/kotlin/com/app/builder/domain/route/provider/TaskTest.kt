@@ -23,6 +23,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.Task
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class TaskTest: TestCase() {
@@ -121,7 +122,7 @@ class TaskTest: TestCase() {
         val creatorClient = createClient(token = adminBearerToken.accessToken)
         creatorClient.post(request = HttpRequest(url = URL.Tasks), body = FakeData.task)
 
-        val otherAuth = seedUser(registrationForm = registrationForm(username = "other_task_user", permissions = mapOf(EntityType.TASK to Permission.WRITE)))
+        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_task_user", permissions = mapOf(EntityType.TASK to Permission.WRITE)))
         val otherClient = createClient(token = otherAuth.bearer.accessToken)
 
         val editedTask = FakeData.task.copy(title = "Edited")
@@ -148,7 +149,7 @@ class TaskTest: TestCase() {
     fun getTasksRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noTaskAuth = seedUser(registrationForm = registrationForm(username = "no_task_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+        val noTaskAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_task_user", permissions = mapOf(EntityType.USER to Permission.READ)))
         val client = createClient(token = noTaskAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(request = HttpRequest(url = URL.Tasks)).status)
@@ -160,7 +161,7 @@ class TaskTest: TestCase() {
     fun getTasksDatabaseFailure() = runServerTest {
         installRouting()
         val authenticatedClient = createClient(token = adminBearerToken.accessToken)
-        dependency.get().database.reset()
+        database.get().reset()
 
         assertEquals(expected = HttpStatusCode.InternalServerError, actual = authenticatedClient.get(request = HttpRequest(url = URL.Tasks)).status)
     }

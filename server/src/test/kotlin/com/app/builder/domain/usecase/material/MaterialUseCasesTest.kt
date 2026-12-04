@@ -15,6 +15,8 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class MaterialUseCasesTest: TestCase() {
 
@@ -59,7 +61,7 @@ class MaterialUseCasesTest: TestCase() {
         val materialUseCases = dependency.get()
             .useCases
             .materialUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "getMaterials" to materialUseCases.getMaterials(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),

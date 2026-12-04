@@ -18,7 +18,7 @@ class DatabaseTest: TestCase() {
     /** Verifies that reset() drops the schema so subsequent queries fail, and create() recreates it so queries succeed again. */
     @Test
     fun resetAndCreate() = runServerTest {
-        val database = dependency.get().database
+        val database = database.get()
 
         assertTrue(actual = database.safeTransaction { UserTable.selectAll().count() }.isSuccess)
 
@@ -32,7 +32,7 @@ class DatabaseTest: TestCase() {
     /** Verifies that safeTransaction returns the block's result wrapped in a successful [Result]. */
     @Test
     fun safeTransactionReturnsSuccessResult() = runServerTest {
-        val database = dependency.get().database
+        val database = database.get()
 
         val result = database.safeTransaction { UserTable.selectAll().count() }
 
@@ -43,7 +43,7 @@ class DatabaseTest: TestCase() {
     /** Verifies that safeTransaction catches an exception thrown inside the block, returning a failed [Result], and rolls back any writes made before the throw. */
     @Test
     fun safeTransactionRollsBackOnFailure() = runServerTest {
-        val database = dependency.get().database
+        val database = database.get()
         val ticketUuid = uuid()
 
         val result = database.safeTransaction {

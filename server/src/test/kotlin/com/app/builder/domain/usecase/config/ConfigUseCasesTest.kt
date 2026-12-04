@@ -11,7 +11,6 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.data.database.reset
 import com.app.builder.data.database.table.ConfigTable
-import com.app.builder.data.signal.LocalSignal
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.TestCase
 
@@ -73,7 +72,7 @@ class ConfigUseCasesTest: TestCase() {
         val configUseCases = dependency.get()
             .useCases
             .configUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "updateClientFeatureFlags" to configUseCases.updateClientFeatureFlags(flags = ClientFlags.value),
@@ -87,15 +86,14 @@ class ConfigUseCasesTest: TestCase() {
     @Test
     fun observeRestoresSignaledUpdates() = runServerTest {
         val configUseCases = dependency.get().useCases.configUseCases
-        val signal = dependency.get().instanceSignal as LocalSignal
         val serverFlags = ServerFlags.value.copy(broadcastStream = !ServerFlags.value.broadcastStream)
         assertEquals(expected = Outcome.Success(data = Unit), actual = configUseCases.updateServerFeatureFlags(flags = serverFlags))
         ServerFlags.reset()
 
         coroutineScope {
             val job = launch { configUseCases.observe() }
-            awaitUntil { signal.subscriptions.value > 0 }
-            signal.notify(channel = ConfigGateway.CHANNEL, payload = ConfigTable.Key.SERVER_FLAG.name)
+            awaitUntil { instanceSignal.subscriptions.value > 0 }
+            instanceSignal.notify(channel = ConfigGateway.CHANNEL, payload = ConfigTable.Key.SERVER_FLAG.name)
 
             awaitUntil { ServerFlags.value == serverFlags }
             job.cancelAndJoin()

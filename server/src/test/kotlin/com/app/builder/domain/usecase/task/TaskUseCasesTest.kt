@@ -15,6 +15,8 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class TaskUseCasesTest: TestCase() {
 
@@ -59,7 +61,7 @@ class TaskUseCasesTest: TestCase() {
         val taskUseCases = dependency.get()
             .useCases
             .taskUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "getTasks" to taskUseCases.getTasks(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),

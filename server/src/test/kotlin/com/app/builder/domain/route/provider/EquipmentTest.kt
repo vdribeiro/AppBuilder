@@ -23,6 +23,7 @@ import com.app.builder.domain.Equipment
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class EquipmentTest: TestCase() {
@@ -121,7 +122,7 @@ class EquipmentTest: TestCase() {
         val creatorClient = createClient(token = adminBearerToken.accessToken)
         creatorClient.post(request = HttpRequest(url = URL.Equipments), body = FakeData.equipment)
 
-        val otherAuth = seedUser(registrationForm = registrationForm(username = "other_equipment_user", permissions = mapOf(EntityType.EQUIPMENT to Permission.WRITE)))
+        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_equipment_user", permissions = mapOf(EntityType.EQUIPMENT to Permission.WRITE)))
         val otherClient = createClient(token = otherAuth.bearer.accessToken)
 
         val editedEquipment = FakeData.equipment.copy(name = "Edited")
@@ -148,7 +149,7 @@ class EquipmentTest: TestCase() {
     fun getEquipmentsRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noEquipmentAuth = seedUser(registrationForm = registrationForm(username = "no_equipment_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+        val noEquipmentAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_equipment_user", permissions = mapOf(EntityType.USER to Permission.READ)))
         val client = createClient(token = noEquipmentAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(request = HttpRequest(url = URL.Equipments)).status)
@@ -160,7 +161,7 @@ class EquipmentTest: TestCase() {
     fun getEquipmentsDatabaseFailure() = runServerTest {
         installRouting()
         val authenticatedClient = createClient(token = adminBearerToken.accessToken)
-        dependency.get().database.reset()
+        database.get().reset()
 
         assertEquals(expected = HttpStatusCode.InternalServerError, actual = authenticatedClient.get(request = HttpRequest(url = URL.Equipments)).status)
     }

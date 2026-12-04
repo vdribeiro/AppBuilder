@@ -9,7 +9,6 @@ import kotlinx.coroutines.withTimeout
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.data.http.FakeSSESession
-import com.app.builder.data.signal.LocalSignal
 import com.app.builder.domain.PushPayload
 import com.app.builder.test.TestCase
 
@@ -78,7 +77,7 @@ class BroadcastServiceTest: TestCase() {
         broadcastService.start()
         broadcastService.addConnection(session = session)
 
-        val otherInstance = BroadcastManager(instanceSignal = dependency.get().instanceSignal, fcmService = NoOpFcmService)
+        val otherInstance = BroadcastManager(instanceSignal = instanceSignal, fcmService = NoOpFcmService)
         otherInstance.broadcast(pushPayload = PushPayload.Flags())
 
         awaitUntil { session.sent }
@@ -90,7 +89,7 @@ class BroadcastServiceTest: TestCase() {
     @Test
     fun broadcastIsRelayedToTheFcmTopic() = runServerTest {
         val fakeFcmService = FakeFcmService()
-        val broadcastService = BroadcastManager(instanceSignal = dependency.get().instanceSignal, fcmService = fakeFcmService)
+        val broadcastService = BroadcastManager(instanceSignal = instanceSignal, fcmService = fakeFcmService)
         val pushPayload = PushPayload.Flags()
 
         broadcastService.broadcast(pushPayload = pushPayload)
@@ -103,7 +102,7 @@ class BroadcastServiceTest: TestCase() {
     fun broadcastIsNotRelayedToTheFcmTopicWhileFirebaseIsDisabled() = runServerTest {
         ServerFlags.set { it.copy(broadcastFirebase = false) }
         val fakeFcmService = FakeFcmService()
-        val broadcastService = BroadcastManager(instanceSignal = dependency.get().instanceSignal, fcmService = fakeFcmService)
+        val broadcastService = BroadcastManager(instanceSignal = instanceSignal, fcmService = fakeFcmService)
 
         broadcastService.broadcast(pushPayload = PushPayload.Flags())
 
@@ -135,7 +134,7 @@ class BroadcastServiceTest: TestCase() {
         broadcastService.start()
         broadcastService.addConnection(session = session)
 
-        val otherInstance = BroadcastManager(instanceSignal = dependency.get().instanceSignal, fcmService = NoOpFcmService)
+        val otherInstance = BroadcastManager(instanceSignal = instanceSignal, fcmService = NoOpFcmService)
         otherInstance.broadcast(pushPayload = PushPayload.Flags())
 
         delay(timeMillis = 200)
@@ -147,19 +146,18 @@ class BroadcastServiceTest: TestCase() {
     @Test
     fun startedServiceFollowsItsFlag() = runServerTest {
         val broadcastService = dependency.get().broadcastService
-        val signal = dependency.get().instanceSignal as LocalSignal
         val session = FakeSSESession()
         broadcastService.start()
         broadcastService.addConnection(session = session)
-        awaitUntil { signal.subscriptions.value > 0 }
+        awaitUntil { instanceSignal.subscriptions.value > 0 }
 
         ServerFlags.set { it.copy(broadcastStream = false) }
-        awaitUntil { signal.subscriptions.value == 0 }
+        awaitUntil { instanceSignal.subscriptions.value == 0 }
 
         ServerFlags.set { it.copy(broadcastStream = true) }
-        awaitUntil { signal.subscriptions.value > 0 }
+        awaitUntil { instanceSignal.subscriptions.value > 0 }
 
-        val otherInstance = BroadcastManager(instanceSignal = signal, fcmService = NoOpFcmService)
+        val otherInstance = BroadcastManager(instanceSignal = instanceSignal, fcmService = NoOpFcmService)
         otherInstance.broadcast(pushPayload = PushPayload.Flags())
         awaitUntil { session.sent }
         broadcastService.stop()
@@ -170,7 +168,7 @@ class BroadcastServiceTest: TestCase() {
     fun broadcastIsRelayedToTheFcmTopicWhileTheStreamIsDisabled() = runServerTest {
         ServerFlags.set { it.copy(broadcastStream = false) }
         val fakeFcmService = FakeFcmService()
-        val broadcastService = BroadcastManager(instanceSignal = dependency.get().instanceSignal, fcmService = fakeFcmService)
+        val broadcastService = BroadcastManager(instanceSignal = instanceSignal, fcmService = fakeFcmService)
         val pushPayload = PushPayload.Flags()
 
         broadcastService.broadcast(pushPayload = pushPayload)

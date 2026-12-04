@@ -8,7 +8,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.app.builder.core.security.toUuid
-import com.app.builder.data.signal.LocalSignal
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -18,7 +17,6 @@ class PermissionServiceTest: TestCase() {
     @Test
     fun startSetGetStop() = runServerTest {
         val permissionService = dependency.get().permissionService
-        val instanceSignal = dependency.get().instanceSignal as LocalSignal
         val otherInstance = PermissionManager(instanceSignal = instanceSignal)
         val userUuid = FakeData.user.uuid
 
@@ -49,7 +47,6 @@ class PermissionServiceTest: TestCase() {
     @Test
     fun startIsIdempotent() = runServerTest {
         val permissionService = dependency.get().permissionService
-        val instanceSignal = dependency.get().instanceSignal as LocalSignal
 
         permissionService.start()
         permissionService.start()
@@ -64,7 +61,7 @@ class PermissionServiceTest: TestCase() {
     @Test
     fun unstartedInstanceIgnoresOtherInstances() = runServerTest {
         val permissionService = dependency.get().permissionService
-        val otherInstance = PermissionManager(instanceSignal = dependency.get().instanceSignal)
+        val otherInstance = PermissionManager(instanceSignal = instanceSignal)
         val userUuid = FakeData.user.uuid
         val access = UserAccess(permissions = FakeData.account.permissions, deletedAt = null)
 
@@ -82,7 +79,6 @@ class PermissionServiceTest: TestCase() {
     @Test
     fun setTagsPayloadWithInstanceId() = runServerTest {
         val permissionService = dependency.get().permissionService
-        val instanceSignal = dependency.get().instanceSignal as LocalSignal
         val envelopes = mutableListOf<String>()
         coroutineScope {
             val job = launch { instanceSignal.observe(channel = "permissions").collect { envelopes.add(element = it) } }

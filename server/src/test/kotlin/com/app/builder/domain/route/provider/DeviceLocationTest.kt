@@ -23,6 +23,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class DeviceLocationTest: TestCase() {
@@ -163,7 +164,7 @@ class DeviceLocationTest: TestCase() {
         val adminClient = createClient(token = adminBearerToken.accessToken)
         adminClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
 
-        val readerAuth = seedUser(registrationForm = registrationForm(username = "device_location_reader", permissions = mapOf(EntityType.DEVICE_LOCATION to Permission.READ)))
+        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "device_location_reader", permissions = mapOf(EntityType.DEVICE_LOCATION to Permission.READ)))
         val readerClient = createClient(token = readerAuth.bearer.accessToken)
 
         assertEquals(expected = listOf(adminDeviceLocation), actual = readerClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().unstamped())
@@ -200,7 +201,7 @@ class DeviceLocationTest: TestCase() {
     fun getDeviceLocationsDatabaseFailure() = runServerTest {
         installRouting()
         val authenticatedClient = createClient(token = adminBearerToken.accessToken)
-        dependency.get().database.reset()
+        database.get().reset()
 
         assertEquals(expected = HttpStatusCode.InternalServerError, actual = authenticatedClient.get(request = HttpRequest(url = URL.DeviceLocations)).status)
     }

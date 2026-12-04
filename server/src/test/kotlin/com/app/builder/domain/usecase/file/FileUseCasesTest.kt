@@ -10,6 +10,7 @@ import com.app.builder.domain.FileMetadata
 import com.app.builder.domain.file.NoOpFileStorage
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
 
 class FileUseCasesTest: TestCase() {
 
@@ -44,7 +45,7 @@ class FileUseCasesTest: TestCase() {
     /** Verifies that an upload fails without storing metadata when the storage cannot store the content. */
     @Test
     fun uploadFileWithoutStorage() = runServerTest {
-        val fileUseCases = FileGateway(database = dependency.get().database, fileStorage = NoOpFileStorage)
+        val fileUseCases = FileGateway(database = database.get(), fileStorage = NoOpFileStorage)
         val file = FileMetadata(name = "notes.txt", contentType = "text/plain")
 
         assertEquals(expected = Outcome.Error, actual = fileUseCases.uploadFile(file = file, content = ByteReadChannel(text = "file content")))

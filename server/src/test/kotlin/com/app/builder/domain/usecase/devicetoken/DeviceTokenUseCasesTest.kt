@@ -9,6 +9,8 @@ import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class DeviceTokenUseCasesTest: TestCase() {
 
@@ -113,7 +115,7 @@ class DeviceTokenUseCasesTest: TestCase() {
         val deviceTokenUseCases = dependency.get()
             .useCases
             .deviceTokenUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "registerToken" to deviceTokenUseCases.registerToken(userUuid = FakeData.user.uuid, registration = DeviceToken(deviceUuid = uuid(), token = "token")),

@@ -15,6 +15,8 @@ import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
+import com.app.builder.test.unstamped
 
 class RegistryUseCasesTest: TestCase() {
 
@@ -34,8 +36,8 @@ class RegistryUseCasesTest: TestCase() {
     /** Verifies that fetching registries filters by the time the server stored them, however old their request time, and paginates using the receivedAt/requestUuid cursor. */
     @Test
     fun getRegistriesSinceLastSyncAndPaginated() = runServerTest {
-        dependency.get().database.reset()
-        dependency.get().database.create()
+        database.get().reset()
+        database.get().create()
 
         val registryUseCases = dependency.get()
             .useCases
@@ -84,7 +86,7 @@ class RegistryUseCasesTest: TestCase() {
         val registryUseCases = dependency.get()
             .useCases
             .registryUseCases
-        dependency.get().database.reset()
+        database.get().reset()
 
         listOf(
             "getRegistries" to registryUseCases.getRegistries(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
