@@ -2,6 +2,8 @@ package com.app.builder.domain.usecase.notification
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import com.app.builder.domain.EntityType
+import com.app.builder.domain.Permission
 import com.app.builder.domain.PushPayload
 
 /** Defines the business workflows for managing notification. */
@@ -23,13 +25,17 @@ interface NotificationsUseCases {
     fun observeSavedNotifications(): Flow<PushPayload>
 
     /**
-     * Persists a notification to the database.
+     * Persists a notification to the database about an entity for each user with an active account with at least permission [Permission.READ] on [entityType], or its [ownerUuid].
      * This emits it on [observeSavedNotifications] and fires the notification observers on every server instance.
      *
-     * @param notification The notification to save.
+     * @param title The translation key of the notification title.
+     * @param description The translation key of the notification description.
+     * @param entityType The type of the entity.
+     * @param entityUuid The UUID of the entity.
+     * @param ownerUuid The UUID of the user that owns the entity or `null` when the entity has no owner.
      * @return `true` if the notification was saved successfully, `false` otherwise or no rows were affected.
      */
-    suspend fun saveNotification(notification: PushPayload): Boolean
+    suspend fun saveNotification(title: String, description: String, entityType: EntityType, entityUuid: Uuid, ownerUuid: Uuid? = null): Boolean
 
     /**
      * Deletes a notification in the database.

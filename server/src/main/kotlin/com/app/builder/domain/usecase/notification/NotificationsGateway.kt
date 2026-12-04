@@ -11,17 +11,25 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
+import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.upsert
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.NotificationTable
+import com.app.builder.data.database.table.UserAccountTable
+import com.app.builder.data.serializer.decode
 import com.app.builder.data.signal.InstanceSignal
+import com.app.builder.domain.EntityType
+import com.app.builder.domain.Permission
 import com.app.builder.domain.PushPayload
+import com.app.builder.domain.grants
 import com.app.builder.toEnumOrNull
 
 /**
@@ -48,29 +56,56 @@ class NotificationsGateway(
 
     override fun observeSavedNotifications(): Flow<PushPayload> = savedNotifications.asSharedFlow()
 
-    override suspend fun saveNotification(notification: PushPayload): Boolean = withContext(context = Dispatcher.IO) {
+    override suspend fun saveNotification(
+        title: String,
+        description: String,
+        entityType: EntityType,
+        entityUuid: Uuid,
+        ownerUuid: Uuid?
+    ): Boolean = withContext(context = Dispatcher.IO) {
         if (!ServerFlags.value.pushSocket && !ServerFlags.value.pushFirebase) return@withContext false
-        if (notification !is PushPayload.EntityNotification) {
-            Telemetry.error(tag = TAG, message = "Unable to persist notification ${notification.uuid}. Only entity notifications can be persisted")
-            return@withContext false
-        }
-        val notificationUserUuid = notification.userUuid
-        val persisted = database.safeTransaction {
-            NotificationTable.upsert {
-                it[uuid] = notification.uuid
-                it[userUuid] = notificationUserUuid
-                it[title] = notification.title
-                it[description] = notification.description
-                it[entityType] = notification.entityType.name
-                it[entityUuid] = notification.entityUuid
-            }.insertedCount > 0
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Failed to save notification", throwable = it)
-        }.getOrDefault(defaultValue = false)
-        if (!persisted) return@withContext false
 
-        savedNotifications.emit(value = notification)
-        instanceSignal.notify(channel = NOTIFICATION_CHANNEL, payload = notificationUserUuid.toString())
+        val users = database.safeTransaction {
+            UserAccountTable
+                .select(UserAccountTable.userUuid, UserAccountTable.permissions)
+                .where { UserAccountTable.deletedAt.isNull() }
+                .toList()
+                .filter { it[UserAccountTable.userUuid] == ownerUuid || decode<Map<EntityType, Permission>>(value = it[UserAccountTable.permissions])?.grants(entityType = entityType, permission = Permission.READ) == true }
+                .map { it[UserAccountTable.userUuid] }
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to get the readers of $entityType $entityUuid", throwable = it)
+        }.getOrDefault(defaultValue = emptyList())
+
+        users.forEach { userUuid ->
+            val notification = PushPayload.EntityNotification(
+                uuid = uuid(),
+                userUuid = userUuid,
+                title = title,
+                description = description,
+                entityType = entityType,
+                entityUuid = entityUuid
+            )
+
+            val notificationUserUuid = notification.userUuid
+            val persisted = database.safeTransaction {
+                NotificationTable.upsert {
+                    it[uuid] = notification.uuid
+                    it[userUuid] = notificationUserUuid
+                    it[title] = notification.title
+                    it[description] = notification.description
+                    it[entityType] = notification.entityType.name
+                    it[entityUuid] = notification.entityUuid
+                }.insertedCount > 0
+            }.onFailure {
+                Telemetry.error(tag = TAG, message = "Failed to save notification", throwable = it)
+            }.getOrDefault(defaultValue = false)
+            if (!persisted) return@withContext false
+
+            savedNotifications.emit(value = notification)
+            instanceSignal.notify(channel = NOTIFICATION_CHANNEL, payload = notificationUserUuid.toString())
+
+        }
+        return@withContext true
     }
 
     override suspend fun deleteNotification(notificationUuid: Uuid): Boolean = withContext(context = Dispatcher.IO) {
