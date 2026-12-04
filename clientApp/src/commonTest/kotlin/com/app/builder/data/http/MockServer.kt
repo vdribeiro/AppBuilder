@@ -58,8 +58,10 @@ class MockServer {
     var buildingUsers: List<BuildingUser> = listOf(FakeData.buildingUser)
     var equipmentUsers: List<EquipmentUser> = listOf(FakeData.equipmentUser)
 
-    /** Empties every entity collection, keeping the logins, accounts, translations and notification. */
+    /** Empties every collection, keeping the logins. */
     fun clear() {
+        accounts = emptyList()
+        translations = emptyList()
         registries = emptyList()
         users = emptyList()
         tasks = emptyList()

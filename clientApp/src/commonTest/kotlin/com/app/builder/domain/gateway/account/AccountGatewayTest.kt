@@ -25,6 +25,7 @@ class AccountGatewayTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
+        mockServer.accounts = listOf(FakeData.adminAccount, FakeData.account)
     }
 
     /** An account allowed to read accounts but not to create or update them. */

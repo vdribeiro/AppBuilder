@@ -51,6 +51,7 @@ abstract class TestCase: PlatformTestCase() {
     override suspend fun beforeTest() {
         resetData()
         ClientFlags.off()
+        mockServer.clear()
     }
 
     override suspend fun afterTest() {

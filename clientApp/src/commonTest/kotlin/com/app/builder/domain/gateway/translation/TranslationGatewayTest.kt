@@ -29,6 +29,7 @@ class TranslationGatewayTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
+        mockServer.translations = FakeData.translations
     }
 
     /** Verifies that syncing translations populates the observable translations for the default language. */
