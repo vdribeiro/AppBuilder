@@ -10,7 +10,6 @@ on:
     paths:
       - 'server/**'
       - 'shared/**'
-      - 'deploy/container/Dockerfile'
       - '.github/workflows/publish-server-image.yml'
 
 jobs:
@@ -44,7 +43,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: server
-          file: deploy/container/Dockerfile
+          file: server/Dockerfile
           push: true
           tags: |
             ghcr.io/${{ github.repository_owner }}/appbuilder-server:latest

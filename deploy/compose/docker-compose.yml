@@ -35,6 +35,8 @@ services:
       TRUSTED_PROXY_HOPS: 1
       CORS_HOSTS: ${CORS_HOSTS:-${SERVER_HOST}}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      # Empty leaves the JVM to size itself from the machine's memory.
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:-}
       ADMIN_UUID: ${ADMIN_UUID:?set ADMIN_UUID in .env}
       ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}

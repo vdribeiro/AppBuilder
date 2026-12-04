@@ -7,7 +7,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
@@ -22,6 +21,7 @@ class BuildingListScreenStoreTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
+        mockServer.buildings = emptyList()
     }
 
     /** A live building, modified in 2020. */
@@ -51,14 +51,13 @@ class BuildingListScreenStoreTest: TestCase() {
     private val allProperties = Property.entries.map { it.name }
 
     /**
-     * Seeds [alpha], [beta] and [gamma], saves [preferences] as the building preferences, and waits for the store to list exactly [expected] among them.
-     * Buildings the sync adds from the server are left out.
+     * Seeds [alpha], [beta] and [gamma], saves [preferences] as the building preferences, and waits for the store to list [count] buildings.
      *
      * @param preferences The action bar data the store filters, sorts and projects with.
-     * @param expected The seeded buildings the store is expected to list.
-     * @return The listed [BuildingItem]s of the seeded buildings, in display order.
+     * @param count The number of buildings the store is expected to list.
+     * @return The listed [BuildingItem]s, in display order.
      */
-    private suspend fun listedBuildings(preferences: AppFile.ActionBarData, expected: List<Building>): List<BuildingItem> {
+    private suspend fun listedBuildings(preferences: AppFile.ActionBarData, count: Int): List<BuildingItem> {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -69,28 +68,23 @@ class BuildingListScreenStoreTest: TestCase() {
         AppFile.BuildingPreferences.save { preferences }
 
         val store = BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases)
-        val seeded = listOf(alpha, beta, gamma).map { it.uuid.toString() }.toSet()
-        val expectedUuids = expected.map { it.uuid.toString() }.toSet()
-        return store.stateFlow
-            .map { state -> state.buildings.filter { it.uuid in seeded } }
-            .first { items -> items.map { it.uuid }.toSet() == expectedUuids }
+        return store.stateFlow.first { it.buildings.size == count }.buildings
     }
 
     /**
-     * Lists the buildings matching [search] within [searchableProperties], once the store lists [expected] alone.
+     * Lists the buildings matching [search] within [searchableProperties].
      *
      * @param search The search text.
-     * @param expected The seeded building the search is expected to match.
      * @param searchableProperties The property names to search within.
      * @return The titles of the matching buildings.
      */
-    private suspend fun search(search: String, expected: Building, vararg searchableProperties: Property): List<String?> = listedBuildings(
+    private suspend fun search(search: String, vararg searchableProperties: Property): List<String?> = listedBuildings(
         preferences = AppFile.ActionBarData(
             search = search,
             searchableProperties = searchableProperties.map { it.name },
             visibleProperties = allProperties,
         ),
-        expected = listOf(element = expected)
+        count = 1
     ).map { it.name }
 
     /**
@@ -106,37 +100,37 @@ class BuildingListScreenStoreTest: TestCase() {
             sortAscending = sortAscending,
             visibleProperties = allProperties,
         ),
-        expected = listOf(alpha, beta)
+        count = 2
     ).map { it.name }
 
     /** Verifies that a search matches the building's name, ignoring case. */
     @Test
     fun searchMatchesName() = runUnitTest {
-        assertEquals(expected = listOf("Alpha"), actual = search(search = "ALP", expected = alpha, Property.NAME))
+        assertEquals(expected = listOf("Alpha"), actual = search(search = "ALP", Property.NAME))
     }
 
     /** Verifies that a search matches the building's description. */
     @Test
     fun searchMatchesDescription() = runUnitTest {
-        assertEquals(expected = listOf("Beta"), actual = search(search = "second", expected = beta, Property.DESCRIPTION))
+        assertEquals(expected = listOf("Beta"), actual = search(search = "second", Property.DESCRIPTION))
     }
 
     /** Verifies that a search matches the building's modification time. */
     @Test
     fun searchMatchesModifiedAt() = runUnitTest {
-        assertEquals(expected = listOf("Alpha"), actual = search(search = "2020", expected = alpha, Property.MODIFIED_AT))
+        assertEquals(expected = listOf("Alpha"), actual = search(search = "2020", Property.MODIFIED_AT))
     }
 
     /** Verifies that the search matches the address. */
     @Test
     fun searchMatchesAddress() = runUnitTest {
-        assertEquals(expected = listOf("Beta"), actual = search(search = "aliados", expected = beta, Property.ADDRESS))
+        assertEquals(expected = listOf("Beta"), actual = search(search = "aliados", Property.ADDRESS))
     }
 
     /** Verifies that a property the search does not support never matches, leaving the supported ones to decide. */
     @Test
     fun searchIgnoresUnsupportedProperties() = runUnitTest {
-        assertEquals(expected = listOf("Beta"), actual = search(search = "Beta", expected = beta, Property.LATITUDE, Property.NAME))
+        assertEquals(expected = listOf("Beta"), actual = search(search = "Beta", Property.LATITUDE, Property.NAME))
     }
 
     /** Verifies that buildings are sorted by modification time in both directions. */
@@ -167,7 +161,7 @@ class BuildingListScreenStoreTest: TestCase() {
     /** Verifies that only the visible properties are projected onto the listed items. */
     @Test
     fun hiddenPropertiesAreLeftOut() = runUnitTest {
-        val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.NAME.name)), expected = listOf(alpha, beta))
+        val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.NAME.name)), count = 2)
 
         items.forEach { item ->
             assertNull(actual = item.modifiedAt)
@@ -182,7 +176,7 @@ class BuildingListScreenStoreTest: TestCase() {
     /** Verifies that the building address is projected onto the listed items once its property is visible. */
     @Test
     fun visibleAddressIsProjected() = runUnitTest {
-        val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.ADDRESS.name)), expected = listOf(alpha, beta))
+        val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.ADDRESS.name)), count = 2)
 
         items.forEach { item -> assertNotNull(actual = item.address) }
     }
@@ -190,7 +184,7 @@ class BuildingListScreenStoreTest: TestCase() {
     /** Verifies that deleted buildings are not listed. */
     @Test
     fun deletedBuildingsAreLeftOut() = runUnitTest {
-        val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = allProperties), expected = listOf(alpha, beta))
+        val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
 
         assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.name }.toSet())
     }

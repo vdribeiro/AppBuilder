@@ -76,6 +76,7 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
 * [Configuration & Deployment](#configuration--deployment)
     * [Environment](#environment)
     * [Development vs Production](#development-vs-production)
+    * [Server Image](#server-image)
     * [Self-Hosting](#self-hosting)
     * [Firebase Setup](#firebase-setup)
     * [Versioning & Release Builds](#versioning--release-builds)
@@ -958,6 +959,37 @@ The switch is `Env.developmentMode`, from the `DEVELOPMENT` variable.
 > The `pushFirebase` and `broadcastFirebase` server flags then switch delivery on and off while the server runs.
 > The signal, by contrast, follows the database: a Postgres connection factory yields `PostgresSignal` unless `SINGLE_INSTANCE` is set, anything else `LocalSignal`. See [Using Another Database](#using-another-database).
 
+## Server Image
+
+The `server/Dockerfile` is a server image that holds the Java runtime and the fat jar.
+Memory is tuned through the standard `JAVA_TOOL_OPTIONS` variable, which the JVM reads on start:
+
+* **Unset**: the JVM sizes itself from the memory the container is given, with the heap at a quarter of it. This is right for a machine with memory to spare.
+* **Set**: on a small instance with a fixed memory limit, cap every region explicitly. Otherwise, the regions outside the heap can grow past the limit and the host kills the container without a Java error.
+
+Values for a 512 MB instance with a fraction of a vCPU:
+
+```properties
+JAVA_TOOL_OPTIONS=-Xmx220m -Xss512k -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8
+```
+
+| Flag                                  | Effect                                                                                |
+|---------------------------------------|---------------------------------------------------------------------------------------|
+| `-Xmx220m`                            | Heap ceiling.                                                                         |
+| `-XX:MaxMetaspaceSize=112m`           | Ceiling for loaded classes.                                                           |
+| `-XX:ReservedCodeCacheSize=48m`       | Ceiling for compiled code.                                                            |
+| `-XX:MaxDirectMemorySize=32m`         | Ceiling for off-heap network buffers.                                                 |
+| `-Xss512k`                            | Stack size of each thread.                                                            |
+| `-XX:+UseSerialGC`                    | Single-threaded garbage collector, which adds no threads of its own.                  |
+| `-XX:TieredStopAtLevel=1`             | Light compilation only, since full optimisation costs more CPU than a fraction gives. |
+| `-XX:+ExitOnOutOfMemoryError`         | Exits on the first out-of-memory error, so the host restarts the server.              |
+
+The four ceilings add up to 412 MB. Thread stacks and the JVM's own memory are outside them, which is what the remaining 100 MB is for.
+On a larger instance, raise the ceilings in proportion and drop `-XX:+UseSerialGC` and `-XX:TieredStopAtLevel=1`.
+
+> [!IMPORTANT]
+> The flags live on the host, not in the image. An instance started without `JAVA_TOOL_OPTIONS` runs uncapped.
+
 ## Self-Hosting
 
 `deploy/compose/docker-compose.yml` runs the whole production backend on one machine with Docker Compose.
@@ -999,6 +1031,7 @@ You need:
 | `DB_NAME`, `DB_USER`                             | Optional, default to `appbuilder`.                                                 |
 | `JWT_ISSUER`, `JWT_AUDIENCE`                     | Optional, default to `SERVER_HOST`.                                                |
 | `SENTRY_DSN`                                     | Optional.                                                                          |
+| `JAVA_TOOL_OPTIONS`                              | Optional JVM flags. See [Server Image](#server-image).                             |
 | `BACKUP_DIR`                                     | Optional, defaults to `deploy/compose/backups`.                                    |
 | `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP_DAYS`      | Optional, default to `24` and `7`.                                                 |
 

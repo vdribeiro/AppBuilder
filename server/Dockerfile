@@ -1,8 +1,10 @@
-# Java runtime
+# The one server image, for every host. Build context is the `server` module, so the fat jar
+# must already exist at server/build/libs/*-all.jar before this is built.
 FROM eclipse-temurin:21-jre-alpine
-# Working directory
+
 WORKDIR /app
-# Copy the Fat JAR
 COPY build/libs/*-all.jar /app/server.jar
-# Run the server
+
+# No JVM flags are set here. The JVM sizes itself from the memory the container is given,
+# and a host that needs explicit limits sets them in the JAVA_TOOL_OPTIONS variable.
 ENTRYPOINT ["java", "-Dlogback.configurationFile=logback.xml", "-jar", "/app/server.jar"]

@@ -41,9 +41,10 @@ import com.app.builder.test.FakeData
 /**
  * Creates a platform-specific [MockEngine] instance for test cases.
  *
+ * @param mockServer The rows the collection routes answer.
  * @return A [MockEngine] configured for the current target platform.
  */
-fun createMockHttpEngine(): MockEngine = TestEngine { request ->
+fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = TestEngine { request ->
     val path = request.url.encodedPath
     when (request.url.protocol) {
         URLProtocol.WS,
@@ -69,29 +70,29 @@ fun createMockHttpEngine(): MockEngine = TestEngine { request ->
                 path == URL.ServerFlags.path -> respondMock(content = encode(value = ServerFlags.value))
                 path == URL.ServerConfigs.path -> respondMock(content = encode(value = ServerConfigs.value))
                 path == URL.Translations.path -> respondMock(content = encode(value = FakeData.translations))
-                path == URL.Registries.path -> respondMock(content = encode(value = listOf(FakeData.registry.copy(receivedAt = now()))))
+                path == URL.Registries.path -> respondMock(content = encode(value = mockServer.registries.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.Users) -> respondMock(content = encode(value = FakeData.adminUser.copy(receivedAt = now())))
-                path == URL.Users.path -> respondMock(content = encode(value = listOf(FakeData.adminUser.copy(receivedAt = now()), FakeData.user.copy(receivedAt = now()))))
+                path == URL.Users.path -> respondMock(content = encode(value = mockServer.users.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.Tasks) -> respondMock(content = encode(value = FakeData.task.copy(receivedAt = now())))
-                path == URL.Tasks.path -> respondMock(content = encode(value = listOf(FakeData.task.copy(receivedAt = now()))))
+                path == URL.Tasks.path -> respondMock(content = encode(value = mockServer.tasks.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.DeviceLocations) -> respondMock(content = encode(value = FakeData.deviceLocation.copy(receivedAt = now())))
-                path == URL.DeviceLocations.path -> respondMock(content = encode(value = listOf(FakeData.deviceLocation.copy(receivedAt = now()))))
+                path == URL.DeviceLocations.path -> respondMock(content = encode(value = mockServer.deviceLocations.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.TimePunches) -> respondMock(content = encode(value = FakeData.timePunch.copy(receivedAt = now())))
-                path == URL.TimePunches.path -> respondMock(content = encode(value = listOf(FakeData.timePunch.copy(receivedAt = now()))))
+                path == URL.TimePunches.path -> respondMock(content = encode(value = mockServer.timePunches.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.Buildings) -> respondMock(content = encode(value = FakeData.building.copy(receivedAt = now())))
-                path == URL.Buildings.path -> respondMock(content = encode(value = listOf(FakeData.building.copy(receivedAt = now()))))
+                path == URL.Buildings.path -> respondMock(content = encode(value = mockServer.buildings.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.Equipments) -> respondMock(content = encode(value = FakeData.equipment.copy(receivedAt = now())))
-                path == URL.Equipments.path -> respondMock(content = encode(value = listOf(FakeData.equipment.copy(receivedAt = now()))))
+                path == URL.Equipments.path -> respondMock(content = encode(value = mockServer.equipments.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.BuildingEquipments) -> respondMock(content = encode(value = FakeData.buildingEquipment.copy(receivedAt = now())))
-                path == URL.BuildingEquipments.path -> respondMock(content = encode(value = listOf(FakeData.buildingEquipment.copy(receivedAt = now()))))
+                path == URL.BuildingEquipments.path -> respondMock(content = encode(value = mockServer.buildingEquipments.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.Materials) -> respondMock(content = encode(value = FakeData.material.copy(receivedAt = now())))
-                path == URL.Materials.path -> respondMock(content = encode(value = listOf(FakeData.material.copy(receivedAt = now()))))
+                path == URL.Materials.path -> respondMock(content = encode(value = mockServer.materials.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.BuildingMaterials) -> respondMock(content = encode(value = FakeData.buildingMaterial.copy(receivedAt = now())))
-                path == URL.BuildingMaterials.path -> respondMock(content = encode(value = listOf(FakeData.buildingMaterial.copy(receivedAt = now()))))
+                path == URL.BuildingMaterials.path -> respondMock(content = encode(value = mockServer.buildingMaterials.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.BuildingUsers) -> respondMock(content = encode(value = FakeData.buildingUser.copy(receivedAt = now())))
-                path == URL.BuildingUsers.path -> respondMock(content = encode(value = listOf(FakeData.buildingUser.copy(receivedAt = now()))))
+                path == URL.BuildingUsers.path -> respondMock(content = encode(value = mockServer.buildingUsers.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.EquipmentUsers) -> respondMock(content = encode(value = FakeData.equipmentUser.copy(receivedAt = now())))
-                path == URL.EquipmentUsers.path -> respondMock(content = encode(value = listOf(FakeData.equipmentUser.copy(receivedAt = now()))))
+                path == URL.EquipmentUsers.path -> respondMock(content = encode(value = mockServer.equipmentUsers.map { it.copy(receivedAt = now()) }))
                 else -> notFound(request = request)
             }
 
