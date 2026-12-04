@@ -24,6 +24,8 @@ services:
       context: ../../server
       dockerfile: Dockerfile
     restart: unless-stopped
+    # Time between SIGTERM and SIGKILL; should cover the engine shutdown plus the server stop timeout.
+    stop_grace_period: 30s
     depends_on:
       database:
         condition: service_healthy
