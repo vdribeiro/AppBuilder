@@ -54,9 +54,12 @@ class TimePunchGateway(
     /** Query interface for the time punches table. */
     private val timePunchDao = database.timePunchQueries
 
+    /** Whether the account can read the time punches of every user, rather than only its own. */
+    private val canReadTimePunches get() = account.hasPermission(entityType = EntityType.TIME_PUNCH, permission = Permission.READ)
+
     override fun observeTimePunches(): Flow<List<TimePunch>> {
         val query = when {
-            account.hasPermission(entityType = EntityType.TIME_PUNCH, permission = Permission.READ) -> timePunchDao.getTimePunches(mapper = ::TimePunchSchema)
+            canReadTimePunches -> timePunchDao.getTimePunches(mapper = ::TimePunchSchema)
             else -> timePunchDao.getTimePunchesOfUser(userUuid = account.userUuid, mapper = ::TimePunchSchema)
         }
 
@@ -73,7 +76,7 @@ class TimePunchGateway(
     override fun observeTimePunch(uuid: Uuid): Flow<TimePunch?> =
         timePunchDao.getTimePunch(timePunchUuid = uuid)
             .asFlow { it.toTimePunch() }
-            .map { timePunches -> timePunches.firstOrNull()?.takeIf { account.hasPermission(entityType = EntityType.TIME_PUNCH, permission = Permission.READ) || it.userUuid == account.userUuid } }
+            .map { timePunches -> timePunches.firstOrNull()?.takeIf { canReadTimePunches || it.userUuid == account.userUuid } }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe time punch", throwable = it)
@@ -108,17 +111,14 @@ class TimePunchGateway(
     }
 
     override suspend fun executeSyncTimePunches(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        val lastSyncKey = when {
-            account.hasPermission(entityType = EntityType.TIME_PUNCH, permission = Permission.READ) -> AppFile.Sync.Key.TIME_PUNCHES_LAST_SYNC_UTC
-            else -> AppFile.Sync.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC
-        }
         httpClient.syncCollection<TimePunch>(
             tag = TAG,
             name = "time punches",
             job = job,
             database = database,
             url = URL.TimePunches,
-            lastSyncKey = lastSyncKey,
+            lastSyncKey = if (canReadTimePunches) AppFile.Sync.Key.TIME_PUNCHES_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeUnless { canReadTimePunches },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncTimePunchesInDatabase,
@@ -129,7 +129,7 @@ class TimePunchGateway(
                     getDeleted = { timePunchDao.getDeletedTimePunches().awaitAsList().map { it.uuid to it.deletedAt } },
                     getUuids = {
                         when {
-                            account.hasPermission(entityType = EntityType.TIME_PUNCH, permission = Permission.READ) -> timePunchDao.getTimePunchUuids().awaitAsList()
+                            canReadTimePunches -> timePunchDao.getTimePunchUuids().awaitAsList()
                             else -> timePunchDao.getTimePunchUuidsOfUser(userUuid = account.userUuid).awaitAsList()
                         }
                     },

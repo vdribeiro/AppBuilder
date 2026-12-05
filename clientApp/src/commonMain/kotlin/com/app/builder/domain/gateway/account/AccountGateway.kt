@@ -62,7 +62,7 @@ class AccountGateway(
     private val userDao = database.userQueries
 
     override fun observeAccount(userUuid: Uuid): Flow<Account?> {
-        account.validatePermission(tag = TAG, entityType = EntityType.ACCOUNT, permission = Permission.READ)?.let { return emptyFlow() }
+        validateRead(userUuid = userUuid)?.let { return emptyFlow() }
 
         return accountDao.getAccount(userUuid = userUuid)
             .asFlow { it.toAccount() }
@@ -135,9 +135,8 @@ class AccountGateway(
     }
 
     override suspend fun executeSyncAccount(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.ACCOUNT, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
-
         val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
+        validateRead(userUuid = entityUuid)?.let { return@withContext it.toJobResult() }
 
         when (val result = httpClient.get<Account>(
             request = HttpRequest(
@@ -196,6 +195,16 @@ class AccountGateway(
      */
     private suspend fun upsertAccountInDatabase(account: Account): Boolean =
         accountDao.upsertAccount(Account = account.toAccountSchema()) > 0
+
+    /**
+     * Validates that the current user can read the account of the user with the given [userUuid].
+     * Reading the current user's account requires no permission, while reading any other account requires [Permission.READ].
+     *
+     * @param userUuid The UUID of the user whose account is read.
+     * @return The denial failure if the current user cannot read the account, `null` otherwise.
+     */
+    private fun validateRead(userUuid: Uuid): Throwable? =
+        if (userUuid == account.userUuid) null else account.validatePermission(tag = TAG, entityType = EntityType.ACCOUNT, permission = Permission.READ)
 
     companion object {
         private const val TAG = "AccountGateway"

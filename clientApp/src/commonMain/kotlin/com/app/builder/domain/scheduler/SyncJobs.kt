@@ -37,6 +37,7 @@ import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
  * @param database The database the pages are saved to.
  * @param url The URL of the collection.
  * @param lastSyncKey The key of the watermark.
+ * @param lastSyncUserUuid The user whose rows the watermark covers, or `null` when it covers the rows of every user.
  * @param uuidOf Returns the UUID of an item.
  * @param receivedAtOf Returns the server receipt time of an item.
  * @param savePage Saves a page of items, inside a transaction.
@@ -50,12 +51,13 @@ internal suspend inline fun <reified T> HttpClient.syncCollection(
     database: SuspendingTransacter,
     url: URL,
     lastSyncKey: AppFile.Sync.Key,
+    lastSyncUserUuid: Uuid? = null,
     noinline uuidOf: (T) -> Uuid,
     noinline receivedAtOf: (T) -> Instant?,
     noinline savePage: suspend (List<T>) -> Unit,
     noinline deleteStale: suspend (receivedUuids: Set<Uuid>?) -> Unit
 ): JobResult {
-    val lastSync = AppFile.Sync.cache().value.orEmpty()[lastSyncKey]
+    val lastSync = AppFile.Sync.watermark(key = lastSyncKey, userUuid = lastSyncUserUuid)
     var latestReceivedAt: Instant? = null
     val receivedUuids = mutableSetOf<Uuid>()
     var fullSync = false
@@ -92,7 +94,7 @@ internal suspend inline fun <reified T> HttpClient.syncCollection(
                 Telemetry.error(tag = tag, message = "Unable to delete stale $name", throwable = it)
                 return it.toJobResult()
             }
-            AppFile.Sync.saveWatermark(key = lastSyncKey, latestReceivedAt = latestReceivedAt)
+            AppFile.Sync.saveWatermark(key = lastSyncKey, userUuid = lastSyncUserUuid, latestReceivedAt = latestReceivedAt)
             Telemetry.info(tag = tag, message = "Successfully fetched $name")
             JobResult.Success
         }

@@ -54,9 +54,12 @@ class DeviceLocationGateway(
     /** Query interface for the device locations table. */
     private val deviceLocationDao = database.deviceLocationQueries
 
+    /** Whether the account can read the device locations of every user, rather than only its own. */
+    private val canReadDeviceLocations get() = account.hasPermission(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ)
+
     override fun observeDeviceLocations(): Flow<List<DeviceLocation>> {
         val query = when {
-            account.hasPermission(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ) -> deviceLocationDao.getDeviceLocations(mapper = ::DeviceLocationSchema)
+            canReadDeviceLocations -> deviceLocationDao.getDeviceLocations(mapper = ::DeviceLocationSchema)
             else -> deviceLocationDao.getDeviceLocationsOfUser(userUuid = account.userUuid, mapper = ::DeviceLocationSchema)
         }
 
@@ -73,7 +76,7 @@ class DeviceLocationGateway(
     override fun observeDeviceLocation(uuid: Uuid): Flow<DeviceLocation?> =
         deviceLocationDao.getDeviceLocation(deviceLocationUuid = uuid)
             .asFlow { it.toDeviceLocation() }
-            .map { deviceLocations -> deviceLocations.firstOrNull()?.takeIf { account.hasPermission(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ) || it.userUuid == account.userUuid } }
+            .map { deviceLocations -> deviceLocations.firstOrNull()?.takeIf { canReadDeviceLocations || it.userUuid == account.userUuid } }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe device location", throwable = it)
@@ -108,17 +111,14 @@ class DeviceLocationGateway(
     }
 
     override suspend fun executeSyncDeviceLocations(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        val lastSyncKey = when {
-            account.hasPermission(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ) -> AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC
-            else -> AppFile.Sync.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC
-        }
         httpClient.syncCollection<DeviceLocation>(
             tag = TAG,
             name = "device locations",
             job = job,
             database = database,
             url = URL.DeviceLocations,
-            lastSyncKey = lastSyncKey,
+            lastSyncKey = if (canReadDeviceLocations) AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeUnless { canReadDeviceLocations },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncDeviceLocationsInDatabase,
@@ -129,7 +129,7 @@ class DeviceLocationGateway(
                     getDeleted = { deviceLocationDao.getDeletedDeviceLocations().awaitAsList().map { it.uuid to it.deletedAt } },
                     getUuids = {
                         when {
-                            account.hasPermission(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ) -> deviceLocationDao.getDeviceLocationUuids().awaitAsList()
+                            canReadDeviceLocations -> deviceLocationDao.getDeviceLocationUuids().awaitAsList()
                             else -> deviceLocationDao.getDeviceLocationUuidsOfUser(userUuid = account.userUuid).awaitAsList()
                         }
                     },

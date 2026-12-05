@@ -1,36 +1,26 @@
 package com.app.builder.domain.gateway.registry
 
-import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.asFlow
-import com.app.builder.data.database.safeTransaction
-import com.app.builder.data.http.HttpRequest
-import com.app.builder.data.http.HttpResult
-import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.getPaginated
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.Registry
-import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
-import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.syncCollection
 import database.AppDatabase
 
 /**
@@ -54,10 +44,16 @@ class RegistryGateway(
     /** Whether the account can read users. */
     private val canReadUsers get() = account.hasPermission(entityType = EntityType.USER, permission = Permission.READ)
 
-    override fun observeRegistries(): Flow<List<RegistryEntry>> {
-        account.validatePermission(tag = TAG, entityType = EntityType.REGISTRY, permission = Permission.READ)?.let { return emptyFlow() }
+    /** Whether the account can read the registries of every user, rather than only its own. */
+    private val canReadRegistries get() = account.hasPermission(entityType = EntityType.REGISTRY, permission = Permission.READ)
 
-        return registryDao.getRegistries(canReadUsers = canReadUsers, mapper = ::toRegistryEntry)
+    override fun observeRegistries(): Flow<List<RegistryEntry>> {
+        val query = when {
+            canReadRegistries -> registryDao.getRegistries(canReadUsers = canReadUsers, currentUserUuid = account.userUuid, mapper = ::toRegistryEntry)
+            else -> registryDao.getRegistriesOfUser(userUuid = account.userUuid, mapper = ::toRegistryEntry)
+        }
+
+        return query
             .asFlow { it }
             .onStart {
                 val job = Job(
@@ -74,22 +70,17 @@ class RegistryGateway(
             }
     }
 
-    override fun observeRegistry(uuid: Uuid): Flow<RegistryEntry?> {
-        account.validatePermission(tag = TAG, entityType = EntityType.REGISTRY, permission = Permission.READ)?.let { return emptyFlow() }
-
-        return registryDao.getRegistry(canReadUsers = canReadUsers, requestUuid = uuid, mapper = ::toRegistryEntry)
+    override fun observeRegistry(uuid: Uuid): Flow<RegistryEntry?> =
+        registryDao.getRegistry(canReadUsers = canReadUsers, currentUserUuid = account.userUuid, requestUuid = uuid, mapper = ::toRegistryEntry)
             .asFlow { it }
-            .map { it.firstOrNull() }
+            .map { entries -> entries.firstOrNull()?.takeIf { canReadRegistries || it.registry.userUuid == account.userUuid } }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe registry", throwable = it)
                 emit(value = null)
             }
-    }
 
     override suspend fun syncRegistries() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.REGISTRY, permission = Permission.READ)?.let { return@withContext }
-
         val job = Job(
             userUuid = account.userUuid,
             entityType = EntityType.REGISTRY,
@@ -99,40 +90,19 @@ class RegistryGateway(
     }
 
     override suspend fun executeSyncRegistries(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.REGISTRY, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
-
-        var latestReceivedAt: Instant? = null
-        val sync = AppFile.Sync.cache().value.orEmpty()
-        val lastSync = sync[AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC]
-        val queryMap: Map<Query, String> = buildMap { if (!lastSync.isNullOrBlank()) put(key = Query.LastSyncUtc, value = lastSync) }
-
-        val result = httpClient.getPaginated<Registry>(
-            request = HttpRequest(
-                url = URL.Registries,
-                headerMap = job.toHeaderMap(),
-                queryMap = queryMap
-            ),
-            pageSize = ServerConfigs.value.pageSize,
-            cursorOf = { it.receivedAt.toString() to it.requestUuid.toString() }
-        ) { registries ->
-            latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = registries) { it.receivedAt }
-            database.safeTransaction {
-                registries.forEach { upsertRegistryInDatabase(registry = it) }
-            }.fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
-        }
-
-        when (result) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to sync registries", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                AppFile.Sync.saveWatermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC, latestReceivedAt = latestReceivedAt)
-                Telemetry.info(tag = TAG, message = "Successfully fetched registries")
-                JobResult.Success
-            }
-        }
+        httpClient.syncCollection<Registry>(
+            tag = TAG,
+            name = "registries",
+            job = job,
+            database = database,
+            url = URL.Registries,
+            lastSyncKey = if (canReadRegistries) AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_REGISTRIES_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeUnless { canReadRegistries },
+            uuidOf = { it.requestUuid },
+            receivedAtOf = { it.receivedAt },
+            savePage = { registries -> registries.forEach { upsertRegistryInDatabase(registry = it) } },
+            deleteStale = {}
+        )
     }
 
     /**

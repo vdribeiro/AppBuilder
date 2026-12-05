@@ -2,6 +2,7 @@ package com.app.builder.data.storage
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
@@ -33,24 +34,26 @@ object AppFile {
             MapSerializer(keySerializer = Key.serializer(), valueSerializer = String.serializer())
     }
 
-    /** Watermarks recording when each entity type was last synchronized with the server. */
-    data object Sync: StorageFile<Map<Sync.Key, String>>(path = "sync") {
+    /** Watermarks recording when each entity type was last synchronized with the server, by [Sync.name]. */
+    data object Sync: StorageFile<Map<String, String>>(path = "sync") {
 
         @Serializable
         enum class Key {
-            /** The delta sync watermark of registries: the latest server receipt time received, less the sync overlap. */
+            /** The delta sync watermark of the registries of every user: the latest server receipt time received, less the sync overlap. */
             REGISTRIES_LAST_SYNC_UTC,
+            /** The delta sync watermark of the registries of one user alone: the latest server receipt time received, less the sync overlap. */
+            OWN_REGISTRIES_LAST_SYNC_UTC,
             /** The delta sync watermark of users: the latest server receipt time received, less the sync overlap. */
             USERS_LAST_SYNC_UTC,
             /** The delta sync watermark of tasks: the latest server receipt time received, less the sync overlap. */
             TASKS_LAST_SYNC_UTC,
             /** The delta sync watermark of the time punches of every user: the latest server receipt time received, less the sync overlap. */
             TIME_PUNCHES_LAST_SYNC_UTC,
-            /** The delta sync watermark of the time punches of the current user alone: the latest server receipt time received, less the sync overlap. */
+            /** The delta sync watermark of the time punches of one user alone: the latest server receipt time received, less the sync overlap. */
             OWN_TIME_PUNCHES_LAST_SYNC_UTC,
             /** The delta sync watermark of the device locations of every user: the latest server receipt time received, less the sync overlap. */
             DEVICE_LOCATIONS_LAST_SYNC_UTC,
-            /** The delta sync watermark of the device locations of the current user alone: the latest server receipt time received, less the sync overlap. */
+            /** The delta sync watermark of the device locations of one user alone: the latest server receipt time received, less the sync overlap. */
             OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC,
             /** The delta sync watermark of buildings: the latest server receipt time received, less the sync overlap. */
             BUILDINGS_LAST_SYNC_UTC,
@@ -68,8 +71,26 @@ object AppFile {
             EQUIPMENT_USERS_LAST_SYNC_UTC
         }
 
-        override val serializer: KSerializer<Map<Key, String>> =
-            MapSerializer(keySerializer = Key.serializer(), valueSerializer = String.serializer())
+        override val serializer: KSerializer<Map<String, String>> =
+            MapSerializer(keySerializer = String.serializer(), valueSerializer = String.serializer())
+
+        /**
+         * Gets the name the watermark under [key] is stored by.
+         *
+         * @param key The key of the watermark.
+         * @param userUuid The user whose rows the watermark covers, or `null` when it covers the rows of every user.
+         * @return The name of [key], followed by [userUuid] when given.
+         */
+        internal fun name(key: Key, userUuid: Uuid? = null): String = if (userUuid == null) key.name else "${key.name}:$userUuid"
+
+        /**
+         * Gets the watermark under [key].
+         *
+         * @param key The key of the watermark.
+         * @param userUuid The user whose rows the watermark covers, or `null` when it covers the rows of every user.
+         * @return The watermark, or `null` when none is saved.
+         */
+        internal suspend fun watermark(key: Key, userUuid: Uuid? = null): String? = cache().value.orEmpty()[name(key = key, userUuid = userUuid)]
 
         /**
          * Finds the latest server receipt time among [latest] and the [items].
@@ -86,12 +107,13 @@ object AppFile {
          * Saves the delta sync watermark under [key]: [latestReceivedAt] less [ClientConfigs.syncOverlapMillis]. Nothing is saved when [latestReceivedAt] is `null`.
          *
          * @param key The key of the watermark.
+         * @param userUuid The user whose rows the watermark covers, or `null` when it covers the rows of every user.
          * @param latestReceivedAt The latest server receipt time the sync received, or `null` when it received nothing.
          */
-        internal suspend fun saveWatermark(key: Key, latestReceivedAt: Instant?) {
+        internal suspend fun saveWatermark(key: Key, userUuid: Uuid? = null, latestReceivedAt: Instant?) {
             val latest = latestReceivedAt ?: return
             val watermark = latest - ClientConfigs.value.syncOverlapMillis.milliseconds
-            save { it.orEmpty().plus(pair = (key to watermark.toString())) }
+            save { it.orEmpty().plus(pair = (name(key = key, userUuid = userUuid) to watermark.toString())) }
         }
     }
 

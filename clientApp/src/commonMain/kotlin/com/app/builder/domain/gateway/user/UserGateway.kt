@@ -55,9 +55,12 @@ class UserGateway(
     private val userDao = database.userQueries
 
     override fun observeUsers(): Flow<List<User>> {
-        account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)?.let { return emptyFlow() }
+        val query = when {
+            account.hasPermission(entityType = EntityType.USER, permission = Permission.READ) -> userDao.getUsers()
+            else -> userDao.getUser(userUuid = account.userUuid)
+        }
 
-        return userDao.getUsers()
+        return query
             .asFlow { it.toUser() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.USER) }
             .flowOn(context = Dispatcher.IO)
@@ -68,7 +71,7 @@ class UserGateway(
     }
 
     override fun observeUser(uuid: Uuid): Flow<User?> {
-        account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)?.let { return emptyFlow() }
+        validateRead(uuid = uuid)?.let { return emptyFlow() }
 
         return userDao.getUser(userUuid = uuid)
             .asFlow { it.toUser() }
@@ -100,19 +103,19 @@ class UserGateway(
     }
 
     override suspend fun syncUsers() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)?.let { return@withContext }
-
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.USER)
     }
 
     override suspend fun syncUser(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)?.let { return@withContext }
+        validateRead(uuid = uuid)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.USER, entityUuid = uuid)
     }
 
     override suspend fun executeSyncUsers(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        if (!account.hasPermission(entityType = EntityType.USER, permission = Permission.READ)) {
+            return@withContext executeSyncUser(job = job.copy(entityUuid = account.userUuid))
+        }
 
         httpClient.syncCollection<User>(
             tag = TAG,
@@ -137,7 +140,7 @@ class UserGateway(
     }
 
     override suspend fun executeSyncUser(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        job.entityUuid?.let { validateRead(uuid = it) }?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<User>(
             tag = TAG,
@@ -160,6 +163,16 @@ class UserGateway(
             save = { syncUsersInDatabase(users = listOf(it)) }
         )
     }
+
+    /**
+     * Validates that the current user can read the user with the given [uuid].
+     * Reading the current user requires no permission, while reading any other user requires [Permission.READ].
+     *
+     * @param uuid The UUID of the user to read.
+     * @return The denial failure if the current user cannot read the user, `null` otherwise.
+     */
+    private fun validateRead(uuid: Uuid): Throwable? =
+        if (uuid == account.userUuid) null else account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)
 
     /**
      * Validates that the current user can upsert the given [user].
