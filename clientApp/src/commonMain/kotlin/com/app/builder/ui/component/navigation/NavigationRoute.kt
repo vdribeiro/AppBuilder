@@ -63,7 +63,7 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
         if (flags.users && permissions[EntityType.USER] != null) add(NavigationRoute.USER)
         if (flags.tasks && permissions[EntityType.TASK] != null) add(NavigationRoute.TASK)
         if (flags.deviceLocations) add(NavigationRoute.DEVICE_LOCATION)
-        if (flags.registries && permissions[EntityType.REGISTRY] != null) add(NavigationRoute.REGISTRY)
+        if (flags.registries) add(NavigationRoute.REGISTRY)
 
         if (listOf(
                 EntityType.CLIENT_FLAG,

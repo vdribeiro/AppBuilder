@@ -2,7 +2,9 @@ package com.app.builder.domain.gateway.authentication
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -68,7 +70,7 @@ class AuthenticationGateway(
     private val sessionDao = database.sessionQueries
     /** Query interface for the accounts table. */
     private val accountDao = database.accountQueries
-    /** Scope the session verifiers are derived in, outliving the screen that logged in. */
+    /** Scope the session verifiers are derived and checked in, outliving the screen that logged in. */
     private val scope = CoroutineScope(context = SupervisorJob())
 
     override fun observeCurrentUser(): Flow<User?> =
@@ -123,42 +125,47 @@ class AuthenticationGateway(
             }
 
     override suspend fun login(credentials: UserCredentials): LoginResult = withContext(context = Dispatcher.IO) {
-        val result = when (val result = httpClient.post<UserCredentials, Authentication>(
-            request = HttpRequest(url = URL.Login),
-            body = credentials
-        )) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to login", throwable = result.error)
-                // The offline login is only tried when the server gave no answer
-                return@withContext when (val error = result.error) {
-                    is UnauthorizedException -> LoginResult.WrongCredentials
-                    is UnsuccessfulStatusException if error.status == HttpStatusCode.Forbidden -> LoginResult.AccountDisabled
-                    is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> LoginResult.TooManyAttempts
-                    is UnsuccessfulStatusException -> LoginResult.Failed
-                    else -> {
-                        Telemetry.info(tag = TAG, message = "Trying offline login")
-                        loginOffline(credentials = credentials)?.let { LoginResult.Success(user = it) } ?: LoginResult.NoConnection
+        val verifierMatch = matchStoredVerifier(credentials = credentials)
+        try {
+            val result = when (val result = httpClient.post<UserCredentials, Authentication>(
+                request = HttpRequest(url = URL.Login),
+                body = credentials
+            )) {
+                is HttpResult.Error -> {
+                    Telemetry.error(tag = TAG, message = "Unable to login", throwable = result.error)
+                    // The offline login is only tried when the server gave no answer
+                    return@withContext when (val error = result.error) {
+                        is UnauthorizedException -> LoginResult.WrongCredentials
+                        is UnsuccessfulStatusException if error.status == HttpStatusCode.Forbidden -> LoginResult.AccountDisabled
+                        is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> LoginResult.TooManyAttempts
+                        is UnsuccessfulStatusException -> LoginResult.Failed
+                        else -> {
+                            Telemetry.info(tag = TAG, message = "Trying offline login")
+                            loginOffline(credentials = credentials, verifierMatch = verifierMatch)?.let { LoginResult.Success(user = it) } ?: LoginResult.NoConnection
+                        }
                     }
                 }
+
+                is HttpResult.Success -> result.data
             }
 
-            is HttpResult.Success -> result.data
+            Telemetry.info(tag = TAG, message = "Successfully logged in")
+            val userSession = getUserSession(result = result) ?: run {
+                Telemetry.error(tag = TAG, message = "Unable to get user session")
+                return@withContext LoginResult.Failed
+            }
+            val user = database.safeTransaction {
+                saveUserAndSession(userSession = userSession)
+            }.onFailure {
+                Telemetry.error(tag = TAG, message = "Unable to save user and session", throwable = it)
+            }.getOrNull()
+            swapUser(userUuid = result.user.uuid.toString())
+            user ?: return@withContext LoginResult.Failed
+            storeVerifier(credentials = credentials, userUuid = user.uuid, salt = userSession.salt)
+            LoginResult.Success(user = user)
+        } finally {
+            verifierMatch.cancel()
         }
-
-        Telemetry.info(tag = TAG, message = "Successfully logged in")
-        val userSession = getUserSession(result = result) ?: run {
-            Telemetry.error(tag = TAG, message = "Unable to get user session")
-            return@withContext LoginResult.Failed
-        }
-        val user = database.safeTransaction {
-            saveUserAndSession(userSession = userSession)
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to save user and session", throwable = it)
-        }.getOrNull()
-        swapUser(userUuid = result.user.uuid.toString())
-        user ?: return@withContext LoginResult.Failed
-        storeVerifier(credentials = credentials, userUuid = user.uuid, salt = userSession.salt)
-        LoginResult.Success(user = user)
     }
 
     override suspend fun logout(userUuid: Uuid) = withContext(context = Dispatcher.IO) {
@@ -328,25 +335,36 @@ class AuthenticationGateway(
     }
 
     /**
-     * Performs a local identity verification lookup using a deterministic credential combination.
-     * Looks the session up by username and checks the password against the decrypted stored verifier, in constant time. A session without a verifier matches no password.
-     * A match cancels the user's pending logout on the [Scheduler], which keeps the stored session, and sets the user as the current one.
+     * Starts checking [credentials] against the verifier stored on the device, in [scope].
+     * Looks the session up by username and compares the password's derived verifier with the decrypted stored one, in constant time. A session without a verifier matches no password.
      *
      * @param credentials The user's login credentials to verify against the local database.
-     * @return The cached [User] if a match is found, or null otherwise.
+     * @return The running check, which completes with `true` if the password matches the stored verifier, `false` otherwise.
      */
-    private suspend fun loginOffline(credentials: UserCredentials): User? {
-        val session = sessionDao.getSessionByUsername(username = credentials.username).awaitAsOneOrNull() ?: return null
+    private fun matchStoredVerifier(credentials: UserCredentials): Deferred<Boolean> = scope.async(context = Dispatcher.IO) {
+        val session = sessionDao.getSessionByUsername(username = credentials.username).awaitAsOneOrNull() ?: return@async false
         val storedVerifier = session.verifier ?: run {
             Telemetry.info(tag = TAG, message = "No verifier stored for the session of user ${session.userUuid}")
-            return null
+            return@async false
         }
-        val decryptedVerifier = decrypt(content = storedVerifier) ?: return null
+        val decryptedVerifier = decrypt(content = storedVerifier) ?: return@async false
         val verifier = credentials.deriveVerifier(salt = session.salt) ?: run {
             Telemetry.error(tag = TAG, message = "Unable to derive the credentials verifier")
-            return null
+            return@async false
         }
-        if (!verifier.contentEqualsInConstantTime(other = decryptedVerifier)) return null
+        verifier.contentEqualsInConstantTime(other = decryptedVerifier)
+    }
+
+    /**
+     * Logs the user in from the session stored on the device, if [verifierMatch] completes with `true`.
+     * A match cancels the user's pending logout on the [Scheduler], which keeps the stored session, and sets the user as the current one.
+     *
+     * @param credentials The user's login credentials.
+     * @param verifierMatch The check of [credentials] against the stored verifier.
+     * @return The cached [User] if a match is found, or null otherwise.
+     */
+    private suspend fun loginOffline(credentials: UserCredentials, verifierMatch: Deferred<Boolean>): User? {
+        if (!verifierMatch.await()) return null
         val user = getUserByUsername(username = credentials.username) ?: return null
         val job = Job(
             userUuid = user.uuid,

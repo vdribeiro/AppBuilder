@@ -33,12 +33,22 @@ class NavigationRouteTest: TestCase() {
         assertTrue(actual = NavigationRoute.TRANSLATION in routes)
     }
 
-    /** Verifies that an account without any permission still opens the time punch route. */
+    /** Verifies that an account without any permission still opens the time punch and registry routes. */
     @Test
     fun timePunchNeedsNoPermission() = runUnitTest {
         val routes = permittedRoutes(account = FakeData.account.copy(permissions = emptyMap()), flags = ClientFlags.value)
 
-        assertEquals(expected = listOf(NavigationRoute.HOME, NavigationRoute.TIME_PUNCH), actual = routes.filter { it.section == NavigationSection.MAIN })
+        assertEquals(expected = listOf(NavigationRoute.HOME, NavigationRoute.TIME_PUNCH, NavigationRoute.REGISTRY), actual = routes.filter { it.section == NavigationSection.MAIN })
+    }
+
+    /** Verifies that an account without any permission opens the registry route while the registries flag is on, and not while it is off. */
+    @Test
+    fun registryNeedsNoPermission() = runUnitTest {
+        val account = FakeData.account.copy(permissions = emptyMap())
+        assertTrue(actual = NavigationRoute.REGISTRY in permittedRoutes(account = account, flags = ClientFlags.value))
+
+        ClientFlags.set { it.copy(registries = false) }
+        assertFalse(actual = NavigationRoute.REGISTRY in permittedRoutes(account = account, flags = ClientFlags.value))
     }
 
     /** Verifies that an account without any permission opens the device location route while the device locations flag is on, and not while it is off. */
