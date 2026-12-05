@@ -392,14 +392,15 @@ It is **persisted only after every page succeeds**, and a sync that received not
 If any page fails, the watermark is left untouched and the next attempt restarts from the last known-good point.
 
 A missing `READ` permission is checked before the request and is a terminal failure.
-Time punches and device locations are the exception: an account without `READ` still syncs its own, under a watermark of its own, so one that is granted `READ` later starts from the beginning and receives every user's.
+Data that is considered *private* like device locations, time punches and registries, are the exception: an account without `READ` still syncs its own, under a watermark per user, so one that is granted `READ` later starts from the beginning and receives every user's.
+Users without `READ` fetch only their own user.
 
 ### Tombstones
 
 A deleted row stays as a tombstone, with `deletedAt` set, so delta sync can tell other devices about the deletion and `WRITE` users can restore it.
 
 * **Server purge**: every `ServerConfigs.tombstonePurgeInterval`, each instance deletes the tombstones whose `receivedAt` is older than `ServerConfigs.tombstoneRetention`. A purged user takes its account, sessions, device tokens, connections, tickets and notifications with it. After that, the row can't be restored.
-* **Expired watermark**: a delta sync whose `last_sync_utc` is older than the retention may have missed purged tombstones, so the server answers **410 Gone**. The device then runs a full sync and deletes the local rows it didn't receive. Time domains synced without `READ` only sweep the user's own rows.
+* **Expired watermark**: a delta sync whose `last_sync_utc` is older than the retention may have missed purged tombstones, so the server answers **410 Gone**. The device then runs a full sync and deletes the local rows it didn't receive. Domains synced without `READ` only sweep the user's own rows.
 * **Device purge**: after every collection sync, the device deletes its local rows deleted longer than the retention ago.
 
 Rows with a pending or running job are never deleted on the device, so unsent work survives both.
@@ -805,6 +806,9 @@ Each module's `TestCase` (built on `SharedTestCase` and `PlatformTestCase`) prov
 All three point `Dispatcher.Main`, `Default` and `IO` at one `UnconfinedTestDispatcher`, turn every flag off, reset every config to its default, and swap telemetry for a `MockLogger`, so no test inherits state from another.
 Each runs `beforeTest()`, the test body, then `afterTest()`, cancelling the scope and restoring the dispatchers even when the test fails.
 
+A test creates a store with `store { }` rather than calling the constructor on its own.
+The `TestCase` then owns the store and clears it at the end of the test, before the data is reset, so its collectors never outlive the test.
+
 `PlatformTestCase` is an `expect abstract class` between `SharedTestCase` and each module's `TestCase`. Its Android actual runs under `RobolectricTestRunner` and stubs connectivity, while the other targets are one-liners, which is what lets Android tests live in `commonTest` too.
 
 | Module     | Command                                |
@@ -828,15 +832,26 @@ When it already exists, the boot grants it write permission on every entity type
 Authorization is per `EntityType`: each account carries a `READ`/`WRITE` permission map, checked on every protected route instead of a fixed role.
 `USER` and `ACCOUNT` work like every other entity:
 
-* `USER` covers people. `WRITE` creates, edits, deletes and restores any user; `READ` lists them. Updating your own name and avatar needs no `USER` permission.
-* `ACCOUNT` covers logins. `WRITE` creates an account for a user, changes its username and permissions, and disables or re-enables it; `READ` lets you view them.
+* `USER` covers people. `WRITE` creates, edits, deletes and restores any user; `READ` lists them. Fetching your own user and updating your own name and avatar need no `USER` permission.
+* `ACCOUNT` covers logins. `WRITE` creates an account for a user, changes its username and permissions, and disables or re-enables it; `READ` lets you view them. Viewing your own account needs no `ACCOUNT` permission.
 * Creating an account sends a password, so it is an online call that opens no session.
 * A user changes their own password from the profile, giving the current one. It is an online call that ends the account's sessions on other devices, which show as expired until they log in again.
 * A user can't be deleted while its account is active: disable the account first.
 * User edit can be done with either `USER` or `ACCOUNT` `WRITE`, but each unlocks only the fields that permission covers. 
 * Adding a user still needs `USER` `WRITE`, and deleting one also needs `ACCOUNT` `READ`, so the app can tell its account isn't active.
 
+Personal data follows the **owner rule**: users, accounts, registries, time punches and device locations each belong to one user.
+`READ` or `WRITE` on the entity type gives every user's rows; without either, a user still gets its own.
+The server filters lists and checks single-item fetches by owner, and the client applies the same rule to its queries.
+
 Logging in without a connection is covered in [Offline Login](#offline-login).
+
+### Shared Devices
+
+Several users can log in on the same device, one at a time. What is kept on the device is either shared by all of them or kept per user:
+
+* **Shared by the device**: the database holds one copy of the server data, and every query filters it by the current user's permissions.
+* **Per user**: the watermarks of syncs run without `READ`, and list preferences, stored in one encrypted file per list, keyed by user UUID.
 
 ### No Auth
 
@@ -862,7 +877,7 @@ Wrong current passwords are counted per session: the one that reaches `ServerCon
 A user who logged out can log back in without a connection, as long as their session is still on the device. That is the case while the logout hasn't reached the server yet: logging out offline queues it, and the session is only deleted once it runs.
 
 * **It is a local check only.** The password is compared with the verifier stored with the session (see [Cryptography](#cryptography)). It is never stored or queued, so it only reaches the server in an online login.
-* **It is tried only when the server gives no answer**: no connection, the network disabled or a timeout. Once the server answers, a refused login fails without the local check, whatever the status, so a changed password or a server error can't be bypassed with what the device remembers.
+* **It counts only when the server gives no answer**: no connection, the network disabled or a timeout. The local check starts together with the login request, so its result is ready sooner, but it is discarded once the server answers. A refused login fails whatever the check found, whatever the status, so a changed password or a server error can't be bypassed with what the device remembers.
 * **A match cancels the user's pending logout**, so the session they already had carries on and their queued work syncs when the connection returns.
 * **It opens no new session.** A session that is [expired](#tokens--refresh) stays expired until the user logs in online.
 * **It needs the verifier of the last online login.** An online login or a password change saves the session with a new salt and no verifier, then derives the verifier in the background, in memory only. Until that finishes, a few seconds on slow phones, offline login refuses; if the app closes first, it refuses until the next online login.
@@ -1185,8 +1200,9 @@ Desktop is unavailable, since there is no standard JVM webcam API without native
 
 `appCore/.../core/nfc/NfcController.kt` · `ui/nfc/NfcController.kt`
 
-An `Idle`/`Scanning`/`Writing` state machine driven by `read()`, `write(records)` and `stop()`, gated by the `nfc` flag.
-Reads don't arrive on the controller's own `state`. They are pushed to the module-level `TagProvider.tags` flow, because Android can hand a tag to the app while it is backgrounded, with no live controller to receive it.
+An `Idle`/`Scanning`/`Writing` state machine driven by `read(dispatch, onResult)`, `write(records, onResult)` and `stop()`, gated by the `nfc` flag.
+Reads don't arrive on the controller's own `state`. Each call reports its outcome once through `onResult`, and a read with `dispatch = true` also sends the tag to the module-level `TagProvider.tags` flow.
+That flow exists because Android can hand a tag to the app while it is backgrounded, with no live controller to receive it.
 `TagManager` collects that flow and turns each tag's `NfcRecord`s into a deep link or a use case.
 An upsert record of a time punch always punches the clock for the current user, so one tag serves every user that taps it.
 
@@ -1282,7 +1298,7 @@ Paths come from the shared `URL` registry.
 | `GET /api/clientflags` · `/api/clientconfigs`                | Serve client flags/configs                                  | —                                                 | —                                        |
 | `POST /api/clientflags` · `/api/clientconfigs`               | Update client flags/configs                                 | JWT, `CLIENT_FLAG`/`CLIENT_CONFIG` `WRITE`        | —                                        |
 | `GET`/`POST /api/serverflags` · `/api/serverconfigs`         | Read/update server flags/configs                            | JWT, `SERVER_FLAG`/`SERVER_CONFIG` `READ`/`WRITE` | —                                        |
-| `GET /api/registry`                                          | Delta-sync the request audit log                            | JWT, `REGISTRY` `READ`                            | —                                        |
+| `GET /api/registry`                                          | Delta-sync the request audit log (*2)                       | JWT, its own or `REGISTRY` `READ`                 | —                                        |
 | `GET /api/translations`                                      | Serve translations                                          | —                                                 | `translations`                           |
 | `POST /api/translations`                                     | Update the value of a translation                           | JWT, `TRANSLATION` `WRITE`                        | `translations`                           |
 | `POST /api/register`                                         | Create an account for a user                                | JWT, `ACCOUNT` `WRITE`                            | `authentication`                         |
@@ -1296,21 +1312,26 @@ Paths come from the shared `URL` registry.
 | `POST /api/tickets`                                          | Mint a WebSocket ticket                                     | JWT, account not deleted                          | `pushSocket`                             |
 | `WS /api/push`                                               | Push connection; inbound frames are acknowledgements        | Ticket                                            | `pushSocket`                             |
 | `POST /api/push`                                             | Send a targeted push                                        | JWT, `NOTIFICATION` `WRITE`                       | `pushSocket` or `pushFirebase`           |
-| `GET /api/users` · `/api/users/{uuid}`                       | Delta-sync users / fetch one                                | JWT, `USER` `READ`                                | `users`                                  |
+| `GET /api/users`                                             | Delta-sync users                                            | JWT, `USER` `READ`                                | `users`                                  |
+| `GET /api/users/{uuid}`                                      | Fetch one user (*2)                                         | JWT, itself or `USER` `READ`                      | `users`                                  |
 | `POST /api/users`                                            | Upsert a user (*1)                                          | JWT, itself or `USER` `WRITE`                     | `users`                                  |
-| `GET /api/accounts/{userUuid}`                               | Fetch one account                                           | JWT, `ACCOUNT` `READ`                             | `users`                                  |
+| `GET /api/accounts/{userUuid}`                               | Fetch one account (*2)                                      | JWT, its own or `ACCOUNT` `READ`                  | `users`                                  |
 | `POST /api/accounts`                                         | Update an account's username, permissions or disabled state | JWT, `ACCOUNT` `WRITE`                            | `users`                                  |
 | `GET /api/device-location` · `/api/device-location/{uuid}`   | Delta-sync device locations / fetch one (*2)                | JWT, its own or `DEVICE_LOCATION` `READ`          | `deviceLocations`                        |
 | `POST /api/device-location`                                  | Report a device location fix (*2)                           | JWT, its own new one or `DEVICE_LOCATION` `WRITE` | `deviceLocations`                        |
 | `GET /api/time-punches` · `/api/time-punches/{uuid}`         | Delta-sync time punches / fetch one (*2)                    | JWT, its own or `TIME_PUNCH` `READ`               | `timePunches`                            |
 | `POST /api/time-punches`                                     | Upsert a time punch (*2)                                    | JWT, its own new one or `TIME_PUNCH` `WRITE`      | `timePunches`                            |
+| `GET /api/files/{uuid}` · `/api/files/{uuid}/content`        | Fetch a file's metadata / download its content (*3)         | JWT, `FILE` `READ`                                | `files`                                  |
+| `POST /api/files/{uuid}`                                     | Upload a file (*3)                                          | JWT, `FILE` `WRITE`                               | `files`                                  |
 | `GET /api/[entity]` · `/api/[entity]/{uuid}`                 | Delta-sync a entity / fetch one                             | JWT, `ENTITY` `READ`                              | Feature flag                             |
 | `POST /api/[entity]`                                         | Upsert a feature entity                                     | JWT, `ENTITY` `WRITE`                             | Feature flag                             |
 
 (*1) `USER` `WRITE` may upsert any user. Any other user may only update itself, keeping its stored `deletedAt`. Deleting a user with an active account is refused. Disabled accounts are narrowed further, see [Account Deletion](#account-deletion).
 
-(*2) `TIME_PUNCH` and `DEVICE_LOCATION` `READ` lists every user's time punches or device locations and `WRITE` may upsert any of them.
-Any other user only lists its own, and may only create one for itself or send that one again unchanged.
+(*2) The [owner rule](#accounts--sessions): `READ` on the entity type gives every user's rows, and any other user gets only its own.
+For `TIME_PUNCH` and `DEVICE_LOCATION`, `WRITE` may upsert any row, and any other user may only create one for itself or send that one again unchanged.
+
+(*3) An upload sends the raw bytes as the request body, with the file name in `Content-Disposition` and the type in `Content-Type`. 
 
 ## Platform Implementations
 
@@ -1397,7 +1418,7 @@ Declarations that resolve to a distinct implementation per source set:
 * **modifier**: Modifier extensions.
 * **navigation**: Routing logic.
 * **permission**: System permissions management.
-* **screen**: Screens. Each is a sub-package with its composable and store co-located.
+* **screen**: The `Screen` wrapper every screen is built on.
 * **store**: The MVI `Store` base class.
 * **web**: Web page composable.
 * **showcase**: The design system catalog.
