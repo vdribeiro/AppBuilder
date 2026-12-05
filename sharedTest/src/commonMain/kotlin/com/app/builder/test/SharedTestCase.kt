@@ -38,12 +38,34 @@ abstract class SharedTestCase {
     /** Invoked after each test. */
     protected abstract suspend fun afterTest()
 
-    /** Reset feature flags and configs. */
+    /** Resets feature flags and configs. */
     private fun resetConfigs() {
         ServerFlags.reset()
         ServerConfigs.reset()
         ClientFlags.reset()
         ClientConfigs.reset()
+    }
+
+    /** Resets the dispatchers. */
+    private fun resetDispatchers() {
+        Dispatcher.Main = Dispatchers.Main
+        Dispatcher.Default = Dispatchers.Default
+        Dispatcher.IO = io
+        Dispatchers.resetMain()
+    }
+
+    /**
+     * Resets the test environment.
+     *
+     * @param scope The coroutine scope to cancel.
+     */
+    private suspend fun reset(scope: CoroutineScope) {
+        afterTest()
+        resetConfigs()
+        Telemetry.engines = emptyList()
+        scope.cancel()
+        DateTime.clock = Clock.System
+        DateTime.timeSource = TimeSource.Monotonic
     }
 
     /**
@@ -66,82 +88,73 @@ abstract class SharedTestCase {
     }
 
     /**
-     * Resets the test environment.
-     *
-     * @param scope The coroutine scope to cancel.
-     */
-    protected suspend fun reset(scope: CoroutineScope) {
-        afterTest()
-        resetConfigs()
-        Telemetry.engines = emptyList()
-        scope.cancel()
-        DateTime.clock = Clock.System
-        DateTime.timeSource = TimeSource.Monotonic
-        Dispatcher.Main = Dispatchers.Main
-        Dispatcher.Default = Dispatchers.Default
-        Dispatcher.IO = io
-        Dispatchers.resetMain()
-    }
-
-    /**
      * Executes a unit test.
-     * Prepares the environment by calling [setup], then executes the given [block]. Finally clears with [reset].
      *
      * @param timeout The maximum duration the test is allowed to run before failing.
      * @param block The block to execute.
      */
     protected fun runUnitTest(timeout: Duration = 60.seconds, block: suspend TestScope.(TestDispatcher) -> Unit) {
-        runTest(timeout = timeout) {
-            val testDispatcher = UnconfinedTestDispatcher(scheduler = testScheduler)
-            val scope = backgroundScope
-            setup(dispatcher = testDispatcher)
-            try {
-                block(testDispatcher)
-                testScheduler.advanceUntilIdle()
-            } finally {
-                reset(scope = scope)
+        try {
+            runTest(timeout = timeout) {
+                val testDispatcher = UnconfinedTestDispatcher(scheduler = testScheduler)
+                val scope = backgroundScope
+                try {
+                    setup(dispatcher = testDispatcher)
+                    block(testDispatcher)
+                    testScheduler.advanceUntilIdle()
+                } finally {
+                    reset(scope = scope)
+                }
             }
+        } finally {
+            resetDispatchers()
         }
     }
 
     /**
      * Executes a UI test.
-     * Prepares the environment by calling [setup], then executes the given [block]. Finally clears with [reset].
      *
      * @param timeout The maximum duration the test is allowed to run before failing.
      * @param block The block to execute.
      */
     protected fun runUITest(timeout: Duration = 60.seconds, block: suspend ComposeUiTest.(TestDispatcher) -> Unit) {
-        runComposeUiTest(testTimeout = timeout) {
-            val testDispatcher = UnconfinedTestDispatcher()
-            val scope = CoroutineScope(context = testDispatcher)
-            setup(dispatcher = testDispatcher)
-            try {
-                block(testDispatcher)
-                waitForIdle()
-            } finally {
-                reset(scope = scope)
+        try {
+            runComposeUiTest(testTimeout = timeout) {
+                val testDispatcher = UnconfinedTestDispatcher()
+                val scope = CoroutineScope(context = testDispatcher)
+                try {
+                    setup(dispatcher = testDispatcher)
+                    block(testDispatcher)
+                    waitForIdle()
+                } finally {
+                    reset(scope = scope)
+                }
             }
+        } finally {
+            resetDispatchers()
         }
     }
 
     /**
-     * Executes a unit test.
-     * Prepares the environment by calling [setup], then executes the given [block]. Finally clears with [reset].
+     * Executes a server test.
      *
      * @param timeout The maximum duration the test is allowed to run before failing.
-     * @param block The test body, receiving the [TestDispatcher] the environment was set up with.
+     * @param block The block to execute.
      */
     protected fun runServerTest(timeout: Duration = 60.seconds, block: suspend ApplicationTestBuilder.(TestDispatcher) -> Unit) {
-        testApplication {
-            val testDispatcher = UnconfinedTestDispatcher()
-            val scope = CoroutineScope(context = testDispatcher)
-            setup(dispatcher = testDispatcher)
-            try {
-                withTimeout(timeout = timeout) { block(testDispatcher) }
-            } finally {
-                reset(scope = scope)
+        try {
+            testApplication {
+                val testDispatcher = UnconfinedTestDispatcher()
+                val scope = CoroutineScope(context = testDispatcher)
+                try {
+                    setup(dispatcher = testDispatcher)
+                    withTimeout(timeout = timeout) { block(testDispatcher) }
+                } finally {
+                    reset(scope = scope)
+                }
             }
+        } finally {
+            resetDispatchers()
         }
     }
 }
