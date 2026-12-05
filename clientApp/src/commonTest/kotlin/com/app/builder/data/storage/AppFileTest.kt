@@ -6,6 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.test.FakeData
@@ -72,5 +73,30 @@ class AppFileTest: TestCase() {
         assertNotNull(actual = AppFile.Sync.watermark(key = key, userUuid = FakeData.user.uuid))
         assertNull(actual = AppFile.Sync.watermark(key = key, userUuid = FakeData.adminUser.uuid))
         assertNull(actual = AppFile.Sync.watermark(key = key))
+    }
+
+    /** Verifies that the list preferences are saved and read for the current user alone, the guest included. */
+    @Test
+    fun actionBarFileOfCurrentUser() = runUnitTest {
+        suspend fun login(userUuid: String?) = AppFile.Preferences.save { preferences ->
+            if (userUuid == null) preferences.orEmpty() - AppFile.Preferences.Key.CURRENT_USER
+            else preferences.orEmpty() + (AppFile.Preferences.Key.CURRENT_USER to userUuid)
+        }
+        val file = AppFile.TaskPreferences
+
+        login(userUuid = FakeData.user.uuid.toString())
+        file.save { AppFile.ActionBarData(search = "user") }
+        assertEquals(expected = "user", actual = file.load()?.search)
+
+        login(userUuid = FakeData.adminUser.uuid.toString())
+        assertNull(actual = file.load())
+        file.save { AppFile.ActionBarData(search = "admin") }
+        assertEquals(expected = "admin", actual = file.cache().first()?.search)
+
+        login(userUuid = null)
+        assertNull(actual = file.cachedValue)
+
+        login(userUuid = FakeData.user.uuid.toString())
+        assertEquals(expected = "user", actual = file.cachedValue?.search)
     }
 }

@@ -322,7 +322,7 @@ class NavigationTest: TestCase() {
         authenticatedUseCases.taskUseCases.upsertTask(task = FakeData.task)
         router.navigate(screen = Screen.TaskList)
         router.navigate(screen = Screen.TaskDetail(uuid = FakeData.task.uuid.toString()))
-        val taskPreferences = AppFile.TaskPreferences.cache()
+        AppFile.TaskPreferences.cache()
 
         setUI {
             CompositionLocalProvider(value = LocalSplitScreen provides true) {
@@ -334,7 +334,7 @@ class NavigationTest: TestCase() {
         onNodeWithTag(testTag = "action_expand").performClick()
         onNodeWithTag(testTag = "action_search").performClick()
         onNodeWithTag(testTag = "action_search_input").performTextInput(text = "query")
-        waitUntil { taskPreferences.value?.search == "query" }
+        waitUntil { AppFile.TaskPreferences.cachedValue?.search == "query" }
 
         router.back()
         waitForIdle()
@@ -343,7 +343,7 @@ class NavigationTest: TestCase() {
 
         onNodeWithTag(testTag = "action_search_close").performClick()
         onNodeWithTag(testTag = "action_search").assertIsDisplayed()
-        waitUntil { taskPreferences.value?.search == "" }
+        waitUntil { AppFile.TaskPreferences.cachedValue?.search == "" }
     }
 
     /** Verifies that, on a split screen, the registry detail's top bar keeps the list filters and that they apply to the list beside it. */

@@ -3,6 +3,8 @@ package com.app.builder.data.storage
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
@@ -161,53 +163,92 @@ object AppFile {
         val showDeleted: Boolean = false,
     )
 
-    /** Translation preferences. */
-    data object TranslationPreferences: StorageFile<ActionBarData>(path = "translation_preferences", encrypted = false) {
-        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
+    /**
+     * The list preferences of a screen, kept for every user in one file and read and written for the current user, or under an empty key for the guest.
+     *
+     * @param path The filename of the file.
+     */
+    abstract class ActionBarFile(path: String) {
+
+        /** The file holding the list preferences of every user, by user UUID. */
+        val file: StorageFile<Map<String, ActionBarData>> = object: StorageFile<Map<String, ActionBarData>>(path = path) {
+            override val serializer: KSerializer<Map<String, ActionBarData>> =
+                MapSerializer(keySerializer = String.serializer(), valueSerializer = ActionBarData.serializer())
+        }
+
+        /** The filename of the file. */
+        val path: String get() = file.path
+
+        /** The cached list preferences of the current user, read without suspending: `null` until [load], [save] or [cache] has read the files. */
+        val cachedValue: ActionBarData? get() = file.cacheFlow.value?.get(key = Preferences.cacheFlow.value.currentUserKey())
+
+        /**
+         * Reads the list preferences of the current user from the file.
+         *
+         * @return The list preferences, or `null` when none are saved.
+         */
+        suspend fun load(): ActionBarData? = file.load()?.get(key = Preferences.cache().value.currentUserKey())
+
+        /**
+         * Transforms the list preferences of the current user and saves them, removing them when the transformation returns `null`.
+         *
+         * @param function Receives the current list preferences and returns the updated ones.
+         * @return `true` if the file was saved, `false` otherwise.
+         */
+        suspend fun save(function: (ActionBarData?) -> ActionBarData?): Boolean {
+            val key = Preferences.cache().value.currentUserKey()
+            return file.save { preferences ->
+                val others = preferences.orEmpty() - key
+                function(preferences?.get(key = key))?.let { others + (key to it) } ?: others
+            }
+        }
+
+        /**
+         * Follows the list preferences of the current user, switching when the current user changes.
+         *
+         * @return A flow of the list preferences, `null` while none are saved.
+         */
+        suspend fun cache(): Flow<ActionBarData?> = combine(flow = Preferences.cache(), flow2 = file.cache()) { preferences, files ->
+            files?.get(key = preferences.currentUserKey())
+        }
+
+        /**
+         * Gets the key of the current user in this file.
+         *
+         * @return The UUID of the current user, or an empty key for the guest.
+         */
+        private fun Map<Preferences.Key, String>?.currentUserKey(): String = this?.get(key = Preferences.Key.CURRENT_USER).orEmpty()
     }
+
+    /** Translation preferences. */
+    data object TranslationPreferences: ActionBarFile(path = "translation_preferences")
 
     /** Registry preferences. */
-    data object RegistryPreferences: StorageFile<ActionBarData>(path = "registry_preferences", encrypted = false) {
-        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
-    }
+    data object RegistryPreferences: ActionBarFile(path = "registry_preferences")
 
     /** User preferences. */
-    data object UserPreferences: StorageFile<ActionBarData>(path = "user_preferences", encrypted = false) {
-        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
-    }
+    data object UserPreferences: ActionBarFile(path = "user_preferences")
 
     /** Task preferences. */
-    data object TaskPreferences: StorageFile<ActionBarData>(path = "task_preferences", encrypted = false) {
-        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
-    }
+    data object TaskPreferences: ActionBarFile(path = "task_preferences")
 
     /** Time punch preferences. */
-    data object TimePunchPreferences: StorageFile<ActionBarData>(path = "time_punch_preferences", encrypted = false) {
-        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
-    }
+    data object TimePunchPreferences: ActionBarFile(path = "time_punch_preferences")
 
     /** Device location preferences. */
-    data object DeviceLocationPreferences: StorageFile<ActionBarData>(path = "device_location_preferences", encrypted = false) {
-        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
-    }
+    data object DeviceLocationPreferences: ActionBarFile(path = "device_location_preferences")
 
     /** Building preferences. */
-    data object BuildingPreferences: StorageFile<ActionBarData>(path = "building_preferences", encrypted = false) {
-        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
-    }
+    data object BuildingPreferences: ActionBarFile(path = "building_preferences")
 
     /** Equipment preferences. */
-    data object EquipmentPreferences: StorageFile<ActionBarData>(path = "equipment_preferences", encrypted = false) {
-        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
-    }
+    data object EquipmentPreferences: ActionBarFile(path = "equipment_preferences")
 
     /** Material preferences. */
-    data object MaterialPreferences: StorageFile<ActionBarData>(path = "material_preferences", encrypted = false) {
-        override val serializer: KSerializer<ActionBarData> = ActionBarData.serializer()
-    }
+    data object MaterialPreferences: ActionBarFile(path = "material_preferences")
 
     /** Every screen preferences files in this module. */
-    val preferences: List<StorageFile<*>> = listOf(
+    val preferences: List<ActionBarFile> = listOf(
         TranslationPreferences,
         RegistryPreferences,
         UserPreferences,
@@ -228,5 +269,5 @@ object AppFile {
         ClientRemoteConfigs,
         ServerFeatureFlags,
         ServerRemoteConfigs,
-    ) + preferences
+    ) + preferences.map { it.file }
 }

@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.StorageFile
 import com.app.builder.plusOrMinus
 import com.app.builder.ui.store.Store
 
@@ -21,11 +20,11 @@ import com.app.builder.ui.store.Store
  */
 class FiltersStore(
     state: FiltersState,
-    private val storageFile: StorageFile<AppFile.ActionBarData>? = null,
+    private val storageFile: AppFile.ActionBarFile? = null,
     private val defaults: AppFile.ActionBarData = AppFile.ActionBarData(),
 ): Store<FiltersState, FiltersAction>(initialState = state) {
     init {
-        storageFile?.cacheFlow?.value?.let { persisted -> updateState { it.withData(data = persisted.withDefaults()) } }
+        storageFile?.cachedValue?.let { persisted -> updateState { it.withData(data = persisted.withDefaults()) } }
         setup()
     }
 
@@ -197,7 +196,7 @@ class FiltersStore(
          * @param storageFile File the filters are persisted to.
          * @return The key, unique per file.
          */
-        fun key(storageFile: StorageFile<AppFile.ActionBarData>): String = "filters_${storageFile.path}"
+        fun key(storageFile: AppFile.ActionBarFile): String = "filters_${storageFile.path}"
 
         /**
          * Creates a filters store over [properties], searching all of them by default.
@@ -212,7 +211,7 @@ class FiltersStore(
          */
         fun get(
             properties: ImmutableMap<String, String>,
-            storageFile: StorageFile<AppFile.ActionBarData>,
+            storageFile: AppFile.ActionBarFile,
             sortProperty: String,
             sortAscending: Boolean,
             showDeletedToggle: Boolean = true,
