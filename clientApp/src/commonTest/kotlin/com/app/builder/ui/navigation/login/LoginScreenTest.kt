@@ -34,7 +34,7 @@ class LoginScreenTest: TestCase() {
             .useCases
             .authenticationUseCases
 
-        val store = LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases)
+        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
 
         setUI { LoginScreen(store = store) }
 
@@ -77,7 +77,7 @@ class LoginScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        val store = LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases)
+        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
 
         setUI { LoginScreen(store = store) }
 
@@ -102,7 +102,7 @@ class LoginScreenTest: TestCase() {
             .useCases
             .authenticationUseCases
 
-        setUI { LoginScreen(store = LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases)) }
+        setUI { LoginScreen(store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }) }
 
         onNodeWithTag(testTag = "password").performTextInput(text = "secret")
         onNodeWithTag(testTag = "password").assertTextEquals("••••••")

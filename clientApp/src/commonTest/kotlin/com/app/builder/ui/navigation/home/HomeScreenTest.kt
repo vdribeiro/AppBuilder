@@ -29,7 +29,7 @@ class HomeScreenTest: TestCase() {
             .useCases
             .authenticationUseCases
 
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
 
         setUI { HomeScreen(sessionStore = sessionStore) }
 
@@ -50,7 +50,7 @@ class HomeScreenTest: TestCase() {
             .authenticationUseCases
         authenticationUseCases.login(credentials = FakeData.adminCredentials)
 
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
 
         setUI { HomeScreen(sessionStore = sessionStore) }
 

@@ -66,15 +66,17 @@ class TimePunchListScreenStoreTest: TestCase() {
      * @param lastKnownLocation The last known location of this device, or `null` when there is none.
      * @return The time punch list store.
      */
-    private fun store(useCases: UseCases, lastKnownLocation: DeviceLocation? = null): TimePunchListScreenStore = TimePunchListScreenStore(
-        state = TimePunchListScreenState(),
-        router = router,
-        timePunchUseCases = useCases.timePunchUseCases,
-        deviceLocationUseCases = useCases.deviceLocationUseCases,
-        userUseCases = useCases.userUseCases,
-        authenticationUseCases = useCases.authenticationUseCases,
-        lastKnownLocation = { lastKnownLocation }
-    )
+    private fun store(useCases: UseCases, lastKnownLocation: DeviceLocation? = null): TimePunchListScreenStore = store {
+        TimePunchListScreenStore(
+            state = TimePunchListScreenState(),
+            router = router,
+            timePunchUseCases = useCases.timePunchUseCases,
+            deviceLocationUseCases = useCases.deviceLocationUseCases,
+            userUseCases = useCases.userUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            lastKnownLocation = { lastKnownLocation }
+        )
+    }
 
     /** Verifies that the list sorts by time, hides the deleted time punches and shows the user name and source of each one. */
     @Test

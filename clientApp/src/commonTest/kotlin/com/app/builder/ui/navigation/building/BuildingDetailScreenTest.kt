@@ -135,26 +135,28 @@ class BuildingDetailScreenTest: TestCase() {
         permissionManager: PermissionManager = PermissionManager(),
         lastKnownLocation: DeviceLocation? = null,
     ): BuildingStores {
-        val store = BuildingDetailScreenStore(
-            state = BuildingDetailScreenState(),
-            router = router,
-            buildingUseCases = useCases.buildingUseCases,
-            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-            buildingUserUseCases = useCases.buildingUserUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            buildingUuid = buildingUuid.toString(),
-            new = new,
-            lastKnownLocation = { lastKnownLocation }
-        )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(state = FiltersState())
-        val equipmentFiltersStore = FiltersStore(state = FiltersState())
-        val equipmentPickerStore = equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases)
-        val materialFiltersStore = FiltersStore(state = FiltersState())
-        val materialPickerStore = materialLinkPickerStore(materialUseCases = useCases.materialUseCases)
-        val userFiltersStore = FiltersStore(state = FiltersState())
-        val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases)
+        val store = store {
+            BuildingDetailScreenStore(
+                state = BuildingDetailScreenState(),
+                router = router,
+                buildingUseCases = useCases.buildingUseCases,
+                buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                buildingUserUseCases = useCases.buildingUserUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                buildingUuid = buildingUuid.toString(),
+                new = new,
+                lastKnownLocation = { lastKnownLocation }
+            )
+        }
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val equipmentFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val equipmentPickerStore = store { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases) }
+        val materialFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val materialPickerStore = store { materialLinkPickerStore(materialUseCases = useCases.materialUseCases) }
+        val userFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases) }
 
         setUI {
             CompositionLocalProvider(
@@ -183,24 +185,26 @@ class BuildingDetailScreenTest: TestCase() {
     fun buildingDetailScreen() = runUITest {
         val useCases = storedBuildingUseCases()
 
-        val store = BuildingDetailScreenStore(
-            state = BuildingDetailScreenState(),
-            router = router,
-            buildingUseCases = useCases.buildingUseCases,
-            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-            buildingUserUseCases = useCases.buildingUserUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            buildingUuid = FakeData.building.uuid.toString()
-        )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(state = FiltersState())
-        val equipmentFiltersStore = FiltersStore(state = FiltersState())
-        val equipmentPickerStore = equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases)
-        val materialFiltersStore = FiltersStore(state = FiltersState())
-        val materialPickerStore = materialLinkPickerStore(materialUseCases = useCases.materialUseCases)
-        val userFiltersStore = FiltersStore(state = FiltersState())
-        val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases)
+        val store = store {
+            BuildingDetailScreenStore(
+                state = BuildingDetailScreenState(),
+                router = router,
+                buildingUseCases = useCases.buildingUseCases,
+                buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                buildingUserUseCases = useCases.buildingUserUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                buildingUuid = FakeData.building.uuid.toString()
+            )
+        }
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val equipmentFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val equipmentPickerStore = store { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases) }
+        val materialFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val materialPickerStore = store { materialLinkPickerStore(materialUseCases = useCases.materialUseCases) }
+        val userFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases) }
 
         setUI {
             BuildingDetailScreen(
@@ -477,16 +481,18 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun invalidCoordinatesAreNotSaved() = runUnitTest {
         val useCases = storedBuildingUseCases()
-        val store = BuildingDetailScreenStore(
-            state = BuildingDetailScreenState(),
-            router = router,
-            buildingUseCases = useCases.buildingUseCases,
-            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-            buildingUserUseCases = useCases.buildingUserUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            buildingUuid = FakeData.building.uuid.toString()
-        )
+        val store = store {
+            BuildingDetailScreenStore(
+                state = BuildingDetailScreenState(),
+                router = router,
+                buildingUseCases = useCases.buildingUseCases,
+                buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                buildingUserUseCases = useCases.buildingUserUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                buildingUuid = FakeData.building.uuid.toString()
+            )
+        }
         store.stateFlow.first { it.building != null }
         store.send(action = BuildingDetailScreenAction.Edit)
 
@@ -511,16 +517,18 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun clearedCoordinatesAreSavedAsMissing() = runUnitTest {
         val useCases = storedBuildingUseCases()
-        val store = BuildingDetailScreenStore(
-            state = BuildingDetailScreenState(),
-            router = router,
-            buildingUseCases = useCases.buildingUseCases,
-            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-            buildingUserUseCases = useCases.buildingUserUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            buildingUuid = FakeData.building.uuid.toString()
-        )
+        val store = store {
+            BuildingDetailScreenStore(
+                state = BuildingDetailScreenState(),
+                router = router,
+                buildingUseCases = useCases.buildingUseCases,
+                buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                buildingUserUseCases = useCases.buildingUserUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                buildingUuid = FakeData.building.uuid.toString()
+            )
+        }
         store.stateFlow.first { it.building != null }
         store.send(action = BuildingDetailScreenAction.Edit)
         store.send(action = BuildingDetailScreenAction.ChangeLatitude(latitude = ""))
@@ -536,30 +544,32 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun filledCoordinatesAreRounded() = runUnitTest {
         val useCases = storedBuildingUseCases()
-        val store = BuildingDetailScreenStore(
-            state = BuildingDetailScreenState(),
-            router = router,
-            buildingUseCases = useCases.buildingUseCases,
-            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-            buildingUserUseCases = useCases.buildingUserUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            buildingUuid = FakeData.building.uuid.toString(),
-            lastKnownLocation = {
-                DeviceLocation(
-                    uuid = uuid(),
-                    provider = "gps",
-                    fixTime = 1_600_000_000_000,
-                    deviceTime = 1_600_000_001_000,
-                    latitude = 41.123456789,
-                    longitude = -8.987654321,
-                    altitude = null,
-                    accuracy = 5.0,
-                    bearing = null,
-                    speed = null,
-                )
-            }
-        )
+        val store = store {
+            BuildingDetailScreenStore(
+                state = BuildingDetailScreenState(),
+                router = router,
+                buildingUseCases = useCases.buildingUseCases,
+                buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                buildingUserUseCases = useCases.buildingUserUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                buildingUuid = FakeData.building.uuid.toString(),
+                lastKnownLocation = {
+                    DeviceLocation(
+                        uuid = uuid(),
+                        provider = "gps",
+                        fixTime = 1_600_000_000_000,
+                        deviceTime = 1_600_000_001_000,
+                        latitude = 41.123456789,
+                        longitude = -8.987654321,
+                        altitude = null,
+                        accuracy = 5.0,
+                        bearing = null,
+                        speed = null,
+                    )
+                }
+            )
+        }
         store.stateFlow.first { it.building != null }
         store.send(action = BuildingDetailScreenAction.Edit)
         store.send(action = BuildingDetailScreenAction.UseLocation)
@@ -571,17 +581,19 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun useLocationFailureShowsAMessage() = runUnitTest {
         val useCases = storedBuildingUseCases()
-        val store = BuildingDetailScreenStore(
-            state = BuildingDetailScreenState(),
-            router = router,
-            buildingUseCases = useCases.buildingUseCases,
-            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-            buildingUserUseCases = useCases.buildingUserUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            buildingUuid = FakeData.building.uuid.toString(),
-            lastKnownLocation = { null }
-        )
+        val store = store {
+            BuildingDetailScreenStore(
+                state = BuildingDetailScreenState(),
+                router = router,
+                buildingUseCases = useCases.buildingUseCases,
+                buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                buildingUserUseCases = useCases.buildingUserUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                buildingUuid = FakeData.building.uuid.toString(),
+                lastKnownLocation = { null }
+            )
+        }
         store.stateFlow.first { it.building != null }
 
         store.send(action = BuildingDetailScreenAction.UseLocation)
@@ -685,16 +697,18 @@ class BuildingDetailScreenTest: TestCase() {
      * @param useCases The use cases backing the store.
      * @return The [BuildingDetailScreenStore].
      */
-    private fun buildingStore(useCases: UseCases): BuildingDetailScreenStore = BuildingDetailScreenStore(
-        state = BuildingDetailScreenState(),
-        router = router,
-        buildingUseCases = useCases.buildingUseCases,
-        buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-        buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-        buildingUserUseCases = useCases.buildingUserUseCases,
-        authenticationUseCases = useCases.authenticationUseCases,
-        buildingUuid = FakeData.building.uuid.toString()
-    )
+    private fun buildingStore(useCases: UseCases): BuildingDetailScreenStore = store {
+        BuildingDetailScreenStore(
+            state = BuildingDetailScreenState(),
+            router = router,
+            buildingUseCases = useCases.buildingUseCases,
+            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+            buildingUserUseCases = useCases.buildingUserUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            buildingUuid = FakeData.building.uuid.toString()
+        )
+    }
 
     /** Verifies that an equipment ticked in the picker and confirmed is listed, and linked to the building once saved. */
     @Test

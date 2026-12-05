@@ -65,7 +65,7 @@ class EquipmentListScreenStoreTest: TestCase() {
         authenticatedUseCases.equipmentUseCases.upsertEquipment(equipment = gamma)
         AppFile.EquipmentPreferences.save { preferences }
 
-        val store = EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases)
+        val store = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases) }
         return store.stateFlow.first { it.equipments.size == count }.equipments
     }
 

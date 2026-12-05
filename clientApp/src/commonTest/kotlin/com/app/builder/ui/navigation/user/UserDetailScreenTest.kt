@@ -98,16 +98,18 @@ class UserDetailScreenTest: TestCase() {
      * @param useCases The use cases backing the store.
      * @return The [UserDetailScreenStore].
      */
-    private fun userStore(useCases: UseCases): UserDetailScreenStore = UserDetailScreenStore(
-        state = UserDetailScreenState(),
-        router = router,
-        userUseCases = useCases.userUseCases,
-        accountUseCases = useCases.accountUseCases,
-        buildingUserUseCases = useCases.buildingUserUseCases,
-        equipmentUserUseCases = useCases.equipmentUserUseCases,
-        authenticationUseCases = useCases.authenticationUseCases,
-        userUuid = FakeData.user.uuid.toString()
-    )
+    private fun userStore(useCases: UseCases): UserDetailScreenStore = store {
+        UserDetailScreenStore(
+            state = UserDetailScreenState(),
+            router = router,
+            userUseCases = useCases.userUseCases,
+            accountUseCases = useCases.accountUseCases,
+            buildingUserUseCases = useCases.buildingUserUseCases,
+            equipmentUserUseCases = useCases.equipmentUserUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            userUuid = FakeData.user.uuid.toString()
+        )
+    }
 
     /**
      * Renders the user detail screen of the user with [userUuid] with an action bar offering every user detail action, as the user entry provider does.
@@ -118,23 +120,25 @@ class UserDetailScreenTest: TestCase() {
      * @return The stores rendered.
      */
     private fun ComposeUiTest.setUserDetailScreen(useCases: UseCases, userUuid: String = FakeData.user.uuid.toString(), new: Boolean = false): UserStores {
-        val store = UserDetailScreenStore(
-            state = UserDetailScreenState(),
-            router = router,
-            userUseCases = useCases.userUseCases,
-            accountUseCases = useCases.accountUseCases,
-            buildingUserUseCases = useCases.buildingUserUseCases,
-            equipmentUserUseCases = useCases.equipmentUserUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            userUuid = userUuid,
-            new = new
-        )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(state = FiltersState())
-        val buildingFiltersStore = FiltersStore(state = FiltersState())
-        val buildingPickerStore = buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases)
-        val equipmentFiltersStore = FiltersStore(state = FiltersState())
-        val equipmentPickerStore = equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases)
+        val store = store {
+            UserDetailScreenStore(
+                state = UserDetailScreenState(),
+                router = router,
+                userUseCases = useCases.userUseCases,
+                accountUseCases = useCases.accountUseCases,
+                buildingUserUseCases = useCases.buildingUserUseCases,
+                equipmentUserUseCases = useCases.equipmentUserUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                userUuid = userUuid,
+                new = new
+            )
+        }
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
+        val equipmentFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val equipmentPickerStore = store { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases) }
 
         setUI {
             UserDetailScreen(

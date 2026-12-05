@@ -51,13 +51,15 @@ class EquipmentListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.EquipmentPreferences,
-            defaults = defaults
-        )
-        val equipmentListScreenStore = EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.EquipmentPreferences,
+                defaults = defaults
+            )
+        }
+        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases) }
 
         setUI {
             EquipmentListScreen(
@@ -103,13 +105,15 @@ class EquipmentListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.EquipmentPreferences,
-            defaults = defaults
-        )
-        val equipmentListScreenStore = EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.EquipmentPreferences,
+                defaults = defaults
+            )
+        }
+        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases) }
 
         setUI {
             EquipmentListScreen(
@@ -158,13 +162,15 @@ class EquipmentListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.EquipmentPreferences,
-            defaults = defaults
-        )
-        val equipmentListScreenStore = EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.EquipmentPreferences,
+                defaults = defaults
+            )
+        }
+        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases) }
 
         setUI {
             EquipmentListScreen(

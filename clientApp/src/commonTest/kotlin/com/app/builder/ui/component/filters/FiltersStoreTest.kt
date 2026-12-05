@@ -37,7 +37,7 @@ class FiltersStoreTest: TestCase() {
      *
      * @return The [FiltersStore] instance.
      */
-    private fun taskFiltersStore(): FiltersStore = FiltersStore(state = FiltersState(), storageFile = AppFile.TaskPreferences, defaults = defaults)
+    private fun taskFiltersStore(): FiltersStore = store { FiltersStore(state = FiltersState(), storageFile = AppFile.TaskPreferences, defaults = defaults) }
 
     /** Verifies that with nothing persisted yet, the defaults are both applied to the state and written to the storage file. */
     @Test
@@ -196,7 +196,7 @@ class FiltersStoreTest: TestCase() {
     /** Verifies that without a storage file the sorting and property filters still apply to the state. */
     @Test
     fun inMemory() = runUnitTest {
-        val store = FiltersStore(state = FiltersState(visibleProperties = persistentListOf("TITLE")))
+        val store = store { FiltersStore(state = FiltersState(visibleProperties = persistentListOf("TITLE"))) }
 
         store.send(action = FiltersAction.SelectSortOrder(ascending = false))
         store.send(action = FiltersAction.SelectSortProperty(property = "STATE"))

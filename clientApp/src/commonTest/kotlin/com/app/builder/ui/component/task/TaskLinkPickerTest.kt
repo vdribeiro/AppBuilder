@@ -30,7 +30,7 @@ class TaskLinkPickerTest: TestCase() {
         val deleted = FakeData.task.copy(uuid = uuid(), title = "Pump gone", deletedAt = now())
         listOf(FakeData.task, other, deleted).forEach { useCases.taskUseCases.upsertTask(task = it) }
         AppFile.TaskPreferences.save { taskFilterDefaults.copy(search = "pump", showDeleted = true) }
-        val store = taskLinkPickerStore(taskUseCases = useCases.taskUseCases)
+        val store = store { taskLinkPickerStore(taskUseCases = useCases.taskUseCases) }
 
         val state = store.stateFlow.first { it.candidates.size == 2 && it.filters.search == "pump" }
         assertEquals(expected = listOf(other.uuid.toString()), actual = state.items.map { it.uuid })

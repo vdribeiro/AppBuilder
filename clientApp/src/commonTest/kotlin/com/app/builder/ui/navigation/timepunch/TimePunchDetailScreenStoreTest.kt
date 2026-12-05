@@ -51,16 +51,18 @@ class TimePunchDetailScreenStoreTest: TestCase() {
      * @param new Whether the time punch is new.
      * @return The time punch detail store.
      */
-    private fun store(useCases: UseCases, timePunchUuid: String, new: Boolean = false): TimePunchDetailScreenStore = TimePunchDetailScreenStore(
-        state = TimePunchDetailScreenState(),
-        router = router,
-        timePunchUseCases = useCases.timePunchUseCases,
-        userUseCases = useCases.userUseCases,
-        deviceLocationUseCases = useCases.deviceLocationUseCases,
-        authenticationUseCases = useCases.authenticationUseCases,
-        timePunchUuid = timePunchUuid,
-        new = new
-    )
+    private fun store(useCases: UseCases, timePunchUuid: String, new: Boolean = false): TimePunchDetailScreenStore = store {
+        TimePunchDetailScreenStore(
+            state = TimePunchDetailScreenState(),
+            router = router,
+            timePunchUseCases = useCases.timePunchUseCases,
+            userUseCases = useCases.userUseCases,
+            deviceLocationUseCases = useCases.deviceLocationUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            timePunchUuid = timePunchUuid,
+            new = new
+        )
+    }
 
     /** Verifies that the store shows the stored time punch and the name of its user. */
     @Test

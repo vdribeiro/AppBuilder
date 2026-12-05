@@ -31,15 +31,17 @@ class LinkPickerStoreTest: TestCase() {
      *
      * @return The [LinkPickerStore] instance.
      */
-    private fun pickerStore(): LinkPickerStore<Candidate, String> = LinkPickerStore(
-        state = LinkPickerState(),
-        candidates = candidates,
-        filters = filters,
-        uuid = { it.uuid },
-        toItems = { candidates, filters, picked ->
-            candidates.filter { filters.search in it.name }.map { if (it.uuid in picked) "${it.name}*" else it.name }
-        }
-    )
+    private fun pickerStore(): LinkPickerStore<Candidate, String> = store {
+        LinkPickerStore(
+            state = LinkPickerState(),
+            candidates = candidates,
+            filters = filters,
+            uuid = { it.uuid },
+            toItems = { candidates, filters, picked ->
+                candidates.filter { filters.search in it.name }.map { if (it.uuid in picked) "${it.name}*" else it.name }
+            }
+        )
+    }
 
     /** Verifies that the picker opens with the given entities ticked, ticks and unticks an entity, and clears the ticks when closed. */
     @Test

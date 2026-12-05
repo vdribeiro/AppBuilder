@@ -6,6 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import app.cash.sqldelight.db.SqlDriver
@@ -54,6 +56,28 @@ abstract class TestCase: PlatformTestCase() {
     /** Navigation router. */
     protected val router: Router = Navigator(backStack = NavBackStack())
 
+    /** Owns the stores created with [store], cleared at the end of each test. */
+    private val viewModelStore = ViewModelStore()
+
+    /**
+     * Creates a store owned by the test, cleared at the end of the test before its data is reset.
+     *
+     * @param T The type of the store.
+     * @param create Creates the store.
+     * @return The created store.
+     */
+    protected inline fun <T: ViewModel> store(create: () -> T): T = create().also { own(viewModel = it) }
+
+    /**
+     * Makes the test own [viewModel], so it is cleared at the end of the test, leaving a store the test already owns as it is.
+     *
+     * @param viewModel The store to own.
+     */
+    @PublishedApi
+    internal fun own(viewModel: ViewModel) {
+        if (viewModelStore.get(key = viewModel) == null) viewModelStore.put(key = viewModel, viewModel = viewModel)
+    }
+
     override suspend fun beforeTest() {
         resetData()
         ClientFlags.off()
@@ -62,6 +86,7 @@ abstract class TestCase: PlatformTestCase() {
     }
 
     override suspend fun afterTest() {
+        viewModelStore.clear()
         resetData()
         sqlDriver.get().close()
     }

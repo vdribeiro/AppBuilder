@@ -52,16 +52,18 @@ class TranslationsScreenStoreTest: TestCase() {
         translations.forEach { translationDao.upsertTranslation(Translation = it.toTranslationSchema()) }
         AppFile.TranslationPreferences.save { preferences }
 
-        return TranslationsScreenStore(
-            state = TranslationsScreenState(),
-            translationUseCases = dependency.get().userGraph.useCases.translationUseCases,
-            authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases,
-            languageFlow = flowOf(value = locale)
-        )
+        return store {
+            TranslationsScreenStore(
+                state = TranslationsScreenState(),
+                translationUseCases = dependency.get().userGraph.useCases.translationUseCases,
+                authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases,
+                languageFlow = flowOf(value = locale)
+            )
+        }
     }
 
     /**
-     * Seeds [translations], logs a user in and creates the store on that user's use cases, waiting until the English translations are listed.
+     * Seeds [translations], logs a user in, saves its translation preferences and creates the store on that user's use cases, waiting until the English translations are listed.
      *
      * @param account The account of the user to log in.
      * @param credentials The credentials of the user to log in.
@@ -72,19 +74,21 @@ class TranslationsScreenStoreTest: TestCase() {
             .database
             .translationQueries
         translations.forEach { translationDao.upsertTranslation(Translation = it.toTranslationSchema()) }
-        AppFile.TranslationPreferences.save { AppFile.ActionBarData(searchableProperties = allProperties, visibleProperties = allProperties) }
 
         val useCases = dependency.get()
             .getUserDependency(account = account)
             .useCases
         useCases.authenticationUseCases.login(credentials = credentials)
+        AppFile.TranslationPreferences.save { AppFile.ActionBarData(searchableProperties = allProperties, visibleProperties = allProperties) }
 
-        return TranslationsScreenStore(
-            state = TranslationsScreenState(),
-            translationUseCases = useCases.translationUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            languageFlow = flowOf(value = "en")
-        ).also { store -> store.listedValues(count = 2) }
+        return store {
+            TranslationsScreenStore(
+                state = TranslationsScreenState(),
+                translationUseCases = useCases.translationUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                languageFlow = flowOf(value = "en")
+            )
+        }.also { store -> store.listedValues(count = 2) }
     }
 
     /**

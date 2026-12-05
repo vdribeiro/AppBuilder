@@ -33,11 +33,13 @@ class TimePunchLinkPickerTest: TestCase() {
         val deleted = nfc.copy(uuid = uuid(), deletedAt = now())
         listOf(manual, nfc, deleted).forEach { useCases.timePunchUseCases.upsertTimePunch(timePunch = it) }
         AppFile.TimePunchPreferences.save { timePunchFilterDefaults.copy(search = "nfc", showDeleted = true) }
-        val store = timePunchLinkPickerStore(
-            timePunchUseCases = useCases.timePunchUseCases,
-            userUseCases = useCases.userUseCases,
-            authenticationUseCases = useCases.authenticationUseCases
-        )
+        val store = store {
+            timePunchLinkPickerStore(
+                timePunchUseCases = useCases.timePunchUseCases,
+                userUseCases = useCases.userUseCases,
+                authenticationUseCases = useCases.authenticationUseCases
+            )
+        }
 
         val state = store.stateFlow.first { it.candidates.size == 2 && it.candidates.all { candidate -> candidate.userName != null } && it.filters.search == "nfc" }
         assertEquals(expected = listOf(nfc.uuid.toString()), actual = state.items.map { it.uuid })

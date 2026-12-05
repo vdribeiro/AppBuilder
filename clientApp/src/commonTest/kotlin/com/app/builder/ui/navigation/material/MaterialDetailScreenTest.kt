@@ -77,19 +77,21 @@ class MaterialDetailScreenTest: TestCase() {
      * @return The [MaterialDetailScreenStore], the [SessionStore] and the building picker store rendered.
      */
     private fun ComposeUiTest.setMaterialDetailScreen(useCases: UseCases, materialUuid: Uuid = FakeData.material.uuid, new: Boolean = false): Triple<MaterialDetailScreenStore, SessionStore, LinkPickerStore<Building, BuildingItem>> {
-        val store = MaterialDetailScreenStore(
-            state = MaterialDetailScreenState(),
-            router = router,
-            materialUseCases = useCases.materialUseCases,
-            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            materialUuid = materialUuid.toString(),
-            new = new
-        )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(state = FiltersState())
-        val buildingFiltersStore = FiltersStore(state = FiltersState())
-        val buildingPickerStore = buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases)
+        val store = store {
+            MaterialDetailScreenStore(
+                state = MaterialDetailScreenState(),
+                router = router,
+                materialUseCases = useCases.materialUseCases,
+                buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                materialUuid = materialUuid.toString(),
+                new = new
+            )
+        }
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
 
         setUI {
             MaterialDetailScreen(
@@ -109,18 +111,20 @@ class MaterialDetailScreenTest: TestCase() {
     fun materialDetailScreen() = runUITest {
         val useCases = storedMaterialUseCases()
 
-        val store = MaterialDetailScreenStore(
-            state = MaterialDetailScreenState(),
-            router = router,
-            materialUseCases = useCases.materialUseCases,
-            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            materialUuid = FakeData.material.uuid.toString()
-        )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(state = FiltersState())
-        val buildingFiltersStore = FiltersStore(state = FiltersState())
-        val buildingPickerStore = buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases)
+        val store = store {
+            MaterialDetailScreenStore(
+                state = MaterialDetailScreenState(),
+                router = router,
+                materialUseCases = useCases.materialUseCases,
+                buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                materialUuid = FakeData.material.uuid.toString()
+            )
+        }
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
 
         setUI {
             MaterialDetailScreen(
@@ -391,14 +395,16 @@ class MaterialDetailScreenTest: TestCase() {
      * @param useCases The use cases backing the store.
      * @return The [MaterialDetailScreenStore].
      */
-    private fun materialStore(useCases: UseCases): MaterialDetailScreenStore = MaterialDetailScreenStore(
-        state = MaterialDetailScreenState(),
-        router = router,
-        materialUseCases = useCases.materialUseCases,
-        buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-        authenticationUseCases = useCases.authenticationUseCases,
-        materialUuid = FakeData.material.uuid.toString()
-    )
+    private fun materialStore(useCases: UseCases): MaterialDetailScreenStore = store {
+        MaterialDetailScreenStore(
+            state = MaterialDetailScreenState(),
+            router = router,
+            materialUseCases = useCases.materialUseCases,
+            buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            materialUuid = FakeData.material.uuid.toString()
+        )
+    }
 
     /** Verifies that a building ticked in the picker and confirmed is listed with a quantity of one, and linked to the material with the typed quantity once saved. */
     @Test

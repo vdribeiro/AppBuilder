@@ -38,7 +38,7 @@ class NfcScreenStoreTest: TestCase() {
             .useCases
             .authenticationUseCases
         authenticationUseCases.login(credentials = credentials)
-        return NfcScreenStore(state = NfcScreenState(), authenticationUseCases = authenticationUseCases)
+        return store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = authenticationUseCases) }
     }
 
     /** Verifies that a user with NFC write permission can write tags, starting with an instruction to open the task list. */

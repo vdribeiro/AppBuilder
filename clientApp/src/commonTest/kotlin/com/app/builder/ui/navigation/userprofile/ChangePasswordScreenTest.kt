@@ -40,7 +40,7 @@ class ChangePasswordScreenTest: TestCase() {
         router.navigate(screen = Screen.UserProfile)
         router.navigate(screen = Screen.ChangePassword)
 
-        val store = ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases)
+        val store = store { ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases) }
 
         setUI { ChangePasswordScreen(store = store) }
 
@@ -72,7 +72,7 @@ class ChangePasswordScreenTest: TestCase() {
             .useCases
             .authenticationUseCases
 
-        setUI { ChangePasswordScreen(store = ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases)) }
+        setUI { ChangePasswordScreen(store = store { ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases) }) }
 
         onNodeWithTag(testTag = "current_password").performTextInput(text = "current")
         onNodeWithTag(testTag = "new_password").performTextInput(text = "new")
@@ -96,7 +96,7 @@ class ChangePasswordScreenTest: TestCase() {
         router.navigate(screen = Screen.UserProfile)
         router.navigate(screen = Screen.ChangePassword)
 
-        val store = ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases)
+        val store = store { ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases) }
 
         setUI { ChangePasswordScreen(store = store) }
 
@@ -125,7 +125,7 @@ class ChangePasswordScreenTest: TestCase() {
         router.navigate(screen = Screen.UserProfile)
         router.navigate(screen = Screen.ChangePassword)
 
-        val store = ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases)
+        val store = store { ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases) }
 
         setUI { ChangePasswordScreen(store = store) }
 

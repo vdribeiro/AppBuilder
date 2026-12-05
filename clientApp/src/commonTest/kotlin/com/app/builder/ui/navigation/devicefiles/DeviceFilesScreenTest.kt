@@ -31,8 +31,8 @@ class DeviceFilesScreenTest: TestCase() {
             .authenticationUseCases
         AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "query") }
 
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases)
-        val store = DeviceFilesScreenStore(state = DeviceFilesScreenState())
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
+        val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
 
         setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
 
@@ -52,8 +52,8 @@ class DeviceFilesScreenTest: TestCase() {
             .useCases
             .authenticationUseCases
 
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases)
-        val store = DeviceFilesScreenStore(state = DeviceFilesScreenState())
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
+        val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
 
         setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
         assertNull(actual = store.state.message)

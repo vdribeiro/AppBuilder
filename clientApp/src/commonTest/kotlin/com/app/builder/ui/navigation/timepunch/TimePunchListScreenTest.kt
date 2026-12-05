@@ -64,20 +64,24 @@ class TimePunchListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.TimePunchPreferences,
-            defaults = defaults
-        )
-        val store = TimePunchListScreenStore(
-            state = TimePunchListScreenState(),
-            router = router,
-            timePunchUseCases = useCases.timePunchUseCases,
-            deviceLocationUseCases = useCases.deviceLocationUseCases,
-            userUseCases = useCases.userUseCases,
-            authenticationUseCases = useCases.authenticationUseCases
-        )
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.TimePunchPreferences,
+                defaults = defaults
+            )
+        }
+        val store = store {
+            TimePunchListScreenStore(
+                state = TimePunchListScreenState(),
+                router = router,
+                timePunchUseCases = useCases.timePunchUseCases,
+                deviceLocationUseCases = useCases.deviceLocationUseCases,
+                userUseCases = useCases.userUseCases,
+                authenticationUseCases = useCases.authenticationUseCases
+            )
+        }
 
         setUI {
             TimePunchListScreen(

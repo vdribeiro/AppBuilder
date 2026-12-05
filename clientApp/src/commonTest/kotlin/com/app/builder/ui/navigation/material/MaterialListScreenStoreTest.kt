@@ -64,7 +64,7 @@ class MaterialListScreenStoreTest: TestCase() {
         authenticatedUseCases.materialUseCases.upsertMaterial(material = gamma)
         AppFile.MaterialPreferences.save { preferences }
 
-        val store = MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases)
+        val store = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases) }
         return store.stateFlow.first { it.materials.size == count }.materials
     }
 

@@ -51,13 +51,15 @@ class TaskListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.TaskPreferences,
-            defaults = defaults
-        )
-        val taskListScreenStore = TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.TaskPreferences,
+                defaults = defaults
+            )
+        }
+        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
 
         setUI {
             TaskListScreen(
@@ -103,13 +105,15 @@ class TaskListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.TaskPreferences,
-            defaults = defaults
-        )
-        val taskListScreenStore = TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.TaskPreferences,
+                defaults = defaults
+            )
+        }
+        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
 
         setUI {
             TaskListScreen(
@@ -158,13 +162,15 @@ class TaskListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.TaskPreferences,
-            defaults = defaults
-        )
-        val taskListScreenStore = TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.TaskPreferences,
+                defaults = defaults
+            )
+        }
+        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
 
         setUI {
             TaskListScreen(

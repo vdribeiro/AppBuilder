@@ -95,22 +95,24 @@ class EquipmentDetailScreenTest: TestCase() {
      * @return The stores rendered.
      */
     private fun ComposeUiTest.setEquipmentDetailScreen(useCases: UseCases, equipmentUuid: Uuid = FakeData.equipment.uuid, new: Boolean = false): EquipmentStores {
-        val store = EquipmentDetailScreenStore(
-            state = EquipmentDetailScreenState(),
-            router = router,
-            equipmentUseCases = useCases.equipmentUseCases,
-            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-            equipmentUserUseCases = useCases.equipmentUserUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            equipmentUuid = equipmentUuid.toString(),
-            new = new
-        )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(state = FiltersState())
-        val buildingFiltersStore = FiltersStore(state = FiltersState())
-        val buildingPickerStore = buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases)
-        val userFiltersStore = FiltersStore(state = FiltersState())
-        val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases)
+        val store = store {
+            EquipmentDetailScreenStore(
+                state = EquipmentDetailScreenState(),
+                router = router,
+                equipmentUseCases = useCases.equipmentUseCases,
+                buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                equipmentUserUseCases = useCases.equipmentUserUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                equipmentUuid = equipmentUuid.toString(),
+                new = new
+            )
+        }
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
+        val userFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases) }
 
         setUI {
             EquipmentDetailScreen(
@@ -132,21 +134,23 @@ class EquipmentDetailScreenTest: TestCase() {
     fun equipmentDetailScreen() = runUITest {
         val useCases = storedEquipmentUseCases()
 
-        val store = EquipmentDetailScreenStore(
-            state = EquipmentDetailScreenState(),
-            router = router,
-            equipmentUseCases = useCases.equipmentUseCases,
-            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-            equipmentUserUseCases = useCases.equipmentUserUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            equipmentUuid = FakeData.equipment.uuid.toString()
-        )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(state = FiltersState())
-        val buildingFiltersStore = FiltersStore(state = FiltersState())
-        val buildingPickerStore = buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases)
-        val userFiltersStore = FiltersStore(state = FiltersState())
-        val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases)
+        val store = store {
+            EquipmentDetailScreenStore(
+                state = EquipmentDetailScreenState(),
+                router = router,
+                equipmentUseCases = useCases.equipmentUseCases,
+                buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                equipmentUserUseCases = useCases.equipmentUserUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                equipmentUuid = FakeData.equipment.uuid.toString()
+            )
+        }
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
+        val userFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases) }
 
         setUI {
             EquipmentDetailScreen(
@@ -438,15 +442,17 @@ class EquipmentDetailScreenTest: TestCase() {
      * @param useCases The use cases backing the store.
      * @return The [EquipmentDetailScreenStore].
      */
-    private fun equipmentStore(useCases: UseCases): EquipmentDetailScreenStore = EquipmentDetailScreenStore(
-        state = EquipmentDetailScreenState(),
-        router = router,
-        equipmentUseCases = useCases.equipmentUseCases,
-        buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-        equipmentUserUseCases = useCases.equipmentUserUseCases,
-        authenticationUseCases = useCases.authenticationUseCases,
-        equipmentUuid = FakeData.equipment.uuid.toString()
-    )
+    private fun equipmentStore(useCases: UseCases): EquipmentDetailScreenStore = store {
+        EquipmentDetailScreenStore(
+            state = EquipmentDetailScreenState(),
+            router = router,
+            equipmentUseCases = useCases.equipmentUseCases,
+            buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+            equipmentUserUseCases = useCases.equipmentUserUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            equipmentUuid = FakeData.equipment.uuid.toString()
+        )
+    }
 
     /** Verifies that a building ticked in the picker and confirmed is listed, and linked to the equipment once saved. */
     @Test

@@ -72,20 +72,24 @@ class DeviceLocationListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.DeviceLocationPreferences,
-            defaults = defaults
-        )
-        val store = DeviceLocationListScreenStore(
-            state = DeviceLocationListScreenState(),
-            router = router,
-            deviceLocationUseCases = useCases.deviceLocationUseCases,
-            userUseCases = useCases.userUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            lastKnownLocation = { lastKnownLocation }
-        )
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.DeviceLocationPreferences,
+                defaults = defaults
+            )
+        }
+        val store = store {
+            DeviceLocationListScreenStore(
+                state = DeviceLocationListScreenState(),
+                router = router,
+                deviceLocationUseCases = useCases.deviceLocationUseCases,
+                userUseCases = useCases.userUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                lastKnownLocation = { lastKnownLocation }
+            )
+        }
 
         setUI {
             CompositionLocalProvider(

@@ -115,25 +115,27 @@ class NfcScreenTest: TestCase() {
         useCases.authenticationUseCases.login(credentials = credentials)
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
 
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val store = NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases)
-        val buildingPickerStore = buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, single = true)
-        val equipmentPickerStore = equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true)
-        val materialPickerStore = materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true)
-        val taskPickerStore = taskLinkPickerStore(taskUseCases = useCases.taskUseCases, single = true)
-        val timePunchPickerStore = timePunchLinkPickerStore(
-            timePunchUseCases = useCases.timePunchUseCases,
-            userUseCases = useCases.userUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            single = true
-        )
-        val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases, single = true)
-        val buildingFiltersStore = FiltersStore(state = FiltersState())
-        val equipmentFiltersStore = FiltersStore(state = FiltersState())
-        val materialFiltersStore = FiltersStore(state = FiltersState())
-        val taskFiltersStore = FiltersStore(state = FiltersState())
-        val timePunchFiltersStore = FiltersStore(state = FiltersState())
-        val userFiltersStore = FiltersStore(state = FiltersState())
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val store = store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, single = true) }
+        val equipmentPickerStore = store { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true) }
+        val materialPickerStore = store { materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true) }
+        val taskPickerStore = store { taskLinkPickerStore(taskUseCases = useCases.taskUseCases, single = true) }
+        val timePunchPickerStore = store {
+            timePunchLinkPickerStore(
+                timePunchUseCases = useCases.timePunchUseCases,
+                userUseCases = useCases.userUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                single = true
+            )
+        }
+        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
+        val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val equipmentFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val materialFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val taskFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val timePunchFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val userFiltersStore = store { FiltersStore(state = FiltersState()) }
 
         setUI {
             CompositionLocalProvider(LocalNfcController provides nfcController) {

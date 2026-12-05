@@ -45,7 +45,7 @@ class SessionStoreTest: TestCase() {
     /** Verifies that a logged out session resolves without a user or account. */
     @Test
     fun loggedOut() = runUnitTest {
-        val store = SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases())
+        val store = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases()) }
         subscribe(store = store)
 
         val state = store.stateFlow.first { it.loaded }
@@ -58,7 +58,7 @@ class SessionStoreTest: TestCase() {
     fun loggedIn() = runUnitTest {
         val authenticationUseCases = authenticationUseCases()
         authenticationUseCases.login(credentials = FakeData.adminCredentials)
-        val store = SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases)
+        val store = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         subscribe(store = store)
 
         val state = store.stateFlow.first { it.loaded && it.user != null }
@@ -71,7 +71,7 @@ class SessionStoreTest: TestCase() {
     fun sessionExpired() = runUnitTest {
         val authenticationUseCases = authenticationUseCases()
         authenticationUseCases.login(credentials = FakeData.adminCredentials)
-        val store = SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases)
+        val store = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         subscribe(store = store)
         assertFalse(actual = store.stateFlow.first { it.loaded && it.user != null }.sessionExpired)
 
@@ -85,14 +85,16 @@ class SessionStoreTest: TestCase() {
     fun status() = runUnitTest {
         val synced = MutableStateFlow(value = true)
         val clockTrusted = MutableStateFlow(value = true)
-        val store = SessionStore(
-            state = SessionState(),
-            authenticationUseCases = authenticationUseCases(),
-            statusUseCases = object: StatusUseCases {
-                override fun observeSynced(): Flow<Boolean> = synced
-                override fun observeClockTrusted(): Flow<Boolean> = clockTrusted
-            },
-        )
+        val store = store {
+            SessionStore(
+                state = SessionState(),
+                authenticationUseCases = authenticationUseCases(),
+                statusUseCases = object: StatusUseCases {
+                    override fun observeSynced(): Flow<Boolean> = synced
+                    override fun observeClockTrusted(): Flow<Boolean> = clockTrusted
+                },
+            )
+        }
         subscribe(store = store)
 
         store.stateFlow.first { it.synced && it.clockTrusted }
@@ -107,7 +109,7 @@ class SessionStoreTest: TestCase() {
         clockTrusted.value = true
         store.stateFlow.first { it.synced && it.clockTrusted }
 
-        val withoutStatus = SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases())
+        val withoutStatus = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases()) }
         subscribe(store = withoutStatus)
         val withoutStatusState = withoutStatus.stateFlow.first { it.loaded }
         assertTrue(actual = withoutStatusState.synced)

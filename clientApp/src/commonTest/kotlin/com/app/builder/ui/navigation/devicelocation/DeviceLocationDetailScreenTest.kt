@@ -34,16 +34,18 @@ class DeviceLocationDetailScreenTest: TestCase() {
      * @return The [DeviceLocationDetailScreenStore] and the [SessionStore] rendered.
      */
     private fun ComposeUiTest.setDeviceLocationDetailScreen(useCases: UseCases): Pair<DeviceLocationDetailScreenStore, SessionStore> {
-        val store = DeviceLocationDetailScreenStore(
-            state = DeviceLocationDetailScreenState(),
-            router = router,
-            deviceLocationUseCases = useCases.deviceLocationUseCases,
-            userUseCases = useCases.userUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            deviceLocationUuid = stored.uuid.toString()
-        )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(state = FiltersState())
+        val store = store {
+            DeviceLocationDetailScreenStore(
+                state = DeviceLocationDetailScreenState(),
+                router = router,
+                deviceLocationUseCases = useCases.deviceLocationUseCases,
+                userUseCases = useCases.userUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                deviceLocationUuid = stored.uuid.toString()
+            )
+        }
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
 
         setUI {
             DeviceLocationDetailScreen(

@@ -49,13 +49,15 @@ class MaterialListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.MaterialPreferences,
-            defaults = defaults
-        )
-        val materialListScreenStore = MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.MaterialPreferences,
+                defaults = defaults
+            )
+        }
+        val materialListScreenStore = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases) }
 
         setUI {
             MaterialListScreen(
@@ -100,13 +102,15 @@ class MaterialListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.MaterialPreferences,
-            defaults = defaults
-        )
-        val materialListScreenStore = MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.MaterialPreferences,
+                defaults = defaults
+            )
+        }
+        val materialListScreenStore = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases) }
 
         setUI {
             MaterialListScreen(
@@ -155,13 +159,15 @@ class MaterialListScreenTest: TestCase() {
             visibleProperties = properties,
             searchableProperties = properties,
         )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases)
-        val filtersStore = FiltersStore(
-            state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-            storageFile = AppFile.MaterialPreferences,
-            defaults = defaults
-        )
-        val materialListScreenStore = MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases)
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store {
+            FiltersStore(
+                state = FiltersState(visibleProperties = properties, searchableProperties = properties),
+                storageFile = AppFile.MaterialPreferences,
+                defaults = defaults
+            )
+        }
+        val materialListScreenStore = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases) }
 
         setUI {
             MaterialListScreen(

@@ -69,14 +69,16 @@ class DeviceLocationListScreenStoreTest: TestCase() {
      * @param lastKnownLocation The last known location of this device, or `null` when there is none.
      * @return The device location list store.
      */
-    private fun store(useCases: UseCases, lastKnownLocation: DeviceLocationFix? = null): DeviceLocationListScreenStore = DeviceLocationListScreenStore(
-        state = DeviceLocationListScreenState(),
-        router = router,
-        deviceLocationUseCases = useCases.deviceLocationUseCases,
-        userUseCases = useCases.userUseCases,
-        authenticationUseCases = useCases.authenticationUseCases,
-        lastKnownLocation = { lastKnownLocation }
-    )
+    private fun store(useCases: UseCases, lastKnownLocation: DeviceLocationFix? = null): DeviceLocationListScreenStore = store {
+        DeviceLocationListScreenStore(
+            state = DeviceLocationListScreenState(),
+            router = router,
+            deviceLocationUseCases = useCases.deviceLocationUseCases,
+            userUseCases = useCases.userUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            lastKnownLocation = { lastKnownLocation }
+        )
+    }
 
     /** Verifies that the list sorts by device time, hides the deleted device locations and shows the user name and provider of each device location. */
     @Test

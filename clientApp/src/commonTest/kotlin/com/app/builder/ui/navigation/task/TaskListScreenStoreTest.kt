@@ -65,7 +65,7 @@ class TaskListScreenStoreTest: TestCase() {
         authenticatedUseCases.taskUseCases.upsertTask(task = gamma)
         AppFile.TaskPreferences.save { preferences }
 
-        val store = TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases)
+        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
         return store.stateFlow.first { it.tasks.size == count }.tasks
     }
 

@@ -66,7 +66,7 @@ class BuildingListScreenStoreTest: TestCase() {
         authenticatedUseCases.buildingUseCases.upsertBuilding(building = gamma)
         AppFile.BuildingPreferences.save { preferences }
 
-        val store = BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases)
+        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases) }
         return store.stateFlow.first { it.buildings.size == count }.buildings
     }
 

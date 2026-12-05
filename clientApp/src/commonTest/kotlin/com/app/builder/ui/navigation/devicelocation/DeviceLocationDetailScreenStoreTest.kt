@@ -43,14 +43,16 @@ class DeviceLocationDetailScreenStoreTest: TestCase() {
      * @param deviceLocationUuid UUID of the device location the store shows.
      * @return The device location detail store.
      */
-    private fun store(useCases: UseCases, deviceLocationUuid: String = stored.uuid.toString()): DeviceLocationDetailScreenStore = DeviceLocationDetailScreenStore(
-        state = DeviceLocationDetailScreenState(),
-        router = router,
-        deviceLocationUseCases = useCases.deviceLocationUseCases,
-        userUseCases = useCases.userUseCases,
-        authenticationUseCases = useCases.authenticationUseCases,
-        deviceLocationUuid = deviceLocationUuid
-    )
+    private fun store(useCases: UseCases, deviceLocationUuid: String = stored.uuid.toString()): DeviceLocationDetailScreenStore = store {
+        DeviceLocationDetailScreenStore(
+            state = DeviceLocationDetailScreenState(),
+            router = router,
+            deviceLocationUseCases = useCases.deviceLocationUseCases,
+            userUseCases = useCases.userUseCases,
+            authenticationUseCases = useCases.authenticationUseCases,
+            deviceLocationUuid = deviceLocationUuid
+        )
+    }
 
     /** Verifies that the store shows the stored device location and the name of its user. */
     @Test

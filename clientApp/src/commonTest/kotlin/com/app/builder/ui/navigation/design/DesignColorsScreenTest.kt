@@ -19,7 +19,7 @@ class DesignColorsScreenTest: DesignScreenTestCase() {
     /** Verifies that the colors section displays the color scheme's swatches. */
     @Test
     fun designColorsSection() = runUITest {
-        val store = RecordingStore()
+        val store = store { RecordingStore() }
         setShowcase { DesignColorsScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
 
@@ -29,7 +29,7 @@ class DesignColorsScreenTest: DesignScreenTestCase() {
     /** Verifies that selecting a theme mode updates the theme and reports it. */
     @Test
     fun designColorsThemeMode() = runUITest {
-        val store = RecordingStore()
+        val store = store { RecordingStore() }
         setShowcase { DesignColorsScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
 
@@ -45,7 +45,7 @@ class DesignColorsScreenTest: DesignScreenTestCase() {
     @Test
     fun designColorsApplyDarkColor() = runUITest {
         ThemeCache.setMode(mode = ThemeMode.DARK)
-        val store = RecordingStore()
+        val store = store { RecordingStore() }
         setShowcase { DesignColorsScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
 
@@ -63,7 +63,7 @@ class DesignColorsScreenTest: DesignScreenTestCase() {
     @Test
     fun designColorsApplyColor() = runUITest {
         ThemeCache.setMode(mode = ThemeMode.LIGHT)
-        val store = RecordingStore()
+        val store = store { RecordingStore() }
         setShowcase { DesignColorsScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
 
@@ -85,7 +85,7 @@ class DesignColorsScreenTest: DesignScreenTestCase() {
     /** Verifies that a malformed hexadecimal color cannot be applied. */
     @Test
     fun designColorsInvalidHex() = runUITest {
-        val store = RecordingStore()
+        val store = store { RecordingStore() }
         setShowcase { DesignColorsScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
 
@@ -102,7 +102,7 @@ class DesignColorsScreenTest: DesignScreenTestCase() {
     fun designColorsResetColor() = runUITest {
         ThemeCache.setMode(mode = ThemeMode.LIGHT)
         ThemeCache.setColor(dark = false, role = ColorRole.PRIMARY.name, hex = "#FF0000")
-        val store = RecordingStore()
+        val store = store { RecordingStore() }
         setShowcase { DesignColorsScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
 

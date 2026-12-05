@@ -88,20 +88,22 @@ class TimePunchDetailScreenTest: TestCase() {
      * @return The [TimePunchStores] rendered.
      */
     private fun ComposeUiTest.setTimePunchDetailScreen(useCases: UseCases, timePunchUuid: Uuid = stored.uuid, new: Boolean = false): TimePunchStores {
-        val store = TimePunchDetailScreenStore(
-            state = TimePunchDetailScreenState(),
-            router = router,
-            timePunchUseCases = useCases.timePunchUseCases,
-            userUseCases = useCases.userUseCases,
-            deviceLocationUseCases = useCases.deviceLocationUseCases,
-            authenticationUseCases = useCases.authenticationUseCases,
-            timePunchUuid = timePunchUuid.toString(),
-            new = new
-        )
-        val sessionStore = SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases)
-        val filtersStore = FiltersStore(state = FiltersState())
-        val userFiltersStore = FiltersStore(state = FiltersState())
-        val userPickerStore = userLinkPickerStore(userUseCases = useCases.userUseCases, single = true)
+        val store = store {
+            TimePunchDetailScreenStore(
+                state = TimePunchDetailScreenState(),
+                router = router,
+                timePunchUseCases = useCases.timePunchUseCases,
+                userUseCases = useCases.userUseCases,
+                deviceLocationUseCases = useCases.deviceLocationUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                timePunchUuid = timePunchUuid.toString(),
+                new = new
+            )
+        }
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val userFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
 
         setUI {
             TimePunchDetailScreen(

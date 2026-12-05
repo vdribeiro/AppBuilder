@@ -30,7 +30,7 @@ class EquipmentLinkPickerTest: TestCase() {
         val deleted = FakeData.equipment.copy(uuid = uuid(), name = "Pump gone", deletedAt = now())
         listOf(FakeData.equipment, other, deleted).forEach { useCases.equipmentUseCases.upsertEquipment(equipment = it) }
         AppFile.EquipmentPreferences.save { equipmentFilterDefaults.copy(search = "pump", showDeleted = true) }
-        val store = equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases)
+        val store = store { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases) }
 
         val state = store.stateFlow.first { it.candidates.size == 2 && it.filters.search == "pump" }
         assertEquals(expected = listOf(other.uuid.toString()), actual = state.items.map { it.uuid })

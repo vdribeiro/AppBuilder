@@ -17,7 +17,7 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
     /** Verifies that the shapes section displays the corner shape scale. */
     @Test
     fun designShapesSection() = runUITest {
-        val store = RecordingStore()
+        val store = store { RecordingStore() }
         setShowcase { DesignShapesScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
 
@@ -27,7 +27,7 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
     /** Verifies that applying a corner radius from the shape picker updates the theme and reports it. */
     @Test
     fun designShapesApplyRadius() = runUITest {
-        val store = RecordingStore()
+        val store = store { RecordingStore() }
         setShowcase { DesignShapesScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
 
@@ -52,7 +52,7 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
     @Test
     fun designShapesResetRadius() = runUITest {
         ThemeCache.setShape(role = ShapeRole.MEDIUM.name, radius = 0f)
-        val store = RecordingStore()
+        val store = store { RecordingStore() }
         setShowcase { DesignShapesScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
 

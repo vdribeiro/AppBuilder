@@ -30,7 +30,7 @@ class UserLinkPickerTest: TestCase() {
         val deleted = FakeData.user.copy(uuid = uuid(), name = "Jane Gone", deletedAt = now())
         listOf(FakeData.user, other, deleted).forEach { useCases.userUseCases.upsertUser(user = it) }
         AppFile.UserPreferences.save { userFilterDefaults.copy(search = "jane", showDeleted = true) }
-        val store = userLinkPickerStore(userUseCases = useCases.userUseCases)
+        val store = store { userLinkPickerStore(userUseCases = useCases.userUseCases) }
 
         val state = store.stateFlow.first { state -> state.candidates.any { it.uuid == other.uuid } && state.filters.search == "jane" }
         assertEquals(expected = listOf(other.uuid.toString()), actual = state.items.map { it.uuid })
@@ -50,7 +50,7 @@ class UserLinkPickerTest: TestCase() {
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
         val other = FakeData.user.copy(uuid = uuid(), name = "Jane Doe")
         listOf(FakeData.user, other).forEach { useCases.userUseCases.upsertUser(user = it) }
-        val store = userLinkPickerStore(userUseCases = useCases.userUseCases, single = true)
+        val store = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
         store.stateFlow.first { state -> state.candidates.any { it.uuid == other.uuid } }
 
         store.send(action = LinkPickerAction.Open(picked = setOf(FakeData.user.uuid)))

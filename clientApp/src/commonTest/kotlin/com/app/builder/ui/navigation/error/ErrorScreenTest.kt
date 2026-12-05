@@ -34,7 +34,7 @@ class ErrorScreenTest: TestCase() {
         router.navigate(screen = Screen.TaskList)
         router.navigate(screen = Screen.Error(error = error))
 
-        setUI(compositionValues = listOf(LocalAppState provides appState)) { ErrorScreen(store = ErrorScreenStore(state = ErrorScreenState(error = error))) }
+        setUI(compositionValues = listOf(LocalAppState provides appState)) { ErrorScreen(store = store { ErrorScreenStore(state = ErrorScreenState(error = error)) }) }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "action_back").assertIsDisplayed().performClick()
@@ -82,7 +82,7 @@ class ErrorScreenTest: TestCase() {
     fun logsFollowTheConsoleFlag() = runUITest {
         Console.feedback(message = "console_marker")
 
-        setUI { ErrorScreen(store = ErrorScreenStore(state = ErrorScreenState())) }
+        setUI { ErrorScreen(store = store { ErrorScreenStore(state = ErrorScreenState()) }) }
 
         waitUntil { onAllNodesWithText(text = "console_marker", substring = true).fetchSemanticsNodes().isNotEmpty() }
 

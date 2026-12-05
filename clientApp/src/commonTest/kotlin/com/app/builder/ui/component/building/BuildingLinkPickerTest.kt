@@ -30,7 +30,7 @@ class BuildingLinkPickerTest: TestCase() {
         val deleted = FakeData.building.copy(uuid = uuid(), name = "Pump gone", deletedAt = now())
         listOf(FakeData.building, other, deleted).forEach { useCases.buildingUseCases.upsertBuilding(building = it) }
         AppFile.BuildingPreferences.save { buildingFilterDefaults.copy(search = "pump", showDeleted = true) }
-        val store = buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases)
+        val store = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
 
         val state = store.stateFlow.first { it.candidates.size == 2 && it.filters.search == "pump" }
         assertEquals(expected = listOf(other.uuid.toString()), actual = state.items.map { it.uuid })

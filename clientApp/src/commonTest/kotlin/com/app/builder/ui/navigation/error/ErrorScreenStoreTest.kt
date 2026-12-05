@@ -16,7 +16,7 @@ class ErrorScreenStoreTest: TestCase() {
     /** Verifies that the state holds the console logs and drops them when the console client flag turns off. */
     @Test
     fun logsFollowTheConsole() = runUnitTest {
-        val store = ErrorScreenStore(state = ErrorScreenState())
+        val store = store { ErrorScreenStore(state = ErrorScreenState()) }
         Console.feedback(message = "store_marker")
 
         store.stateFlow.first { it.logs?.contains(other = "FEEDBACK: store_marker") == true }

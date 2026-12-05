@@ -40,12 +40,14 @@ class EditProfileScreenTest: TestCase() {
         router.navigate(screen = Screen.UserProfile)
         router.navigate(screen = Screen.EditProfile)
 
-        return EditProfileScreenStore(
-            state = EditProfileScreenState(),
-            router = router,
-            authenticationUseCases = authenticationUseCases,
-            userUseCases = dependency.get().getUserDependency(account = account).useCases.userUseCases
-        )
+        return store {
+            EditProfileScreenStore(
+                state = EditProfileScreenState(),
+                router = router,
+                authenticationUseCases = authenticationUseCases,
+                userUseCases = dependency.get().getUserDependency(account = account).useCases.userUseCases
+            )
+        }
     }
 
     /** Verifies that the name is filled with the current user's, that the save button is disabled while it is blank, and that saving stores the new name and leaves the screen. */
