@@ -902,7 +902,7 @@ The set time bounds how long a lost or stolen device of a disabled account can k
 
 * Only `ACCOUNT` `WRITE` may clear an account's `deletedAt` or change its permissions. Otherwise, a disabled account could backdate a write to its own record and lift every restriction.
 * Enforcement is served from a permission cache, so it applies on every instance at once, and is written into the access token at the next refresh.
-* An instance restarting before that first refresh falls back to the token minted while the account was live, so the account is unrestricted until that token expires and the next refresh closes it.
+* An instance that has no cached entry for the account loads it from the database instead of trusting the access token, so the restriction holds before any refresh.
 * Header timestamps are client-supplied and only bounded against the future, so a tampered client can backdate. It is the same trust assumption as [Clock Trust](#clock-trust).
 
 </details>
