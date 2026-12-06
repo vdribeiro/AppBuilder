@@ -27,6 +27,7 @@ import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.UnauthenticatedNavigation
 import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.navigation.loadingScreen
+import com.app.builder.ui.navigation.appinuse.AppInUseScreen
 import com.app.builder.ui.navigation.rememberRouter
 import com.app.builder.ui.navigation.unauthenticatedScreen
 import com.app.builder.ui.nfc.rememberNfcController
@@ -35,8 +36,8 @@ import com.app.builder.ui.permission.Permission
 import com.app.builder.ui.permission.PermissionManager
 import com.app.builder.ui.permission.rememberPermissionManager
 
-/** CompositionLocal providing the current [AppState]. */
-val LocalAppState: ProvidableCompositionLocal<AppState> = staticCompositionLocalOf { AppState.LOADING }
+/** CompositionLocal providing the current [Application.State]. */
+val LocalApplicationState: ProvidableCompositionLocal<Application.State> = staticCompositionLocalOf { Application.State.LOADING }
 
 /** CompositionLocal providing the current [AudioPlayer]. */
 val LocalAudioPlayer: ProvidableCompositionLocal<AudioPlayer> = staticCompositionLocalOf { AudioPlayer() }
@@ -47,16 +48,9 @@ val LocalCamera: ProvidableCompositionLocal<Camera> = staticCompositionLocalOf {
 /** CompositionLocal providing the current [NfcController]. */
 val LocalNfcController: ProvidableCompositionLocal<NfcController> = staticCompositionLocalOf { NfcController() }
 
-/** Application state. */
-enum class AppState {
-    LOADING,
-    UNAUTHENTICATED,
-    AUTHENTICATED
-}
-
 /**
  * Root Composable for the application UI.
- * Applies the [AppTheme], injects CompositionLocals, and routes to [Navigation].
+ * Applies the [AppTheme], injects CompositionLocals, and routes to [Navigation], or to [AppInUseScreen] while the app is in use by another running instance.
  *
  * @param modifier Modifier to be applied to the layout.
  * @param compositionValues Platform-specific [ProvidedValue]s injected into the Compose tree.
@@ -68,17 +62,12 @@ fun App(
 ) {
     val dependency by Application.dependency.collectAsState()
     val userDependency by Application.userDependency.collectAsState()
-
-    val appState = when {
-        dependency == null -> AppState.LOADING
-        userDependency == null -> AppState.UNAUTHENTICATED
-        else -> AppState.AUTHENTICATED
-    }
+    val appState by Application.state.collectAsState()
 
     val router: Router = when (appState) {
-        AppState.LOADING -> rememberRouter(initialStack = listOf(element = loadingScreen))
-        AppState.UNAUTHENTICATED -> rememberRouter(initialStack = listOf(element = unauthenticatedScreen))
-        AppState.AUTHENTICATED -> rememberRouter(initialStack = listOf(element = authenticatedScreen))
+        Application.State.INACTIVE, Application.State.LOADING -> rememberRouter(initialStack = listOf(element = loadingScreen))
+        Application.State.UNAUTHENTICATED -> rememberRouter(initialStack = listOf(element = unauthenticatedScreen))
+        Application.State.AUTHENTICATED -> rememberRouter(initialStack = listOf(element = authenticatedScreen))
     }
     val permissionManager: PermissionManager = rememberPermissionManager()
     val audioPlayer: AudioPlayer = rememberAudioPlayer()
@@ -93,7 +82,7 @@ fun App(
         nfcController
     ) {
         compositionValues + listOf(
-            LocalAppState provides appState,
+            LocalApplicationState provides appState,
             LocalRouter provides router,
             LocalPermissionManager provides permissionManager,
             LocalAudioPlayer provides audioPlayer,
@@ -113,9 +102,10 @@ fun App(
             }
 
             when (appState) {
-                AppState.LOADING -> LoadingNavigation(modifier = modifier)
-                AppState.UNAUTHENTICATED -> UnauthenticatedNavigation(modifier = modifier, useCases = dependency?.userGraph?.useCases)
-                AppState.AUTHENTICATED -> AuthenticatedNavigation(modifier = modifier, useCases = userDependency?.useCases).also {
+                Application.State.INACTIVE -> AppInUseScreen(onClick = Application::takeOwnership)
+                Application.State.LOADING -> LoadingNavigation(modifier = modifier)
+                Application.State.UNAUTHENTICATED -> UnauthenticatedNavigation(modifier = modifier, useCases = dependency?.userGraph?.useCases)
+                Application.State.AUTHENTICATED -> AuthenticatedNavigation(modifier = modifier, useCases = userDependency?.useCases).also {
                     val deviceLocationProvider = LocalDeviceLocationProvider.current
                     LaunchedEffect(key1 = flags.locationCapture) {
                         if (permissionManager.grantPermission(permission = Permission.LOCATION)) {
