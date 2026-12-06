@@ -72,7 +72,7 @@ fun DeviceLocationListScreen(
                         onClick = {
                             coroutineScope.launch {
                                 val granted = permissionManager.grantPermission(permission = Permission.LOCATION)
-                                store.send(action = if (granted) DeviceLocationListScreenAction.RecordDeviceLocation else DeviceLocationListScreenAction.LocationPermissionDenied)
+                                store.send(action = if (granted) DeviceLocationListScreenAction.Punch else DeviceLocationListScreenAction.LocationPermissionDenied)
                             }
                         },
                         content = { Icon(imageVector = Icons.Default.AddLocationAlt, contentDescription = getTranslation(key = "device_location_record")) }
