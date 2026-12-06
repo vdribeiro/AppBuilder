@@ -2,6 +2,7 @@ package com.app.builder.core.flow
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -49,5 +50,18 @@ class LazyDataTest: TestCase() {
 
         assertEquals(expected = 1, actual = loadCount)
         assertTrue(actual = results.all { it == "value" })
+    }
+
+    /** Verifies peek returns null until the value is loaded, then the cached value, without invoking load itself. */
+    @Test
+    fun peekReturnsTheValueOnlyOnceLoaded() = runUnitTest {
+        var loadCount = 0
+        val lazyData = LazyData { loadCount++; "value" }
+
+        assertNull(actual = lazyData.peek())
+        lazyData.get()
+
+        assertEquals(expected = "value", actual = lazyData.peek())
+        assertEquals(expected = 1, actual = loadCount)
     }
 }
