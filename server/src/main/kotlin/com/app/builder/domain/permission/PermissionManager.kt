@@ -71,20 +71,21 @@ class PermissionManager(
         instanceSignal.notify(channel = CHANNEL, payload = "$instanceId$ENVELOPE_SEPARATOR$payload")
     }
 
-    override suspend fun get(userUuid: Uuid): UserAccess? = cache[userUuid] ?: load(userUuid = userUuid)
+    override suspend fun get(userUuid: Uuid): Outcome<UserAccess> = cache[userUuid]?.let { Outcome.Success(data = it) } ?: load(userUuid = userUuid)
 
     /**
      * Loads the authorization state of a user from their account and caches it, keeping an entry set meanwhile.
      *
      * @param userUuid The user to load.
-     * @return The cached [UserAccess], or null if the user has no account or the account could not be loaded.
+     * @return [Outcome.Success] with the cached [UserAccess], [Outcome.Rejected] if the user has no account, or [Outcome.Error] if the account could not be loaded.
      */
-    private suspend fun load(userUuid: Uuid): UserAccess? = when (val outcome = accountUseCases.getAccount(userUuid = userUuid)) {
+    private suspend fun load(userUuid: Uuid): Outcome<UserAccess> = when (val outcome = accountUseCases.getAccount(userUuid = userUuid)) {
         is Outcome.Success -> {
             val access = UserAccess(permissions = outcome.data.permissions, deletedAt = outcome.data.deletedAt)
-            cache.putIfAbsent(userUuid, access) ?: access
+            Outcome.Success(data = cache.putIfAbsent(userUuid, access) ?: access)
         }
-        else -> null
+        Outcome.NotFound -> Outcome.Rejected
+        else -> Outcome.Error
     }
 
     /**

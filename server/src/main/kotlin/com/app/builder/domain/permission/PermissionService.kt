@@ -1,6 +1,7 @@
 package com.app.builder.domain.permission
 
 import kotlin.uuid.Uuid
+import com.app.builder.domain.usecase.Outcome
 
 /** Permissions service that manages user authorization state. */
 interface PermissionService {
@@ -23,7 +24,7 @@ interface PermissionService {
      * Returns the authorization state for the given [userUuid].
      *
      * @param userUuid The user to look up.
-     * @return The [UserAccess], or null if the user has no account or the account could not be loaded.
+     * @return [Outcome.Success] with the [UserAccess], [Outcome.Rejected] if the user has no account, or [Outcome.Error] if the account could not be loaded.
      */
-    suspend fun get(userUuid: Uuid): UserAccess?
+    suspend fun get(userUuid: Uuid): Outcome<UserAccess>
 }

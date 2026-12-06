@@ -18,7 +18,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        AppleNotificationManager.shared.configurePush()
+        ApplePushProvider.shared.configurePush()
         return true
     }
 
@@ -26,7 +26,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
     ) {
-        AppleNotificationManager.shared.handleApnsToken(deviceToken: deviceToken)
+        ApplePushProvider.shared.handleApnsToken(deviceToken: deviceToken)
     }
 
     func application(
