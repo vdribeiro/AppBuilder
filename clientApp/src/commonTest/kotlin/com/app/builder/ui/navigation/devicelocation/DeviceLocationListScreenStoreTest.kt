@@ -205,9 +205,9 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         assertEquals(expected = early.uuid.toString(), actual = state.selectedDeviceLocationUuid)
     }
 
-    /** Verifies that recording a device location navigates to the detail screen of the stored fix. */
+    /** Verifies that recording a device location reports the stored fix as the selected device location. */
     @Test
-    fun recordDeviceLocationNavigatesToTheDetailScreen() = runUnitTest {
+    fun recordDeviceLocationSelectsTheStoredFix() = runUnitTest {
         val useCases = loggedInUseCases()
         val fix = DeviceLocationFix(
             uuid = uuid(),
@@ -227,7 +227,7 @@ class DeviceLocationListScreenStoreTest: TestCase() {
 
         store.send(action = DeviceLocationListScreenAction.Punch)
 
-        store.stateFlow.first { router.backStack.isNotEmpty() }
-        assertEquals(expected = listOf<Any>(Screen.DeviceLocationDetail(uuid = fix.uuid.toString())), actual = router.backStack.toList())
+        val state = store.stateFlow.first { it.selectedDeviceLocationUuid != null }
+        assertEquals(expected = fix.uuid.toString(), actual = state.selectedDeviceLocationUuid)
     }
 }

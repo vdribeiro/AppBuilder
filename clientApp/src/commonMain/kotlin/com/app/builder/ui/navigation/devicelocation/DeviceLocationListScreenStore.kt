@@ -125,7 +125,7 @@ class DeviceLocationListScreenStore(
     }
 
     /**
-     * Stores the last known location of this device for the current user and navigates to its detail screen, or shows a message when there is none.
+     * Stores the last known location of this device for the current user and marks it as the selected one, or shows a message when there is none.
      *
      * @param state Device location list state at the time the location was requested.
      * @return The [Job] representing this execution.
@@ -138,7 +138,7 @@ class DeviceLocationListScreenStore(
         }
         val recorded = deviceLocation.toDeviceLocation(userUuid = userUuid)
         deviceLocationUseCases.upsertDeviceLocation(deviceLocation = recorded)
-        router.navigate(screen = Screen.DeviceLocationDetail(uuid = recorded.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
+        updateState { it.copy(selectedDeviceLocationUuid = recorded.uuid.toString()) }
     }
 
     companion object {

@@ -127,7 +127,7 @@ class TimePunchListScreenStore(
     }
 
     /**
-     * Creates a manual time punch at the current time for the current user, together with the last known location of this device when there is one, and navigates to the detail screen of the punch.
+     * Creates a manual time punch at the current time for the current user, together with the last known location of this device when there is one, and marks the punch as the selected one.
      *
      * @param state Time punch list state at the time the punch was requested.
      * @return The [Job] representing this execution.
@@ -137,7 +137,7 @@ class TimePunchListScreenStore(
         val deviceLocation = lastKnownLocation()?.toDeviceLocation(userUuid = userUuid)
         val timePunch = TimePunch(userUuid = userUuid, deviceLocationUuid = deviceLocation?.uuid)
         timePunchUseCases.upsertTimePunch(timePunch = timePunch)
-        router.navigate(screen = Screen.TimePunchDetail(uuid = timePunch.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
+        updateState { it.copy(selectedTimePunchUuid = timePunch.uuid.toString()) }
         deviceLocation?.let { deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
     }
 
