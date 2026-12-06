@@ -43,10 +43,10 @@ open class AudioPlayer {
     val state: StateFlow<State> = _state.asStateFlow()
 
     /** Scope observing the client feature flag. */
-    private val scope = CoroutineScope(context = SupervisorJob() + Dispatcher.Main)
+    private val scope = CoroutineScope(context = SupervisorJob())
 
     init {
-        scope.launch {
+        scope.launch(context = Dispatcher.Main) {
             ClientFlags.flow
                 .map { it.music }
                 .distinctUntilChanged()

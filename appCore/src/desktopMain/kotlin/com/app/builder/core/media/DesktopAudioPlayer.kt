@@ -1,7 +1,13 @@
 package com.app.builder.core.media
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import javafx.scene.media.Media
 import javafx.scene.media.MediaPlayer
+import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.test.ExcludeFromTesting
 
 /** Desktop [AudioPlayer] implementation backed by JavaFX [MediaPlayer]. */
@@ -12,6 +18,8 @@ internal class DesktopAudioPlayer: AudioPlayer() {
     private var player: MediaPlayer? = null
     /** Index of the currently active track. */
     private var currentIndex = -1
+    /** Scope running the end-of-track handling on [Dispatcher.Main]. */
+    private val scope = CoroutineScope(context = SupervisorJob())
 
     override val available: Boolean = true
 
@@ -41,8 +49,15 @@ internal class DesktopAudioPlayer: AudioPlayer() {
         }
         player = MediaPlayer(Media(resourceUrl.toString())).apply {
             setOnEndOfMedia {
-                platformSetPlaylist()
-                platformPlay()
+                scope.launch(context = Dispatcher.Main) {
+                    if (player !== this@apply) return@launch
+                    runCatching {
+                        platformSetPlaylist()
+                        platformPlay()
+                    }.onFailure {
+                        Telemetry.error(tag = TAG, message = "Unable to advance to the next track", throwable = it)
+                    }
+                }
             }
         }
     }
@@ -69,8 +84,13 @@ internal class DesktopAudioPlayer: AudioPlayer() {
     /** The [MediaPlayer] is already released by [platformStop]; guards against a future player instance surviving past dispose. */
     override fun platformDispose() {
         super.platformDispose()
+        scope.cancel()
         player?.dispose()
         player = null
+    }
+
+    companion object {
+        private const val TAG = "DesktopAudioPlayer"
     }
 }
 
