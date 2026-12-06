@@ -23,7 +23,7 @@ interface PermissionService {
      * Returns the authorization state for the given [userUuid].
      *
      * @param userUuid The user to look up.
-     * @return The cached [UserAccess], or null if the user is not currently cached.
+     * @return The [UserAccess], or null if the user has no account or the account could not be loaded.
      */
-    fun get(userUuid: Uuid): UserAccess?
+    suspend fun get(userUuid: Uuid): UserAccess?
 }

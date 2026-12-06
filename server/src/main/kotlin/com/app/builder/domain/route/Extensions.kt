@@ -28,7 +28,6 @@ import com.app.builder.domain.Registry
 import com.app.builder.domain.grants
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.UserAccess
-import com.app.builder.domain.permission.getAccess
 import com.app.builder.domain.usecase.Outcome
 import com.auth0.jwt.interfaces.Payload
 
@@ -207,7 +206,7 @@ suspend fun ApplicationCall.getUserUuid(): Uuid? = runCatching {
 }.getOrNull()
 
 /**
- * Get the user's authorization state, preferring [permissionService] so that changes apply before the access token expires, and falling back to the JWT claim when the user is not cached.
+ * Get the user's authorization state from [permissionService], so that changes apply before the access token expires.
  * Logs an error to telemetry if the process fails.
  *
  * @receiver [ApplicationCall] The context of the call.
@@ -216,7 +215,7 @@ suspend fun ApplicationCall.getUserUuid(): Uuid? = runCatching {
  */
 suspend fun ApplicationCall.getAccess(permissionService: PermissionService): UserAccess? = runSuspendCatching {
     val userUuid = getUserUuid() ?: return null
-    permissionService.get(userUuid = userUuid) ?: getJwtPayload()!!.getAccess()!!
+    permissionService.get(userUuid = userUuid)!!
 }.onFailure {
     Telemetry.error(tag = TAG, message = "Unable to get user access", throwable = it)
     respondSafely(status = HttpStatusCode.Unauthorized, message = "Invalid token")
@@ -224,7 +223,7 @@ suspend fun ApplicationCall.getAccess(permissionService: PermissionService): Use
 
 /**
  * Checks if the user has the required [permission] for the [entityType], responding to the call when they do not.
- * Permissions are taken from [permissionService] so that changes apply before the access token expires, falling back to the token claim when the user is not cached.
+ * Permissions are taken from [permissionService] so that changes apply before the access token expires.
  * A deleted account is also narrowed to draining what it already had: `GET` calls are refused outright, and any other call is accepted only when the action predates the deletion, whichever [permission] it checks.
  *
  * @receiver [ApplicationCall] The context of the call.

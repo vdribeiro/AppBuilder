@@ -16,14 +16,18 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.signal.InstanceSignal
+import com.app.builder.domain.usecase.Outcome
+import com.app.builder.domain.usecase.account.AccountUseCases
 
 /**
  * Manages cache for user authorization state to allow changes to take effect immediately, without a database lookup on every authenticated request.
  *
  * @property instanceSignal Relays payloads to every server instance.
+ * @property accountUseCases Loads the account of a user who is not cached.
  */
 class PermissionManager(
     private val instanceSignal: InstanceSignal,
+    private val accountUseCases: AccountUseCases,
 ): PermissionService {
 
     /** Scope for the instance signal. */
@@ -67,7 +71,21 @@ class PermissionManager(
         instanceSignal.notify(channel = CHANNEL, payload = "$instanceId$ENVELOPE_SEPARATOR$payload")
     }
 
-    override fun get(userUuid: Uuid): UserAccess? = cache[userUuid]
+    override suspend fun get(userUuid: Uuid): UserAccess? = cache[userUuid] ?: load(userUuid = userUuid)
+
+    /**
+     * Loads the authorization state of a user from their account and caches it, keeping an entry set meanwhile.
+     *
+     * @param userUuid The user to load.
+     * @return The cached [UserAccess], or null if the user has no account or the account could not be loaded.
+     */
+    private suspend fun load(userUuid: Uuid): UserAccess? = when (val outcome = accountUseCases.getAccount(userUuid = userUuid)) {
+        is Outcome.Success -> {
+            val access = UserAccess(permissions = outcome.data.permissions, deletedAt = outcome.data.deletedAt)
+            cache.putIfAbsent(userUuid, access) ?: access
+        }
+        else -> null
+    }
 
     /**
      * Observes other instances.

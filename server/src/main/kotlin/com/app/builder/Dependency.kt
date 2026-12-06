@@ -32,7 +32,7 @@ class Dependency(
     val useCases: UseCases = Gateways(database = database, instanceSignal = instanceSignal, fileStorage = fileStorage)
 
     /** The permission service. */
-    val permissionService: PermissionService = PermissionManager(instanceSignal = instanceSignal)
+    val permissionService: PermissionService = PermissionManager(instanceSignal = instanceSignal, accountUseCases = useCases.accountUseCases)
 
     /** The broadcast service for SSE connections. */
     val broadcastService: BroadcastService = BroadcastManager(instanceSignal = instanceSignal, fcmService = fcmService)
