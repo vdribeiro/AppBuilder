@@ -8,17 +8,28 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.app.builder.core.security.toUuid
+import com.app.builder.core.security.uuid
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
 class PermissionServiceTest: TestCase() {
 
+    /** Verifies that a user who is not cached is loaded from their account and cached, and that a user without an account has no access. */
+    @Test
+    fun getLoadsTheAccountOfAnUncachedUser() = runServerTest {
+        val permissionService = dependency.get().permissionService
+
+        val access = UserAccess(permissions = FakeData.account.permissions, deletedAt = null)
+        assertEquals(expected = access, actual = permissionService.get(userUuid = FakeData.user.uuid))
+        assertNull(actual = permissionService.get(userUuid = uuid()))
+    }
+
     /** Verifies that permissions set on one instance propagate to another and are cleared after stop. */
     @Test
     fun startSetGetStop() = runServerTest {
         val permissionService = dependency.get().permissionService
-        val otherInstance = PermissionManager(instanceSignal = instanceSignal)
-        val userUuid = FakeData.user.uuid
+        val otherInstance = PermissionManager(instanceSignal = instanceSignal, accountUseCases = dependency.get().useCases.accountUseCases)
+        val userUuid = uuid()
 
         permissionService.start()
         otherInstance.start()
@@ -61,8 +72,8 @@ class PermissionServiceTest: TestCase() {
     @Test
     fun unstartedInstanceIgnoresOtherInstances() = runServerTest {
         val permissionService = dependency.get().permissionService
-        val otherInstance = PermissionManager(instanceSignal = instanceSignal)
-        val userUuid = FakeData.user.uuid
+        val otherInstance = PermissionManager(instanceSignal = instanceSignal, accountUseCases = dependency.get().useCases.accountUseCases)
+        val userUuid = uuid()
         val access = UserAccess(permissions = FakeData.account.permissions, deletedAt = null)
 
         permissionService.set(userUuid = userUuid, access = access)

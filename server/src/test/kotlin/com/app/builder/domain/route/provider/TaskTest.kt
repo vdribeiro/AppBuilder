@@ -21,6 +21,7 @@ import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.Task
+import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -70,6 +71,19 @@ class TaskTest: TestCase() {
         val response = authenticatedClient.post(request = authenticatedRequest, body = FakeData.task)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
         assertEquals(expected = FakeData.task, actual = response.body<Task>().unstamped())
+    }
+
+    /** Verifies that a task write sent without the registry headers is never stored without a registry entry. */
+    @Test
+    fun upsertTaskWithoutRegistryHeadersIsAudited() = runServerTest {
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+
+        client.post(request = HttpRequest(url = URL.Tasks), body = FakeData.task)
+
+        val stored = client.ktorGet(urlString = "${URL.Tasks.path}/${FakeData.task.uuid}").status == HttpStatusCode.OK
+        val audited = dependency.get().useCases.registryUseCases.getAllRegistries().any { it.entityUuid == FakeData.task.uuid }
+        assertEquals(expected = stored, actual = audited)
     }
 
     /** Verifies fetching a single task by UUID: returns the task, 404s when missing, and 400s on a malformed UUID. */

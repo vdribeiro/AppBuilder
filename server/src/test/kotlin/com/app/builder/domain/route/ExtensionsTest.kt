@@ -21,6 +21,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
 import com.app.builder.core.locale.toInstant
@@ -30,6 +31,7 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.core.telemetry.TelemetryEngine
 import com.app.builder.data.http.Header
 import com.app.builder.data.http.Query
+import com.app.builder.data.http.URL
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.Registry
@@ -179,7 +181,7 @@ class ExtensionsTest: TestCase() {
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = malformedClient.get(urlString = "/test/user-uuid").status)
     }
 
-    /** Verifies that getAccess() falls back to the JWT claim when the permission service has no cached entry, and prefers the cache once one is set. */
+    /** Verifies that getAccess() loads the account when the permission service has no cached entry, and prefers the cache once one is set. */
     @Test
     fun getAccess() = runServerTest {
         installRouting()
@@ -241,6 +243,32 @@ class ExtensionsTest: TestCase() {
         val adminClient = createClient(token = adminBearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.get(urlString = "/test/validate-write").status)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.get(urlString = "/test/validate-read").status)
+    }
+
+    /** Verifies that a permission downgrade still applies to the account's existing access token after the permission cache is lost. */
+    @Test
+    fun validatePermissionKeepsDowngradeAfterCacheLoss() = runServerTest {
+        ServerFlags.set { it.copy(users = true) }
+        installRouting()
+        val permissionService = dependency.get().permissionService
+        val adminUserUrl = "${URL.Users.path}/${FakeData.adminUser.uuid}"
+
+        val userClient = createClient(token = bearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.get(urlString = adminUserUrl).status)
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val downgraded = FakeData.account.copy(permissions = FakeData.account.permissions - EntityType.USER)
+        val upsert = adminClient.post(urlString = URL.Accounts.path) {
+            contentType(type = ContentType.Application.Json)
+            setBody(body = downgraded)
+        }
+        assertEquals(expected = HttpStatusCode.OK, actual = upsert.status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(urlString = adminUserUrl).status)
+
+        permissionService.stop()
+        permissionService.start()
+
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(urlString = adminUserUrl).status)
     }
 
     /**
