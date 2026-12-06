@@ -53,6 +53,7 @@ fun BuildingListScreen(
     ) {
         BuildingList(
             items = state.buildings,
+            scrollToUuid = state.selectedBuildingUuid,
             onClick = { store.send(action = BuildingListScreenAction.SelectBuilding(buildingUuid = it.uuid)) }
         )
     }

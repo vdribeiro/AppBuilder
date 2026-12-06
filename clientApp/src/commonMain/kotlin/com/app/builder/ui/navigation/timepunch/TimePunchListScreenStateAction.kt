@@ -22,8 +22,10 @@ sealed interface TimePunchListScreenAction {
  *
  * @property timePunches Time punches currently displayed.
  * @property userUuid UUID of the current user, or `null` when no user is signed in.
+ * @property selectedTimePunchUuid UUID of the time punch selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class TimePunchListScreenState(
     val timePunches: ImmutableList<TimePunchItem> = persistentListOf(),
     val userUuid: Uuid? = null,
+    val selectedTimePunchUuid: String? = null,
 )

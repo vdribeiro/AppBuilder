@@ -53,6 +53,7 @@ fun EquipmentListScreen(
     ) {
         EquipmentList(
             items = state.equipments,
+            scrollToUuid = state.selectedEquipmentUuid,
             onClick = { store.send(action = EquipmentListScreenAction.SelectEquipment(equipmentUuid = it.uuid)) }
         )
     }

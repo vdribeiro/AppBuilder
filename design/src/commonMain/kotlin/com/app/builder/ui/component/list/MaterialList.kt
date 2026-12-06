@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
@@ -21,18 +22,24 @@ import com.app.builder.ui.getDateTime
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param items An [ImmutableList] of [MaterialItem]s.
+ * @param scrollToUuid UUID of the item the list scrolls to when it is not fully visible, or `null` for none.
  * @param onClick A callback invoked when an item is selected by the user.
  */
 @Composable
 fun MaterialList(
     modifier: Modifier = Modifier,
     items: ImmutableList<MaterialItem> = persistentListOf(),
+    scrollToUuid: String? = null,
     onClick: (MaterialItem) -> Unit = {}
 ) {
+    val state = rememberLazyListState()
+    ScrollToItem(state = state, items = items, key = scrollToUuid) { it.uuid }
+
     LazyColumn(
         modifier = modifier
             .testTag(tag = "material_list")
             .fillMaxSize(),
+        state = state,
         horizontalAlignment = Alignment.Start,
     ) {
         itemsIndexed(items = items, key = { _, item -> item.uuid }) { index, item ->

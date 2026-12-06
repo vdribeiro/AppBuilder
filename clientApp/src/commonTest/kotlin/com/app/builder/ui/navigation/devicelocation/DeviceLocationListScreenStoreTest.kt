@@ -192,4 +192,16 @@ class DeviceLocationListScreenStoreTest: TestCase() {
 
         assertEquals(expected = "device_location_permission_denied", actual = store.stateFlow.first { it.message != null }.message)
     }
+
+    /** Verifies that the device location of the detail screen in the back stack is reported as the selected device location. */
+    @Test
+    fun selectedDeviceLocationIsReported() = runUnitTest {
+        val useCases = loggedInUseCases()
+        router.navigate(screen = Screen.DeviceLocationList)
+        router.navigate(screen = Screen.DeviceLocationDetail(uuid = early.uuid.toString()))
+
+        val state = store(useCases = useCases).stateFlow.first { it.selectedDeviceLocationUuid != null }
+
+        assertEquals(expected = early.uuid.toString(), actual = state.selectedDeviceLocationUuid)
+    }
 }

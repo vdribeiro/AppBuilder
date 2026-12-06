@@ -15,6 +15,7 @@ import com.app.builder.domain.Task.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.list.TaskItem
+import com.app.builder.ui.navigation.Screen
 
 class TaskListScreenStoreTest: TestCase() {
 
@@ -179,5 +180,20 @@ class TaskListScreenStoreTest: TestCase() {
         val items = listedTasks(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
 
         assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.title }.toSet())
+    }
+
+    /** Verifies that the task of the detail screen in the back stack is reported as the selected task. */
+    @Test
+    fun selectedTaskIsReported() = runUnitTest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        router.navigate(screen = Screen.TaskList)
+        router.navigate(screen = Screen.TaskDetail(uuid = alpha.uuid.toString()))
+
+        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
+        val state = store.stateFlow.first { it.selectedTaskUuid != null }
+
+        assertEquals(expected = alpha.uuid.toString(), actual = state.selectedTaskUuid)
     }
 }

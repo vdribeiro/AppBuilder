@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import com.app.builder.ui.getDateTime
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param items An [ImmutableList] of [DeviceLocationItem]s.
+ * @param scrollToUuid UUID of the item the list scrolls to when it is not fully visible, or `null` for none.
  * @param contentPadding The padding around the rows, scrolled along with them.
  * @param onClick A callback invoked when an item is selected by the user.
  */
@@ -33,13 +35,18 @@ import com.app.builder.ui.getDateTime
 fun DeviceLocationList(
     modifier: Modifier = Modifier,
     items: ImmutableList<DeviceLocationItem> = persistentListOf(),
+    scrollToUuid: String? = null,
     contentPadding: PaddingValues = PaddingValues(all = 0.dp),
     onClick: (DeviceLocationItem) -> Unit = {}
 ) {
+    val state = rememberLazyListState()
+    ScrollToItem(state = state, items = items, key = scrollToUuid) { it.uuid }
+
     LazyColumn(
         modifier = modifier
             .testTag(tag = "device_location_list")
             .fillMaxSize(),
+        state = state,
         contentPadding = contentPadding,
         horizontalAlignment = Alignment.Start,
     ) {

@@ -53,6 +53,7 @@ fun MaterialListScreen(
     ) {
         MaterialList(
             items = state.materials,
+            scrollToUuid = state.selectedMaterialUuid,
             onClick = { store.send(action = MaterialListScreenAction.SelectMaterial(materialUuid = it.uuid)) }
         )
     }

@@ -15,6 +15,7 @@ import com.app.builder.domain.TimePunch.Property
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.ui.navigation.Screen
 
 class TimePunchListScreenStoreTest: TestCase() {
 
@@ -155,5 +156,17 @@ class TimePunchListScreenStoreTest: TestCase() {
         assertEquals(expected = FakeData.adminUser.uuid, actual = recorded.userUuid)
         assertEquals(expected = fix.latitude to fix.longitude, actual = recorded.latitude to recorded.longitude)
         assertEquals(expected = fix.uuid, actual = created.deviceLocationUuid)
+    }
+
+    /** Verifies that the time punch of the detail screen in the back stack is reported as the selected time punch. */
+    @Test
+    fun selectedTimePunchIsReported() = runUnitTest {
+        val useCases = loggedInUseCases()
+        router.navigate(screen = Screen.TimePunchList)
+        router.navigate(screen = Screen.TimePunchDetail(uuid = early.uuid.toString()))
+
+        val state = store(useCases = useCases).stateFlow.first { it.selectedTimePunchUuid != null }
+
+        assertEquals(expected = early.uuid.toString(), actual = state.selectedTimePunchUuid)
     }
 }

@@ -44,6 +44,7 @@ fun RegistryListScreen(
     ) {
         RegistryList(
             items = state.registries,
+            scrollToUuid = state.selectedRegistryUuid,
             onClick = { store.send(action = RegistryListScreenAction.SelectRegistry(registryUuid = it.uuid)) }
         )
     }

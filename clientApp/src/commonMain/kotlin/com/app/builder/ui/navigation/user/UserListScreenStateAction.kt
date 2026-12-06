@@ -18,7 +18,9 @@ sealed interface UserListScreenAction {
  * State of the user list, holding the users to display.
  *
  * @property users Users currently displayed.
+ * @property selectedUserUuid UUID of the user selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class UserListScreenState(
     val users: ImmutableList<UserItem> = persistentListOf(),
+    val selectedUserUuid: String? = null,
 )

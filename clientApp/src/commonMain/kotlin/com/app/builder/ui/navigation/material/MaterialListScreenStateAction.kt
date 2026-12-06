@@ -18,7 +18,9 @@ sealed interface MaterialListScreenAction {
  * State of the material list, holding the materials to display and whether batch delete selection is active.
  *
  * @property materials Materials currently displayed.
+ * @property selectedMaterialUuid UUID of the material selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class MaterialListScreenState(
     val materials: ImmutableList<MaterialItem> = persistentListOf(),
+    val selectedMaterialUuid: String? = null,
 )

@@ -53,6 +53,7 @@ fun TaskListScreen(
     ) {
         TaskList(
             items = state.tasks,
+            scrollToUuid = state.selectedTaskUuid,
             onClick = { store.send(action = TaskListScreenAction.SelectTask(taskUuid = it.uuid)) }
         )
     }

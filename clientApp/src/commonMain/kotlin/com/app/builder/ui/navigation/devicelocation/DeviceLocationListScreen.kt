@@ -88,6 +88,7 @@ fun DeviceLocationListScreen(
     ) {
         DeviceLocationList(
             items = state.deviceLocations,
+            scrollToUuid = state.selectedDeviceLocationUuid,
             contentPadding = if (recordable) FloatingActionButtonPadding else PaddingValues(),
             onClick = { store.send(action = DeviceLocationListScreenAction.SelectDeviceLocation(deviceLocationUuid = it.uuid)) }
         )

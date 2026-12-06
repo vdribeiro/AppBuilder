@@ -14,6 +14,7 @@ import com.app.builder.domain.Material.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.list.MaterialItem
+import com.app.builder.ui.navigation.Screen
 
 class MaterialListScreenStoreTest: TestCase() {
 
@@ -163,5 +164,20 @@ class MaterialListScreenStoreTest: TestCase() {
         val items = listedMaterials(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
 
         assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.name }.toSet())
+    }
+
+    /** Verifies that the material of the detail screen in the back stack is reported as the selected material. */
+    @Test
+    fun selectedMaterialIsReported() = runUnitTest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        router.navigate(screen = Screen.MaterialList)
+        router.navigate(screen = Screen.MaterialDetail(uuid = alpha.uuid.toString()))
+
+        val store = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases) }
+        val state = store.stateFlow.first { it.selectedMaterialUuid != null }
+
+        assertEquals(expected = alpha.uuid.toString(), actual = state.selectedMaterialUuid)
     }
 }

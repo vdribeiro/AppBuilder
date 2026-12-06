@@ -18,7 +18,9 @@ sealed interface EquipmentListScreenAction {
  * State of the equipment list, holding the equipments to display and whether batch delete selection is active.
  *
  * @property equipments Equipments currently displayed.
+ * @property selectedEquipmentUuid UUID of the equipment selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class EquipmentListScreenState(
     val equipments: ImmutableList<EquipmentItem> = persistentListOf(),
+    val selectedEquipmentUuid: String? = null,
 )

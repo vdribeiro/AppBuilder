@@ -15,6 +15,7 @@ import com.app.builder.domain.Equipment.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.list.EquipmentItem
+import com.app.builder.ui.navigation.Screen
 
 class EquipmentListScreenStoreTest: TestCase() {
 
@@ -179,5 +180,20 @@ class EquipmentListScreenStoreTest: TestCase() {
         val items = listedEquipments(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
 
         assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.name }.toSet())
+    }
+
+    /** Verifies that the equipment of the detail screen in the back stack is reported as the selected equipment. */
+    @Test
+    fun selectedEquipmentIsReported() = runUnitTest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        router.navigate(screen = Screen.EquipmentList)
+        router.navigate(screen = Screen.EquipmentDetail(uuid = alpha.uuid.toString()))
+
+        val store = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases) }
+        val state = store.stateFlow.first { it.selectedEquipmentUuid != null }
+
+        assertEquals(expected = alpha.uuid.toString(), actual = state.selectedEquipmentUuid)
     }
 }

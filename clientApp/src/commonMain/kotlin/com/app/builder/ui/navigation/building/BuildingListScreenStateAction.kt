@@ -18,7 +18,9 @@ sealed interface BuildingListScreenAction {
  * State of the building list, holding the buildings to display and whether batch delete selection is active.
  *
  * @property buildings Buildings currently displayed.
+ * @property selectedBuildingUuid UUID of the building selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class BuildingListScreenState(
     val buildings: ImmutableList<BuildingItem> = persistentListOf(),
+    val selectedBuildingUuid: String? = null,
 )

@@ -18,7 +18,9 @@ sealed interface RegistryListScreenAction {
  * State of the registry list.
  *
  * @property registries Registries currently displayed.
+ * @property selectedRegistryUuid UUID of the registry selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class RegistryListScreenState(
     val registries: ImmutableList<RegistryItem> = persistentListOf(),
+    val selectedRegistryUuid: String? = null,
 )

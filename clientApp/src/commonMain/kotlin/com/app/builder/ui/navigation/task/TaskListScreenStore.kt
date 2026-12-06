@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
@@ -55,6 +56,9 @@ class TaskListScreenStore(
             .distinctUntilChanged()
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.TaskDetail } as? Screen.TaskDetail)?.uuid }
             .distinctUntilChanged()
+        launch(id = "selectedTask") {
+            selectedUuidFlow.filterNotNull().collect { uuid -> updateState { it.copy(selectedTaskUuid = uuid) } }
+        }
 
         val tasksActionBarFlow = combine(
             flow = tasksFlow,

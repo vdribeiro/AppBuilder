@@ -53,6 +53,7 @@ fun UserListScreen(
     ) {
         UserList(
             items = state.users,
+            scrollToUuid = state.selectedUserUuid,
             onClick = { store.send(action = UserListScreenAction.SelectUser(userUuid = it.uuid)) }
         )
     }

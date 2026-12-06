@@ -18,7 +18,9 @@ sealed interface TaskListScreenAction {
  * State of the task list, holding the tasks to display and whether batch delete selection is active.
  *
  * @property tasks Tasks currently displayed.
+ * @property selectedTaskUuid UUID of the task selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class TaskListScreenState(
     val tasks: ImmutableList<TaskItem> = persistentListOf(),
+    val selectedTaskUuid: String? = null,
 )

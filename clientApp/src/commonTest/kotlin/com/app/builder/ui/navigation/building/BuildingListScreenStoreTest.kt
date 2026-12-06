@@ -15,6 +15,7 @@ import com.app.builder.domain.Building.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.list.BuildingItem
+import com.app.builder.ui.navigation.Screen
 
 class BuildingListScreenStoreTest: TestCase() {
 
@@ -186,5 +187,20 @@ class BuildingListScreenStoreTest: TestCase() {
         val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
 
         assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.name }.toSet())
+    }
+
+    /** Verifies that the building of the detail screen in the back stack is reported as the selected building. */
+    @Test
+    fun selectedBuildingIsReported() = runUnitTest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        router.navigate(screen = Screen.BuildingList)
+        router.navigate(screen = Screen.BuildingDetail(uuid = alpha.uuid.toString()))
+
+        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases) }
+        val state = store.stateFlow.first { it.selectedBuildingUuid != null }
+
+        assertEquals(expected = alpha.uuid.toString(), actual = state.selectedBuildingUuid)
     }
 }

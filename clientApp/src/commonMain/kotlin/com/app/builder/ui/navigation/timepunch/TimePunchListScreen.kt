@@ -76,6 +76,7 @@ fun TimePunchListScreen(
     ) {
         TimePunchList(
             items = state.timePunches,
+            scrollToUuid = state.selectedTimePunchUuid,
             contentPadding = if (state.userUuid != null) FloatingActionButtonPadding else PaddingValues(),
             onClick = { store.send(action = TimePunchListScreenAction.SelectTimePunch(timePunchUuid = it.uuid)) }
         )
