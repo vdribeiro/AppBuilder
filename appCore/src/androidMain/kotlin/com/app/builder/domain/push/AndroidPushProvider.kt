@@ -16,8 +16,10 @@ import com.google.firebase.messaging.FirebaseMessaging
 object AndroidPushProvider {
     private const val TAG = "AndroidPushProvider"
 
-    /** Scope with a specialized dispatcher limited to a single thread to act as a synchronization lock. */
-    private val scope = CoroutineScope(context = Dispatchers.Default.limitedParallelism(parallelism = 1) + SupervisorJob())
+    /** A specialized dispatcher limited to a single thread to act as a synchronization lock. */
+    private val dispatcher = Dispatchers.Default.limitedParallelism(parallelism = 1)
+    /** An isolated scope for the push provider's coroutine operations. */
+    private val scope = CoroutineScope(context = dispatcher + SupervisorJob())
 
     /**
      * Extracts and handles a notification payload from the intent's extras.
