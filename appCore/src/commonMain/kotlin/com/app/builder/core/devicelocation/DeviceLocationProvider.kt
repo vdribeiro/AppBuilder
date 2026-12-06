@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
@@ -43,17 +44,17 @@ open class DeviceLocationProvider {
     val deviceLocation: StateFlow<DeviceLocation?> = _deviceLocation.asStateFlow()
 
     /** Scope observing the client feature flag and configs. */
-    private val scope = CoroutineScope(context = SupervisorJob() + Dispatcher.Main)
+    private val scope = CoroutineScope(context = SupervisorJob())
 
     init {
-        scope.launch {
+        scope.launch(context = Dispatcher.Main) {
             ClientFlags.flow
                 .map { it.locationCapture }
                 .distinctUntilChanged()
                 .filter { !it }
                 .collect { if (state.value != State.Idle) stopUpdate() }
         }
-        scope.launch {
+        scope.launch(context = Dispatcher.Main) {
             ClientConfigs.flow
                 .map { it.locationIntervalMillis to it.locationDisplacementMeters }
                 .distinctUntilChanged()
@@ -97,17 +98,19 @@ open class DeviceLocationProvider {
      *
      * @return The last known [DeviceLocation], or null if none is available.
      */
-    suspend fun getLastKnownLocation(): DeviceLocation? = runSuspendCatching {
-        if (!ClientFlags.value.locationCapture || !available || !hasPermission()) {
-            stopUpdate()
-            return null
-        }
-        withTimeoutOrNull(timeMillis = ClientConfigs.value.locationQueryTimeoutMillis) {
-            platformGetLastKnownLocation()
-        }
-    }.onFailure {
-        Telemetry.error(tag = TAG, message = "Error getting last known location", throwable = it)
-    }.getOrNull()?.also { setLastKnownLocation(deviceLocation = it) } ?: _deviceLocation.value
+    suspend fun getLastKnownLocation(): DeviceLocation? = withContext(context = Dispatcher.Main) {
+        runSuspendCatching {
+            if (!ClientFlags.value.locationCapture || !available || !hasPermission()) {
+                stopUpdate()
+                return@withContext null
+            }
+            withTimeoutOrNull(timeMillis = ClientConfigs.value.locationQueryTimeoutMillis) {
+                platformGetLastKnownLocation()
+            }
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Error getting last known location", throwable = it)
+        }.getOrNull()?.also { setLastKnownLocation(deviceLocation = it) } ?: _deviceLocation.value
+    }
 
     /** Starts the platform location update. */
     protected open fun platformStartUpdate() {}
