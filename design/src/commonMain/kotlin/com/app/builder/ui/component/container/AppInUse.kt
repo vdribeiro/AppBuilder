@@ -25,12 +25,12 @@ import com.app.builder.ui.getTranslation
  * Tells that the app is already open elsewhere on this device, with a button to use it here instead.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
- * @param onUseHere Called when the user chooses to use the app here.
+ * @param onClick Called when the user chooses to use the app here.
  */
 @Composable
 fun AppInUse(
     modifier: Modifier = Modifier,
-    onUseHere: () -> Unit = {},
+    onClick: () -> Unit = {},
 ) {
     val typography = LocalTypography.current
 
@@ -54,7 +54,7 @@ fun AppInUse(
             modifier = Modifier.testTag(tag = "app_in_use_use_here"),
             style = ButtonStyle.FILLED,
             text = getTranslation(key = "app_in_use_use_here", default = "Use here"),
-            onClick = { onUseHere() },
+            onClick = { onClick() },
         )
     }
 }

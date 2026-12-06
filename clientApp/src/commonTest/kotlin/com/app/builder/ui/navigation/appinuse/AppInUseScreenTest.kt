@@ -15,7 +15,7 @@ class AppInUseScreenTest: TestCase() {
     fun useHereCallsBack() = runUITest {
         var useHereCount = 0
 
-        setUI { AppInUseScreen(onUseHere = { useHereCount++ }) }
+        setUI { AppInUseScreen(onClick = { useHereCount++ }) }
 
         onNodeWithText(text = "The app is already open on this device").assertIsDisplayed()
         onNodeWithTag(testTag = "app_in_use_use_here").assertIsDisplayed().performClick()

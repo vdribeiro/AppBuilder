@@ -10,17 +10,17 @@ import com.app.builder.ui.screen.Screen
 /**
  * The screen shown while another running instance of the app owns the database.
  *
- * @param onUseHere Called when the user chooses to use the app in this instance.
+ * @param onClick Called when the user chooses to use the app in this instance.
  */
 @Composable
-fun AppInUseScreen(onUseHere: () -> Unit) {
+fun AppInUseScreen(onClick: () -> Unit) {
     Screen(contentAlignment = Alignment.Center) {
-        AppInUse(onUseHere = onUseHere)
+        AppInUse(onClick = onClick)
     }
 }
 
 @PreviewLightDark
 @Composable
 private fun AppInUseScreenPreview() = Preview {
-    AppInUseScreen(onUseHere = {})
+    AppInUseScreen(onClick = {})
 }
