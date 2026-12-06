@@ -177,7 +177,6 @@ kotlin {
             dependsOn(commonMain)
             dependencies {
                 implementation(dependencyNotation = libs.bundles.clientApp.web)
-                implementation(dependencyNotation = devNpm(library = libs.webpack))
             }
         }
         webTargets.forEach { webTarget ->

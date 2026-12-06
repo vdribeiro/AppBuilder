@@ -16,6 +16,7 @@ actual suspend fun createSqlDriver(
     name: String,
     schema: SqlSchema<QueryResult.AsyncValue<Unit>>
 ): SqlDriver = withContext(context = Dispatcher.IO) {
+    persistStorage()
     WebWorkerDriver(worker = getWorker(name = name)).also { driver ->
         runSuspendCatching {
             schema.create(driver = driver).await()
@@ -24,6 +25,10 @@ actual suspend fun createSqlDriver(
         }
     }
 }
+
+/** Asks the browser to keep this origin's storage, the database included, when it runs low on space, unless it already does. */
+@JsFun(code = """() => { navigator.storage?.persisted?.().then(persisted => persisted || navigator.storage.persist()).catch(() => {}) }""")
+private external fun persistStorage()
 
 /**
  * Creates the Web Worker that runs SQLite off the main thread, with the database stored in the Origin Private File System.

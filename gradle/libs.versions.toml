@@ -45,7 +45,6 @@ javafx = "21.0.9"
 # Web
 sql-js = "1.6.2"
 sqlite-wasm = "3.54.1-build1"
-webpack = "9.1.0"
 firebase-web = "11.6.1"
 
 # Server
@@ -176,7 +175,6 @@ javafx-web = { module = "org.openjfx:javafx-web", version.ref = "javafx" }
 sql-worker = { module = "npm:@cashapp/sqldelight-sqljs-worker", version.ref = "sqldelight" }
 sql-js = { module = "npm:sql.js", version.ref = "sql-js" }
 sqlite-wasm = { module = "npm:@sqlite.org/sqlite-wasm", version.ref = "sqlite-wasm" }
-webpack = { module = "npm:copy-webpack-plugin", version.ref = "webpack" }
 firebase-web = { module = "npm:firebase", version.ref = "firebase-web" }
 
 # Server
