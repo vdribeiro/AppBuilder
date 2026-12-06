@@ -1652,7 +1652,7 @@ Declarations that resolve to a distinct implementation per source set:
 
 * **permission**: `PermissionService` / `PermissionManager`, `AccessToken`, `UserAccess`.
 * **push**: `BroadcastService`, `PushService` (with acknowledgement), `FcmService` / `FcmManager` / `NoOpFcmService`, `Delivery`.
-* **route**: **provider** routes, `Routing`, and `Extensions` for permission validation and request-audit logging.
+* **route**: **provider** routes, `Routing`, `Request` and `Response` for reading and answering calls, `Access` for permission validation, and `RegistryHeaders` for request-audit logging.
 * **usecase**: One sub-package per use case, aggregated by `Gateways`.
 
 **test**: `TestCase` and fixtures.
