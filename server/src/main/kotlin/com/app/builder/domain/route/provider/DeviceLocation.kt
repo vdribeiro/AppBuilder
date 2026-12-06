@@ -31,6 +31,7 @@ import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
+import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.devicelocation.DeviceLocationUseCases
@@ -101,6 +102,7 @@ fun Route.deviceLocationRoutes(
             }
 
             post {
+                if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
                 val deviceLocation = call.receive<DeviceLocation>() ?: return@post

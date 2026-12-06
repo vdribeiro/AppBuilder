@@ -35,6 +35,7 @@ import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateActive
 import com.app.builder.domain.route.validatePermission
+import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.usecase.devicetoken.DeviceTokenUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
@@ -53,6 +54,7 @@ fun Route.pushRoutes(
 ) {
     authenticate {
         post(path = URL.Push.path) {
+            if (!call.validateRegistryHeaders()) return@post
             if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.NOTIFICATION, permission = Permission.WRITE)) return@post
             val pushPayload = call.receive<PushPayload>() ?: return@post
             pushService.sendNotification(pushPayload = pushPayload)

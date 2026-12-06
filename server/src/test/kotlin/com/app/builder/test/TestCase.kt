@@ -6,6 +6,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
@@ -16,9 +17,12 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import com.app.builder.Dependency
 import com.app.builder.core.flow.LazyData
+import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.database.DatabaseFactory
 import com.app.builder.data.database.create
 import com.app.builder.data.database.reset
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.installHttpPlugins
 import com.app.builder.data.signal.LocalSignal
 import com.app.builder.domain.Authentication
@@ -93,12 +97,19 @@ abstract class TestCase: SharedTestCase() {
 
     /**
      * Creates an HTTP client. Installs the ContentNegotiation, SSE and WebSockets plugins. If the [token] is not null, it also installs the Authentication plugin.
+     * Unless [registryHeaders] is false, every request carries the registry headers it does not set itself, with a new request UUID each time.
      *
      * @param token The authentication token.
+     * @param registryHeaders Whether requests carry the registry headers.
      * @return The created HTTP client.
      */
-    protected fun ApplicationTestBuilder.createClient(token: String?): HttpClient = createClient {
+    protected fun ApplicationTestBuilder.createClient(token: String?, registryHeaders: Boolean = true): HttpClient = createClient {
         install(plugin = ContentNegotiation) { json() }
+        if (registryHeaders) install(plugin = createClientPlugin(name = "RegistryHeaders") {
+            onRequest { request, _ ->
+                registryHeaders().forEach { (key, value) -> if (!request.headers.contains(name = key.header)) request.headers.append(name = key.header, value = value) }
+            }
+        })
         install(plugin = SSE)
         install(plugin = WebSockets)
         token?.let {
@@ -110,6 +121,23 @@ abstract class TestCase: SharedTestCase() {
             }
         }
     }
+
+    /**
+     * Builds the registry headers of a new request.
+     *
+     * @return The registry headers, with a new request UUID.
+     */
+    protected fun registryHeaders(): Map<Header, String> = mapOf(
+        Header.RequestUuid to uuid().toString(),
+        Header.RequestUtc to now().toString(),
+        Header.RequestSentUtc to now().toString(),
+        Header.AppVersion to "1.0.0",
+        Header.Os to "android",
+        Header.OsVersion to "14",
+        Header.Brand to "Google",
+        Header.Model to "Pixel 8",
+        Header.DeviceUuid to uuid().toString()
+    )
 
     /**
      * Suspends until [condition] holds, failing after [timeout].

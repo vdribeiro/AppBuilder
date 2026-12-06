@@ -21,6 +21,7 @@ import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validatePermission
+import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 import com.app.builder.domain.usecase.translation.TranslationUseCases
@@ -47,6 +48,7 @@ fun Route.translationRoutes(
 
     authenticate {
         post(path = URL.Translations.path) {
+            if (!call.validateRegistryHeaders()) return@post
             if (!call.validateTime()) return@post
             val userUuid = call.getUserUuid() ?: return@post
             if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.TRANSLATION, permission = Permission.WRITE)) return@post

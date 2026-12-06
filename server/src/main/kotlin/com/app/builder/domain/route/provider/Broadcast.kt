@@ -29,6 +29,7 @@ import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validatePermission
+import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
 /**
@@ -46,6 +47,7 @@ fun Route.broadcastRoutes(
 ) {
     authenticate {
         post(path = URL.Broadcast.path) {
+            if (!call.validateRegistryHeaders()) return@post
             if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.NOTIFICATION, permission = Permission.WRITE)) return@post
             val pushPayload = call.receive<PushPayload>() ?: return@post
             broadcastService.broadcast(pushPayload = pushPayload)

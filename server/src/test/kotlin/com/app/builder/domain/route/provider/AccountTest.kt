@@ -11,7 +11,6 @@ import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
-import com.app.builder.data.http.Header
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
@@ -138,21 +137,4 @@ class AccountTest: TestCase() {
         assertTrue(actual = deviceTokenUseCases.getTokens(userUuid = FakeData.user.uuid).successData().isEmpty())
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(request = HttpRequest(url = URL.Users)).status)
     }
-
-    /**
-     * Builds the headers a request needs to be recorded in the registry.
-     *
-     * @return The registry headers of a new request.
-     */
-    fun registryHeaders(): Map<Header, String> = mapOf(
-        Header.RequestUuid to uuid().toString(),
-        Header.RequestUtc to now().toString(),
-        Header.RequestSentUtc to now().toString(),
-        Header.AppVersion to "1.0.0",
-        Header.Os to "android",
-        Header.OsVersion to "14",
-        Header.Brand to "Google",
-        Header.Model to "Pixel 8",
-        Header.DeviceUuid to uuid().toString()
-    )
 }

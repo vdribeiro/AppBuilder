@@ -29,6 +29,7 @@ import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
+import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.account.AccountUseCases
@@ -88,6 +89,7 @@ fun Route.userRoutes(
             }
 
             post {
+                if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val user = call.receive<User>() ?: return@post
 

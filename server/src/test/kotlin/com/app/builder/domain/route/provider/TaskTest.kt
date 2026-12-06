@@ -77,7 +77,7 @@ class TaskTest: TestCase() {
     @Test
     fun upsertTaskWithoutRegistryHeadersIsAudited() = runServerTest {
         installRouting()
-        val client = createClient(token = adminBearerToken.accessToken)
+        val client = createClient(token = adminBearerToken.accessToken, registryHeaders = false)
 
         client.post(request = HttpRequest(url = URL.Tasks), body = FakeData.task)
 

@@ -19,6 +19,7 @@ import com.app.builder.domain.route.respondFailure
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validatePermission
+import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.usecase.authentication.AuthenticationUseCases
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.domain.usecase.authentication.PasswordChangeOutcome
@@ -41,6 +42,7 @@ fun Route.authenticationRoutes(
 ) {
     authenticate {
         post(path = URL.Register.path) {
+            if (!call.validateRegistryHeaders()) return@post
             if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.ACCOUNT, permission = Permission.WRITE)) return@post
             val registrationForm = call.receive<RegistrationForm>() ?: return@post
             if (registrationForm.account.userUuid != registrationForm.user.uuid) {
@@ -69,6 +71,7 @@ fun Route.authenticationRoutes(
     }
 
     post(path = URL.Login.path) {
+        if (!call.validateRegistryHeaders()) return@post
         val credentials = call.receive<UserCredentials>() ?: return@post
 
         val result = when (val outcome = authenticationUseCases.login(credentials = credentials)) {
@@ -91,6 +94,7 @@ fun Route.authenticationRoutes(
     }
 
     post(path = URL.Logout.path) {
+        if (!call.validateRegistryHeaders()) return@post
         val refreshToken = call.receive<String>() ?: return@post
 
         val userUuid = call.getOrRespond(
@@ -124,6 +128,7 @@ fun Route.authenticationRoutes(
     }
 
     post(path = URL.ChangePassword.path) {
+        if (!call.validateRegistryHeaders()) return@post
         val passwordChange = call.receive<PasswordChange>() ?: return@post
 
         val userUuid = when (val outcome = authenticationUseCases.changePassword(passwordChange = passwordChange)) {

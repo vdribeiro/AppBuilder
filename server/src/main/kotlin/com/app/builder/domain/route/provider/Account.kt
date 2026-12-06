@@ -23,6 +23,7 @@ import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
+import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
@@ -69,6 +70,7 @@ fun Route.accountRoutes(
             }
 
             post {
+                if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.ACCOUNT, permission = Permission.WRITE)) return@post
                 val account = call.receive<Account>() ?: return@post

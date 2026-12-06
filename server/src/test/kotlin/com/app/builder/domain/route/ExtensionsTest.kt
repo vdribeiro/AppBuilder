@@ -476,7 +476,7 @@ class ExtensionsTest: TestCase() {
             }
         }
 
-        val client = createClient(token = null)
+        val client = createClient(token = null, registryHeaders = false)
         assertEquals(expected = HttpStatusCode.NotFound, actual = client.get(urlString = "/test/registry").status)
 
         val requestUuid = uuid()
