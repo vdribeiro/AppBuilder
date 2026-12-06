@@ -1616,7 +1616,7 @@ Declarations that resolve to a distinct implementation per source set:
 
 **ui**
 
-* `App`: Top-level composable. Provides `LocalAppState`, `LocalRouter`, `LocalPermissionManager`, `LocalAudioPlayer`, `LocalCamera` and `LocalNfcController`.
+* `App`: Top-level composable. Provides `LocalApplicationState`, `LocalRouter`, `LocalPermissionManager`, `LocalAudioPlayer`, `LocalCamera` and `LocalNfcController`.
 * **navigation**: The `Screen` sealed interface, the `Navigation` graph, and one sub-package per feature with its screens, their stores and its entry provider.
 * **component**: Pieces shared between screens, each a sub-package and one per feature for its list filters and link picker.
 

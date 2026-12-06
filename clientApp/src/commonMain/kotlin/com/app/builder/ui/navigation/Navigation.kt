@@ -6,12 +6,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.Application
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
-import com.app.builder.ui.AppState
-import com.app.builder.ui.LocalAppState
+import com.app.builder.ui.LocalApplicationState
 import com.app.builder.ui.lifecycle.HostViewModelStoreOwner
 import com.app.builder.ui.navigation.audio.audioProvider
 import com.app.builder.ui.navigation.building.buildingProvider
@@ -150,9 +150,9 @@ fun AuthenticatedNavigation(
 @Composable
 fun DeepLinks() {
     val router = LocalRouter.current
-    val appState = LocalAppState.current
+    val appState = LocalApplicationState.current
     LaunchedEffect(key1 = router, key2 = appState) {
-        if (appState != AppState.AUTHENTICATED) return@LaunchedEffect
+        if (appState != Application.State.AUTHENTICATED) return@LaunchedEffect
         DeepLink.deepLinks.collect { deepLink ->
             when (deepLink) {
                 is DeepLink.Entity -> setBackStack(

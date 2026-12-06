@@ -8,11 +8,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavKey
+import com.app.builder.Application
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.telemetry.Console
 import com.app.builder.test.TestCase
-import com.app.builder.ui.AppState
-import com.app.builder.ui.LocalAppState
+import com.app.builder.ui.LocalApplicationState
 import com.app.builder.ui.navigation.Screen
 
 class ErrorScreenTest: TestCase() {
@@ -29,12 +29,12 @@ class ErrorScreenTest: TestCase() {
      * @param appState The application state the screen is rendered in.
      * @return The back stack once the back button was handled.
      */
-    private fun ComposeUiTest.navigateBack(error: Boolean, appState: AppState): List<NavKey> {
+    private fun ComposeUiTest.navigateBack(error: Boolean, appState: Application.State): List<NavKey> {
         router.navigate(screen = Screen.Home)
         router.navigate(screen = Screen.TaskList)
         router.navigate(screen = Screen.Error(error = error))
 
-        setUI(compositionValues = listOf(LocalAppState provides appState)) { ErrorScreen(store = store { ErrorScreenStore(state = ErrorScreenState(error = error)) }) }
+        setUI(compositionValues = listOf(LocalApplicationState provides appState)) { ErrorScreen(store = store { ErrorScreenStore(state = ErrorScreenState(error = error)) }) }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "action_back").assertIsDisplayed().performClick()
@@ -46,13 +46,13 @@ class ErrorScreenTest: TestCase() {
     /** Verifies that leaving a feedback screen the user opened on purpose simply pops it off the back stack. */
     @Test
     fun backFromFeedback() = runUITest {
-        assertEquals(expected = listOf(Screen.Home, Screen.TaskList), actual = navigateBack(error = false, appState = AppState.AUTHENTICATED))
+        assertEquals(expected = listOf(Screen.Home, Screen.TaskList), actual = navigateBack(error = false, appState = Application.State.AUTHENTICATED))
     }
 
     /** Verifies that leaving an error while loading restarts from the splash screen alone. */
     @Test
     fun backFromErrorWhileLoading() = runUITest {
-        assertEquals(expected = listOf(Screen.Splash), actual = navigateBack(error = true, appState = AppState.LOADING))
+        assertEquals(expected = listOf(Screen.Splash), actual = navigateBack(error = true, appState = Application.State.LOADING))
     }
 
     /** Verifies that leaving an error while unauthenticated restarts from the login screen alone when the home screen is disabled. */
@@ -60,7 +60,7 @@ class ErrorScreenTest: TestCase() {
     fun backFromErrorWhileUnauthenticated() = runUITest {
         ClientFlags.set { it.copy(home = false) }
 
-        assertEquals(expected = listOf(Screen.Login), actual = navigateBack(error = true, appState = AppState.UNAUTHENTICATED))
+        assertEquals(expected = listOf(Screen.Login), actual = navigateBack(error = true, appState = Application.State.UNAUTHENTICATED))
     }
 
     /** Verifies that leaving an error while authenticated restarts from the user profile alone when the home screen is disabled. */
@@ -68,13 +68,13 @@ class ErrorScreenTest: TestCase() {
     fun backFromErrorWhileAuthenticated() = runUITest {
         ClientFlags.set { it.copy(home = false) }
 
-        assertEquals(expected = listOf(Screen.UserProfile), actual = navigateBack(error = true, appState = AppState.AUTHENTICATED))
+        assertEquals(expected = listOf(Screen.UserProfile), actual = navigateBack(error = true, appState = Application.State.AUTHENTICATED))
     }
 
     /** Verifies that leaving an error restarts from the home screen alone when it is enabled. */
     @Test
     fun backFromErrorToHome() = runUITest {
-        assertEquals(expected = listOf(Screen.Home), actual = navigateBack(error = true, appState = AppState.AUTHENTICATED))
+        assertEquals(expected = listOf(Screen.Home), actual = navigateBack(error = true, appState = Application.State.AUTHENTICATED))
     }
 
     /** Verifies that the console logs show while the console client flag is on and disappear when it turns off. */

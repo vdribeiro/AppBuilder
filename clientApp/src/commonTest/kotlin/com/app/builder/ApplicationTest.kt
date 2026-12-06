@@ -2,6 +2,7 @@ package com.app.builder
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -16,9 +17,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import app.cash.sqldelight.db.SqlDriver
 import com.app.builder.Application.createDependency
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.flow.LazyData
 import com.app.builder.data.database.NoOpSqlDriver
 import com.app.builder.data.database.createMockSqlDriver
 import com.app.builder.data.http.NoOpHttpClientEngine
@@ -121,6 +124,22 @@ class ApplicationTest: TestCase() {
         }
     }
 
+    /** Verifies that the state is loading while stopped, unauthenticated once started, and authenticated once a user logs in. */
+    @Test
+    fun stateFollowsTheGraphs() = runUnitTest {
+        assertEquals(expected = Application.State.LOADING, actual = Application.state.value)
+
+        withApplication {
+            assertEquals(expected = Application.State.UNAUTHENTICATED, actual = Application.state.value)
+
+            login()
+
+            Application.state.first { it == Application.State.AUTHENTICATED }
+        }
+
+        assertEquals(expected = Application.State.LOADING, actual = Application.state.value)
+    }
+
     /** Verifies that logging in sets the user graph of that user, and logging out clears it. */
     @Test
     fun userGraphFollowsTheCurrentUser() = runUnitTest {
@@ -185,6 +204,39 @@ class ApplicationTest: TestCase() {
             }
             assertSame(expected = dependency.get(), actual = Application.dependency.value)
             assertNull(actual = Application.userDependency.value)
+        }
+    }
+
+    /** Verifies that releasing stops the application, closes its database, and leaves a new graph for the next start. */
+    @Test
+    fun releaseClosesTheDatabase() = runUnitTest {
+        val sqlDriver = ClosingSqlDriver(driver = createMockSqlDriver())
+        val graph = LazyData { createDependency(sqlDriverFactory = { sqlDriver }, httpEngineFactory = { httpClientEngine }) }
+        Application.appGraph = graph
+        Application.start()
+        assertTrue(actual = Application.await(), message = "the application did not initialize")
+
+        Application.release()
+
+        assertNull(actual = Application.dependency.value)
+        assertTrue(actual = sqlDriver.closed)
+        assertNotSame(illegal = graph, actual = Application.appGraph)
+        assertNull(actual = Application.appGraph.peek())
+    }
+
+    /**
+     * A [SqlDriver] that records whether it was closed.
+     *
+     * @param driver The driver it delegates to.
+     */
+    private class ClosingSqlDriver(private val driver: SqlDriver): SqlDriver by driver {
+        /** Whether [close] was called. */
+        var closed: Boolean = false
+            private set
+
+        override fun close() {
+            closed = true
+            driver.close()
         }
     }
 }

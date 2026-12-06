@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.builder.ui.AppState
-import com.app.builder.ui.LocalAppState
+import com.app.builder.Application
+import com.app.builder.ui.LocalApplicationState
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.component.container.Feedback
@@ -28,7 +28,7 @@ import com.app.builder.ui.store.previewStore
 fun ErrorScreen(store: Store<ErrorScreenState, Unit>) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
     val router = LocalRouter.current
-    val appState = LocalAppState.current
+    val appState = LocalApplicationState.current
 
     Screen(
         onBackClick = { router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR) },
@@ -38,9 +38,9 @@ fun ErrorScreen(store: Store<ErrorScreenState, Unit>) {
                 onBackClick = {
                     if (state.error) {
                         val screen = when (appState) {
-                            AppState.LOADING -> loadingScreen
-                            AppState.UNAUTHENTICATED -> unauthenticatedScreen
-                            AppState.AUTHENTICATED -> authenticatedScreen
+                            Application.State.INACTIVE, Application.State.LOADING -> loadingScreen
+                            Application.State.UNAUTHENTICATED -> unauthenticatedScreen
+                            Application.State.AUTHENTICATED -> authenticatedScreen
                         }
                         router.navigate(screen = screen, option = Router.NavOption.CLEAR)
                     } else router.back()

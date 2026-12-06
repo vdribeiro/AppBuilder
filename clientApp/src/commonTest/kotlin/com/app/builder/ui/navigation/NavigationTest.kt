@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavBackStack
+import com.app.builder.Application
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.toUuid
@@ -28,8 +29,7 @@ import com.app.builder.domain.gateway.registry.toRegistrySchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.count
-import com.app.builder.ui.AppState
-import com.app.builder.ui.LocalAppState
+import com.app.builder.ui.LocalApplicationState
 import com.app.builder.ui.LocalSplitScreen
 
 class NavigationTest: TestCase() {
@@ -515,7 +515,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = Screen.Home)
 
         setUI {
-            CompositionLocalProvider(LocalAppState provides AppState.AUTHENTICATED) {
+            CompositionLocalProvider(LocalApplicationState provides Application.State.AUTHENTICATED) {
                 DeepLinks()
             }
         }
@@ -532,14 +532,14 @@ class NavigationTest: TestCase() {
     @Test
     fun deepLinkWaitsForTheAuthenticatedRouter() = runUITest {
         val authenticatedRouter: Router = Navigator(backStack = NavBackStack())
-        var appState by mutableStateOf(value = AppState.LOADING)
+        var appState by mutableStateOf(value = Application.State.LOADING)
         router.navigate(screen = Screen.Home)
         authenticatedRouter.navigate(screen = Screen.Home)
 
         setUI {
             CompositionLocalProvider(
-                LocalAppState provides appState,
-                LocalRouter provides if (appState == AppState.AUTHENTICATED) authenticatedRouter else router
+                LocalApplicationState provides appState,
+                LocalRouter provides if (appState == Application.State.AUTHENTICATED) authenticatedRouter else router
             ) {
                 DeepLinks()
             }
@@ -549,7 +549,7 @@ class NavigationTest: TestCase() {
         waitForIdle()
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
 
-        appState = AppState.AUTHENTICATED
+        appState = Application.State.AUTHENTICATED
         waitForIdle()
         waitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.TaskList) }
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
