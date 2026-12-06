@@ -1258,6 +1258,8 @@ A `StorageFile<T>` declares a file as a typed object: path, serializer, `encrypt
 | Desktop  | macOS: excluded from Time Machine. Linux: marked with `CACHEDIR.TAG` and `.deja-dup-ignore`. Windows: kept in `AppData\Local`, which does not roam |
 | Web      | Browser storage is not part of any backup                                                                                                          |
 
+**Web database**: on web, the local database is stored in the browser's Origin Private File System, by the official SQLite WASM build running in a worker. The page asks the browser to keep that storage when space runs low.
+
 ## HTTP Stack
 
 A Ktor client built from small plugins. The interceptor fails fast when networking is flag-disabled or the device is offline, stamps every request with correlation, device and app metadata, converts non-2xx responses into typed exceptions, and measures the round trip that feeds [clock trust](#clock-trust).
