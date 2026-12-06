@@ -124,6 +124,8 @@ kotlin {
             dependencies {
                 implementation(dependencyNotation = libs.bundles.appcore.web)
                 implementation(dependencyNotation = npm(library = libs.firebase.web))
+                implementation(dependencyNotation = npm(library = libs.sqlite.wasm))
+                implementation(dependencyNotation = npm(directory = file(path = "src/webMain/sqlite-worker")))
             }
         }
         webTargets.forEach { webTarget ->

@@ -1,0 +1,10 @@
+{
+  "name": "appbuilder-sqlite-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SQLDelight web worker running SQLite with its database persisted in the Origin Private File System.",
+  "main": "sqlite.worker.js",
+  "peerDependencies": {
+    "@sqlite.org/sqlite-wasm": "*"
+  }
+}

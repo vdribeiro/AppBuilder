@@ -16,7 +16,7 @@ actual suspend fun createSqlDriver(
     name: String,
     schema: SqlSchema<QueryResult.AsyncValue<Unit>>
 ): SqlDriver = withContext(context = Dispatcher.IO) {
-    WebWorkerDriver(worker = getWorker()).also { driver ->
+    WebWorkerDriver(worker = getWorker(name = name)).also { driver ->
         runSuspendCatching {
             schema.create(driver = driver).await()
         }.onFailure {
@@ -26,11 +26,12 @@ actual suspend fun createSqlDriver(
 }
 
 /**
- * Creates the Web Worker that hosts the SQL.js database engine off the main thread.
+ * Creates the Web Worker that runs SQLite off the main thread, with the database stored in the Origin Private File System.
  *
- * @return A new [Worker] running the SQLDelight sql.js worker script.
+ * @param name The name of the database file, given to the worker as its name.
+ * @return A new [Worker] running the SQLite worker script.
  */
-@JsFun(code = """() => new Worker(new URL("@cashapp/sqldelight-sqljs-worker/sqljs.worker.js", import.meta.url))""")
-private external fun getWorker(): Worker
+@JsFun(code = """(name) => new Worker(new URL("appbuilder-sqlite-worker/sqlite.worker.js", import.meta.url), { name: name })""")
+private external fun getWorker(name: String): Worker
 
 private const val TAG = "SqlDriver"

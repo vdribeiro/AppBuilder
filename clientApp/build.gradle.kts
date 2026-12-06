@@ -177,8 +177,6 @@ kotlin {
             dependsOn(commonMain)
             dependencies {
                 implementation(dependencyNotation = libs.bundles.clientApp.web)
-                implementation(dependencyNotation = npm(library = libs.sql.worker))
-                implementation(dependencyNotation = npm(library = libs.sql.js))
                 implementation(dependencyNotation = devNpm(library = libs.webpack))
             }
         }
@@ -188,6 +186,10 @@ kotlin {
 
         val webTest = create("webTest") {
             dependsOn(commonTest)
+            dependencies {
+                implementation(dependencyNotation = npm(library = libs.sql.worker))
+                implementation(dependencyNotation = npm(library = libs.sql.js))
+            }
         }
         webTargets.forEach { webTarget ->
             sourceSets.getByName("${webTarget.name}Test").dependsOn(other = webTest)
