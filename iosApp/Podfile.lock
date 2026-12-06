@@ -2,7 +2,6 @@ PODS:
   - clientApp (1.0.0):
     - FirebaseCore
     - FirebaseMessaging
-    - Sentry (~> 8.57.3)
   - FirebaseCore (12.16.0):
     - FirebaseCoreInternal (~> 12.16.0)
     - GoogleUtilities/Environment (~> 8.1)
@@ -56,9 +55,6 @@ PODS:
   - nanopb/decode (3.30910.0)
   - nanopb/encode (3.30910.0)
   - PromisesObjC (2.4.1)
-  - Sentry (8.57.3):
-    - Sentry/Core (= 8.57.3)
-  - Sentry/Core (8.57.3)
 
 DEPENDENCIES:
   - clientApp (from `../clientApp`)
@@ -73,14 +69,13 @@ SPEC REPOS:
     - GoogleUtilities
     - nanopb
     - PromisesObjC
-    - Sentry
 
 EXTERNAL SOURCES:
   clientApp:
     :path: "../clientApp"
 
 SPEC CHECKSUMS:
-  clientApp: 5d69dac206f9b21f3c021ff5eb91930093d049cb
+  clientApp: 703f10d674eec746627dd6984ce428fc596dc621
   FirebaseCore: 551d22e19313c75007905c2b03d122a9b3fa7ddc
   FirebaseCoreInternal: 289ac2e89edd981ee41b9da43d3dee590c0c5bfe
   FirebaseInstallations: 86ea57d5b481b936392cd2d5bbd59fca116a5c71
@@ -89,7 +84,6 @@ SPEC CHECKSUMS:
   GoogleUtilities: 766ace00c6b10d8148408f329d10c4f051931850
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
-  Sentry: c643eb180df401dd8c734c5036ddd9dd9218daa6
 
 PODFILE CHECKSUM: c48b1f1bb7f1d48def5ba943e88c7a23ab4b4807
 

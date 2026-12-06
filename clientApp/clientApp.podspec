@@ -11,7 +11,6 @@ Pod::Spec.new do |spec|
     spec.ios.deployment_target    = '16.0'
     spec.dependency 'FirebaseCore'
     spec.dependency 'FirebaseMessaging'
-    spec.dependency 'Sentry', '~> 8.57.3'
     if !Dir.exist?('build/cocoapods/framework/clientApp.framework') || Dir.empty?('build/cocoapods/framework/clientApp.framework')
         raise "
         Kotlin framework 'clientApp' doesn't exist yet, so a proper Xcode project can't be generated.

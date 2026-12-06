@@ -29,6 +29,8 @@ local.properties
 deploy/**/.env
 # Database dumps written by the compose backup service
 deploy/**/backups/
+# Swift package workspace the Kotlin iOS build generates
+.swiftpm-locks/
 # Xcode
 *.xcodeproj/project.xcworkspace/
 *.xcodeproj/xcuserdata/

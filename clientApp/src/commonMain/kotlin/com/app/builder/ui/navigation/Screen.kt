@@ -83,7 +83,7 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_change_password")
     data object ChangePassword: Screen
-    /** The help screen, explaining the status icons. */
+    /** The help screen, explaining the status icons and the buttons of the top action bar. */
     @Serializable
     @SerialName(value = "screen_help")
     data object Help: Screen
