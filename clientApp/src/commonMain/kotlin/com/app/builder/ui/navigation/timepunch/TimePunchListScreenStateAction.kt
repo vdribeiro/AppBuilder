@@ -13,7 +13,7 @@ sealed interface TimePunchListScreenAction {
      * @param timePunchUuid UUID of the time punch that was selected.
      */
     data class SelectTimePunch(val timePunchUuid: String): TimePunchListScreenAction
-    /** Punches the clock for the current user, recording the last known location of this device with the punch. */
+    /** Punches the clock for the current user, recording the last known location of this device with the punch, and selects the punch. */
     data object Punch: TimePunchListScreenAction
 }
 
@@ -22,7 +22,7 @@ sealed interface TimePunchListScreenAction {
  *
  * @property timePunches Time punches currently displayed.
  * @property userUuid UUID of the current user, or `null` when no user is signed in.
- * @property selectedTimePunchUuid UUID of the time punch selected or punched last, kept after its detail screen closes, or `null` when there is none.
+ * @property selectedTimePunchUuid UUID of the time punch selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class TimePunchListScreenState(
     val timePunches: ImmutableList<TimePunchItem> = persistentListOf(),

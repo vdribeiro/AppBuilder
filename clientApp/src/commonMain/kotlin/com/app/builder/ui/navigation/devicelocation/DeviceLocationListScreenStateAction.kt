@@ -13,8 +13,8 @@ sealed interface DeviceLocationListScreenAction {
      * @param deviceLocationUuid UUID of the device location that was selected.
      */
     data class SelectDeviceLocation(val deviceLocationUuid: String): DeviceLocationListScreenAction
-    /** Records the last known location of this device for the current user. */
-    data object RecordDeviceLocation: DeviceLocationListScreenAction
+    /** Records the last known location of this device for the current user and selects it. */
+    data object Punch: DeviceLocationListScreenAction
     /** Reports that the location permission was denied. */
     data object LocationPermissionDenied: DeviceLocationListScreenAction
     /** Dismisses the message currently shown to the user. */
@@ -27,7 +27,7 @@ sealed interface DeviceLocationListScreenAction {
  * @property deviceLocations Device locations currently displayed.
  * @property userUuid UUID of the current user, or `null` when no user is signed in.
  * @property message Translation key of the message shown to the user, or `null` when there is nothing to report.
- * @property selectedDeviceLocationUuid UUID of the device location selected or recorded last, kept after its detail screen closes, or `null` when there is none.
+ * @property selectedDeviceLocationUuid UUID of the device location selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class DeviceLocationListScreenState(
     val deviceLocations: ImmutableList<DeviceLocationItem> = persistentListOf(),
