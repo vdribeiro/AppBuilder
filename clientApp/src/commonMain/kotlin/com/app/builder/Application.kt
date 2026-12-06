@@ -162,8 +162,15 @@ object Application {
         Language.reset()
     }
 
-    /** Stops all application services, suspending until they have fully canceled. */
+    /** Stops the application, and stops following the database ownership, suspending until its services have fully canceled. */
     suspend fun stop() = withContext(context = Dispatcher.IO) {
+        ownershipJob?.cancelAndJoin()
+        ownershipJob = null
+        stopServices()
+    }
+
+    /** Stops all application services, suspending until they have fully canceled. */
+    private suspend fun stopServices() = withContext(context = Dispatcher.IO) {
         mutex.withLock {
             appJob?.cancelAndJoin()
             appJob = null
@@ -176,13 +183,44 @@ object Application {
         }
     }
 
+    /** Stops all application services and closes the database, so another running instance of the app can open it. Starting the services again opens it again. */
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal suspend fun release() = withContext(context = Dispatcher.IO) {
+        stopServices()
+        mutex.withLock {
+            Dependency.getAll().forEach { it.stop() }
+            Dependency.clearAll()
+            appGraph.peek()?.let { graph ->
+                graph.stop()
+                graph.sqlDriver.close()
+            }
+            appGraph = LazyData { createDependency() }
+        }
+    }
 
+    /**
+     * Starts the application whenever this running instance owns the database, and releases it whenever another instance does.
+     * If the application was already started, this is a no-op.
+     */
+    fun start() {
+        if (ownershipJob?.isActive == true) return
+        ownershipJob = scope.launch(context = Dispatcher.Default) {
+            DatabaseOwnership.owned.collect { owned ->
+                updateState()
+                when (owned) {
+                    true -> startServices()
+                    false -> release()
+                    null -> Unit
+                }
+            }
+        }
+    }
 
     /** Takes the database from the other running instance, so the app runs in this one. */
     fun takeOwnership() = DatabaseOwnership.take()
 
     /** Starts all application services. */
-    fun start() {
+    private fun startServices() {
         if (!mutex.tryLock()) return
         try {
             app; telemetry

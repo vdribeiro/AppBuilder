@@ -213,15 +213,19 @@ class ApplicationTest: TestCase() {
         val sqlDriver = ClosingSqlDriver(driver = createMockSqlDriver())
         val graph = LazyData { createDependency(sqlDriverFactory = { sqlDriver }, httpEngineFactory = { httpClientEngine }) }
         Application.appGraph = graph
-        Application.start()
-        assertTrue(actual = Application.await(), message = "the application did not initialize")
+        try {
+            Application.start()
+            assertTrue(actual = Application.await(), message = "the application did not initialize")
 
-        Application.release()
+            Application.release()
 
-        assertNull(actual = Application.dependency.value)
-        assertTrue(actual = sqlDriver.closed)
-        assertNotSame(illegal = graph, actual = Application.appGraph)
-        assertNull(actual = Application.appGraph.peek())
+            assertNull(actual = Application.dependency.value)
+            assertTrue(actual = sqlDriver.closed)
+            assertNotSame(illegal = graph, actual = Application.appGraph)
+            assertNull(actual = Application.appGraph.peek())
+        } finally {
+            Application.stop()
+        }
     }
 
     /**

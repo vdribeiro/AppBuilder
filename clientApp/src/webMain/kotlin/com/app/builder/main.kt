@@ -9,10 +9,10 @@ import com.app.builder.ui.App
 
 /**
  * Web application entry point.
- * Runs the application while this tab owns the database, then mounts the Compose UI into the viewport.
+ * Starts the application, which runs while this tab owns the database, then mounts the Compose UI into the viewport.
  */
 fun main() {
-    Application.run()
+    Application.start()
     ComposeViewport {
         FcmMessaging.start()
         App()
