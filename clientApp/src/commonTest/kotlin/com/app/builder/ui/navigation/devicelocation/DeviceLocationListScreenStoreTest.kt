@@ -204,4 +204,30 @@ class DeviceLocationListScreenStoreTest: TestCase() {
 
         assertEquals(expected = early.uuid.toString(), actual = state.selectedDeviceLocationUuid)
     }
+
+    /** Verifies that recording a device location reports the stored fix as the selected device location. */
+    @Test
+    fun recordDeviceLocationSelectsTheStoredFix() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val fix = DeviceLocationFix(
+            uuid = uuid(),
+            provider = "gps",
+            fixTime = 1_600_000_000_000,
+            deviceTime = 1_600_000_001_000,
+            latitude = 38.7223,
+            longitude = -9.1393,
+            altitude = null,
+            accuracy = 5.0,
+            bearing = null,
+            speed = null,
+        )
+
+        val store = store(useCases = useCases, lastKnownLocation = fix)
+        store.stateFlow.first { it.userUuid != null }
+
+        store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation)
+
+        val state = store.stateFlow.first { it.selectedDeviceLocationUuid != null }
+        assertEquals(expected = fix.uuid.toString(), actual = state.selectedDeviceLocationUuid)
+    }
 }

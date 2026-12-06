@@ -1,0 +1,35 @@
+package com.app.builder.ui.navigation.user
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.first
+import com.app.builder.Dependency.getUserDependency
+import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.security.uuid
+import com.app.builder.test.FakeData
+import com.app.builder.test.TestCase
+import com.app.builder.ui.navigation.Screen
+
+class UserListScreenStoreTest: TestCase() {
+
+    override suspend fun beforeTest() {
+        super.beforeTest()
+        ClientFlags.set { it.copy(http = true, scheduler = true) }
+    }
+
+    /** Verifies that the user of the detail screen in the back stack is reported as the selected user. */
+    @Test
+    fun selectedUserIsReported() = runUnitTest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        val userUuid = uuid().toString()
+        router.navigate(screen = Screen.UserList)
+        router.navigate(screen = Screen.UserDetail(uuid = userUuid))
+
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = authenticatedUseCases.userUseCases) }
+        val state = store.stateFlow.first { it.selectedUserUuid != null }
+
+        assertEquals(expected = userUuid, actual = state.selectedUserUuid)
+    }
+}

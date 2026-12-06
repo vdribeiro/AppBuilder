@@ -169,4 +169,18 @@ class TimePunchListScreenStoreTest: TestCase() {
 
         assertEquals(expected = early.uuid.toString(), actual = state.selectedTimePunchUuid)
     }
+
+    /** Verifies that punching the clock reports the created time punch as the selected time punch. */
+    @Test
+    fun punchSelectsTheCreatedTimePunch() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val store = store(useCases = useCases)
+        store.stateFlow.first { it.userUuid != null }
+
+        store.send(action = TimePunchListScreenAction.Punch)
+
+        val created = useCases.timePunchUseCases.observeTimePunches().first { it.isNotEmpty() }.single()
+        val state = store.stateFlow.first { it.selectedTimePunchUuid != null }
+        assertEquals(expected = created.uuid.toString(), actual = state.selectedTimePunchUuid)
+    }
 }
