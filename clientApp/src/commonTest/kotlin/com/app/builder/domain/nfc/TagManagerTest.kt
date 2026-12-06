@@ -120,6 +120,21 @@ class TagManagerTest: TestCase() {
         assertNull(actual = created.single().deviceLocationUuid)
     }
 
+    /** Verifies that a time punch upsert record sends a deep link to the created time punch. */
+    @Test
+    fun timePunchUpsertRecordSendsADeepLink() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val tagManager = tagManager()
+
+        tagManager.start()
+        sendTag(record = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH))
+        val deepLink = DeepLink.deepLinks.first()
+        tagManager.stop()
+
+        val created = useCases.timePunchUseCases.observeTimePunches().first { it.isNotEmpty() }.single()
+        assertEquals(expected = DeepLink.Entity(entityUuid = created.uuid, entityType = EntityType.TIME_PUNCH), actual = deepLink)
+    }
+
     /** Verifies that a time punch upsert record stores the last known location of this device for the current user, linked to the punch. */
     @Test
     fun timePunchUpsertRecordStoresTheLastKnownLocation() = runUnitTest {

@@ -162,7 +162,7 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         val store = store(useCases = useCases, lastKnownLocation = fix)
         store.stateFlow.first { it.userUuid != null }
 
-        store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation)
+        store.send(action = DeviceLocationListScreenAction.Punch)
 
         val recorded = useCases.deviceLocationUseCases.observeDeviceLocations().first { it.isNotEmpty() }.single()
         assertEquals(expected = fix.uuid to FakeData.adminUser.uuid, actual = recorded.uuid to recorded.userUuid)
@@ -175,7 +175,7 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         val store = store(useCases = useCases)
         store.stateFlow.first { it.userUuid != null }
 
-        store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation)
+        store.send(action = DeviceLocationListScreenAction.Punch)
         assertEquals(expected = "device_location_unavailable", actual = store.stateFlow.first { it.message != null }.message)
         assertEquals(expected = emptyList(), actual = useCases.deviceLocationUseCases.observeDeviceLocations().first())
 
@@ -205,9 +205,9 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         assertEquals(expected = early.uuid.toString(), actual = state.selectedDeviceLocationUuid)
     }
 
-    /** Verifies that recording a device location reports the stored fix as the selected device location. */
+    /** Verifies that recording a device location navigates to the detail screen of the stored fix. */
     @Test
-    fun recordDeviceLocationSelectsTheStoredFix() = runUnitTest {
+    fun recordDeviceLocationNavigatesToTheDetailScreen() = runUnitTest {
         val useCases = loggedInUseCases()
         val fix = DeviceLocationFix(
             uuid = uuid(),
@@ -225,9 +225,9 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         val store = store(useCases = useCases, lastKnownLocation = fix)
         store.stateFlow.first { it.userUuid != null }
 
-        store.send(action = DeviceLocationListScreenAction.RecordDeviceLocation)
+        store.send(action = DeviceLocationListScreenAction.Punch)
 
-        val state = store.stateFlow.first { it.selectedDeviceLocationUuid != null }
-        assertEquals(expected = fix.uuid.toString(), actual = state.selectedDeviceLocationUuid)
+        store.stateFlow.first { router.backStack.isNotEmpty() }
+        assertEquals(expected = listOf<Any>(Screen.DeviceLocationDetail(uuid = fix.uuid.toString())), actual = router.backStack.toList())
     }
 }
