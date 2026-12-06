@@ -37,9 +37,10 @@ internal fun <T> ScrollToItem(
     LaunchedEffect(key1 = key, key2 = listed) {
         if (key == null || !listed || key == scrolledKey) return@LaunchedEffect
         val layoutInfo = snapshotFlow { state.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
-        val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+        val itemIndex = index.takeIf { it >= 0 } ?: return@LaunchedEffect
+        val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == itemIndex }
         val visible = item != null && item.offset >= 0 && item.offset + item.size <= layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
-        if (!visible) state.animateScrollToItem(index = index)
+        if (!visible) state.animateScrollToItem(index = itemIndex)
         scrolledKey = key
     }
 }
