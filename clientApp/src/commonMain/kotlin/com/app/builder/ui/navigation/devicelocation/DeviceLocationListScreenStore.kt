@@ -125,7 +125,7 @@ class DeviceLocationListScreenStore(
     }
 
     /**
-     * Stores the last known location of this device for the current user, or shows a message when there is none.
+     * Stores the last known location of this device for the current user and marks it as the selected one, or shows a message when there is none.
      *
      * @param state Device location list state at the time the location was requested.
      * @return The [Job] representing this execution.
@@ -136,7 +136,9 @@ class DeviceLocationListScreenStore(
             updateState { it.copy(message = "device_location_unavailable") }
             return@launch
         }
-        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = deviceLocation.toDeviceLocation(userUuid = userUuid))
+        val recorded = deviceLocation.toDeviceLocation(userUuid = userUuid)
+        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = recorded)
+        updateState { it.copy(selectedDeviceLocationUuid = recorded.uuid.toString()) }
     }
 
     companion object {
