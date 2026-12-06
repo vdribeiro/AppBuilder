@@ -12,7 +12,7 @@
  */
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 
-const OPEN_ATTEMPTS = 5;
+const OPEN_ATTEMPTS = 10;
 const OPEN_RETRY_DELAY_MILLIS = 250;
 
 async function openDatabase() {

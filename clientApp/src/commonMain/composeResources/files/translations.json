@@ -92,6 +92,11 @@
     "help_clock_untrusted":             { "en": "Clock not trusted", "pt": "Relógio não fiável" },
     "help_clock_untrusted_description": { "en": "The device clock differs too much from the server clock, so changes wait to sync. Syncing resumes once the clock is confirmed.", "pt": "O relógio do dispositivo difere demasiado do relógio do servidor, pelo que as alterações aguardam para sincronizar. A sincronização é retomada assim que o relógio for confirmado." }
   },
+  "open_elsewhere": {
+    "open_elsewhere_title":       { "en": "The app is open in another tab", "pt": "A aplicação está aberta noutro separador" },
+    "open_elsewhere_description": { "en": "The app can only be used in one tab at a time. Using it here closes it in the other tab.", "pt": "A aplicação só pode ser usada num separador de cada vez. Usá-la aqui fecha-a no outro separador." },
+    "open_elsewhere_use_here":    { "en": "Use here", "pt": "Usar aqui" }
+  },
   "feedback": {
     "feedback_title":   { "en": "Feedback", "pt": "Feedback" },
     "feedback_message": { "en": "Your feedback is important and extremely appreciated!\nThank you!", "pt": "O seu feedback é importante e muito apreciado!\nObrigado!" },
