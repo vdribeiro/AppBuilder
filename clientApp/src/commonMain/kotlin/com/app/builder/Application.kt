@@ -40,6 +40,7 @@ import com.app.builder.core.telemetry.PlatformLogger
 import com.app.builder.core.telemetry.SentryLogger
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.DatabaseFactory.Companion.DATABASE_FILE
+import com.app.builder.data.database.DatabaseOwnership
 import com.app.builder.data.database.NoOpSqlDriver
 import com.app.builder.data.database.createSqlDriver
 import com.app.builder.data.database.reset
@@ -65,6 +66,14 @@ object Application {
 
     private const val TAG = "Application"
 
+    /** Application state. */
+    enum class State {
+        INACTIVE,
+        LOADING,
+        UNAUTHENTICATED,
+        AUTHENTICATED
+    }
+
     /** Scope for application-wide background tasks. */
     private val scope by lazy { CoroutineScope(context = SupervisorJob()) }
 
@@ -77,6 +86,9 @@ object Application {
     /** The job requesting syncs. */
     private var syncJob: Job? = null
 
+    /** The job starting and releasing the application as the database ownership changes. */
+    private var ownershipJob: Job? = null
+
     /** Backing state for the [Dependency.AppGraph] graph. */
     private val _dependency: MutableStateFlow<Dependency.AppGraph?> = MutableStateFlow(value = null)
     /** Flow emitting the initialized [Dependency.AppGraph] graph. */
@@ -86,6 +98,11 @@ object Application {
     private val _userDependency: MutableStateFlow<Dependency.UserGraph?> = MutableStateFlow(value = null)
     /** Flow emitting the initialized [Dependency.UserGraph] graph. */
     val userDependency: StateFlow<Dependency.UserGraph?> = _userDependency.asStateFlow()
+
+    /** Backing state for [state]. */
+    private val _state: MutableStateFlow<State> = MutableStateFlow(value = State.LOADING)
+    /** The state of the application, set together with the database ownership and its [dependency] and [userDependency] graphs. */
+    val state: StateFlow<State> = _state.asStateFlow()
 
     /** Lazily initializes the [App] info. */
     private val app by lazy {
@@ -152,10 +169,17 @@ object Application {
             appJob = null
             _userDependency.value?.stop()
             _userDependency.update { null }
+            updateState()
             _dependency.value?.stop()
             _dependency.update { null }
+            updateState()
         }
     }
+
+
+
+    /** Takes the database from the other running instance, so the app runs in this one. */
+    fun takeOwnership() = DatabaseOwnership.take()
 
     /** Starts all application services. */
     fun start() {
@@ -200,12 +224,13 @@ object Application {
             val language = CoreFile.Device.cache().value.orEmpty()[CoreFile.Device.Key.LANGUAGE]
             Language.set { language }
             Telemetry.info(tag = TAG, message = "Loading list filters")
-            AppFile.preferences.forEach { it.cache() }
+            AppFile.preferences.forEach { it.load() }
 
             Telemetry.info(tag = TAG, message = "Initializing dependencies")
             val dependency = appGraph.get().apply { start(); observeCurrentAccount(scope = this@launch) }
             Telemetry.info(tag = TAG, message = "Setting dependencies")
             _dependency.update { dependency }
+            updateState()
         }
     }
 
@@ -225,6 +250,7 @@ object Application {
                     null -> {
                         Telemetry.info(tag = TAG, message = "Clearing authenticated dependencies")
                         _userDependency.update { null }
+                        updateState()
                     }
 
                     else -> {
@@ -232,9 +258,20 @@ object Application {
                         authenticatedDependency.start(scope = scope)
                         Telemetry.info(tag = TAG, message = "Setting authenticated dependencies for user ${authenticatedDependency.account.userUuid}")
                         _userDependency.update { authenticatedDependency }
+                        updateState()
                     }
                 }
             }
+        }
+    }
+
+    /** Sets [state] from the database ownership and the current [dependency] and [userDependency] graphs. */
+    private fun updateState() {
+        _state.value = when {
+            DatabaseOwnership.owned.value == false -> State.INACTIVE
+            _dependency.value == null -> State.LOADING
+            _userDependency.value == null -> State.UNAUTHENTICATED
+            else -> State.AUTHENTICATED
         }
     }
 
