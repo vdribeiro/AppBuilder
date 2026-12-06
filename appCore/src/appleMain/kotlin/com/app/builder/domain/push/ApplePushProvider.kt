@@ -30,8 +30,10 @@ import com.app.builder.test.ExcludeFromTesting
 object ApplePushProvider {
     private const val TAG = "ApplePushProvider"
 
-    /** Scope with a specialized dispatcher limited to a single thread to act as a synchronization lock. */
-    private val scope = CoroutineScope(context = Dispatchers.Default.limitedParallelism(parallelism = 1) + SupervisorJob())
+    /** A specialized dispatcher limited to a single thread to act as a synchronization lock. */
+    private val dispatcher = Dispatchers.Default.limitedParallelism(parallelism = 1)
+    /** An isolated scope for the push provider's coroutine operations. */
+    private val scope = CoroutineScope(context = dispatcher + SupervisorJob())
 
     /** Push delegate. */
     private val iosPushDelegate = IosPushDelegate()
@@ -75,7 +77,7 @@ object ApplePushProvider {
      * @param init lambda to init the necessary services before processing the payload.
      */
     fun onPushPayloadReceived(userInfo: Map<Any?, *>, onResult: (Boolean) -> Unit, init: suspend () -> Unit) {
-        scope.launch(context = Dispatchers.Default) {
+        scope.launch {
             val payloadJson = userInfo[PushPayload.DATA_KEY] as? String ?: run {
                 Telemetry.error(tag = TAG, message = "Unable to get payload")
                 onResult(false)
@@ -102,7 +104,7 @@ object ApplePushProvider {
     private class IosPushDelegate: NSObject(), FIRMessagingDelegateProtocol, UNUserNotificationCenterDelegateProtocol {
 
         override fun messaging(messaging: FIRMessaging, didReceiveRegistrationToken: String?) {
-            scope.launch(context = Dispatchers.Default) {
+            scope.launch {
                 PushProvider.setToken(token = didReceiveRegistrationToken)
             }
         }
