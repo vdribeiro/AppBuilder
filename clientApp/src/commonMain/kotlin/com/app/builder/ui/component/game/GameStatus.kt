@@ -1,10 +1,14 @@
 package com.app.builder.ui.component.game
 
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -67,6 +71,29 @@ internal fun GameStart(hint: String, over: Boolean, enabled: Boolean = true, onS
     }
 }
 
+/** The number a countdown starts at. */
+internal const val COUNTDOWN_START = 3
+
+/**
+ * The countdown before a round, showing its number large and counting it down a second at a time.
+ *
+ * @param count The number to show, or `null` while there is no countdown.
+ * @param onCount Callback invoked every second with the next number, or with `null` when the countdown is over.
+ */
+@Composable
+internal fun GameCountdown(count: Int?, onCount: (Int?) -> Unit) {
+    val typography = LocalTypography.current
+    val currentOnCount by rememberUpdatedState(newValue = onCount)
+
+    LaunchedEffect(key1 = count) {
+        if (count == null) return@LaunchedEffect
+        delay(timeMillis = 1000L)
+        currentOnCount((count - 1).takeIf { it > 0 })
+    }
+
+    if (count != null) Text(modifier = Modifier.testTag(tag = "game_countdown"), text = count.toString(), style = typography.displayLarge)
+}
+
 @PreviewLightDark
 @Composable
 private fun GameStatusPreview() = Preview {
@@ -77,4 +104,10 @@ private fun GameStatusPreview() = Preview {
 @Composable
 private fun GameStartPreview() = Preview {
     GameStart(hint = "Tap to start", over = false, onStart = {})
+}
+
+@PreviewLightDark
+@Composable
+private fun GameCountdownPreview() = Preview {
+    GameCountdown(count = COUNTDOWN_START, onCount = {})
 }
