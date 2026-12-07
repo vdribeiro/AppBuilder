@@ -59,7 +59,7 @@ open class NfcController {
 
     init {
         scope.launch {
-            Hardware.NFC.observeEnabled()
+            Hardware.NFC.enabledFlow
                 .filter { !it }
                 .collect { if (state.value != State.Idle) stop() }
         }

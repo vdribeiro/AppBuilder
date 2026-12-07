@@ -45,7 +45,7 @@ open class AudioPlayer {
 
     init {
         scope.launch(context = Dispatcher.Main) {
-            Hardware.AUDIO.observeEnabled()
+            Hardware.AUDIO.enabledFlow
                 .filter { !it }
                 .collect { if (state.value != State.Idle) stop() }
         }

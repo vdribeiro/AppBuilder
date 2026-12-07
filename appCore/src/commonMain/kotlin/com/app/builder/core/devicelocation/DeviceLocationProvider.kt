@@ -48,7 +48,7 @@ open class DeviceLocationProvider {
 
     init {
         scope.launch(context = Dispatcher.Main) {
-            Hardware.LOCATION.observeEnabled()
+            Hardware.LOCATION.enabledFlow
                 .filter { !it }
                 .collect { if (state.value != State.Idle) stopUpdate() }
         }

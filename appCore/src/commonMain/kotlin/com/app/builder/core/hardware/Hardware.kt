@@ -19,12 +19,8 @@ enum class Hardware {
     val enabled: Boolean
         get() = permits(clientFlags = ClientFlags.value, disabled = DisabledHardware.value)
 
-    /**
-     * Observes [enabled].
-     *
-     * @return A [Flow] emitting whether this hardware may be used, each time it changes.
-     */
-    fun observeEnabled(): Flow<Boolean> = combine(
+    /** Emits [enabled], each time it changes. */
+    val enabledFlow: Flow<Boolean> = combine(
         flow = ClientFlags.flow,
         flow2 = DisabledHardware.flow
     ) { flags, disabled ->
