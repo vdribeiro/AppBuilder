@@ -38,14 +38,6 @@ class AudioPlayerTest: TestCase() {
             events.add(element = "stop")
         }
 
-        override fun platformLoadEffect(path: String) {
-            events.add(element = "load:$path")
-        }
-
-        override fun platformPlayEffect(path: String) {
-            events.add(element = "effect:$path")
-        }
-
         override fun platformDispose() {
             events.add(element = "dispose")
         }
@@ -359,40 +351,5 @@ class AudioPlayerTest: TestCase() {
 
         assertNotNull(actual = audioPlayer)
         assertEquals(expected = AudioPlayer.State.Idle, actual = audioPlayer.state.value)
-    }
-
-    /** Verifies that a sound effect plays without touching the playlist or the playback state. */
-    @Test
-    fun playEffectLeavesPlaybackAlone() = runUnitTest {
-        val audioPlayer = RecordingAudioPlayer()
-        audioPlayer.setPlaylist(playlist = listOf("a"))
-        audioPlayer.play()
-        audioPlayer.events.clear()
-
-        audioPlayer.playEffect(path = "click")
-
-        assertEquals(expected = listOf("effect:click"), actual = audioPlayer.events)
-        assertEquals(expected = AudioPlayer.State.Playing, actual = audioPlayer.state.value)
-    }
-
-    /** Verifies that a sound effect is ignored while the music client flag is disabled. */
-    @Test
-    fun playEffectIsIgnoredWhileMusicIsDisabled() = runUnitTest {
-        val audioPlayer = RecordingAudioPlayer()
-        ClientFlags.set { it.copy(music = false) }
-
-        audioPlayer.playEffect(path = "click")
-
-        assertTrue(actual = audioPlayer.events.none { it.startsWith(prefix = "effect") })
-    }
-
-    /** Verifies that loading sound effects loads each one without playing it. */
-    @Test
-    fun loadEffectsLoadsEachOne() = runUnitTest {
-        val audioPlayer = RecordingAudioPlayer()
-
-        audioPlayer.loadEffects(paths = listOf("click", "alarm"))
-
-        assertEquals(expected = listOf("load:click", "load:alarm"), actual = audioPlayer.events)
     }
 }

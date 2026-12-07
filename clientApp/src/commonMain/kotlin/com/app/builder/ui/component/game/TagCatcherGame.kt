@@ -32,8 +32,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.data.resource.AudioResource
-import com.app.builder.ui.LocalAudioPlayer
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.image.Icon
 
@@ -70,7 +68,6 @@ fun TagCatcherGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
-    val audioPlayer = LocalAudioPlayer.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
     var tags by remember { mutableStateOf(value = emptyList<FallingTag>()) }
     var phone by remember { mutableFloatStateOf(value = 0.5f) }
@@ -78,8 +75,6 @@ fun TagCatcherGame(
     var misses by remember { mutableIntStateOf(value = 0) }
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
-
-    LaunchedEffect(key1 = audioPlayer) { audioPlayer.load(sounds = listOf(AudioResource.Catch, AudioResource.Miss)) }
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -118,7 +113,6 @@ fun TagCatcherGame(
                     tags = moved - caught.toSet() - missed.toSet()
                     score += caught.size
                     misses += missed.size
-                    if (missed.isNotEmpty()) audioPlayer.play(sound = AudioResource.Miss) else if (caught.isNotEmpty()) audioPlayer.play(sound = AudioResource.Catch)
                     if (misses >= LIVES) {
                         tags = emptyList()
                         playing = false

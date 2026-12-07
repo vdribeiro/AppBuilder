@@ -25,8 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.data.resource.AudioResource
-import com.app.builder.ui.LocalAudioPlayer
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 
@@ -34,7 +32,7 @@ import com.app.builder.ui.core.card.Card
 private const val GRID_SIDE = 3
 
 /**
- * A game where the cells of a grid light up, each with its own note, in a sequence that has to be repeated by clicking them in the same order. Each sequence repeated scores a point and adds a cell to the next one, and the round ends on the first wrong cell.
+ * A game where the cells of a grid light up in a sequence that has to be repeated by clicking them in the same order. Each sequence repeated scores a point and adds a cell to the next one, and the round ends on the first wrong cell.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -46,7 +44,6 @@ fun SequenceGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
-    val audioPlayer = LocalAudioPlayer.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
     var sequence by remember { mutableStateOf(value = emptyList<Int>()) }
     var position by remember { mutableIntStateOf(value = 0) }
@@ -64,7 +61,6 @@ fun SequenceGame(
         delay(timeMillis = 600L)
         sequence.forEach { cell ->
             lit = cell
-            audioPlayer.play(sound = AudioResource.Note(index = cell))
             delay(timeMillis = 450L)
             lit = null
             delay(timeMillis = 150L)
@@ -77,8 +73,6 @@ fun SequenceGame(
         delay(timeMillis = 150L)
         pressed = null
     }
-
-    LaunchedEffect(key1 = audioPlayer) { audioPlayer.load(sounds = List(size = GRID_SIDE * GRID_SIDE) { AudioResource.Note(index = it) }) }
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -106,7 +100,6 @@ fun SequenceGame(
                                     .aspectRatio(ratio = 1f)
                                     .clickable(enabled = accepting) {
                                         pressed = cell
-                                        audioPlayer.play(sound = AudioResource.Note(index = cell))
                                         presses++
                                         when {
                                             cell != sequence[position] -> {

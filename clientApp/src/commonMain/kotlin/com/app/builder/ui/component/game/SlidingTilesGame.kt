@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,8 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.data.resource.AudioResource
-import com.app.builder.ui.LocalAudioPlayer
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
@@ -89,14 +86,11 @@ fun SlidingTilesGame(
     onScore: (Int) -> Unit = {},
 ) {
     val typography = LocalTypography.current
-    val audioPlayer = LocalAudioPlayer.current
     var tiles by remember { mutableStateOf(value = solved) }
     var moves by remember { mutableIntStateOf(value = 0) }
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
     val score = if (playing || over) max(a = 0, b = FULL_SCORE - moves) else 0
-
-    LaunchedEffect(key1 = audioPlayer) { audioPlayer.load(sounds = listOf(AudioResource.Click)) }
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -125,7 +119,6 @@ fun SlidingTilesGame(
                             if (tile == 0) Box(modifier = cellModifier) else Card(
                                 modifier = cellModifier.clickable(enabled = playing) {
                                     if (!adjacent(one = cell, other = tiles.indexOf(element = 0))) return@clickable
-                                    audioPlayer.play(sound = AudioResource.Click)
                                     tiles = tiles.slide(cell = cell)
                                     moves++
                                     if (tiles == solved) {
