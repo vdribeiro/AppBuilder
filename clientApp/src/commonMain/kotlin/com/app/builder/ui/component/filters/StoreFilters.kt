@@ -1,12 +1,16 @@
 package com.app.builder.ui.component.filters
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.Filters
 import com.app.builder.ui.component.bar.FiltersButton
 import com.app.builder.ui.store.Store
+import com.app.builder.ui.store.previewStore
 
 /**
  * The button expanding and collapsing the filters of [filtersStore].
@@ -52,4 +56,18 @@ fun RowScope.StoreFilters(filtersStore: Store<FiltersState, FiltersAction>, show
             { filtersStore.send(action = FiltersAction.ShowDeleted(showDeleted = it)) }
         } else null,
     )
+}
+
+@PreviewLightDark
+@Composable
+private fun StoreFiltersButtonPreview() = Preview {
+    StoreFiltersButton(filtersStore = previewStore(initialState = FiltersState()))
+}
+
+@PreviewLightDark
+@Composable
+private fun StoreFiltersPreview() = Preview {
+    Row {
+        StoreFilters(filtersStore = previewStore(initialState = FiltersState(filtersExpanded = true, count = 12)))
+    }
 }

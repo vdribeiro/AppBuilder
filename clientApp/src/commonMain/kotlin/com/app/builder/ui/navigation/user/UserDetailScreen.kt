@@ -1,8 +1,6 @@
 package com.app.builder.ui.navigation.user
 
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toPersistentList
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -15,18 +13,15 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.Account
 import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
-import com.app.builder.domain.Permission
 import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.building.BuildingLinkPicker
-import com.app.builder.ui.component.button.PermissionItem
 import com.app.builder.ui.component.card.UserCard
 import com.app.builder.ui.component.equipment.EquipmentLinkPicker
 import com.app.builder.ui.component.field.LinkSection
@@ -174,20 +169,6 @@ fun UserDetailScreen(
         onConfirm = { store.send(action = UserDetailScreenAction.SetEquipments(equipments = it)) }
     )
 }
-
-/**
- * Converts this account's permissions into one permission item per [EntityType].
- *
- * @return Permission items in [EntityType] order.
- */
-private fun Account.toPermissionItems(): ImmutableList<PermissionItem> = EntityType.entries.map {
-    PermissionItem(
-        id = it.name,
-        name = "permission_${it.name.lowercase()}",
-        read = hasPermission(entityType = it, permission = Permission.READ),
-        write = hasPermission(entityType = it, permission = Permission.WRITE)
-    )
-}.toPersistentList()
 
 @PreviewLightDark
 @Composable

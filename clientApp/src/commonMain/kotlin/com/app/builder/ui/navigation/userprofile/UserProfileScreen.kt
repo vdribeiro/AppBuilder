@@ -144,9 +144,6 @@ fun UserProfileScreen(
     )
 }
 
-/** Number of clicks to open Easter eggs. */
-private const val EASTER_CLICKS = 5
-
 @PreviewLightDark
 @Composable
 private fun UserProfileScreenPreview() = Preview {

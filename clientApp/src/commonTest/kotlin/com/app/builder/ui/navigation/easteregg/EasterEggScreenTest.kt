@@ -28,7 +28,7 @@ class EasterEggScreenTest: TestCase() {
         }
     }
 
-    /** Verifies that the roll credits button opens the credits screen. */
+    /** Verifies that the roll credits cell opens the credits screen. */
     @Test
     fun rollCreditsOpensTheCredits() = runUITest {
         router.navigate(screen = Screen.EasterEgg)

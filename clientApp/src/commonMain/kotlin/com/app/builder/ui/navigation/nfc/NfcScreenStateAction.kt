@@ -1,9 +1,12 @@
 package com.app.builder.ui.navigation.nfc
 
+import androidx.compose.runtime.Composable
+import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.domain.EntityType
 import com.app.builder.ui.component.link.Link
+import com.app.builder.ui.getTranslation
 
 /** Actions that can be dispatched to the NFC screen store. */
 sealed interface NfcScreenAction {
@@ -161,4 +164,47 @@ data class NfcScreenState(
             EntityType.USER,
         )
     }
+}
+
+/** The translation key of the content's type for a text or a URI record, the type of the record otherwise. */
+internal val NfcContent.translationKey: String
+    get() = when (type) {
+        "text" -> "nfc_tag_content_text"
+        "uri" -> "nfc_tag_content_uri"
+        else -> type
+    }
+
+/** The translation key of the format's label. */
+internal val NfcRecord.Raw.Format.translationKey: String
+    get() = "nfc_tag_content_${name.lowercase()}"
+
+/** The translation key of the entity type's label. */
+internal val EntityType.translationKey: String
+    get() = "navigation_${name.lowercase()}"
+
+/**
+ * Describes what the records of this tag do, one line per record this app recognizes, followed by a line for the records it does not recognize.
+ *
+ * @return The description, or an empty string for a tag without records.
+ */
+@Composable
+internal fun NfcTag.description(): String {
+    val recognized = records.map { record ->
+        when (record) {
+            is NfcRecord.Open -> getTranslation(
+                key = if (record.entityUuid == null) "nfc_tag_action_open_list" else "nfc_tag_action_open",
+                args = arrayOf(getTranslation(key = record.entityType.translationKey))
+            )
+
+            is NfcRecord.Upsert -> getTranslation(key = "nfc_tag_action_upsert", args = arrayOf(getTranslation(key = record.entityType.translationKey)))
+
+            is NfcRecord.Raw -> when (record.format) {
+                NfcRecord.Raw.Format.URI -> getTranslation(key = "nfc_tag_action_uri")
+                NfcRecord.Raw.Format.TEXT -> getTranslation(key = "nfc_tag_action_text")
+                NfcRecord.Raw.Format.MIME -> getTranslation(key = "nfc_tag_action_mime", args = arrayOf(record.mimeType))
+            }
+        }
+    }
+    val unrecognized = if (contents.size > records.size) listOf(getTranslation(key = "nfc_tag_action_unknown")) else emptyList()
+    return (recognized + unrecognized).joinToString(separator = "\n")
 }
