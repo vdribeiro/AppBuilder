@@ -25,6 +25,11 @@ object AppFile {
         override val serializer: KSerializer<CustomTheme> = CustomTheme.serializer()
     }
 
+    /** The best score of each mini-game on this device, by the game's name. */
+    data object GameScores: StorageFile<Map<String, Int>>(path = "game_scores") {
+        override val serializer: KSerializer<Map<String, Int>> = MapSerializer(keySerializer = String.serializer(), valueSerializer = Int.serializer())
+    }
+
     /** User scoped preferences. */
     data object Preferences: StorageFile<Map<Preferences.Key, String>>(path = "preferences") {
 
@@ -182,6 +187,7 @@ object AppFile {
      * @property sortProperty Name of the property used to sort the list.
      * @property visibleProperties Names of the property values shown as visible columns.
      * @property showDeleted Whether deleted items are shown in the list.
+     * @property count Number of items the list showed last, or `null` until the list saves one.
      */
     @Serializable
     data class ActionBarData(
@@ -193,6 +199,7 @@ object AppFile {
         val sortProperty: String = "",
         val visibleProperties: List<String> = emptyList(),
         val showDeleted: Boolean = false,
+        val count: Int? = null,
     )
 
     /**
@@ -233,6 +240,15 @@ object AppFile {
                 val others = preferences.orEmpty() - key
                 function(preferences?.get(key = key))?.let { others + (key to it) } ?: others
             }
+        }
+
+        /**
+         * Saves the number of items the list shows for the current user, when it differs from the saved one.
+         *
+         * @param count Number of items the list shows.
+         */
+        suspend fun saveCount(count: Int) {
+            if (cachedValue?.count != count) save { (it ?: ActionBarData()).copy(count = count) }
         }
 
         /**
@@ -295,6 +311,7 @@ object AppFile {
         ServerFeatureFlags,
         ServerRemoteConfigs,
         HardwarePreferences,
+        GameScores,
     ) + preferences.map { it.file }
 }
 
