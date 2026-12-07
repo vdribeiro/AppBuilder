@@ -102,6 +102,10 @@
     "easter_egg_sequence":       { "en": "Inspection round", "pt": "Ronda de inspeção" },
     "easter_egg_on_time_punch":  { "en": "On-time punch", "pt": "Ponto na hora" },
     "easter_egg_matching_pairs": { "en": "Spare parts pairs", "pt": "Pares de peças" },
+    "easter_egg_tag_catcher":    { "en": "Tag catcher", "pt": "Apanha etiquetas" },
+    "easter_egg_sliding_tiles":  { "en": "Floor plan shuffle", "pt": "Planta baralhada" },
+    "easter_egg_reaction":       { "en": "Alarm response", "pt": "Resposta ao alarme" },
+    "easter_egg_odd_one_out":    { "en": "Spot the fault", "pt": "Encontra a falha" },
     "easter_egg_credits":        { "en": "Roll credits", "pt": "Ver créditos" }
   },
   "game": {
@@ -116,7 +120,11 @@
     "game_whack_a_mole_hint":   { "en": "Tap the broken equipment to fix it before the next one breaks.", "pt": "Toque no equipamento avariado para o reparar antes que avarie o seguinte." },
     "game_sequence_hint":       { "en": "Watch the cells light up, then tap them in the same order.", "pt": "Veja as células acenderem e toque nelas pela mesma ordem." },
     "game_on_time_punch_hint":  { "en": "Tap when the hand crosses the mark. A miss ends the round.", "pt": "Toque quando o ponteiro passar na marca. Uma falha termina a ronda." },
-    "game_matching_pairs_hint": { "en": "Find the pairs. Every wrong pair costs points.", "pt": "Encontre os pares. Cada par errado custa pontos." }
+    "game_matching_pairs_hint": { "en": "Find the pairs. Every wrong pair costs points.", "pt": "Encontre os pares. Cada par errado custa pontos." },
+    "game_tag_catcher_hint":    { "en": "Move the phone under the falling tags. Three misses end the round.", "pt": "Mova o telemóvel para debaixo das etiquetas que caem. Três falhas terminam a ronda." },
+    "game_sliding_tiles_hint":  { "en": "Slide the tiles into order. Fewer moves score more.", "pt": "Deslize as peças até ficarem por ordem. Menos jogadas valem mais pontos." },
+    "game_reaction_hint":       { "en": "Wait for the alarm, then tap as fast as you can. Too early scores nothing.", "pt": "Espere pelo alarme e toque o mais depressa possível. Antes do tempo não pontua." },
+    "game_odd_one_out_hint":    { "en": "Tap the icon that differs from the rest. A wrong tap costs 2 seconds.", "pt": "Toque no ícone diferente dos restantes. Um toque errado custa 2 segundos." }
   },
   "credits": {
     "credits_title":      { "en": "Credits", "pt": "Créditos" },

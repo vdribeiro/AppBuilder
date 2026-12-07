@@ -3,9 +3,13 @@ package com.app.builder.ui.navigation.easteregg
 import kotlinx.serialization.Serializable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,5 +54,13 @@ enum class MiniGame(val translationKey: String, val icon: ImageVector) {
     /** Clicks as the hand of a clock crosses a mark. */
     ON_TIME_PUNCH(translationKey = "easter_egg_on_time_punch", icon = Icons.Default.Schedule),
     /** Finds the pairs among face-down cards. */
-    MATCHING_PAIRS(translationKey = "easter_egg_matching_pairs", icon = Icons.Default.Style)
+    MATCHING_PAIRS(translationKey = "easter_egg_matching_pairs", icon = Icons.Default.Style),
+    /** Catches falling tags with a phone. */
+    TAG_CATCHER(translationKey = "easter_egg_tag_catcher", icon = Icons.Default.Nfc),
+    /** Slides numbered tiles into order. */
+    SLIDING_TILES(translationKey = "easter_egg_sliding_tiles", icon = Icons.Default.Extension),
+    /** Clicks as soon as an alarm goes off. */
+    REACTION(translationKey = "easter_egg_reaction", icon = Icons.Default.Bolt),
+    /** Finds the icon that differs from the rest. */
+    ODD_ONE_OUT(translationKey = "easter_egg_odd_one_out", icon = Icons.Default.Search)
 }
