@@ -1,0 +1,53 @@
+package com.app.builder.ui.navigation.easteregg
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.ui.Preview
+import com.app.builder.ui.component.bar.TopActionBar
+import com.app.builder.ui.component.game.PunchClickerGame
+import com.app.builder.ui.component.game.StackerGame
+import com.app.builder.ui.component.game.WhackAMoleGame
+import com.app.builder.ui.navigation.LocalRouter
+import com.app.builder.ui.screen.Screen
+import com.app.builder.ui.store.Store
+import com.app.builder.ui.store.previewStore
+
+/**
+ * The Easter Egg Game Screen, showing one of the games under its name with its best score on this device.
+ *
+ * @param store Provides the game and its best score and receives the score of each round.
+ */
+@Composable
+fun EasterEggGameScreen(
+    store: Store<EasterEggGameScreenState, EasterEggGameScreenAction>
+) {
+    val state by store.stateFlow.collectAsStateWithLifecycle()
+    val router = LocalRouter.current
+    val onScore: (Int) -> Unit = { store.send(action = EasterEggGameScreenAction.SaveScore(score = it)) }
+
+    Screen(
+        onBackClick = { router.back() },
+        topBar = {
+            TopActionBar(
+                title = state.game.translationKey,
+                onBackClick = { router.back() }
+            )
+        },
+    ) {
+        when (state.game) {
+            MiniGame.STACKER -> StackerGame(best = state.best, onScore = onScore)
+            MiniGame.PUNCH_CLICKER -> PunchClickerGame(best = state.best, onScore = onScore)
+            MiniGame.WHACK_A_MOLE -> WhackAMoleGame(best = state.best, onScore = onScore)
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun EasterEggGameScreenPreview() = Preview {
+    EasterEggGameScreen(
+        store = previewStore(initialState = EasterEggGameScreenState(game = MiniGame.STACKER)),
+    )
+}

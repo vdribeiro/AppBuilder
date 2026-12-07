@@ -1,0 +1,39 @@
+package com.app.builder.ui.navigation.easteregg
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import com.app.builder.data.storage.AppFile
+import com.app.builder.test.TestCase
+
+class EasterEggGameScreenStoreTest: TestCase() {
+
+    /** Verifies that a score is saved as the best score of its game only when it beats the one saved, and that the state follows it. */
+    @Test
+    fun saveScoreKeepsTheBest() = runUnitTest {
+        val store = store { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = MiniGame.STACKER)) }
+
+        store.send(action = EasterEggGameScreenAction.SaveScore(score = 7))
+        testScheduler.advanceUntilIdle()
+        assertEquals(expected = mapOf(MiniGame.STACKER.name to 7), actual = AppFile.GameScores.load())
+        assertEquals(expected = 7, actual = store.state.best)
+
+        store.send(action = EasterEggGameScreenAction.SaveScore(score = 3))
+        testScheduler.advanceUntilIdle()
+        assertEquals(expected = mapOf(MiniGame.STACKER.name to 7), actual = AppFile.GameScores.load())
+        assertEquals(expected = 7, actual = store.state.best)
+    }
+
+    /** Verifies that each game keeps its own best score. */
+    @Test
+    fun scoresAreKeptPerGame() = runUnitTest {
+        val stacker = store { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = MiniGame.STACKER)) }
+        val clicker = store { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = MiniGame.PUNCH_CLICKER)) }
+
+        stacker.send(action = EasterEggGameScreenAction.SaveScore(score = 4))
+        clicker.send(action = EasterEggGameScreenAction.SaveScore(score = 60))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(expected = 4, actual = stacker.state.best)
+        assertEquals(expected = 60, actual = clicker.state.best)
+    }
+}
