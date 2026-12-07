@@ -1,5 +1,6 @@
 package com.app.builder.ui.component.filters
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,7 +30,7 @@ fun StoreFiltersButton(filtersStore: Store<FiltersState, FiltersAction>) {
  * @param count Number of items shown, or `null` to show the count the list saved in the filters of [filtersStore].
  */
 @Composable
-fun StoreFilters(filtersStore: Store<FiltersState, FiltersAction>, showDeletedToggle: Boolean = true, count: Int? = null) {
+fun RowScope.StoreFilters(filtersStore: Store<FiltersState, FiltersAction>, showDeletedToggle: Boolean = true, count: Int? = null) {
     val filters by filtersStore.stateFlow.collectAsStateWithLifecycle()
     Filters(
         count = count ?: filters.count,

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,6 +41,7 @@ import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.button.Dropdown
 import com.app.builder.ui.core.button.DropdownItem
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.core.text.Counter
 import com.app.builder.ui.core.text.Input
 import com.app.builder.ui.getTranslation
 
@@ -61,7 +63,9 @@ fun FiltersButton(expanded: Boolean, onClick: (Boolean) -> Unit) {
 
 /**
  * Renders the search, sorting and property filters of a list for the [TopActionBar] secondary actions slot, switching between the filter buttons and the search input.
+ * The search input takes the width the count and buttons leave.
  *
+ * @param count Number of items the list shows, when not null: before the filter buttons, or after the search input while it is open.
  * @param properties Map of property keys to their display labels as translation keys, used to populate the sort, visibility and search menus.
  * @param search The search query the search input starts with, and follows when it changes from outside.
  * @param searchExpanded Whether the search input is open.
@@ -79,7 +83,8 @@ fun FiltersButton(expanded: Boolean, onClick: (Boolean) -> Unit) {
  * @param onShowDeletedClick Shows a deleted items toggle button when not null and is called with the new value when clicked.
  */
 @Composable
-fun Filters(
+fun RowScope.Filters(
+    count: Int? = null,
     properties: ImmutableMap<String, String> = persistentMapOf(),
     search: String = "",
     searchExpanded: Boolean = false,
@@ -122,6 +127,7 @@ fun Filters(
     }
 
     if (!searchExpanded) {
+        if (count != null) Counter(modifier = Modifier.testTag(tag = "action_count"), count = count)
         if (onSearch != null) Button(
             modifier = Modifier.testTag(tag = "action_search"),
             onClick = {
@@ -171,12 +177,14 @@ fun Filters(
         Input(
             modifier = Modifier
                 .testTag(tag = "action_search_input")
+                .weight(weight = 1f, fill = false)
                 .padding(end = 4.dp),
             value = searchQuery,
             onValueChange = { searchQuery = it },
             maxLines = 1,
             leadingIcon = { Icon(imageVector = Icons.Default.Search) }
         )
+        if (count != null) Counter(modifier = Modifier.testTag(tag = "action_count"), count = count)
         if (onSearchablePropertiesChange != null) Box {
             Button(
                 modifier = Modifier.testTag(tag = "action_searchable_properties"),
@@ -238,6 +246,7 @@ private fun FiltersButtonPreview() = Preview {
 private fun FiltersPreview() = Preview {
     Row {
         Filters(
+            count = 12,
             properties = persistentMapOf("name" to "Name", "type" to "Type"),
             onSearch = {},
             onSortAscendingClick = {},
@@ -254,6 +263,7 @@ private fun FiltersPreview() = Preview {
 private fun FiltersSearchPreview() = Preview {
     Row {
         Filters(
+            count = 3,
             properties = persistentMapOf("name" to "Name", "type" to "Type"),
             search = "query",
             searchExpanded = true,
