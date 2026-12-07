@@ -21,6 +21,6 @@ class LocalSignal: InstanceSignal {
     override suspend fun notify(channel: String, payload: String): Boolean = signals.tryEmit(value = channel to payload)
 
     override fun observe(channel: String): Flow<String> = signals
-        .filter { (signalChannel, _) -> signalChannel == channel }
-        .map { (_, payload) -> payload }
+        .filter { [signalChannel, _] -> signalChannel == channel }
+        .map { [_, payload] -> payload }
 }

@@ -67,6 +67,6 @@ class MaterialUseCasesTest: TestCase() {
             "getMaterials" to materialUseCases.getMaterials(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getMaterial" to materialUseCases.getMaterial(uuid = FakeData.material.uuid),
             "upsertMaterial" to materialUseCases.upsertMaterial(material = FakeData.material)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

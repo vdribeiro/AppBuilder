@@ -90,7 +90,7 @@ fun RegistryCard(
         ) {
             groups.forEachIndexed { index, group ->
                 if (index > 0) Divider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                group.forEach { (label, value) -> FieldValue(label = label, value = value) }
+                group.forEach { [label, value] -> FieldValue(label = label, value = value) }
             }
         }
     }

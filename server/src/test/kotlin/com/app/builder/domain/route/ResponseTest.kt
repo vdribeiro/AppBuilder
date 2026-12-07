@@ -44,7 +44,7 @@ class ResponseTest: TestCase() {
             "conflict" to (HttpStatusCode.Conflict to "Custom conflict"),
             "error" to (HttpStatusCode.InternalServerError to "Internal server error"),
         )
-        expected.forEach { (name, response) ->
+        expected.forEach { [name, response] ->
             val actual = client.get(urlString = "/test/outcome/$name")
             assertEquals(expected = response.first, actual = actual.status, message = name)
             assertEquals(expected = response.second, actual = actual.body<String>().unstamped(), message = name)

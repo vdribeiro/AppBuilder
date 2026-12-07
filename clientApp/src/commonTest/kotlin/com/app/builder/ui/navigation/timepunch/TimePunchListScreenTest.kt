@@ -99,7 +99,7 @@ class TimePunchListScreenTest: TestCase() {
     fun timePunchScreen() = runUITest {
         val useCases = loggedInUseCases()
         useCases.timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
-        val (store, _) = setTimePunchListScreen(useCases = useCases)
+        val [store, _] = setTimePunchListScreen(useCases = useCases)
 
         assertTrue(actual = router.backStack.isEmpty())
         waitUntil { store.state.timePunches.size == 1 }
@@ -123,7 +123,7 @@ class TimePunchListScreenTest: TestCase() {
         val otherTimePunch = TimePunch(userUuid = FakeData.adminUser.uuid)
         useCases.timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
         useCases.timePunchUseCases.upsertTimePunch(timePunch = otherTimePunch)
-        val (store, _) = setTimePunchListScreen(useCases = useCases)
+        val [store, _] = setTimePunchListScreen(useCases = useCases)
 
         waitUntil { store.state.timePunches.size == 2 }
         fun selectedUuids() = store.state.timePunches.filter { it.selected }.map { it.uuid }
@@ -153,7 +153,7 @@ class TimePunchListScreenTest: TestCase() {
     @Test
     fun addTimePunch() = runUITest {
         val useCases = loggedInUseCases()
-        val (_, sessionStore) = setTimePunchListScreen(useCases = useCases)
+        val [_, sessionStore] = setTimePunchListScreen(useCases = useCases)
 
         waitUntil { sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_add").assertIsDisplayed().performClick()
@@ -169,7 +169,7 @@ class TimePunchListScreenTest: TestCase() {
     fun addHiddenWithoutWritePermission() = runUITest {
         val useCases = loggedInUseCases(credentials = FakeData.credentials)
         useCases.timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
-        val (store, sessionStore) = setTimePunchListScreen(useCases = useCases)
+        val [store, sessionStore] = setTimePunchListScreen(useCases = useCases)
 
         waitUntil { store.state.timePunches.size == 1 && sessionStore.state.user?.name == FakeData.user.name }
         onNodeWithTag(testTag = "time_punch_row_0").assertIsDisplayed()
@@ -183,7 +183,7 @@ class TimePunchListScreenTest: TestCase() {
             .getUserDependency(account = FakeData.account)
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.credentials)
-        val (store, sessionStore) = setTimePunchListScreen(useCases = useCases)
+        val [store, sessionStore] = setTimePunchListScreen(useCases = useCases)
 
         waitUntil { store.state.userUuid == FakeData.user.uuid && sessionStore.state.account != null }
         val before = store.state.timePunches.map { it.uuid }

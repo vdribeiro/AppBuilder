@@ -67,6 +67,6 @@ class TaskUseCasesTest: TestCase() {
             "getTasks" to taskUseCases.getTasks(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getTask" to taskUseCases.getTask(uuid = FakeData.task.uuid),
             "upsertTask" to taskUseCases.upsertTask(task = FakeData.task)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

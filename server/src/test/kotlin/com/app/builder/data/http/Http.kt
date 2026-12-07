@@ -80,7 +80,7 @@ suspend inline fun <reified T: Frame> HttpClient.webSocket(
     crossinline onConnected: suspend DefaultClientWebSocketSession.() -> Unit,
     crossinline block: suspend DefaultClientWebSocketSession.(T) -> Unit,
 ) {
-    val query = request.queryMap.entries.joinToString(separator = "&") { (key, value) ->
+    val query = request.queryMap.entries.joinToString(separator = "&") { [key, value] ->
         "${key.parameter.encodeURLQueryComponent()}=${value.encodeURLQueryComponent()}"
     }.let { if (it.isNotBlank()) "?$it" else "" }
     webSocket(urlString = "${request.url.path.encodeURLPath()}$query") {

@@ -98,6 +98,6 @@ class TimePunchUseCasesTest: TestCase() {
             "getTimePunches" to timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getTimePunch" to timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid),
             "upsertTimePunch" to timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

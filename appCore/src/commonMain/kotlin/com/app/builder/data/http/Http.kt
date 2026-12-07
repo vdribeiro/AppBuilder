@@ -126,7 +126,7 @@ suspend inline fun <reified T> HttpClient.getPaginated(
             is HttpResult.Success -> Unit
         }
         items.lastOrNull()?.let { last ->
-            val (utc, uuid) = cursorOf(last)
+            val [utc, uuid] = cursorOf(last)
             cursorUtc = utc
             cursorUuid = uuid
         }
@@ -201,7 +201,7 @@ suspend inline fun <reified T: Frame> HttpClient.webSocket(
     crossinline block: suspend DefaultClientWebSocketSession.(T) -> Unit,
 ): HttpResult<Unit> = withContext(context = Dispatcher.IO) {
     runSuspendCatching {
-        val query = request.queryMap.entries.joinToString(separator = "&") { (key, value) ->
+        val query = request.queryMap.entries.joinToString(separator = "&") { [key, value] ->
             "${key.parameter.encodeURLQueryComponent()}=${value.encodeURLQueryComponent()}"
         }.let { if (it.isNotBlank()) "?$it" else "" }
         webSocket(urlString = "$baseWSUrl${request.url.path.encodeURLPath()}$query") {

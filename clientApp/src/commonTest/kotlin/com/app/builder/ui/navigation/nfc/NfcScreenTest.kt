@@ -174,7 +174,7 @@ class NfcScreenTest: TestCase() {
     /** Verifies that without an NFC adapter the status says so and neither scanning nor writing can be started. */
     @Test
     fun unavailable() = runUITest {
-        val (store, _) = setUpScreen(nfcController = FakeNfcController(available = false))
+        val [store, _] = setUpScreen(nfcController = FakeNfcController(available = false))
 
         onNodeWithTag(testTag = "nfc_status").assertTextEquals("nfc_status_unavailable")
         onNodeWithText(text = "nfc_scan_start").assertIsNotEnabled()
@@ -189,7 +189,7 @@ class NfcScreenTest: TestCase() {
     @Test
     fun changeTabStopsTheSession() = runUITest {
         val nfcController = FakeNfcController(available = true)
-        val (store, _) = setUpScreen(nfcController = nfcController)
+        val [store, _] = setUpScreen(nfcController = nfcController)
 
         waitUntil { store.state.writable }
         onNodeWithText(text = "nfc_scan_start").performClick()
@@ -315,7 +315,7 @@ class NfcScreenTest: TestCase() {
     @Test
     fun write() = runUITest {
         val nfcController = FakeNfcController(available = true)
-        val (store, _) = setUpScreen(nfcController = nfcController)
+        val [store, _] = setUpScreen(nfcController = nfcController)
 
         openWriteTab(store = store)
         onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any")
@@ -338,7 +338,7 @@ class NfcScreenTest: TestCase() {
     @Test
     fun writeResult() = runUITest {
         val nfcController = FakeNfcController(available = true)
-        val (store, _) = setUpScreen(nfcController = nfcController)
+        val [store, _] = setUpScreen(nfcController = nfcController)
 
         openWriteTab(store = store)
         onNodeWithTag(testTag = "nfc_write_tag").performClick()
@@ -357,7 +357,7 @@ class NfcScreenTest: TestCase() {
     @Test
     fun writeUpsert() = runUITest {
         val nfcController = FakeNfcController(available = true)
-        val (store, _) = setUpScreen(nfcController = nfcController)
+        val [store, _] = setUpScreen(nfcController = nfcController)
 
         openWriteTab(store = store)
         store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.TIME_PUNCH))
@@ -374,7 +374,7 @@ class NfcScreenTest: TestCase() {
     @Test
     fun writeOpenForPickedEntity() = runUITest {
         val nfcController = FakeNfcController(available = true)
-        val (store, buildingPickerStore) = setUpScreen(nfcController = nfcController)
+        val [store, buildingPickerStore] = setUpScreen(nfcController = nfcController)
         val building = FakeData.building
 
         openWriteTab(store = store)
@@ -404,7 +404,7 @@ class NfcScreenTest: TestCase() {
     @Test
     fun writeCustomLink() = runUITest {
         val nfcController = FakeNfcController(available = true)
-        val (store, _) = setUpScreen(nfcController = nfcController)
+        val [store, _] = setUpScreen(nfcController = nfcController)
 
         openWriteTab(store = store)
         onNodeWithText(text = "nfc_write_mode_custom").performClick()
@@ -425,7 +425,7 @@ class NfcScreenTest: TestCase() {
     @Test
     fun writeCustomMime() = runUITest {
         val nfcController = FakeNfcController(available = true)
-        val (store, _) = setUpScreen(nfcController = nfcController)
+        val [store, _] = setUpScreen(nfcController = nfcController)
 
         openWriteTab(store = store)
         onNodeWithText(text = "nfc_write_mode_custom").performClick()

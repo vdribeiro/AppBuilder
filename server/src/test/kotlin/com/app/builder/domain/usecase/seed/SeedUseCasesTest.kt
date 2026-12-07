@@ -206,6 +206,6 @@ class SeedUseCasesTest: TestCase() {
             "seedSuperUser" to seedUseCases.seedSuperUser(uuid = uuid(), username = "su", password = "su_password_1"),
             "seedTranslations" to seedUseCases.seedTranslations(translations = FakeData.translations),
             "seedEntities" to seedUseCases.seedEntities(seed = seed)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

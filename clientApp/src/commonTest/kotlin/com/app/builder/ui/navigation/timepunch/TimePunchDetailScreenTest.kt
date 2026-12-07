@@ -121,7 +121,7 @@ class TimePunchDetailScreenTest: TestCase() {
     /** Verifies that the time punch detail screen displays the user, time and source of the loaded time punch. */
     @Test
     fun timePunchDetailScreen() = runUITest {
-        val (store, _, _) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
+        val [store, _, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
         assertTrue(actual = router.backStack.isEmpty())
         waitUntil { store.state.timePunch != null && store.state.userNames[stored.userUuid] != null }
@@ -144,7 +144,7 @@ class TimePunchDetailScreenTest: TestCase() {
         val deviceLocation = FakeData.deviceLocation.copy(userUuid = FakeData.adminUser.uuid)
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = deviceLocation)
         useCases.timePunchUseCases.upsertTimePunch(timePunch = stored.copy(deviceLocationUuid = deviceLocation.uuid))
-        val (store, _, _) = setTimePunchDetailScreen(useCases = useCases)
+        val [store, _, _] = setTimePunchDetailScreen(useCases = useCases)
 
         waitUntil { store.state.deviceLocation != null }
         onNodeWithText(text = "time_punch_location").assertIsDisplayed()
@@ -157,7 +157,7 @@ class TimePunchDetailScreenTest: TestCase() {
     /** Verifies that a time punch without a recorded location shows no location. */
     @Test
     fun noLocationWithoutDeviceLocation() = runUITest {
-        val (store, _, _) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
+        val [store, _, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
         waitUntil { store.state.timePunch != null }
         onNodeWithTag(testTag = "time_punch_location").assertDoesNotExist()
@@ -166,7 +166,7 @@ class TimePunchDetailScreenTest: TestCase() {
     /** Verifies that a user with write permission views the time punch read only, with the edit and delete buttons available. */
     @Test
     fun viewTimePunch() = runUITest {
-        val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
+        val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
         waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
         assertFalse(actual = store.state.editing)
@@ -180,7 +180,7 @@ class TimePunchDetailScreenTest: TestCase() {
     /** Verifies that a user without write permission views the time punch read only, without any of the edit buttons. */
     @Test
     fun readOnlyTimePunch() = runUITest {
-        val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases(credentials = FakeData.credentials))
+        val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases(credentials = FakeData.credentials))
 
         waitUntil { store.state.timePunch != null && sessionStore.state.user?.name == FakeData.user.name }
         onNodeWithTag(testTag = "time_punch_time").assertIsDisplayed()
@@ -194,7 +194,7 @@ class TimePunchDetailScreenTest: TestCase() {
     @Test
     fun viewFollowsTimePunch() = runUITest {
         val useCases = storedTimePunchUseCases()
-        val (store, _, _) = setTimePunchDetailScreen(useCases = useCases)
+        val [store, _, _] = setTimePunchDetailScreen(useCases = useCases)
         val time = Instant.parse(input = "2021-06-01T18:00:00Z")
 
         waitUntil { store.state.timePunch != null }
@@ -206,7 +206,7 @@ class TimePunchDetailScreenTest: TestCase() {
     /** Verifies that the edit button swaps the buttons, opens the user to picking, and makes the time open its picker, which changes the time when confirmed and keeps it when dismissed. */
     @Test
     fun editTime() = runUITest {
-        val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
+        val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
         waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "time_punch_time").performClick()
@@ -236,7 +236,7 @@ class TimePunchDetailScreenTest: TestCase() {
     @Test
     fun saveTimePunch() = runUITest {
         val useCases = storedTimePunchUseCases()
-        val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = useCases)
+        val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases)
         val time = Instant.parse(input = "2020-01-01T09:00:00Z")
 
         waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
@@ -258,7 +258,7 @@ class TimePunchDetailScreenTest: TestCase() {
     @Test
     fun cancelEdit() = runUITest {
         val useCases = storedTimePunchUseCases()
-        val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = useCases)
+        val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases)
 
         waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -283,7 +283,7 @@ class TimePunchDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.TimePunchList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.TimePunchDetail(uuid = stored.uuid.toString()), option = Router.NavOption.ADD)
 
-        val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = useCases)
+        val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases)
 
         waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
@@ -301,7 +301,7 @@ class TimePunchDetailScreenTest: TestCase() {
         val useCases = storedTimePunchUseCases()
         val deletedTimePunch = stored.copy(deletedAt = now())
         useCases.timePunchUseCases.upsertTimePunch(timePunch = deletedTimePunch)
-        val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = useCases)
+        val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases)
 
         waitUntil { store.state.timePunch?.deletedAt != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
@@ -318,7 +318,7 @@ class TimePunchDetailScreenTest: TestCase() {
     /** Verifies that the edit and delete buttons stay hidden while the time punch is not loaded, here because it does not exist. */
     @Test
     fun missingTimePunch() = runUITest {
-        val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases(), timePunchUuid = uuid())
+        val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases(), timePunchUuid = uuid())
 
         waitUntil { sessionStore.state.account != null }
         waitForIdle()
@@ -332,7 +332,7 @@ class TimePunchDetailScreenTest: TestCase() {
     fun newTimePunch() = runUITest {
         val useCases = storedTimePunchUseCases()
         val timePunchUuid = uuid()
-        val (store, sessionStore, _) = setTimePunchDetailScreen(useCases = useCases, timePunchUuid = timePunchUuid, new = true)
+        val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases, timePunchUuid = timePunchUuid, new = true)
 
         waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
         assertTrue(actual = store.state.editing)
@@ -354,7 +354,7 @@ class TimePunchDetailScreenTest: TestCase() {
         val other = FakeData.user.copy(uuid = uuid(), name = "Jane Doe")
         useCases.userUseCases.upsertUser(user = other)
         val timePunchUuid = uuid()
-        val (store, sessionStore, userPickerStore) = setTimePunchDetailScreen(useCases = useCases, timePunchUuid = timePunchUuid, new = true)
+        val [store, sessionStore, userPickerStore] = setTimePunchDetailScreen(useCases = useCases, timePunchUuid = timePunchUuid, new = true)
 
         waitUntil { store.state.timePunch != null && sessionStore.state.account != null && userPickerStore.state.items.any { it.uuid == other.uuid.toString() } }
         onNodeWithTag(testTag = "time_punch_user_pick").performClick()
@@ -383,7 +383,7 @@ class TimePunchDetailScreenTest: TestCase() {
         val useCases = storedTimePunchUseCases()
         val other = FakeData.user.copy(uuid = uuid(), name = "Jane Doe")
         useCases.userUseCases.upsertUser(user = other)
-        val (store, sessionStore, userPickerStore) = setTimePunchDetailScreen(useCases = useCases)
+        val [store, sessionStore, userPickerStore] = setTimePunchDetailScreen(useCases = useCases)
 
         waitUntil { store.state.timePunch != null && sessionStore.state.account != null && userPickerStore.state.items.any { it.uuid == other.uuid.toString() } }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -414,7 +414,7 @@ class TimePunchDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.TimePunchList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.TimePunchDetail(uuid = timePunchUuid.toString(), new = true), option = Router.NavOption.ADD)
 
-        val (store, _, _) = setTimePunchDetailScreen(useCases = useCases, timePunchUuid = timePunchUuid, new = true)
+        val [store, _, _] = setTimePunchDetailScreen(useCases = useCases, timePunchUuid = timePunchUuid, new = true)
 
         waitUntil { store.state.timePunch != null }
         onNodeWithTag(testTag = "action_cancel").performClick()
@@ -427,7 +427,7 @@ class TimePunchDetailScreenTest: TestCase() {
     /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
     @Test
     fun metadataSectionExpandsAndCollapses() = runUITest {
-        val (store) = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
+        val [store] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
         waitUntil { store.state.timePunch != null }
         onNodeWithTag(testTag = "section_metadata").assertExists()

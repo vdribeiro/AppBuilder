@@ -95,7 +95,7 @@ class PushManager(
                 ServerFlags.flow
                     .map { (it.pushSocket || it.pushFirebase) to it.pushSocket }
                     .distinctUntilChanged()
-                    .collect { (enabled, pushSocket) ->
+                    .collect { [enabled, pushSocket] ->
                         mutex.withLock {
                             if (enabled) startSavedJob() else stopSavedJob()
                             if (pushSocket) startSocketJobs() else stopSocketJobs()
@@ -222,7 +222,7 @@ class PushManager(
         val userDevices = connections[userUuid]
         if (userDevices.isNullOrEmpty()) return
 
-        userDevices.forEach { (deviceUuid, session) ->
+        userDevices.forEach { [deviceUuid, session] ->
             scope.launch(context = Dispatcher.IO) {
                 val delivered = session.isActive && sendWithRetry(
                     maxAttempts = ServerConfigs.value.pushMaxAttempts,

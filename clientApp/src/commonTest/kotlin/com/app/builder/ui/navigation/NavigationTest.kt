@@ -521,7 +521,7 @@ class NavigationTest: TestCase() {
             }
         }
 
-        expectations.forEach { (deepLink, backStack) ->
+        expectations.forEach { [deepLink, backStack] ->
             router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR)
             waitForIdle()
             DeepLink.send(deepLink = deepLink)

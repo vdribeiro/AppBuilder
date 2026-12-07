@@ -26,7 +26,7 @@ class NfcTagTest: TestCase() {
             "raw" to NfcRecord.Raw(format = NfcRecord.Raw.Format.TEXT, content = "Hello"),
         )
 
-        records.forEach { (type, record) ->
+        records.forEach { [type, record] ->
             val encoded = encode<NfcRecord>(value = record).orEmpty()
             assertEquals(expected = type, actual = json.parseToJsonElement(string = encoded).jsonObject["type"]?.jsonPrimitive?.content)
         }
@@ -153,7 +153,7 @@ class NfcTagTest: TestCase() {
             "http://example.com" to "http://example.com",
             "mailto:someone@example.com" to "mailto:someone@example.com",
             "" to "",
-        ).forEach { (address, content) ->
+        ).forEach { [address, content] ->
             assertEquals(expected = NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = content), actual = NfcRecord.Raw.uri(address = address), message = address)
         }
     }

@@ -121,7 +121,7 @@ fun Route.pushSocketRoutes(
             ServerConfigs.flow
                 .map { it.pushPingInterval to it.pushTimeout }
                 .distinctUntilChanged()
-                .collect { (pingInterval, timeout) ->
+                .collect { [pingInterval, timeout] ->
                     pingIntervalMillis = pingInterval
                     timeoutMillis = timeout
                 }

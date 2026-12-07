@@ -71,6 +71,6 @@ class TicketUseCasesTest: TestCase() {
         listOf(
             "createTicket" to ticketUseCases.createTicket(userUuid = FakeData.adminUser.uuid),
             "consumeTicket" to ticketUseCases.consumeTicket(ticketUuid = uuid())
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

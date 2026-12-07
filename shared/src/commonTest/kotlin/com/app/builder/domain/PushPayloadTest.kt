@@ -28,7 +28,7 @@ class PushPayloadTest: TestCase() {
     /** Verifies every subtype survives a polymorphic JSON round trip through the [PushPayload] type. */
     @Test
     fun polymorphicRoundTrip() = runUnitTest {
-        payloads.forEach { (payload, _) ->
+        payloads.forEach { [payload, _] ->
             assertEquals(
                 expected = payload,
                 actual = decode<PushPayload>(value = assertNotNull(actual = encode<PushPayload>(value = payload)))
@@ -39,7 +39,7 @@ class PushPayloadTest: TestCase() {
     /** Verifies every subtype is encoded with its expected type discriminator. */
     @Test
     fun typeDiscriminator() = runUnitTest {
-        payloads.forEach { (payload, serialName) ->
+        payloads.forEach { [payload, serialName] ->
             val element = assertNotNull(actual = encodeToJson<PushPayload>(value = payload))
             assertEquals(expected = serialName, actual = element.jsonObject.getValue(key = "type").jsonPrimitive.content)
         }

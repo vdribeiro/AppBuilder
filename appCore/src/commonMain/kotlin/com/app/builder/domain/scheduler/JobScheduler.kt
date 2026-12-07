@@ -190,8 +190,8 @@ class JobScheduler(
                 activeChainsMutex.withLock {
                     val userEntityGroups = jobs.groupBy { Pair(first = it.userUuid, second = it.entityType) }
 
-                    for ((groupKey, groupJobs) in userEntityGroups) {
-                        val (userUuid, entityType) = groupKey
+                    for ([groupKey, groupJobs] in userEntityGroups) {
+                        val [userUuid, entityType] = groupKey
                         val targetedJobs = groupJobs.filter { it.entityUuid != null }
                         val globalJobs = groupJobs.filter { it.entityUuid == null }
                         val globalChain = Chain(userUuid = userUuid, entityType = entityType, entityUuid = null)
@@ -201,7 +201,7 @@ class JobScheduler(
                         // Do not mutate if a global full-sync is actively reading/writing to the same entity table
                         if (!isGlobalActive) {
                             val targetedChains = targetedJobs.groupBy { Chain(userUuid = userUuid, entityType = entityType, entityUuid = it.entityUuid) }
-                            for ((chain, chainJobs) in targetedChains) {
+                            for ([chain, chainJobs] in targetedChains) {
                                 if (chain !in activeChains) {
                                     val oldestJob = chainJobs.minByOrNull { it.utc }?.takeIf { it.isDue(now = now) } ?: continue
                                     activeChains.add(element = chain)

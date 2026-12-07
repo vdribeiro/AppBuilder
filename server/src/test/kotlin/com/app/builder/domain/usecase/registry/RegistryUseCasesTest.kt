@@ -114,6 +114,6 @@ class RegistryUseCasesTest: TestCase() {
         listOf(
             "getRegistries" to registryUseCases.getRegistries(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "upsertRegistry" to registryUseCases.upsertRegistry(registry = FakeData.registry)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

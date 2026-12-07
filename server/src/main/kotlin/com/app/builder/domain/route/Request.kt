@@ -40,7 +40,7 @@ suspend inline fun <reified T: Any> ApplicationCall.receive(): T? = runSuspendCa
  * @return A [Map] where each key is associated with its joined values.
  */
 suspend fun ApplicationCall.getParameters(): Map<String, String> = runCatching {
-    parameters.entries().associate { (key, values) -> key to values.joinToString(separator = ",") }
+    parameters.entries().associate { [key, values] -> key to values.joinToString(separator = ",") }
 }.onFailure {
     Telemetry.error(tag = TAG, message = "Unable to get parameters map", throwable = it)
     respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid parameters")
@@ -54,7 +54,7 @@ suspend fun ApplicationCall.getParameters(): Map<String, String> = runCatching {
  * @return A [Map] where each key is associated with its joined values.
  */
 fun ApplicationCall.getQueryMap(): Map<String, String> = runCatching {
-    request.queryParameters.entries().associate { (key, values) ->
+    request.queryParameters.entries().associate { [key, values] ->
         key to values.joinToString(separator = ",")
     }
 }.onFailure {
@@ -69,7 +69,7 @@ fun ApplicationCall.getQueryMap(): Map<String, String> = runCatching {
  * @return A [Map] with case-insensitive keys where each key is associated with its joined values.
  */
 fun ApplicationCall.getHeaderMap(): Map<String, String> = runCatching {
-    request.headers.entries().associateTo(destination = TreeMap(String.CASE_INSENSITIVE_ORDER)) { (key, values) ->
+    request.headers.entries().associateTo(destination = TreeMap(String.CASE_INSENSITIVE_ORDER)) { [key, values] ->
         key to values.joinToString(separator = ",")
     }
 }.onFailure {

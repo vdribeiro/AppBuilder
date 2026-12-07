@@ -132,7 +132,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                         WRONG_PASSWORD -> return@TestEngine passwordRefused(failure = PasswordFailure.WrongPassword(remainingAttempts = 2))
                         LAST_WRONG_PASSWORD -> return@TestEngine respondMock(status = HttpStatusCode.Unauthorized)
                     }
-                    val authentication = mockServer.logins.entries.firstOrNull { (credentials, authentication) ->
+                    val authentication = mockServer.logins.entries.firstOrNull { [credentials, authentication] ->
                         authentication.bearer.refreshToken == passwordChange.refreshToken && credentials.password == passwordChange.currentPassword
                     }?.value
                     when (authentication) {

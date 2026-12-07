@@ -24,7 +24,7 @@ fun MetadataSection(
     if (visible.isEmpty()) return
 
     Section(modifier = modifier, label = "section_metadata", expanded = false) {
-        visible.forEach { (label, value) ->
+        visible.forEach { [label, value] ->
             FieldValue(label = label, value = value, maxLines = 1)
         }
     }

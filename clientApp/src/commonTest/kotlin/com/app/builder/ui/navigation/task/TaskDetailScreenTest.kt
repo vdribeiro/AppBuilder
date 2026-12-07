@@ -117,7 +117,7 @@ class TaskDetailScreenTest: TestCase() {
     /** Verifies that a user with write permission views the task read only, with the edit and delete buttons available. */
     @Test
     fun viewTask() = runUITest {
-        val (store, sessionStore) = setTaskDetailScreen(useCases = storedTaskUseCases())
+        val [store, sessionStore] = setTaskDetailScreen(useCases = storedTaskUseCases())
 
         waitUntil { store.state.task != null && sessionStore.state.account != null }
         assertFalse(actual = store.state.editing)
@@ -132,7 +132,7 @@ class TaskDetailScreenTest: TestCase() {
     /** Verifies that a user with only read permission views the task read only, without any of the edit buttons. */
     @Test
     fun readOnlyTask() = runUITest {
-        val (store, sessionStore) = setTaskDetailScreen(useCases = storedTaskUseCases(credentials = FakeData.credentials))
+        val [store, sessionStore] = setTaskDetailScreen(useCases = storedTaskUseCases(credentials = FakeData.credentials))
 
         waitUntil { store.state.task != null && sessionStore.state.user?.name == FakeData.user.name }
         onNodeWithText(text = FakeData.task.title).assert(matcher = !hasSetTextAction())
@@ -147,7 +147,7 @@ class TaskDetailScreenTest: TestCase() {
     @Test
     fun viewFollowsTask() = runUITest {
         val useCases = storedTaskUseCases()
-        val (store, _) = setTaskDetailScreen(useCases = useCases)
+        val [store, _] = setTaskDetailScreen(useCases = useCases)
 
         waitUntil { store.state.task != null }
         useCases.taskUseCases.upsertTask(task = FakeData.task.copy(title = "Remote title"))
@@ -160,7 +160,7 @@ class TaskDetailScreenTest: TestCase() {
     @Test
     fun editTask() = runUITest {
         val useCases = storedTaskUseCases()
-        val (store, _) = setTaskDetailScreen(useCases = useCases)
+        val [store, _] = setTaskDetailScreen(useCases = useCases)
 
         waitUntil { store.state.task != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -187,7 +187,7 @@ class TaskDetailScreenTest: TestCase() {
     @Test
     fun saveTask() = runUITest {
         val useCases = storedTaskUseCases()
-        val (store, _) = setTaskDetailScreen(useCases = useCases)
+        val [store, _] = setTaskDetailScreen(useCases = useCases)
 
         waitUntil { store.state.task != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -208,7 +208,7 @@ class TaskDetailScreenTest: TestCase() {
     @Test
     fun cancelEdit() = runUITest {
         val useCases = storedTaskUseCases()
-        val (store, _) = setTaskDetailScreen(useCases = useCases)
+        val [store, _] = setTaskDetailScreen(useCases = useCases)
 
         waitUntil { store.state.task != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -233,7 +233,7 @@ class TaskDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.TaskList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.TaskDetail(uuid = FakeData.task.uuid.toString()), option = Router.NavOption.ADD)
 
-        val (store, _) = setTaskDetailScreen(useCases = useCases)
+        val [store, _] = setTaskDetailScreen(useCases = useCases)
 
         waitUntil { store.state.task != null }
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
@@ -251,7 +251,7 @@ class TaskDetailScreenTest: TestCase() {
         val useCases = storedTaskUseCases()
         val deletedTask = FakeData.task.copy(deletedAt = now())
         useCases.taskUseCases.upsertTask(task = deletedTask)
-        val (store, _) = setTaskDetailScreen(useCases = useCases)
+        val [store, _] = setTaskDetailScreen(useCases = useCases)
 
         waitUntil { store.state.task?.deletedAt != null }
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
@@ -269,7 +269,7 @@ class TaskDetailScreenTest: TestCase() {
     @Test
     fun missingTask() = runUITest {
         val useCases = storedTaskUseCases()
-        val (store, sessionStore) = setTaskDetailScreen(useCases = useCases, taskUuid = uuid())
+        val [store, sessionStore] = setTaskDetailScreen(useCases = useCases, taskUuid = uuid())
 
         waitUntil { sessionStore.state.account != null }
         waitForIdle()
@@ -283,7 +283,7 @@ class TaskDetailScreenTest: TestCase() {
     fun newTask() = runUITest {
         val useCases = storedTaskUseCases()
         val taskUuid = uuid()
-        val (store, _) = setTaskDetailScreen(useCases = useCases, taskUuid = taskUuid, new = true)
+        val [store, _] = setTaskDetailScreen(useCases = useCases, taskUuid = taskUuid, new = true)
 
         waitUntil { store.state.task != null }
         assertTrue(actual = store.state.editing)
@@ -302,7 +302,7 @@ class TaskDetailScreenTest: TestCase() {
     fun saveNewTask() = runUITest {
         val useCases = storedTaskUseCases()
         val taskUuid = uuid()
-        val (store, _) = setTaskDetailScreen(useCases = useCases, taskUuid = taskUuid, new = true)
+        val [store, _] = setTaskDetailScreen(useCases = useCases, taskUuid = taskUuid, new = true)
 
         waitUntil { store.state.task != null }
         onAllNodes(matcher = hasSetTextAction()).onFirst().performTextReplacement(text = "New title")
@@ -326,7 +326,7 @@ class TaskDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.TaskList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.TaskDetail(uuid = taskUuid.toString(), new = true), option = Router.NavOption.ADD)
 
-        val (store, _) = setTaskDetailScreen(useCases = useCases, taskUuid = taskUuid, new = true)
+        val [store, _] = setTaskDetailScreen(useCases = useCases, taskUuid = taskUuid, new = true)
 
         waitUntil { store.state.task != null }
         onNodeWithTag(testTag = "action_cancel").performClick()
@@ -340,7 +340,7 @@ class TaskDetailScreenTest: TestCase() {
     @Test
     fun changeState() = runUITest {
         val useCases = storedTaskUseCases()
-        val (store, _) = setTaskDetailScreen(useCases = useCases)
+        val [store, _] = setTaskDetailScreen(useCases = useCases)
 
         waitUntil { store.state.task != null }
         onNodeWithText(text = "task_state").assertIsDisplayed()
@@ -361,7 +361,7 @@ class TaskDetailScreenTest: TestCase() {
     /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
     @Test
     fun metadataSectionExpandsAndCollapses() = runUITest {
-        val (store) = setTaskDetailScreen(useCases = storedTaskUseCases())
+        val [store] = setTaskDetailScreen(useCases = storedTaskUseCases())
 
         waitUntil { store.state.task != null }
         onNodeWithTag(testTag = "section_metadata").assertExists()

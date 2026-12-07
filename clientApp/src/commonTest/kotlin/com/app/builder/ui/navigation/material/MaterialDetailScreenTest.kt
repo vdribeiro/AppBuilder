@@ -151,7 +151,7 @@ class MaterialDetailScreenTest: TestCase() {
     /** Verifies that a user with write permission views the material read only, with the edit and delete buttons available. */
     @Test
     fun viewMaterial() = runUITest {
-        val (store, sessionStore) = setMaterialDetailScreen(useCases = storedMaterialUseCases())
+        val [store, sessionStore] = setMaterialDetailScreen(useCases = storedMaterialUseCases())
 
         waitUntil { store.state.material != null && sessionStore.state.account != null }
         assertFalse(actual = store.state.editing)
@@ -166,7 +166,7 @@ class MaterialDetailScreenTest: TestCase() {
     /** Verifies that a user with only read permission views the material read only, without any of the edit buttons. */
     @Test
     fun readOnlyMaterial() = runUITest {
-        val (store, sessionStore) = setMaterialDetailScreen(useCases = storedMaterialUseCases(credentials = FakeData.credentials))
+        val [store, sessionStore] = setMaterialDetailScreen(useCases = storedMaterialUseCases(credentials = FakeData.credentials))
 
         waitUntil { store.state.material != null && sessionStore.state.user?.name == FakeData.user.name && store.state.buildingLinks.canRead }
         onNodeWithText(text = FakeData.material.name).assert(matcher = !hasSetTextAction())
@@ -181,7 +181,7 @@ class MaterialDetailScreenTest: TestCase() {
     @Test
     fun viewFollowsMaterial() = runUITest {
         val useCases = storedMaterialUseCases()
-        val (store, _) = setMaterialDetailScreen(useCases = useCases)
+        val [store, _] = setMaterialDetailScreen(useCases = useCases)
 
         waitUntil { store.state.material != null }
         useCases.materialUseCases.upsertMaterial(material = FakeData.material.copy(name = "Remote title"))
@@ -194,7 +194,7 @@ class MaterialDetailScreenTest: TestCase() {
     @Test
     fun editMaterial() = runUITest {
         val useCases = storedMaterialUseCases()
-        val (store, _) = setMaterialDetailScreen(useCases = useCases)
+        val [store, _] = setMaterialDetailScreen(useCases = useCases)
 
         waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -221,7 +221,7 @@ class MaterialDetailScreenTest: TestCase() {
     @Test
     fun saveMaterial() = runUITest {
         val useCases = storedMaterialUseCases()
-        val (store, _) = setMaterialDetailScreen(useCases = useCases)
+        val [store, _] = setMaterialDetailScreen(useCases = useCases)
 
         waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -242,7 +242,7 @@ class MaterialDetailScreenTest: TestCase() {
     @Test
     fun cancelEdit() = runUITest {
         val useCases = storedMaterialUseCases()
-        val (store, _) = setMaterialDetailScreen(useCases = useCases)
+        val [store, _] = setMaterialDetailScreen(useCases = useCases)
 
         waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -267,7 +267,7 @@ class MaterialDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.MaterialList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.MaterialDetail(uuid = FakeData.material.uuid.toString()), option = Router.NavOption.ADD)
 
-        val (store, _) = setMaterialDetailScreen(useCases = useCases)
+        val [store, _] = setMaterialDetailScreen(useCases = useCases)
 
         waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
@@ -285,7 +285,7 @@ class MaterialDetailScreenTest: TestCase() {
         val useCases = storedMaterialUseCases()
         val deletedMaterial = FakeData.material.copy(deletedAt = now())
         useCases.materialUseCases.upsertMaterial(material = deletedMaterial)
-        val (store, _) = setMaterialDetailScreen(useCases = useCases)
+        val [store, _] = setMaterialDetailScreen(useCases = useCases)
 
         waitUntil { store.state.material?.deletedAt != null }
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
@@ -303,7 +303,7 @@ class MaterialDetailScreenTest: TestCase() {
     @Test
     fun missingMaterial() = runUITest {
         val useCases = storedMaterialUseCases()
-        val (store, sessionStore) = setMaterialDetailScreen(useCases = useCases, materialUuid = uuid())
+        val [store, sessionStore] = setMaterialDetailScreen(useCases = useCases, materialUuid = uuid())
 
         waitUntil { sessionStore.state.account != null && store.state.writable }
         waitForIdle()
@@ -317,7 +317,7 @@ class MaterialDetailScreenTest: TestCase() {
     fun newMaterial() = runUITest {
         val useCases = storedMaterialUseCases()
         val materialUuid = uuid()
-        val (store, _) = setMaterialDetailScreen(useCases = useCases, materialUuid = materialUuid, new = true)
+        val [store, _] = setMaterialDetailScreen(useCases = useCases, materialUuid = materialUuid, new = true)
 
         waitUntil { store.state.material != null && store.state.writable }
         assertTrue(actual = store.state.editing)
@@ -336,7 +336,7 @@ class MaterialDetailScreenTest: TestCase() {
     fun saveNewMaterial() = runUITest {
         val useCases = storedMaterialUseCases()
         val materialUuid = uuid()
-        val (store, _) = setMaterialDetailScreen(useCases = useCases, materialUuid = materialUuid, new = true)
+        val [store, _] = setMaterialDetailScreen(useCases = useCases, materialUuid = materialUuid, new = true)
 
         waitUntil { store.state.material != null && store.state.writable }
         onAllNodes(matcher = hasSetTextAction()).onFirst().performTextReplacement(text = "New title")
@@ -360,7 +360,7 @@ class MaterialDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.MaterialList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.MaterialDetail(uuid = materialUuid.toString(), new = true), option = Router.NavOption.ADD)
 
-        val (store, _) = setMaterialDetailScreen(useCases = useCases, materialUuid = materialUuid, new = true)
+        val [store, _] = setMaterialDetailScreen(useCases = useCases, materialUuid = materialUuid, new = true)
 
         waitUntil { store.state.material != null && store.state.writable }
         onNodeWithTag(testTag = "action_cancel").performClick()
@@ -376,7 +376,7 @@ class MaterialDetailScreenTest: TestCase() {
         val useCases = storedMaterialUseCases()
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
         useCases.buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial)
-        val (store, sessionStore) = setMaterialDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setMaterialDetailScreen(useCases = useCases)
 
         waitUntil { store.state.buildings.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "material_buildings").assertIsDisplayed()
@@ -411,7 +411,7 @@ class MaterialDetailScreenTest: TestCase() {
     fun addBuilding() = runUITest {
         val useCases = storedMaterialUseCases()
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
-        val (store, sessionStore, buildingPickerStore) = setMaterialDetailScreen(useCases = useCases)
+        val [store, sessionStore, buildingPickerStore] = setMaterialDetailScreen(useCases = useCases)
 
         waitUntil { store.state.material != null && buildingPickerStore.state.candidates.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "material_buildings_link").assertDoesNotExist()
@@ -526,7 +526,7 @@ class MaterialDetailScreenTest: TestCase() {
         val useCases = storedMaterialUseCases()
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
         useCases.buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial)
-        val (store) = setMaterialDetailScreen(useCases = useCases)
+        val [store] = setMaterialDetailScreen(useCases = useCases)
 
         waitUntil { store.state.buildings.isNotEmpty() && store.state.buildingLinks.canRead }
         onNodeWithTag(testTag = "material_buildings_${FakeData.building.uuid}").assertExists()
@@ -545,7 +545,7 @@ class MaterialDetailScreenTest: TestCase() {
     /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
     @Test
     fun metadataSectionExpandsAndCollapses() = runUITest {
-        val (store) = setMaterialDetailScreen(useCases = storedMaterialUseCases())
+        val [store] = setMaterialDetailScreen(useCases = storedMaterialUseCases())
 
         waitUntil { store.state.material != null }
         onNodeWithTag(testTag = "section_metadata").assertExists()

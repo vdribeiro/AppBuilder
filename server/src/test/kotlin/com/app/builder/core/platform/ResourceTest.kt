@@ -26,8 +26,8 @@ class ResourceTest: TestCase() {
         val languages = groups.values.flatMap { keys -> keys.values.flatMap { it.keys } }.toSet()
         assertTrue(actual = languages.isNotEmpty())
 
-        groups.forEach { (group, keys) ->
-            keys.forEach { (key, values) ->
+        groups.forEach { [group, keys] ->
+            keys.forEach { [key, values] ->
                 assertTrue(actual = key.startsWith(prefix = "${group}_"), message = key)
                 assertEquals(expected = languages, actual = values.keys, message = key)
             }

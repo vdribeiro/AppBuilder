@@ -66,7 +66,7 @@ class RegistryListScreenStore(
             flow2 = actionBarDataFlow,
         ) { registries, actionBarData ->
             registries to actionBarData
-        }.mapLatest { (registries, actionBarData) ->
+        }.mapLatest { [registries, actionBarData] ->
             val comparator = registryComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
             registries
                 .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
@@ -76,7 +76,7 @@ class RegistryListScreenStore(
         combine(
             flow = registriesActionBarFlow,
             flow2 = selectedUuidFlow
-        ) { (registries, actionBar), selectedUuid ->
+        ) { [registries, actionBar], selectedUuid ->
             registries
                 .map { it.toRegistryItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
                 .toPersistentList()
@@ -84,6 +84,7 @@ class RegistryListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterRegistries") { registries ->
                 updateState { it.copy(registries = registries) }
+                AppFile.RegistryPreferences.saveCount(count = registries.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

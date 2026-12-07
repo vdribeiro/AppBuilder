@@ -98,7 +98,7 @@ private fun HelpSection(title: String, entries: ImmutableList<Pair<String, Image
     ) {
         Text(text = getTranslation(key = title), style = typography.titleMedium)
         Card {
-            entries.forEachIndexed { index, (key, icon) ->
+            entries.forEachIndexed { index, [key, icon] ->
                 if (index > 0) Divider()
                 ListItem(
                     modifier = Modifier.testTag(tag = key),
