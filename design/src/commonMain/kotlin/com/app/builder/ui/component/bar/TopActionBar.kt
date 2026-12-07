@@ -56,7 +56,7 @@ fun TopActionBar(
             if (onBackClick != null) Button(
                 modifier = Modifier.testTag(tag = "action_back"),
                 onClick = { onBackClick() },
-                content = { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack) }
+                content = { Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = getTranslation(key = "action_bar_back")) }
             )
         },
         actions = actions,

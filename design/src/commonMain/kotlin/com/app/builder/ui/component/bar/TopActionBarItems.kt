@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.Preview
@@ -36,9 +38,11 @@ import com.app.builder.ui.getTranslation
  */
 @Composable
 fun AvatarButton(name: String? = null, image: Image? = null, onClick: (() -> Unit)? = null) {
+    val description = getTranslation(key = "action_bar_profile")
     Avatar(
         modifier = Modifier
             .testTag(tag = "action_avatar")
+            .semantics { contentDescription = description }
             .clickable { onClick?.invoke() },
         name = name,
         image = image,
@@ -56,23 +60,35 @@ fun AvatarButton(name: String? = null, image: Image? = null, onClick: (() -> Uni
  */
 @Composable
 fun StatusIcons(synced: Boolean = true, clockTrusted: Boolean = true, sessionExpired: Boolean = false) {
-    if (sessionExpired) Tooltip(text = getTranslation(key = "status_session_expired")) {
-        Icon(
-            modifier = Modifier.testTag(tag = "status_session_expired"),
-            imageVector = Icons.Default.Warning
-        )
+    if (sessionExpired) {
+        val description = getTranslation(key = "status_session_expired")
+        Tooltip(text = description) {
+            Icon(
+                modifier = Modifier.testTag(tag = "status_session_expired"),
+                imageVector = Icons.Default.Warning,
+                contentDescription = description
+            )
+        }
     }
-    if (!synced && !sessionExpired) Tooltip(text = getTranslation(key = "status_not_synced")) {
-        Icon(
-            modifier = Modifier.testTag(tag = "status_not_synced"),
-            imageVector = Icons.Default.SyncDisabled
-        )
+    if (!synced && !sessionExpired) {
+        val description = getTranslation(key = "status_not_synced")
+        Tooltip(text = description) {
+            Icon(
+                modifier = Modifier.testTag(tag = "status_not_synced"),
+                imageVector = Icons.Default.SyncDisabled,
+                contentDescription = description
+            )
+        }
     }
-    if (!clockTrusted) Tooltip(text = getTranslation(key = "status_clock_untrusted")) {
-        Icon(
-            modifier = Modifier.testTag(tag = "status_clock_untrusted"),
-            imageVector = Icons.Default.Schedule
-        )
+    if (!clockTrusted) {
+        val description = getTranslation(key = "status_clock_untrusted")
+        Tooltip(text = description) {
+            Icon(
+                modifier = Modifier.testTag(tag = "status_clock_untrusted"),
+                imageVector = Icons.Default.Schedule,
+                contentDescription = description
+            )
+        }
     }
 }
 
@@ -98,31 +114,31 @@ fun EntityActions(
     if (onAddClick != null) Button(
         modifier = Modifier.testTag(tag = "action_add"),
         onClick = { onAddClick() },
-        content = { Icon(imageVector = Icons.Default.Add) }
+        content = { Icon(imageVector = Icons.Default.Add, contentDescription = getTranslation(key = "action_bar_add")) }
     )
 
     if (onEditClick != null) Button(
         modifier = Modifier.testTag(tag = "action_edit"),
         onClick = { onEditClick() },
-        content = { Icon(imageVector = Icons.Default.Edit) }
+        content = { Icon(imageVector = Icons.Default.Edit, contentDescription = getTranslation(key = "action_bar_edit")) }
     )
 
     if (onSaveClick != null) Button(
         modifier = Modifier.testTag(tag = "action_save"),
         onClick = { onSaveClick() },
-        content = { Icon(imageVector = Icons.Default.Save) }
+        content = { Icon(imageVector = Icons.Default.Save, contentDescription = getTranslation(key = "action_bar_save")) }
     )
 
     if (onCancelClick != null) Button(
         modifier = Modifier.testTag(tag = "action_cancel"),
         onClick = { onCancelClick() },
-        content = { Icon(imageVector = Icons.Default.Close) }
+        content = { Icon(imageVector = Icons.Default.Close, contentDescription = getTranslation(key = "action_bar_cancel")) }
     )
 
     if (onDeleteClick != null) Button(
         modifier = Modifier.testTag(tag = "action_delete"),
         onClick = { onDeleteClick(!deleted) },
-        content = { Icon(imageVector = if (deleted) Icons.Default.Restore else Icons.Default.Delete) }
+        content = { Icon(imageVector = if (deleted) Icons.Default.Restore else Icons.Default.Delete, contentDescription = getTranslation(key = if (deleted) "action_bar_restore" else "action_bar_delete")) }
     )
 }
 
@@ -136,7 +152,7 @@ fun LoginButton(onClick: () -> Unit) {
     Button(
         modifier = Modifier.testTag(tag = "action_login"),
         onClick = { onClick() },
-        content = { Icon(imageVector = Icons.AutoMirrored.Filled.Login) }
+        content = { Icon(imageVector = Icons.AutoMirrored.Filled.Login, contentDescription = getTranslation(key = "action_bar_login")) }
     )
 }
 

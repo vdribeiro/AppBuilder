@@ -2,8 +2,11 @@ package com.app.builder.ui.navigation.easteregg
 
 import kotlinx.serialization.Serializable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -41,5 +44,11 @@ enum class MiniGame(val translationKey: String, val icon: ImageVector) {
     /** Counts the clicks of a round of ten seconds. */
     PUNCH_CLICKER(translationKey = "easter_egg_punch_clicker", icon = Icons.Default.TouchApp),
     /** Fixes the cells of a grid as they break. */
-    WHACK_A_MOLE(translationKey = "easter_egg_whack_a_mole", icon = Icons.Default.Build)
+    WHACK_A_MOLE(translationKey = "easter_egg_whack_a_mole", icon = Icons.Default.Build),
+    /** Repeats a growing sequence of cells. */
+    SEQUENCE(translationKey = "easter_egg_sequence", icon = Icons.Default.Apps),
+    /** Clicks as the hand of a clock crosses a mark. */
+    ON_TIME_PUNCH(translationKey = "easter_egg_on_time_punch", icon = Icons.Default.Schedule),
+    /** Finds the pairs among face-down cards. */
+    MATCHING_PAIRS(translationKey = "easter_egg_matching_pairs", icon = Icons.Default.Style)
 }

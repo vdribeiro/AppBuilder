@@ -39,14 +39,15 @@ internal fun GameStatus(score: Int, best: Int, time: String? = null) {
 }
 
 /**
- * The footer of a game that is not being played, showing the game's hint, or that the game is over, and the button starting a round.
+ * The footer of a game, showing the game's hint, or that the game is over, and the button starting a round, disabled while a round is being played.
  *
  * @param hint The translation key of the game's hint.
  * @param over Whether a round has just ended.
+ * @param enabled Whether a round can be started.
  * @param onStart Callback invoked when the start button is clicked.
  */
 @Composable
-internal fun GameStart(hint: String, over: Boolean, onStart: () -> Unit) {
+internal fun GameStart(hint: String, over: Boolean, enabled: Boolean = true, onStart: () -> Unit) {
     val typography = LocalTypography.current
 
     Column(
@@ -60,6 +61,7 @@ internal fun GameStart(hint: String, over: Boolean, onStart: () -> Unit) {
                 .testTag(tag = "game_start")
                 .fillMaxWidth(),
             text = getTranslation(key = if (over) "game_again" else "game_start"),
+            enabled = enabled,
             onClick = { onStart() },
         )
     }

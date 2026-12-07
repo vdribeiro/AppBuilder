@@ -83,9 +83,10 @@ fun PunchClickerGame(
                 content = { Icon(modifier = Modifier.size(size = 64.dp), imageVector = Icons.Default.TouchApp, contentDescription = getTranslation(key = "easter_egg_punch_clicker")) },
             )
         }
-        if (!playing) GameStart(
+        GameStart(
             hint = "game_punch_clicker_hint",
             over = over,
+            enabled = !playing,
             onStart = {
                 score = 0
                 over = false

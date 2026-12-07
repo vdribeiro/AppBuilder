@@ -6,7 +6,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
+import com.app.builder.ui.component.game.MatchingPairsGame
+import com.app.builder.ui.component.game.OnTimePunchGame
 import com.app.builder.ui.component.game.PunchClickerGame
+import com.app.builder.ui.component.game.SequenceGame
 import com.app.builder.ui.component.game.StackerGame
 import com.app.builder.ui.component.game.WhackAMoleGame
 import com.app.builder.ui.navigation.LocalRouter
@@ -40,6 +43,9 @@ fun EasterEggGameScreen(
             MiniGame.STACKER -> StackerGame(best = state.best, onScore = onScore)
             MiniGame.PUNCH_CLICKER -> PunchClickerGame(best = state.best, onScore = onScore)
             MiniGame.WHACK_A_MOLE -> WhackAMoleGame(best = state.best, onScore = onScore)
+            MiniGame.SEQUENCE -> SequenceGame(best = state.best, onScore = onScore)
+            MiniGame.ON_TIME_PUNCH -> OnTimePunchGame(best = state.best, onScore = onScore)
+            MiniGame.MATCHING_PAIRS -> MatchingPairsGame(best = state.best, onScore = onScore)
         }
     }
 }

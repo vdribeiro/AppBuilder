@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -88,6 +89,33 @@ class ActionBarTest: TestCase() {
         onNodeWithTag(testTag = "action_login").assertDoesNotExist()
         onNodeWithTag(testTag = "action_avatar").assertIsDisplayed().performClick()
         assertEquals(expected = listOf(Screen.UserProfile), actual = router.backStack.toList())
+    }
+
+    /** Verifies that the avatar, the entity buttons and the status icons each carry an accessibility label. */
+    @Test
+    fun accessibilityLabels() = runUITest {
+        val sessionStore = Store<SessionState, Unit>(initialState = SessionState(loaded = true, user = FakeData.adminUser, account = FakeData.adminAccount, synced = false))
+        setUI {
+            ActionBar(
+                sessionStore = sessionStore,
+                entityType = EntityType.TASK,
+                onAddClick = {},
+                onEditClick = {},
+                onSaveClick = {},
+                onCancelClick = {},
+                onDeleteClick = {},
+            )
+        }
+
+        mapOf(
+            "action_avatar" to "action_bar_profile",
+            "action_add" to "action_bar_add",
+            "action_edit" to "action_bar_edit",
+            "action_save" to "action_bar_save",
+            "action_cancel" to "action_bar_cancel",
+            "action_delete" to "action_bar_delete",
+        ).forEach { (tag, label) -> onNodeWithTag(testTag = tag).assertContentDescriptionEquals(label) }
+        onNodeWithTag(testTag = "status_not_synced", useUnmergedTree = true).assertContentDescriptionEquals("status_not_synced")
     }
 
     /** Verifies that a user with only read permission on the entity is offered only the cancel button among the entity ones. */

@@ -122,9 +122,10 @@ fun WhackAMoleGame(
                 }
             }
         }
-        if (!playing) GameStart(
+        GameStart(
             hint = "game_whack_a_mole_hint",
             over = over,
+            enabled = !playing,
             onStart = {
                 score = 0
                 over = false

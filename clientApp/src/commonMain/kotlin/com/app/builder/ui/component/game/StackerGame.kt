@@ -130,9 +130,10 @@ fun StackerGame(
                     .background(color = colorScheme.tertiary, shape = shapes.extraSmall)
             )
         }
-        if (!playing) GameStart(
+        GameStart(
             hint = "game_stacker_hint",
             over = over,
+            enabled = !playing,
             onStart = {
                 tower = listOf(base)
                 over = false

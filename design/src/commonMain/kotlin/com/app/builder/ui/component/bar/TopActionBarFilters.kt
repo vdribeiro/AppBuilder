@@ -57,7 +57,7 @@ fun FiltersButton(expanded: Boolean, onClick: (Boolean) -> Unit) {
         modifier = Modifier.testTag(tag = "action_expand"),
         checked = expanded,
         onClick = { onClick(it) },
-        content = { Icon(imageVector = Icons.Default.FilterAlt) }
+        content = { Icon(imageVector = Icons.Default.FilterAlt, contentDescription = getTranslation(key = "filters_expand")) }
     )
 }
 
@@ -134,18 +134,18 @@ fun RowScope.Filters(
                 searchQuery = ""
                 onSearchExpandClick?.invoke(true)
             },
-            content = { Icon(imageVector = Icons.Default.Search) }
+            content = { Icon(imageVector = Icons.Default.Search, contentDescription = getTranslation(key = "filters_search")) }
         )
         if (onSortAscendingClick != null) Button(
             modifier = Modifier.testTag(tag = "action_sort"),
             onClick = { onSortAscendingClick(!sortAscending) },
-            content = { Icon(imageVector = if (sortAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward) }
+            content = { Icon(imageVector = if (sortAscending) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward, contentDescription = getTranslation(key = "filters_sort_direction")) }
         )
         if (onSelectSortProperty != null) Box {
             Button(
                 modifier = Modifier.testTag(tag = "action_sort_property"),
                 onClick = { sortingMenuExpanded = !sortingMenuExpanded },
-                content = { Icon(imageVector = Icons.Default.FilterList) }
+                content = { Icon(imageVector = Icons.Default.FilterList, contentDescription = getTranslation(key = "filters_sort_property")) }
             )
             Dropdown(
                 modifier = Modifier.testTag(tag = "action_sort_property_menu"),
@@ -158,7 +158,7 @@ fun RowScope.Filters(
             Button(
                 modifier = Modifier.testTag(tag = "action_visible_properties"),
                 onClick = { visibilityMenuExpanded = !visibilityMenuExpanded },
-                content = { Icon(imageVector = Icons.Default.Visibility) }
+                content = { Icon(imageVector = Icons.Default.Visibility, contentDescription = getTranslation(key = "filters_visible_properties")) }
             )
             Dropdown(
                 modifier = Modifier.testTag(tag = "action_visible_properties_menu"),
@@ -171,7 +171,7 @@ fun RowScope.Filters(
             modifier = Modifier.testTag(tag = "action_show_deleted"),
             checked = showDeleted,
             onClick = { onShowDeletedClick(it) },
-            content = { Icon(imageVector = Icons.Outlined.Delete) }
+            content = { Icon(imageVector = Icons.Outlined.Delete, contentDescription = getTranslation(key = "filters_show_deleted")) }
         )
     } else {
         Input(
@@ -189,7 +189,7 @@ fun RowScope.Filters(
             Button(
                 modifier = Modifier.testTag(tag = "action_searchable_properties"),
                 onClick = { searchableMenuExpanded = !searchableMenuExpanded },
-                content = { Icon(imageVector = Icons.AutoMirrored.Filled.ManageSearch) }
+                content = { Icon(imageVector = Icons.AutoMirrored.Filled.ManageSearch, contentDescription = getTranslation(key = "filters_search_properties")) }
             )
             Dropdown(
                 modifier = Modifier.testTag(tag = "action_searchable_properties_menu"),
@@ -204,7 +204,7 @@ fun RowScope.Filters(
                 searchQuery = ""
                 onSearchExpandClick?.invoke(false)
             },
-            content = { Icon(imageVector = Icons.Default.Close) }
+            content = { Icon(imageVector = Icons.Default.Close, contentDescription = getTranslation(key = "filters_search_close")) }
         )
     }
 }

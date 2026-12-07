@@ -95,22 +95,28 @@
     "reset_dialog_cancel":  { "en": "Cancel", "pt": "Cancelar" }
   },
   "easter_egg": {
-    "easter_egg_title":         { "en": "Easter eggs", "pt": "Surpresas" },
-    "easter_egg_stacker":       { "en": "Builder stacker", "pt": "Empilha blocos" },
-    "easter_egg_punch_clicker": { "en": "Punch clock clicker", "pt": "Pica o ponto" },
-    "easter_egg_whack_a_mole":  { "en": "Maintenance mayhem", "pt": "Manutenção relâmpago" },
-    "easter_egg_credits":       { "en": "Roll credits", "pt": "Ver créditos" }
+    "easter_egg_title":          { "en": "Easter eggs", "pt": "Surpresas" },
+    "easter_egg_stacker":        { "en": "Builder stacker", "pt": "Empilha blocos" },
+    "easter_egg_punch_clicker":  { "en": "Punch clock clicker", "pt": "Pica o ponto" },
+    "easter_egg_whack_a_mole":   { "en": "Maintenance mayhem", "pt": "Manutenção relâmpago" },
+    "easter_egg_sequence":       { "en": "Inspection round", "pt": "Ronda de inspeção" },
+    "easter_egg_on_time_punch":  { "en": "On-time punch", "pt": "Ponto na hora" },
+    "easter_egg_matching_pairs": { "en": "Spare parts pairs", "pt": "Pares de peças" },
+    "easter_egg_credits":        { "en": "Roll credits", "pt": "Ver créditos" }
   },
   "game": {
-    "game_start":              { "en": "Start", "pt": "Começar" },
-    "game_again":              { "en": "Play again", "pt": "Jogar de novo" },
-    "game_over":               { "en": "Game over", "pt": "Fim do jogo" },
-    "game_score":              { "en": "Score", "pt": "Pontos" },
-    "game_best":               { "en": "Best", "pt": "Melhor" },
-    "game_time":               { "en": "Time", "pt": "Tempo" },
-    "game_stacker_hint":       { "en": "Tap to drop the block on the tower.", "pt": "Toque para largar o bloco na torre." },
-    "game_punch_clicker_hint": { "en": "Punch as many times as you can in 10 seconds.", "pt": "Pique o ponto o máximo de vezes em 10 segundos." },
-    "game_whack_a_mole_hint":  { "en": "Tap the broken equipment to fix it before the next one breaks.", "pt": "Toque no equipamento avariado para o reparar antes que avarie o seguinte." }
+    "game_start":               { "en": "Start", "pt": "Começar" },
+    "game_again":               { "en": "Play again", "pt": "Jogar de novo" },
+    "game_over":                { "en": "Game over", "pt": "Fim do jogo" },
+    "game_score":               { "en": "Score", "pt": "Pontos" },
+    "game_best":                { "en": "Best", "pt": "Melhor" },
+    "game_time":                { "en": "Time", "pt": "Tempo" },
+    "game_stacker_hint":        { "en": "Tap to drop the block on the tower.", "pt": "Toque para largar o bloco na torre." },
+    "game_punch_clicker_hint":  { "en": "Punch as many times as you can in 10 seconds.", "pt": "Pique o ponto o máximo de vezes em 10 segundos." },
+    "game_whack_a_mole_hint":   { "en": "Tap the broken equipment to fix it before the next one breaks.", "pt": "Toque no equipamento avariado para o reparar antes que avarie o seguinte." },
+    "game_sequence_hint":       { "en": "Watch the cells light up, then tap them in the same order.", "pt": "Veja as células acenderem e toque nelas pela mesma ordem." },
+    "game_on_time_punch_hint":  { "en": "Tap when the hand crosses the mark. A miss ends the round.", "pt": "Toque quando o ponteiro passar na marca. Uma falha termina a ronda." },
+    "game_matching_pairs_hint": { "en": "Find the pairs. Every wrong pair costs points.", "pt": "Encontre os pares. Cada par errado custa pontos." }
   },
   "credits": {
     "credits_title":      { "en": "Credits", "pt": "Créditos" },
@@ -165,6 +171,17 @@
     "app_in_use_description": { "en": "It can only be used in one place at a time. Using it here closes it in the other one.", "pt": "Só pode ser usada num local de cada vez. Usá-la aqui fecha-a no outro." },
     "app_in_use_use_here":    { "en": "Use here", "pt": "Usar aqui" }
   },
+  "action_bar": {
+    "action_bar_profile": { "en": "Profile", "pt": "Perfil" },
+    "action_bar_login":   { "en": "Login", "pt": "Iniciar sessão" },
+    "action_bar_back":    { "en": "Back", "pt": "Voltar" },
+    "action_bar_add":     { "en": "Add", "pt": "Adicionar" },
+    "action_bar_edit":    { "en": "Edit", "pt": "Editar" },
+    "action_bar_save":    { "en": "Save", "pt": "Guardar" },
+    "action_bar_cancel":  { "en": "Cancel", "pt": "Cancelar" },
+    "action_bar_delete":  { "en": "Delete", "pt": "Eliminar" },
+    "action_bar_restore": { "en": "Restore", "pt": "Restaurar" }
+  },
   "feedback": {
     "feedback_title":   { "en": "Feedback", "pt": "Feedback" },
     "feedback_message": { "en": "Your feedback is important and extremely appreciated!\nThank you!", "pt": "O seu feedback é importante e muito apreciado!\nObrigado!" },
@@ -178,7 +195,15 @@
     "status_clock_untrusted": { "en": "The device clock can't be trusted, so changes wait to sync.", "pt": "O relógio do dispositivo não é fiável, pelo que as alterações aguardam para sincronizar." }
   },
   "filters": {
-    "filters_checked": { "en": "Checked", "pt": "Selecionado" }
+    "filters_checked":            { "en": "Checked", "pt": "Selecionado" },
+    "filters_expand":             { "en": "Filters", "pt": "Filtros" },
+    "filters_search":             { "en": "Search", "pt": "Pesquisar" },
+    "filters_search_close":       { "en": "Close search", "pt": "Fechar pesquisa" },
+    "filters_search_properties":  { "en": "Search in", "pt": "Pesquisar em" },
+    "filters_sort_direction":     { "en": "Sort direction", "pt": "Direção da ordenação" },
+    "filters_sort_property":      { "en": "Sort by", "pt": "Ordenar por" },
+    "filters_visible_properties": { "en": "Visible fields", "pt": "Campos visíveis" },
+    "filters_show_deleted":       { "en": "Show deleted", "pt": "Mostrar eliminados" }
   },
   "text_field": {
     "text_field_show_password": { "en": "Show password", "pt": "Mostrar palavra-passe" },
