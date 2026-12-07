@@ -30,6 +30,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.LazyData
 import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.hardware.DisabledHardware
 import com.app.builder.core.locale.Language
 import com.app.builder.core.nfc.TagProvider
 import com.app.builder.core.platform.appDataPath
@@ -160,6 +161,7 @@ object Application {
         TranslationCache.reset()
         ThemeCache.reset()
         Language.reset()
+        DisabledHardware.reset()
     }
 
     /** Stops the application, and stops following the database ownership, suspending until its services have fully canceled. */
@@ -263,6 +265,10 @@ object Application {
             Language.set { language }
             Telemetry.info(tag = TAG, message = "Loading list filters")
             AppFile.preferences.forEach { it.load() }
+            Telemetry.info(tag = TAG, message = "Loading disabled hardware")
+            val disabledHardware = AppFile.HardwarePreferences.disabled().first()
+            DisabledHardware.set { disabledHardware }
+            launch { AppFile.HardwarePreferences.disabled().collect { disabled -> DisabledHardware.set { disabled } } }
 
             Telemetry.info(tag = TAG, message = "Initializing dependencies")
             val dependency = appGraph.get().apply { start(); observeCurrentAccount(scope = this@launch) }

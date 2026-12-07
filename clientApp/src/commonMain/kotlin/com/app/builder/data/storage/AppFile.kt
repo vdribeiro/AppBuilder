@@ -8,11 +8,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.data.theme.CustomTheme
 
 /** The index of every file in this module. */
@@ -139,6 +141,36 @@ object AppFile {
         override val serializer: KSerializer<ServerConfigs> = ServerConfigs.serializer()
     }
 
+    /** The hardware each user switched off on this device, kept for every user in one file and read and written for the current user, or under an empty key for the guest. */
+    data object HardwarePreferences: StorageFile<Map<String, Set<Hardware>>>(path = "hardware_preferences") {
+        override val serializer: KSerializer<Map<String, Set<Hardware>>> =
+            MapSerializer(keySerializer = String.serializer(), valueSerializer = SetSerializer(elementSerializer = Hardware.serializer()))
+
+        /**
+         * Switches a hardware on or off for the current user and saves the choice.
+         *
+         * @param hardware The hardware to switch.
+         * @param enabled `true` to switch it on, `false` to switch it off.
+         * @return `true` if the file was saved, `false` otherwise.
+         */
+        suspend fun set(hardware: Hardware, enabled: Boolean): Boolean {
+            val key = Preferences.cache().value.currentUserKey()
+            return save { preferences ->
+                val disabled = preferences?.get(key = key).orEmpty()
+                preferences.orEmpty() + (key to if (enabled) disabled - hardware else disabled + hardware)
+            }
+        }
+
+        /**
+         * Follows the hardware the current user switched off, switching when the current user changes.
+         *
+         * @return A flow of the hardware switched off, empty while none is.
+         */
+        suspend fun disabled(): Flow<Set<Hardware>> = combine(flow = Preferences.cache(), flow2 = cache()) { preferences, files ->
+            files?.get(key = preferences.currentUserKey()).orEmpty()
+        }
+    }
+
     /**
      * Action bar data mainly used to filter, sort, and shape a list-detail view.
      *
@@ -211,13 +243,6 @@ object AppFile {
         suspend fun cache(): Flow<ActionBarData?> = combine(flow = Preferences.cache(), flow2 = file.cache()) { preferences, files ->
             files?.get(key = preferences.currentUserKey())
         }
-
-        /**
-         * Gets the key of the current user in this file.
-         *
-         * @return The UUID of the current user, or an empty key for the guest.
-         */
-        private fun Map<Preferences.Key, String>?.currentUserKey(): String = this?.get(key = Preferences.Key.CURRENT_USER).orEmpty()
     }
 
     /** Translation preferences. */
@@ -269,5 +294,13 @@ object AppFile {
         ClientRemoteConfigs,
         ServerFeatureFlags,
         ServerRemoteConfigs,
+        HardwarePreferences,
     ) + preferences.map { it.file }
 }
+
+/**
+ * Gets the key of the current user in a file kept for every user.
+ *
+ * @return The UUID of the current user, or an empty key for the guest.
+ */
+private fun Map<AppFile.Preferences.Key, String>?.currentUserKey(): String = this?.get(key = AppFile.Preferences.Key.CURRENT_USER).orEmpty()

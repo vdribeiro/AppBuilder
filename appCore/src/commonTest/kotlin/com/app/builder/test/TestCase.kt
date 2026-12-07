@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import com.app.builder.App
+import com.app.builder.core.hardware.DisabledHardware
 import com.app.builder.core.locale.Language
 import com.app.builder.core.nfc.TagProvider
 import com.app.builder.data.storage.CoreFile
@@ -44,6 +45,7 @@ abstract class TestCase: PlatformTestCase() {
         TestFile.all.forEach { it.reset() }
         TranslationCache.reset()
         Language.reset()
+        DisabledHardware.reset()
         router.backStack.clear()
     }
 

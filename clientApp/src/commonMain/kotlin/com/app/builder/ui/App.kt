@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.Application
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.media.AudioPlayer
 import com.app.builder.core.media.Camera
 import com.app.builder.core.nfc.NfcController
@@ -96,6 +97,7 @@ fun App(
             Application.RegisterLifecycles()
 
             val flags by ClientFlags.flow.collectAsState()
+            val locationEnabled by Hardware.LOCATION.enabledFlow.collectAsState(initial = Hardware.LOCATION.enabled)
 
             LaunchedEffect(key1 = flags.notifications) {
                 permissionManager.grantPermission(permission = Permission.NOTIFICATIONS)
@@ -107,7 +109,7 @@ fun App(
                 Application.State.UNAUTHENTICATED -> UnauthenticatedNavigation(modifier = modifier, useCases = dependency?.userGraph?.useCases)
                 Application.State.AUTHENTICATED -> AuthenticatedNavigation(modifier = modifier, useCases = userDependency?.useCases).also {
                     val deviceLocationProvider = LocalDeviceLocationProvider.current
-                    LaunchedEffect(key1 = flags.locationCapture) {
+                    LaunchedEffect(key1 = locationEnabled) {
                         if (permissionManager.grantPermission(permission = Permission.LOCATION)) {
                             deviceLocationProvider.startUpdate()
                         }

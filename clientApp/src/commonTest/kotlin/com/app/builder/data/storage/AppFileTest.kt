@@ -8,6 +8,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientConfigs
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.now
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -33,8 +34,9 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "user_preferences", actual = AppFile.UserPreferences.path)
         assertEquals(expected = "translation_preferences", actual = AppFile.TranslationPreferences.path)
         assertEquals(expected = "theme", actual = AppFile.Theme.path)
+        assertEquals(expected = "hardware_preferences", actual = AppFile.HardwarePreferences.path)
 
-        assertEquals(expected = 16, actual = AppFile.all.size)
+        assertEquals(expected = 17, actual = AppFile.all.size)
     }
 
     /** Verifies that the latest receipt time is the latest among the earlier one and the page's items, ignoring items without one. */
@@ -98,5 +100,32 @@ class AppFileTest: TestCase() {
 
         login(userUuid = FakeData.user.uuid.toString())
         assertEquals(expected = "user", actual = file.cachedValue?.search)
+    }
+
+    /** Verifies that the hardware switched off is saved and read for the current user alone, the guest included. */
+    @Test
+    fun hardwarePreferencesOfCurrentUser() = runUnitTest {
+        suspend fun login(userUuid: String?) = AppFile.Preferences.save { preferences ->
+            if (userUuid == null) preferences.orEmpty() - AppFile.Preferences.Key.CURRENT_USER
+            else preferences.orEmpty() + (AppFile.Preferences.Key.CURRENT_USER to userUuid)
+        }
+        val file = AppFile.HardwarePreferences
+
+        login(userUuid = FakeData.user.uuid.toString())
+        file.set(hardware = Hardware.NFC, enabled = false)
+        file.set(hardware = Hardware.LOCATION, enabled = false)
+        assertEquals(expected = setOf(Hardware.NFC, Hardware.LOCATION), actual = file.disabled().first())
+
+        login(userUuid = FakeData.adminUser.uuid.toString())
+        assertEquals(expected = emptySet(), actual = file.disabled().first())
+        file.set(hardware = Hardware.NFC, enabled = false)
+        assertEquals(expected = setOf(Hardware.NFC), actual = file.disabled().first())
+
+        login(userUuid = null)
+        assertEquals(expected = emptySet(), actual = file.disabled().first())
+
+        login(userUuid = FakeData.user.uuid.toString())
+        file.set(hardware = Hardware.NFC, enabled = true)
+        assertEquals(expected = setOf(Hardware.LOCATION), actual = file.disabled().first())
     }
 }
