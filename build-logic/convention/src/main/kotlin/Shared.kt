@@ -54,22 +54,23 @@ val privacyPolicyUrl = "https://github.com/vdribeiro"
 
 val nfcActionMimeType: String = "application/vnd.${appName.lowercase().replace(oldValue = " ", newValue = "-")}.nfc-action+json"
 
+val iosTarget: String = "16.0"
 val jdkVersion = 25
 val jvmVersion = JvmTarget.JVM_25
 val javaVersion = JavaVersion.VERSION_25
 
 val androidMinSdk: Int = 26
 val androidTargetSdk: Int = 36
+val androidCompileSdk: Int = 37
+val androidCompileSdkMinor: Int = 1
 
 /**
- * The Android API level every module compiles against: 37.1.
+ * The Android API level every module compiles against: [androidCompileSdk].[androidCompileSdkMinor].
  *
  * @receiver The compile SDK specification of an Android module.
  * @return The compile SDK version.
  */
-fun CompileSdkSpec.androidCompileSdk(): CompileSdkVersion = release(37) { minorApiLevel = 1 }
-
-val iosTarget: String = "16.0"
+fun CompileSdkSpec.androidCompileSdk(): CompileSdkVersion = release(androidCompileSdk) { minorApiLevel = androidCompileSdkMinor }
 
 val Project.localProperties: Properties
     get() = Properties().apply {
