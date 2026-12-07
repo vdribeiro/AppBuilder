@@ -42,15 +42,9 @@ internal class AndroidNfcController: NfcController() {
     /** Whether the application is in the foreground. */
     @Volatile
     private var foreground: Boolean = false
-    /** Turns reader mode on or off as NFC is enabled or not, while the application is in the foreground. */
+    /** Enables reader mode again each time NFC is switched on or off, while the application is in the foreground. */
     private val enabledJob: Job = scope.launch(context = Dispatcher.Main) {
-        Hardware.NFC.enabledFlow.collect { enabled ->
-            when {
-                !foreground -> Unit
-                enabled -> enableReaderMode()
-                else -> disableReaderMode()
-            }
-        }
+        Hardware.NFC.enabledFlow.collect { if (foreground) enableReaderMode() }
     }
 
     override val available: Boolean = adapter != null && adapter.isEnabled
@@ -76,10 +70,10 @@ internal class AndroidNfcController: NfcController() {
         onTag = { writeTag(tag = it, records = records, onResult = onResult) }
     }
 
-    /** Enables reader mode if NFC is enabled. */
+    /** Enables reader mode. */
     internal fun onForeground() {
         foreground = true
-        if (Hardware.NFC.enabled) enableReaderMode()
+        enableReaderMode()
     }
 
     /** Stops the active session and disables reader mode. */
@@ -91,17 +85,25 @@ internal class AndroidNfcController: NfcController() {
 
     /**
      * Enables reader mode against the current foreground activity for NFC-A, NFC-B, NFC-F and NFC-V tags.
-     * Each detected tag goes to the active scan or write session, or to [TagProvider] while there is none.
+     * While NFC is enabled, each detected tag goes to the active scan or write session, or to [TagProvider] while there is none.
+     * While NFC is not enabled, detected tags are ignored without the platform sounds and without reading them.
      * Does nothing without an attached activity or an adapter.
      */
     private fun enableReaderMode() {
         val activity = this.activity ?: return
         val nfcAdapter = adapter ?: return
-        val flags = NfcAdapter.FLAG_READER_NFC_A or
+        val technologies = NfcAdapter.FLAG_READER_NFC_A or
                 NfcAdapter.FLAG_READER_NFC_B or
                 NfcAdapter.FLAG_READER_NFC_F or
                 NfcAdapter.FLAG_READER_NFC_V
-        val readerCallback = NfcAdapter.ReaderCallback { tag -> onTag?.let { it(tag) } ?: sendTag(tag = tag) }
+        val flags = when {
+            Hardware.NFC.enabled -> technologies
+            else -> technologies or NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
+        }
+        val readerCallback = NfcAdapter.ReaderCallback { tag ->
+            if (!Hardware.NFC.enabled) return@ReaderCallback
+            onTag?.let { it(tag) } ?: sendTag(tag = tag)
+        }
         runCatching {
             nfcAdapter.enableReaderMode(activity, readerCallback, flags, null)
         }.onFailure {
