@@ -35,8 +35,9 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "translation_preferences", actual = AppFile.TranslationPreferences.path)
         assertEquals(expected = "theme", actual = AppFile.Theme.path)
         assertEquals(expected = "hardware_preferences", actual = AppFile.HardwarePreferences.path)
+        assertEquals(expected = "game_scores", actual = AppFile.GameScores.path)
 
-        assertEquals(expected = 17, actual = AppFile.all.size)
+        assertEquals(expected = 18, actual = AppFile.all.size)
     }
 
     /** Verifies that the latest receipt time is the latest among the earlier one and the page's items, ignoring items without one. */
@@ -100,6 +101,20 @@ class AppFileTest: TestCase() {
 
         login(userUuid = FakeData.user.uuid.toString())
         assertEquals(expected = "user", actual = file.cachedValue?.search)
+    }
+
+    /** Verifies that saving the count keeps the other list preferences, and that saving an unchanged count writes nothing. */
+    @Test
+    fun actionBarFileSavesCount() = runUnitTest {
+        val file = AppFile.TaskPreferences
+        file.save { AppFile.ActionBarData(search = "query") }
+
+        file.saveCount(count = 4)
+        assertEquals(expected = AppFile.ActionBarData(search = "query", count = 4), actual = file.load())
+
+        file.save { it?.copy(search = "other") }
+        file.saveCount(count = 4)
+        assertEquals(expected = AppFile.ActionBarData(search = "other", count = 4), actual = file.load())
     }
 
     /** Verifies that the hardware switched off is saved and read for the current user alone, the guest included. */

@@ -185,7 +185,7 @@ class ConfigScreenStore(
     private inline fun <reified T> T.toConfigItems(
         map: Map<String, String>,
         toValue: (JsonPrimitive) -> ConfigValue
-    ): ImmutableList<ConfigItem> = encodeToJson(value = this)?.jsonObject?.map { (name, value) ->
+    ): ImmutableList<ConfigItem> = encodeToJson(value = this)?.jsonObject?.map { [name, value] ->
         ConfigItem(
             name = name,
             description = map[name].orEmpty(),

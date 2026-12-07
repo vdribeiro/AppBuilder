@@ -67,6 +67,6 @@ class BuildingUseCasesTest: TestCase() {
             "getBuildings" to buildingUseCases.getBuildings(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getBuilding" to buildingUseCases.getBuilding(uuid = FakeData.building.uuid),
             "upsertBuilding" to buildingUseCases.upsertBuilding(building = FakeData.building)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

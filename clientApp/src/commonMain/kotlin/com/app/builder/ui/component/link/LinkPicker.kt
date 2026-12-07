@@ -55,7 +55,7 @@ fun <T, Item> LinkPicker(
         onDismiss = { store.send(action = LinkPickerAction.Close) },
         actions = { StoreFiltersButton(filtersStore = filtersStore) },
         secondaryActions = if (filters.filtersExpanded) {
-            { StoreFilters(filtersStore = filtersStore, showDeletedToggle = false) }
+            { StoreFilters(filtersStore = filtersStore, showDeletedToggle = false, count = state.items.size) }
         } else null,
     ) {
         list(state.items) { uuid -> uuid.toUuid()?.let { store.send(action = LinkPickerAction.Toggle(uuid = it)) } }

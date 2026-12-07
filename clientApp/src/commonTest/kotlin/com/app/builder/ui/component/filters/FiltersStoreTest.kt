@@ -193,6 +193,18 @@ class FiltersStoreTest: TestCase() {
         assertEquals(expected = "", actual = store.state.search)
     }
 
+    /** Verifies that the count the list saves in the storage file reaches the state. */
+    @Test
+    fun countFollowsFile() = runUnitTest {
+        val store = taskFiltersStore()
+        testScheduler.advanceUntilIdle()
+
+        AppFile.TaskPreferences.saveCount(count = 3)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(expected = 3, actual = store.state.count)
+    }
+
     /** Verifies that without a storage file the sorting and property filters still apply to the state. */
     @Test
     fun inMemory() = runUnitTest {

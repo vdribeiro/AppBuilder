@@ -69,7 +69,7 @@ class ChangePasswordScreenStore(
         when (result) {
             is PasswordResult.Success -> router.back()
             else -> {
-                val (message, messageArgs) = result.toMessage()
+                val [message, messageArgs] = result.toMessage()
                 updateState { it.copy(loading = false, message = message, messageArgs = messageArgs) }
             }
         }

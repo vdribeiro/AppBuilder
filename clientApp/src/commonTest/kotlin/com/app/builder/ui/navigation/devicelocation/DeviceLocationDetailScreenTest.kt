@@ -66,7 +66,7 @@ class DeviceLocationDetailScreenTest: TestCase() {
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = stored)
-        val (store, sessionStore) = setDeviceLocationDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setDeviceLocationDetailScreen(useCases = useCases)
 
         assertTrue(actual = router.backStack.isEmpty())
         waitUntil { store.state.deviceLocation != null && store.state.userNames[stored.userUuid] != null && sessionStore.state.account != null }
@@ -100,7 +100,7 @@ class DeviceLocationDetailScreenTest: TestCase() {
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.credentials)
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = stored.copy(userUuid = FakeData.user.uuid))
-        val (store, sessionStore) = setDeviceLocationDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setDeviceLocationDetailScreen(useCases = useCases)
 
         waitUntil { store.state.deviceLocation != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "device_location_latitude").assertIsDisplayed()

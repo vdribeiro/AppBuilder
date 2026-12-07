@@ -79,7 +79,7 @@ class ConfigUseCasesTest: TestCase() {
             "updateClientConfigs" to configUseCases.updateClientConfigs(configs = ClientConfigs.value),
             "updateServerFeatureFlags" to configUseCases.updateServerFeatureFlags(flags = ServerFlags.value),
             "updateServerConfigs" to configUseCases.updateServerConfigs(configs = ServerConfigs.value)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 
     /** Verifies that a signaled update restores the persisted record while observing. */

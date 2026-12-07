@@ -48,7 +48,7 @@ fun Avatar(
     val typography = LocalTypography.current
     val density = LocalDensity.current
 
-    val (containerColor, onContainerColor) = avatarColors(name = name, colorScheme = colorScheme)
+    val [containerColor, onContainerColor] = avatarColors(name = name, colorScheme = colorScheme)
     val scaledFontSize = with(receiver = density) { (size * 0.5f).toSp() }
 
     Box(

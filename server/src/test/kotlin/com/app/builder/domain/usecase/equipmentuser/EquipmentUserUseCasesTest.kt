@@ -88,6 +88,6 @@ class EquipmentUserUseCasesTest: TestCase() {
             "getEquipmentUsers" to equipmentUserUseCases.getEquipmentUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getEquipmentUser" to equipmentUserUseCases.getEquipmentUser(uuid = FakeData.equipmentUser.uuid),
             "upsertEquipmentUser" to equipmentUserUseCases.upsertEquipmentUser(equipmentUser = FakeData.equipmentUser)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

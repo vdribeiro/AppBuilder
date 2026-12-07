@@ -277,7 +277,7 @@ class AuthenticationGateway(
     override suspend fun changePassword(passwordChange: PasswordChange): PasswordChangeOutcome = withContext(context = Dispatcher.IO) {
         val now = now()
 
-        val (session, account) = database.safeTransaction {
+        val [session, account] = database.safeTransaction {
             val session = findSession(refreshToken = passwordChange.refreshToken, now = now)
                 ?.takeIf { it[UserSessionTable.expiresAt] >= now }
                 ?: return@safeTransaction null

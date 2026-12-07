@@ -70,7 +70,7 @@ fun DeviceLocationCard(
                 "device_location_user_name" to userName,
                 "device_location_device_time" to deviceTime?.let { getDateTime(utc = it) },
                 "device_location_fix_time" to fixTime?.let { getDateTime(utc = it) },
-            ).forEach { (label, value) ->
+            ).forEach { [label, value] ->
                 value?.let {
                     FieldValue(
                         modifier = Modifier.testTag(tag = label),
@@ -93,7 +93,7 @@ fun DeviceLocationCard(
                 "device_location_bearing" to bearing?.let { "$it°" },
                 "device_location_speed" to speed?.let { "$it m/s" },
                 "device_location_provider" to provider,
-            ).forEach { (label, value) ->
+            ).forEach { [label, value] ->
                 value?.let {
                     FieldValue(
                         modifier = Modifier.testTag(tag = label),

@@ -43,7 +43,7 @@ class FileTest: TestCase() {
         val content = "file content".encodeToByteArray()
 
         val upload = client.ktorPost(urlString = "${URL.Files.path}/$uuid") {
-            registryHeaders().forEach { (key, value) -> header(key = key.header, value = value) }
+            registryHeaders().forEach { [key, value] -> header(key = key.header, value = value) }
             fileName(name = "notes.txt")
             contentType(type = ContentType.Text.Plain)
             setBody(body = content)

@@ -58,7 +58,7 @@ fun ComponentsShowcase() {
         NavigationRail(
             scrollable = true,
             items = persistentListOf(
-                *railSections.mapIndexed { index, (label, icon, _) ->
+                *railSections.mapIndexed { index, [label, icon, _] ->
                     NavigationItem(
                         text = label,
                         icon = icon,
@@ -69,7 +69,7 @@ fun ComponentsShowcase() {
             )
         )
         LazyColumn(state = state) {
-            railSections.forEach { (title, _, content) ->
+            railSections.forEach { [title, _, content] ->
                 item { CategorySection(title = title, content = content) }
             }
         }

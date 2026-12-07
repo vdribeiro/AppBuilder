@@ -121,6 +121,6 @@ class DeviceTokenUseCasesTest: TestCase() {
             "registerToken" to deviceTokenUseCases.registerToken(userUuid = FakeData.user.uuid, registration = DeviceToken(deviceUuid = uuid(), token = "token")),
             "getTokens" to deviceTokenUseCases.getTokens(userUuid = FakeData.user.uuid),
             "removeToken" to deviceTokenUseCases.removeToken(token = "token")
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

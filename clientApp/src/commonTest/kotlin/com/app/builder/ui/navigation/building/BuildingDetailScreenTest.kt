@@ -236,7 +236,7 @@ class BuildingDetailScreenTest: TestCase() {
     /** Verifies that a user with write permission views the building read only, with the edit and delete buttons available. */
     @Test
     fun viewBuilding() = runUITest {
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = storedBuildingUseCases())
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = storedBuildingUseCases())
 
         waitUntil { store.state.building != null && sessionStore.state.account != null }
         assertFalse(actual = store.state.editing)
@@ -251,7 +251,7 @@ class BuildingDetailScreenTest: TestCase() {
     /** Verifies that a user with only read permission views the building read only, without any of the edit buttons. */
     @Test
     fun readOnlyBuilding() = runUITest {
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = storedBuildingUseCases(credentials = FakeData.credentials))
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = storedBuildingUseCases(credentials = FakeData.credentials))
 
         waitUntil { store.state.building != null && sessionStore.state.user?.name == FakeData.user.name && store.state.equipmentLinks.canRead }
         onNodeWithText(text = FakeData.building.name).assert(matcher = !hasSetTextAction())
@@ -266,7 +266,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun viewFollowsBuilding() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null }
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building.copy(name = "Remote title"))
@@ -279,7 +279,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun editBuilding() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -306,7 +306,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun saveBuilding() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -327,7 +327,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun cancelEdit() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -352,7 +352,7 @@ class BuildingDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.BuildingList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.BuildingDetail(uuid = FakeData.building.uuid.toString()), option = Router.NavOption.ADD)
 
-        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null }
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
@@ -370,7 +370,7 @@ class BuildingDetailScreenTest: TestCase() {
         val useCases = storedBuildingUseCases()
         val deletedBuilding = FakeData.building.copy(deletedAt = now())
         useCases.buildingUseCases.upsertBuilding(building = deletedBuilding)
-        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building?.deletedAt != null }
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
@@ -388,7 +388,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun missingBuilding() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = useCases, buildingUuid = uuid())
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases, buildingUuid = uuid())
 
         waitUntil { sessionStore.state.account != null && store.state.writable }
         waitForIdle()
@@ -402,7 +402,7 @@ class BuildingDetailScreenTest: TestCase() {
     fun newBuilding() = runUITest {
         val useCases = storedBuildingUseCases()
         val buildingUuid = uuid()
-        val (store, _) = setBuildingDetailScreen(useCases = useCases, buildingUuid = buildingUuid, new = true)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases, buildingUuid = buildingUuid, new = true)
 
         waitUntil { store.state.building != null && store.state.writable }
         assertTrue(actual = store.state.editing)
@@ -421,7 +421,7 @@ class BuildingDetailScreenTest: TestCase() {
     fun saveNewBuilding() = runUITest {
         val useCases = storedBuildingUseCases()
         val buildingUuid = uuid()
-        val (store, _) = setBuildingDetailScreen(useCases = useCases, buildingUuid = buildingUuid, new = true)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases, buildingUuid = buildingUuid, new = true)
 
         waitUntil { store.state.building != null && store.state.writable }
         onAllNodes(matcher = hasSetTextAction()).onFirst().performTextReplacement(text = "New title")
@@ -445,7 +445,7 @@ class BuildingDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.BuildingList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.BuildingDetail(uuid = buildingUuid.toString(), new = true), option = Router.NavOption.ADD)
 
-        val (store, _) = setBuildingDetailScreen(useCases = useCases, buildingUuid = buildingUuid, new = true)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases, buildingUuid = buildingUuid, new = true)
 
         waitUntil { store.state.building != null && store.state.writable }
         onNodeWithTag(testTag = "action_cancel").performClick()
@@ -459,7 +459,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun changeCoordinates() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null }
         onNodeWithText(text = FakeData.building.latitude.toString()).assertIsDisplayed()
@@ -502,7 +502,7 @@ class BuildingDetailScreenTest: TestCase() {
             ("north" to "0") to (true to false),
             ("" to "0") to (true to false),
             ("0" to "") to (false to true)
-        ).forEach { (coordinates, errors) ->
+        ).forEach { [coordinates, errors] ->
             store.send(action = BuildingDetailScreenAction.ChangeLatitude(latitude = coordinates.first))
             store.send(action = BuildingDetailScreenAction.ChangeLongitude(longitude = coordinates.second))
             assertEquals(expected = errors, actual = store.state.latitudeError to store.state.longitudeError, message = "$coordinates")
@@ -609,7 +609,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun useLocationHiddenWithoutProvider() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -622,7 +622,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun useLocationFillsTheCoordinates() = runUITest {
         ClientFlags.set { it.copy(locationCapture = true) }
-        val (store, _) = setBuildingDetailScreen(
+        val [store, _] = setBuildingDetailScreen(
             useCases = storedBuildingUseCases(),
             deviceLocationProvider = AvailableDeviceLocationProvider(),
             permissionManager = GrantingPermissionManager(),
@@ -650,7 +650,7 @@ class BuildingDetailScreenTest: TestCase() {
     /** Verifies that the use-my-location button shows a message when the location permission is denied. */
     @Test
     fun useLocationWithoutPermissionShowsAMessage() = runUITest {
-        val (store, _) = setBuildingDetailScreen(useCases = storedBuildingUseCases(), deviceLocationProvider = AvailableDeviceLocationProvider())
+        val [store, _] = setBuildingDetailScreen(useCases = storedBuildingUseCases(), deviceLocationProvider = AvailableDeviceLocationProvider())
 
         waitUntil { store.state.building != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -664,7 +664,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun useLocationWithoutLocationShowsAMessage() = runUITest {
         ClientFlags.set { it.copy(locationCapture = true) }
-        val (store, _) = setBuildingDetailScreen(
+        val [store, _] = setBuildingDetailScreen(
             useCases = storedBuildingUseCases(),
             deviceLocationProvider = AvailableDeviceLocationProvider(),
             permissionManager = GrantingPermissionManager()
@@ -682,7 +682,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun showMapOnlyWhileViewing() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, _) = setBuildingDetailScreen(useCases = useCases)
+        val [store, _] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null }
         onNodeWithTag(testTag = "building_show_map").assertExists()
@@ -715,7 +715,7 @@ class BuildingDetailScreenTest: TestCase() {
     fun addEquipment() = runUITest {
         val useCases = storedBuildingUseCases()
         useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
-        val (store, sessionStore, equipmentPickerStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore, equipmentPickerStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null && equipmentPickerStore.state.candidates.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "building_equipments").assertIsDisplayed()
@@ -779,7 +779,7 @@ class BuildingDetailScreenTest: TestCase() {
         val useCases = storedBuildingUseCases(credentials = FakeData.credentials)
         useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
         useCases.buildingEquipmentUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment)
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipments.isNotEmpty() && sessionStore.state.user?.name == FakeData.user.name && store.state.equipmentLinks.canRead }
         onNodeWithText(text = FakeData.equipment.name).assertIsDisplayed()
@@ -830,7 +830,7 @@ class BuildingDetailScreenTest: TestCase() {
     fun equipmentSectionHiddenWhenFlagDisabled() = runUITest {
         ClientFlags.set { it.copy(buildingEquipments = false) }
         val useCases = storedBuildingUseCases()
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "building_equipments").assertDoesNotExist()
@@ -840,7 +840,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun equipmentSectionHidesWhenFlagIsDisabledWhileShowing() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "building_equipments").assertExists()
@@ -859,7 +859,7 @@ class BuildingDetailScreenTest: TestCase() {
     fun addMaterial() = runUITest {
         val useCases = storedBuildingUseCases()
         useCases.materialUseCases.upsertMaterial(material = FakeData.material)
-        val (store, sessionStore, _, materialPickerStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore, _, materialPickerStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null && materialPickerStore.state.candidates.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "building_materials").assertIsDisplayed()
@@ -946,7 +946,7 @@ class BuildingDetailScreenTest: TestCase() {
         val useCases = storedBuildingUseCases(credentials = FakeData.credentials)
         useCases.materialUseCases.upsertMaterial(material = FakeData.material)
         useCases.buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial)
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.materials.isNotEmpty() && sessionStore.state.user?.name == FakeData.user.name && store.state.materialLinks.canRead }
         onNodeWithText(text = FakeData.material.name).assertIsDisplayed()
@@ -980,7 +980,7 @@ class BuildingDetailScreenTest: TestCase() {
     fun materialSectionHiddenWhenFlagDisabled() = runUITest {
         ClientFlags.set { it.copy(buildingMaterials = false) }
         val useCases = storedBuildingUseCases()
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "building_equipments").assertExists()
@@ -993,7 +993,7 @@ class BuildingDetailScreenTest: TestCase() {
         val useCases = storedBuildingUseCases()
         useCases.userUseCases.upsertUser(user = FakeData.user)
         useCases.buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser)
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.users.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "building_users").assertExists()
@@ -1006,7 +1006,7 @@ class BuildingDetailScreenTest: TestCase() {
     @Test
     fun addUser() = runUITest {
         val useCases = storedBuildingUseCases()
-        val (store, sessionStore, _, _, userPickerStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore, _, _, userPickerStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null && userPickerStore.state.candidates.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "building_users").assertExists()
@@ -1076,7 +1076,7 @@ class BuildingDetailScreenTest: TestCase() {
         val useCases = storedBuildingUseCases(credentials = FakeData.credentials)
         useCases.userUseCases.upsertUser(user = FakeData.user)
         useCases.buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser)
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.users.isNotEmpty() && sessionStore.state.user?.name == FakeData.user.name && store.state.userLinks.canRead }
         onNodeWithTag(testTag = "building_users_${FakeData.user.uuid}").assertExists()
@@ -1089,7 +1089,7 @@ class BuildingDetailScreenTest: TestCase() {
     fun userSectionHiddenWhenFlagDisabled() = runUITest {
         ClientFlags.set { it.copy(buildingUsers = false) }
         val useCases = storedBuildingUseCases()
-        val (store, sessionStore) = setBuildingDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.building != null && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "building_equipments").assertExists()
@@ -1116,7 +1116,7 @@ class BuildingDetailScreenTest: TestCase() {
         val useCases = storedBuildingUseCases()
         useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
         useCases.buildingEquipmentUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment)
-        val (store) = setBuildingDetailScreen(useCases = useCases)
+        val [store] = setBuildingDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipments.isNotEmpty() && store.state.equipmentLinks.canRead }
         onNodeWithTag(testTag = "building_equipments_${FakeData.equipment.uuid}").assertExists()
@@ -1135,7 +1135,7 @@ class BuildingDetailScreenTest: TestCase() {
     /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
     @Test
     fun metadataSectionExpandsAndCollapses() = runUITest {
-        val (store) = setBuildingDetailScreen(useCases = storedBuildingUseCases())
+        val [store] = setBuildingDetailScreen(useCases = storedBuildingUseCases())
 
         waitUntil { store.state.building != null }
         onNodeWithTag(testTag = "section_metadata").assertExists()

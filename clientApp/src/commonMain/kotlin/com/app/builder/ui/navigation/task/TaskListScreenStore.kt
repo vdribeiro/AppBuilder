@@ -65,14 +65,14 @@ class TaskListScreenStore(
             flow2 = actionBarDataFlow,
         ) { tasks, actionBarData ->
             tasks to actionBarData
-        }.mapLatest { (tasks, actionBarData) ->
+        }.mapLatest { [tasks, actionBarData] ->
             tasks.filtered(actionBarData = actionBarData) to actionBarData
         }
 
         combine(
             flow = tasksActionBarFlow,
             flow2 = selectedUuidFlow
-        ) { (tasks, actionBar), selectedUuid ->
+        ) { [tasks, actionBar], selectedUuid ->
             tasks
                 .map { it.toTaskItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
                 .toPersistentList()
@@ -80,6 +80,7 @@ class TaskListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterTasks") { tasks ->
                 updateState { it.copy(tasks = tasks) }
+                AppFile.TaskPreferences.saveCount(count = tasks.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

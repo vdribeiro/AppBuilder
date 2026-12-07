@@ -88,6 +88,6 @@ class BuildingMaterialUseCasesTest: TestCase() {
             "getBuildingMaterials" to buildingMaterialUseCases.getBuildingMaterials(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getBuildingMaterial" to buildingMaterialUseCases.getBuildingMaterial(uuid = FakeData.buildingMaterial.uuid),
             "upsertBuildingMaterial" to buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

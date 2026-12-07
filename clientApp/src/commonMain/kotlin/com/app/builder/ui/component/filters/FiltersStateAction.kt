@@ -70,6 +70,7 @@ sealed interface FiltersAction {
  * @property visibleProperties Property keys currently shown as visible columns.
  * @property showDeletedToggle Whether the deleted items toggle should be shown among the filters.
  * @property showDeleted Whether deleted items are currently shown.
+ * @property count Number of items the list showed last, as the list saved it, or `null` until it saves one.
  */
 data class FiltersState(
     val properties: ImmutableMap<String, String> = persistentMapOf(),
@@ -82,4 +83,5 @@ data class FiltersState(
     val visibleProperties: ImmutableList<String> = persistentListOf(),
     val showDeletedToggle: Boolean = true,
     val showDeleted: Boolean = false,
+    val count: Int? = null,
 )

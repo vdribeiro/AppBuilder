@@ -26,7 +26,7 @@ fun StoreFiltersButton(filtersStore: Store<FiltersState, FiltersAction>) {
  *
  * @param filtersStore Store holding the list filters.
  * @param showDeletedToggle Whether to offer the deleted items toggle, when the filters offer it too.
- * @param count Number of items shown, or `null` to show the count the list reported to [filtersStore].
+ * @param count Number of items shown, or `null` to show the count the list saved in the filters of [filtersStore].
  */
 @Composable
 fun StoreFilters(filtersStore: Store<FiltersState, FiltersAction>, showDeletedToggle: Boolean = true, count: Int? = null) {

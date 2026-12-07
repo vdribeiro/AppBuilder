@@ -150,6 +150,6 @@ class DeviceLocationUseCasesTest: TestCase() {
             "getDeviceLocations" to deviceLocationUseCases.getDeviceLocations(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getDeviceLocation" to deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid),
             "upsertDeviceLocation" to deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

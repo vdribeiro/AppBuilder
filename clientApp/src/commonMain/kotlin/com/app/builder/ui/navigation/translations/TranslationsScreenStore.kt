@@ -71,7 +71,7 @@ class TranslationsScreenStore(
             flow2 = languageFlow
         ) { languages, locale ->
             languages to locale
-        }.observe(id = "languages") { (languages, locale) ->
+        }.observe(id = "languages") { [languages, locale] ->
             updateState { state ->
                 val selectedLanguage = state.selectedLanguage?.takeIf { it in languages }
                     ?: locale.takeIf { it in languages }
@@ -108,6 +108,7 @@ class TranslationsScreenStore(
                     val pending = state.translations.filter { it.pending }.associateBy { it.id }
                     state.copy(translations = translations.map { pending[it.id] ?: it }.toPersistentList())
                 }
+                AppFile.TranslationPreferences.saveCount(count = translations.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

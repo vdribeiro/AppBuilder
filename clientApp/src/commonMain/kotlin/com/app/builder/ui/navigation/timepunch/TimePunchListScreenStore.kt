@@ -96,14 +96,14 @@ class TimePunchListScreenStore(
             flow2 = actionBarDataFlow,
         ) { timePunches, actionBarData ->
             timePunches to actionBarData
-        }.mapLatest { (timePunches, actionBarData) ->
+        }.mapLatest { [timePunches, actionBarData] ->
             timePunches.filtered(actionBarData = actionBarData) to actionBarData
         }
 
         combine(
             flow = timePunchesActionBarFlow,
             flow2 = selectedUuidFlow
-        ) { (timePunches, actionBar), selectedUuid ->
+        ) { [timePunches, actionBar], selectedUuid ->
             timePunches
                 .map { it.toTimePunchItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
                 .toPersistentList()
@@ -111,6 +111,7 @@ class TimePunchListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterTimePunches") { timePunches ->
                 updateState { it.copy(timePunches = timePunches) }
+                AppFile.TimePunchPreferences.saveCount(count = timePunches.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

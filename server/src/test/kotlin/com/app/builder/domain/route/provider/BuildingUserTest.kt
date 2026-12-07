@@ -62,8 +62,8 @@ class BuildingUserTest: TestCase() {
             "link_reader" to mapOf(EntityType.BUILDING_USER to Permission.READ) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
             "link_writer" to mapOf(EntityType.BUILDING_USER to Permission.WRITE) to (HttpStatusCode.OK to HttpStatusCode.OK)
         )
-        cases.forEach { (user, expected) ->
-            val (username, permissions) = user
+        cases.forEach { [user, expected] ->
+            val [username, permissions] = user
             val auth = seedUser(registrationForm = FakeData.registrationForm(username = username, permissions = permissions))
             val client = createClient(token = auth.bearer.accessToken)
             val actual = client.get(request = request).status to client.post(request = request, body = FakeData.buildingUser).status

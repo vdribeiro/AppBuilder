@@ -82,7 +82,7 @@ class AuthenticationTest: TestCase() {
             " ".repeat(n = minLength) to PasswordFailure.TooShort(minLength = minLength),
             "a".repeat(n = minLength - 1) to PasswordFailure.TooShort(minLength = minLength),
             "a".repeat(n = 73) to PasswordFailure.TooLong
-        ).forEach { (password, failure) ->
+        ).forEach { [password, failure] ->
             val response = client.post(request = HttpRequest(url = URL.Register), body = form.copy(password = password))
             assertEquals(expected = HttpStatusCode.BadRequest, actual = response.status)
             assertEquals(expected = failure, actual = response.body<PasswordFailure>().unstamped())

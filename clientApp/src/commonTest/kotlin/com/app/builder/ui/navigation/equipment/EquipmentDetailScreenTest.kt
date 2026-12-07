@@ -180,7 +180,7 @@ class EquipmentDetailScreenTest: TestCase() {
     /** Verifies that a user with write permission views the equipment read only, with the edit and delete buttons available. */
     @Test
     fun viewEquipment() = runUITest {
-        val (store, sessionStore) = setEquipmentDetailScreen(useCases = storedEquipmentUseCases())
+        val [store, sessionStore] = setEquipmentDetailScreen(useCases = storedEquipmentUseCases())
 
         waitUntil { store.state.equipment != null && sessionStore.state.account != null }
         assertFalse(actual = store.state.editing)
@@ -195,7 +195,7 @@ class EquipmentDetailScreenTest: TestCase() {
     /** Verifies that a user with only read permission views the equipment read only, without any of the edit buttons. */
     @Test
     fun readOnlyEquipment() = runUITest {
-        val (store, sessionStore) = setEquipmentDetailScreen(useCases = storedEquipmentUseCases(credentials = FakeData.credentials))
+        val [store, sessionStore] = setEquipmentDetailScreen(useCases = storedEquipmentUseCases(credentials = FakeData.credentials))
 
         waitUntil { store.state.equipment != null && sessionStore.state.user?.name == FakeData.user.name && store.state.buildingLinks.canRead }
         onNodeWithText(text = FakeData.equipment.name).assert(matcher = !hasSetTextAction())
@@ -210,7 +210,7 @@ class EquipmentDetailScreenTest: TestCase() {
     @Test
     fun viewFollowsEquipment() = runUITest {
         val useCases = storedEquipmentUseCases()
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipment != null }
         useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment.copy(name = "Remote title"))
@@ -223,7 +223,7 @@ class EquipmentDetailScreenTest: TestCase() {
     @Test
     fun editEquipment() = runUITest {
         val useCases = storedEquipmentUseCases()
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipment != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -250,7 +250,7 @@ class EquipmentDetailScreenTest: TestCase() {
     @Test
     fun saveEquipment() = runUITest {
         val useCases = storedEquipmentUseCases()
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipment != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -271,7 +271,7 @@ class EquipmentDetailScreenTest: TestCase() {
     @Test
     fun cancelEdit() = runUITest {
         val useCases = storedEquipmentUseCases()
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipment != null }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -296,7 +296,7 @@ class EquipmentDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.EquipmentList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.EquipmentDetail(uuid = FakeData.equipment.uuid.toString()), option = Router.NavOption.ADD)
 
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipment != null }
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
@@ -314,7 +314,7 @@ class EquipmentDetailScreenTest: TestCase() {
         val useCases = storedEquipmentUseCases()
         val deletedEquipment = FakeData.equipment.copy(deletedAt = now())
         useCases.equipmentUseCases.upsertEquipment(equipment = deletedEquipment)
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipment?.deletedAt != null }
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
@@ -332,7 +332,7 @@ class EquipmentDetailScreenTest: TestCase() {
     @Test
     fun missingEquipment() = runUITest {
         val useCases = storedEquipmentUseCases()
-        val (store, sessionStore) = setEquipmentDetailScreen(useCases = useCases, equipmentUuid = uuid())
+        val [store, sessionStore] = setEquipmentDetailScreen(useCases = useCases, equipmentUuid = uuid())
 
         waitUntil { sessionStore.state.account != null && store.state.writable }
         waitForIdle()
@@ -346,7 +346,7 @@ class EquipmentDetailScreenTest: TestCase() {
     fun newEquipment() = runUITest {
         val useCases = storedEquipmentUseCases()
         val equipmentUuid = uuid()
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases, equipmentUuid = equipmentUuid, new = true)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases, equipmentUuid = equipmentUuid, new = true)
 
         waitUntil { store.state.equipment != null && store.state.writable }
         assertTrue(actual = store.state.editing)
@@ -365,7 +365,7 @@ class EquipmentDetailScreenTest: TestCase() {
     fun saveNewEquipment() = runUITest {
         val useCases = storedEquipmentUseCases()
         val equipmentUuid = uuid()
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases, equipmentUuid = equipmentUuid, new = true)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases, equipmentUuid = equipmentUuid, new = true)
 
         waitUntil { store.state.equipment != null && store.state.writable }
         onAllNodes(matcher = hasSetTextAction()).onFirst().performTextReplacement(text = "New title")
@@ -389,7 +389,7 @@ class EquipmentDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.EquipmentList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.EquipmentDetail(uuid = equipmentUuid.toString(), new = true), option = Router.NavOption.ADD)
 
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases, equipmentUuid = equipmentUuid, new = true)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases, equipmentUuid = equipmentUuid, new = true)
 
         waitUntil { store.state.equipment != null && store.state.writable }
         onNodeWithTag(testTag = "action_cancel").performClick()
@@ -403,7 +403,7 @@ class EquipmentDetailScreenTest: TestCase() {
     @Test
     fun changeStatus() = runUITest {
         val useCases = storedEquipmentUseCases()
-        val (store, _) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, _] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipment != null }
         onNodeWithText(text = "equipment_status").assertIsDisplayed()
@@ -427,7 +427,7 @@ class EquipmentDetailScreenTest: TestCase() {
         val useCases = storedEquipmentUseCases()
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
         useCases.buildingEquipmentUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment)
-        val (store, sessionStore) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.buildings.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "equipment_buildings").assertIsDisplayed()
@@ -459,7 +459,7 @@ class EquipmentDetailScreenTest: TestCase() {
     fun addBuilding() = runUITest {
         val useCases = storedEquipmentUseCases()
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
-        val (store, sessionStore, buildingPickerStore) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, sessionStore, buildingPickerStore] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipment != null && buildingPickerStore.state.candidates.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "equipment_buildings_link").assertDoesNotExist()
@@ -507,7 +507,7 @@ class EquipmentDetailScreenTest: TestCase() {
         val useCases = storedEquipmentUseCases()
         useCases.userUseCases.upsertUser(user = FakeData.user)
         useCases.equipmentUserUseCases.upsertEquipmentUser(equipmentUser = FakeData.equipmentUser)
-        val (store, sessionStore) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, sessionStore] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.users.isNotEmpty() && sessionStore.state.account != null && store.state.writable }
         onNodeWithTag(testTag = "equipment_users").assertExists()
@@ -520,7 +520,7 @@ class EquipmentDetailScreenTest: TestCase() {
     @Test
     fun addUser() = runUITest {
         val useCases = storedEquipmentUseCases()
-        val (store, sessionStore, _, userPickerStore) = setEquipmentDetailScreen(useCases = useCases)
+        val [store, sessionStore, _, userPickerStore] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.equipment != null }
         waitUntil { userPickerStore.state.candidates.isNotEmpty() }
@@ -586,7 +586,7 @@ class EquipmentDetailScreenTest: TestCase() {
         val useCases = storedEquipmentUseCases()
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
         useCases.buildingEquipmentUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment)
-        val (store) = setEquipmentDetailScreen(useCases = useCases)
+        val [store] = setEquipmentDetailScreen(useCases = useCases)
 
         waitUntil { store.state.buildings.isNotEmpty() && store.state.buildingLinks.canRead }
         onNodeWithTag(testTag = "equipment_buildings_${FakeData.building.uuid}").assertExists()
@@ -605,7 +605,7 @@ class EquipmentDetailScreenTest: TestCase() {
     /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
     @Test
     fun metadataSectionExpandsAndCollapses() = runUITest {
-        val (store) = setEquipmentDetailScreen(useCases = storedEquipmentUseCases())
+        val [store] = setEquipmentDetailScreen(useCases = storedEquipmentUseCases())
 
         waitUntil { store.state.equipment != null }
         onNodeWithTag(testTag = "section_metadata").assertExists()

@@ -115,7 +115,7 @@ class DeviceLocationListScreenTest: TestCase() {
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
-        val (store, sessionStore) = setDeviceLocationListScreen(useCases = useCases)
+        val [store, sessionStore] = setDeviceLocationListScreen(useCases = useCases)
 
         assertTrue(actual = router.backStack.isEmpty())
         waitUntil { store.state.deviceLocations.size == 1 && sessionStore.state.account != null }
@@ -143,7 +143,7 @@ class DeviceLocationListScreenTest: TestCase() {
         val otherDeviceLocation = FakeData.deviceLocation.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = otherDeviceLocation)
-        val (store, _) = setDeviceLocationListScreen(useCases = useCases)
+        val [store, _] = setDeviceLocationListScreen(useCases = useCases)
 
         waitUntil { store.state.deviceLocations.size == 2 }
         fun selectedUuids() = store.state.deviceLocations.filter { it.selected }.map { it.uuid }
@@ -170,7 +170,7 @@ class DeviceLocationListScreenTest: TestCase() {
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.credentials)
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
-        val (store, _) = setDeviceLocationListScreen(useCases = useCases)
+        val [store, _] = setDeviceLocationListScreen(useCases = useCases)
 
         waitUntil { store.state.deviceLocations.size == 1 }
         onNodeWithTag(testTag = "device_location_row_0").assertIsDisplayed()
@@ -180,7 +180,7 @@ class DeviceLocationListScreenTest: TestCase() {
     /** Verifies that the record button is hidden when the device can't provide a location. */
     @Test
     fun recordHiddenWithoutProvider() = runUITest {
-        val (store, _) = setDeviceLocationListScreen(useCases = loggedInUseCases())
+        val [store, _] = setDeviceLocationListScreen(useCases = loggedInUseCases())
 
         waitUntil { store.state.userUuid != null }
         onNodeWithTag(testTag = "device_location_record").assertDoesNotExist()
@@ -202,7 +202,7 @@ class DeviceLocationListScreenTest: TestCase() {
             bearing = null,
             speed = null,
         )
-        val (store, _) = setDeviceLocationListScreen(
+        val [store, _] = setDeviceLocationListScreen(
             useCases = loggedInUseCases(),
             deviceLocationProvider = AvailableDeviceLocationProvider(),
             permissionManager = GrantingPermissionManager(),
@@ -217,7 +217,7 @@ class DeviceLocationListScreenTest: TestCase() {
     /** Verifies that the record button shows a message when the location permission is denied. */
     @Test
     fun recordWithoutPermissionShowsAMessage() = runUITest {
-        val (store, _) = setDeviceLocationListScreen(useCases = loggedInUseCases(), deviceLocationProvider = AvailableDeviceLocationProvider())
+        val [store, _] = setDeviceLocationListScreen(useCases = loggedInUseCases(), deviceLocationProvider = AvailableDeviceLocationProvider())
 
         waitUntil { store.state.userUuid != null }
         onNodeWithTag(testTag = "device_location_record").performClick()
@@ -229,7 +229,7 @@ class DeviceLocationListScreenTest: TestCase() {
     @Test
     fun recordWithoutLocationShowsAMessage() = runUITest {
         ClientFlags.set { it.copy(locationCapture = true) }
-        val (store, _) = setDeviceLocationListScreen(
+        val [store, _] = setDeviceLocationListScreen(
             useCases = loggedInUseCases(),
             deviceLocationProvider = AvailableDeviceLocationProvider(),
             permissionManager = GrantingPermissionManager()

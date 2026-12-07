@@ -65,14 +65,14 @@ class MaterialListScreenStore(
             flow2 = actionBarDataFlow,
         ) { materials, actionBarData ->
             materials to actionBarData
-        }.mapLatest { (materials, actionBarData) ->
+        }.mapLatest { [materials, actionBarData] ->
             materials.filtered(actionBarData = actionBarData) to actionBarData
         }
 
         combine(
             flow = materialsActionBarFlow,
             flow2 = selectedUuidFlow
-        ) { (materials, actionBar), selectedUuid ->
+        ) { [materials, actionBar], selectedUuid ->
             materials
                 .map { it.toMaterialItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
                 .toPersistentList()
@@ -80,6 +80,7 @@ class MaterialListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterMaterials") { materials ->
                 updateState { it.copy(materials = materials) }
+                AppFile.MaterialPreferences.saveCount(count = materials.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

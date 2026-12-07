@@ -93,6 +93,6 @@ class AccountUseCasesTest: TestCase() {
         listOf(
             "getAccount" to accountUseCases.getAccount(userUuid = FakeData.user.uuid),
             "upsertAccount" to accountUseCases.upsertAccount(account = FakeData.account)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

@@ -36,7 +36,7 @@ class AccountPermissionTest: TestCase() {
         val throwable = assertNotNull(actual = readOnlyAccount.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.WRITE))
 
         assertEquals(expected = "User does not have WRITE permission for EQUIPMENT", actual = throwable.message)
-        val (message, reported) = errors.single()
+        val [message, reported] = errors.single()
         assertEquals(expected = "Invalid permissions", actual = message)
         assertSame(expected = throwable, actual = reported)
     }

@@ -65,14 +65,14 @@ class BuildingListScreenStore(
             flow2 = actionBarDataFlow,
         ) { buildings, actionBarData ->
             buildings to actionBarData
-        }.mapLatest { (buildings, actionBarData) ->
+        }.mapLatest { [buildings, actionBarData] ->
             buildings.filtered(actionBarData = actionBarData) to actionBarData
         }
 
         combine(
             flow = buildingsActionBarFlow,
             flow2 = selectedUuidFlow
-        ) { (buildings, actionBar), selectedUuid ->
+        ) { [buildings, actionBar], selectedUuid ->
             buildings
                 .map { it.toBuildingItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
                 .toPersistentList()
@@ -80,6 +80,7 @@ class BuildingListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterBuildings") { buildings ->
                 updateState { it.copy(buildings = buildings) }
+                AppFile.BuildingPreferences.saveCount(count = buildings.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

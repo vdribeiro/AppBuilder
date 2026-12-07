@@ -65,14 +65,14 @@ class EquipmentListScreenStore(
             flow2 = actionBarDataFlow,
         ) { equipments, actionBarData ->
             equipments to actionBarData
-        }.mapLatest { (equipments, actionBarData) ->
+        }.mapLatest { [equipments, actionBarData] ->
             equipments.filtered(actionBarData = actionBarData) to actionBarData
         }
 
         combine(
             flow = equipmentsActionBarFlow,
             flow2 = selectedUuidFlow
-        ) { (equipments, actionBar), selectedUuid ->
+        ) { [equipments, actionBar], selectedUuid ->
             equipments
                 .map { it.toEquipmentItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
                 .toPersistentList()
@@ -80,6 +80,7 @@ class EquipmentListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterEquipments") { equipments ->
                 updateState { it.copy(equipments = equipments) }
+                AppFile.EquipmentPreferences.saveCount(count = equipments.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

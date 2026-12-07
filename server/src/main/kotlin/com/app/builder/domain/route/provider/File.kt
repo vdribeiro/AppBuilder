@@ -151,7 +151,7 @@ fun Route.fileRoutes(
  */
 private fun ContentDisposition.fileName(): String? {
     val extended = parameter(name = ContentDisposition.Parameters.FileNameAsterisk) ?: return parameter(name = ContentDisposition.Parameters.FileName)
-    val (charset, _, value) = extended.split("'", limit = 3).takeIf { it.size == 3 } ?: return extended
+    val [charset, _, value] = extended.split("'", limit = 3).takeIf { it.size == 3 } ?: return extended
     if (!charset.equals(other = "utf-8", ignoreCase = true)) return null
     return runCatching { value.decodeURLPart() }.getOrNull()
 }

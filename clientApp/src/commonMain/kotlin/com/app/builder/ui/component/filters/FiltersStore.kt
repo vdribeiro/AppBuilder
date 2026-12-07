@@ -93,6 +93,7 @@ class FiltersStore(
         visibleProperties = data.visibleProperties.toPersistentList(),
         showDeleted = data.showDeleted,
         filtersExpanded = data.filtersExpanded,
+        count = data.count,
     )
 
     /**

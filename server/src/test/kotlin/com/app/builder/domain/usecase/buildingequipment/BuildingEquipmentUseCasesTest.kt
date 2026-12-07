@@ -88,6 +88,6 @@ class BuildingEquipmentUseCasesTest: TestCase() {
             "getBuildingEquipments" to buildingEquipmentUseCases.getBuildingEquipments(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getBuildingEquipment" to buildingEquipmentUseCases.getBuildingEquipment(uuid = FakeData.buildingEquipment.uuid),
             "upsertBuildingEquipment" to buildingEquipmentUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

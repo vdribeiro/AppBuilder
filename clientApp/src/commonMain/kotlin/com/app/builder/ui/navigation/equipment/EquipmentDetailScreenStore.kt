@@ -68,7 +68,7 @@ class EquipmentDetailScreenStore(
         combine(
             flow = authenticationUseCases.observeCurrentAccount(),
             flow2 = ClientFlags.flow
-        ) { account, flags -> account to flags }.observe(id = "current_account") { (account, flags) ->
+        ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
             val writable = account?.hasPermission(entityType = EntityType.EQUIPMENT, permission = Permission.WRITE) ?: false
             val buildingLinks = account.linkPermissions(enabled = flags.buildingEquipments, linked = EntityType.BUILDING, link = EntityType.BUILDING_EQUIPMENT)
             val userLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = EntityType.USER, link = EntityType.EQUIPMENT_USER)

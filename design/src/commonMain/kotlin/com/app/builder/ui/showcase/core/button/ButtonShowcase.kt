@@ -203,7 +203,7 @@ private fun ButtonGroupPreview() {
     ButtonGroup(
         variant = ButtonGroupVariant.STANDARD,
         items = persistentListOf(
-            *items.mapIndexed { index, (label, icon) ->
+            *items.mapIndexed { index, [label, icon] ->
                 ButtonGroupItem(
                     text = label,
                     icon = icon,
@@ -220,7 +220,7 @@ private fun ButtonGroupDisabledPreview() {
     ButtonGroup(
         variant = ButtonGroupVariant.STANDARD,
         items = persistentListOf(
-            *items.mapIndexed { index, (label, icon) ->
+            *items.mapIndexed { index, [label, icon] ->
                 ButtonGroupItem(
                     text = label,
                     icon = icon,
@@ -238,7 +238,7 @@ private fun ButtonGroupConnectedPreview() {
     ButtonGroup(
         variant = ButtonGroupVariant.CONNECTED,
         items = persistentListOf(
-            *items.mapIndexed { index, (label, icon) ->
+            *items.mapIndexed { index, [label, icon] ->
                 ButtonGroupItem(
                     text = label,
                     icon = icon,
@@ -255,7 +255,7 @@ private fun ButtonGroupConnectedDisabledPreview() {
     ButtonGroup(
         variant = ButtonGroupVariant.CONNECTED,
         items = persistentListOf(
-            *items.mapIndexed { index, (label, icon) ->
+            *items.mapIndexed { index, [label, icon] ->
                 ButtonGroupItem(
                     text = label,
                     icon = icon,
@@ -274,7 +274,7 @@ private fun ButtonGroupMultiSelectPreview() {
         variant = ButtonGroupVariant.CONNECTED,
         multiSelect = true,
         items = persistentListOf(
-            *items.mapIndexed { index, (label, icon) ->
+            *items.mapIndexed { index, [label, icon] ->
                 ButtonGroupItem(
                     text = label,
                     icon = icon,
@@ -292,7 +292,7 @@ private fun ButtonGroupMultiSelectDisabledPreview() {
         variant = ButtonGroupVariant.CONNECTED,
         multiSelect = true,
         items = persistentListOf(
-            *items.mapIndexed { index, (label, icon) ->
+            *items.mapIndexed { index, [label, icon] ->
                 ButtonGroupItem(
                     text = label,
                     icon = icon,

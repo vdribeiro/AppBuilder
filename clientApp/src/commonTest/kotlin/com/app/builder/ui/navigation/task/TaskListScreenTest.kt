@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -78,6 +79,10 @@ class TaskListScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "task_list").assertIsDisplayed()
         onNodeWithTag(testTag = "task_list").count(count = 1)
+
+        waitUntil { filtersStore.state.count == 1 }
+        if (!filtersStore.state.filtersExpanded) onNodeWithTag(testTag = "action_expand").performClick()
+        onNodeWithTag(testTag = "action_count").assertTextEquals("1")
 
         onNodeWithTag(testTag = "task_row_0").assertIsDisplayed().performClick()
         val taskDetailScreen = Screen.TaskDetail(uuid = taskListScreenStore.state.tasks.first().uuid)

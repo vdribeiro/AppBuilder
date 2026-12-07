@@ -88,6 +88,6 @@ class BuildingUserUseCasesTest: TestCase() {
             "getBuildingUsers" to buildingUserUseCases.getBuildingUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getBuildingUser" to buildingUserUseCases.getBuildingUser(uuid = FakeData.buildingUser.uuid),
             "upsertBuildingUser" to buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

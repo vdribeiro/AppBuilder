@@ -94,14 +94,14 @@ class DeviceLocationListScreenStore(
             flow2 = actionBarDataFlow,
         ) { deviceLocations, actionBarData ->
             deviceLocations to actionBarData
-        }.mapLatest { (deviceLocations, actionBarData) ->
+        }.mapLatest { [deviceLocations, actionBarData] ->
             deviceLocations.filtered(actionBarData = actionBarData) to actionBarData
         }
 
         combine(
             flow = deviceLocationsActionBarFlow,
             flow2 = selectedUuidFlow
-        ) { (deviceLocations, actionBar), selectedUuid ->
+        ) { [deviceLocations, actionBar], selectedUuid ->
             deviceLocations
                 .map { it.toDeviceLocationItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
                 .toPersistentList()
@@ -109,6 +109,7 @@ class DeviceLocationListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterDeviceLocations") { deviceLocations ->
                 updateState { it.copy(deviceLocations = deviceLocations) }
+                AppFile.DeviceLocationPreferences.saveCount(count = deviceLocations.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
