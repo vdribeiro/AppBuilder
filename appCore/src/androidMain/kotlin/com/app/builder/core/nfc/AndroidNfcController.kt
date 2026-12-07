@@ -1,6 +1,7 @@
 package com.app.builder.core.nfc
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -16,6 +17,7 @@ import android.nfc.tech.NdefFormatable
 import com.app.builder.NfcInfo
 import com.app.builder.applicationContext
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -37,11 +39,25 @@ internal class AndroidNfcController: NfcController() {
     /** Handles the tags detected during the active scan or write session, or null while there is none. */
     @Volatile
     private var onTag: ((Tag) -> Unit)? = null
+    /** Whether the application is in the foreground. */
+    @Volatile
+    private var foreground: Boolean = false
+    /** Turns reader mode on or off as NFC is enabled or not, while the application is in the foreground. */
+    private val enabledJob: Job = scope.launch(context = Dispatcher.Main) {
+        Hardware.NFC.enabledFlow.collect { enabled ->
+            when {
+                !foreground -> Unit
+                enabled -> enableReaderMode()
+                else -> disableReaderMode()
+            }
+        }
+    }
 
     override val available: Boolean = adapter != null && adapter.isEnabled
 
     override fun platformDispose() {
         super.platformDispose()
+        enabledJob.cancel()
         activity = null
     }
 
@@ -60,12 +76,25 @@ internal class AndroidNfcController: NfcController() {
         onTag = { writeTag(tag = it, records = records, onResult = onResult) }
     }
 
+    /** Enables reader mode if NFC is enabled. */
+    internal fun onForeground() {
+        foreground = true
+        if (Hardware.NFC.enabled) enableReaderMode()
+    }
+
+    /** Stops the active session and disables reader mode. */
+    internal fun onBackground() {
+        foreground = false
+        stop()
+        disableReaderMode()
+    }
+
     /**
      * Enables reader mode against the current foreground activity for NFC-A, NFC-B, NFC-F and NFC-V tags.
      * Each detected tag goes to the active scan or write session, or to [TagProvider] while there is none.
      * Does nothing without an attached activity or an adapter.
      */
-    internal fun onForeground() {
+    private fun enableReaderMode() {
         val activity = this.activity ?: return
         val nfcAdapter = adapter ?: return
         val flags = NfcAdapter.FLAG_READER_NFC_A or
@@ -80,9 +109,8 @@ internal class AndroidNfcController: NfcController() {
         }
     }
 
-    /** Stops the active session and disables reader mode against the current foreground activity. */
-    internal fun onBackground() {
-        stop()
+    /** Disables reader mode against the current foreground activity. Does nothing without an attached activity or an adapter. */
+    private fun disableReaderMode() {
         val activity = this.activity ?: return
         val nfcAdapter = adapter ?: return
         runCatching {
