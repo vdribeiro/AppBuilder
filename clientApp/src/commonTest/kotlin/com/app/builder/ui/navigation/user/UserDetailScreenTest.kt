@@ -158,7 +158,7 @@ class UserDetailScreenTest: TestCase() {
     /** Verifies that a user with an active account is shown read only with its account, and can be edited but not deleted. */
     @Test
     fun viewUser() = runUITest {
-        val (store, _) = setUserDetailScreen(useCases = storedUserUseCases())
+        val [store, _] = setUserDetailScreen(useCases = storedUserUseCases())
 
         waitUntil { store.state.user != null && store.state.savedAccount != null && store.state.accountWritable }
         assertFalse(actual = store.state.editing)
@@ -178,7 +178,7 @@ class UserDetailScreenTest: TestCase() {
     /** Verifies that a user with only read permission views the user read only, without any of the edit buttons. */
     @Test
     fun readOnlyUser() = runUITest {
-        val (store, sessionStore) = setUserDetailScreen(useCases = storedUserUseCases(credentials = FakeData.credentials))
+        val [store, sessionStore] = setUserDetailScreen(useCases = storedUserUseCases(credentials = FakeData.credentials))
 
         waitUntil { store.state.user != null && store.state.accountReadable && sessionStore.state.user?.name == FakeData.user.name }
         assertFalse(actual = store.state.userWritable)
@@ -193,7 +193,7 @@ class UserDetailScreenTest: TestCase() {
     @Test
     fun viewFollowsUser() = runUITest {
         val useCases = storedUserUseCases()
-        val (store, _) = setUserDetailScreen(useCases = useCases)
+        val [store, _] = setUserDetailScreen(useCases = useCases)
 
         waitUntil { store.state.user != null }
         useCases.userUseCases.upsertUser(user = FakeData.user.copy(name = "Remote name"))
@@ -211,7 +211,7 @@ class UserDetailScreenTest: TestCase() {
     @Test
     fun saveUser() = runUITest {
         val useCases = storedUserUseCases()
-        val (store, _) = setUserDetailScreen(useCases = useCases)
+        val [store, _] = setUserDetailScreen(useCases = useCases)
 
         waitUntil { store.state.savedAccount != null && store.state.accountWritable }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -240,7 +240,7 @@ class UserDetailScreenTest: TestCase() {
     @Test
     fun disableAccount() = runUITest {
         val useCases = storedUserUseCases()
-        val (store, _) = setUserDetailScreen(useCases = useCases)
+        val [store, _] = setUserDetailScreen(useCases = useCases)
 
         waitUntil { store.state.savedAccount != null && store.state.accountWritable }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -259,7 +259,7 @@ class UserDetailScreenTest: TestCase() {
     @Test
     fun saveUserOffline() = runUITest {
         val useCases = storedUserUseCases()
-        val (store, _) = setUserDetailScreen(useCases = useCases)
+        val [store, _] = setUserDetailScreen(useCases = useCases)
 
         waitUntil { store.state.savedAccount != null && store.state.accountWritable }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -281,7 +281,7 @@ class UserDetailScreenTest: TestCase() {
     @Test
     fun cancelEdit() = runUITest {
         val useCases = storedUserUseCases()
-        val (store, _) = setUserDetailScreen(useCases = useCases)
+        val [store, _] = setUserDetailScreen(useCases = useCases)
 
         waitUntil { store.state.savedAccount != null && store.state.accountWritable }
         onNodeWithTag(testTag = "action_edit").performClick()
@@ -302,7 +302,7 @@ class UserDetailScreenTest: TestCase() {
     fun newUser() = runUITest {
         val useCases = storedUserUseCases()
         val userUuid = uuid()
-        val (store, _) = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
 
         waitUntil { store.state.account != null }
         assertTrue(actual = store.state.editing)
@@ -322,7 +322,7 @@ class UserDetailScreenTest: TestCase() {
     fun saveNewUserWithoutAccount() = runUITest {
         val useCases = storedUserUseCases()
         val userUuid = uuid()
-        val (store, _) = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
 
         waitUntil { store.state.account != null }
         store.send(action = UserDetailScreenAction.ChangeName(name = "New user"))
@@ -340,7 +340,7 @@ class UserDetailScreenTest: TestCase() {
     fun saveNewUserWithAccount() = runUITest {
         val useCases = storedUserUseCases()
         val userUuid = uuid()
-        val (store, _) = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
 
         waitUntil { store.state.account != null }
         store.send(action = UserDetailScreenAction.ChangeName(name = "New user"))
@@ -361,7 +361,7 @@ class UserDetailScreenTest: TestCase() {
     fun saveNewUserWithRefusedPassword() = runUITest {
         val useCases = storedUserUseCases()
         val userUuid = uuid()
-        val (store, _) = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
 
         waitUntil { store.state.account != null }
         store.send(action = UserDetailScreenAction.ChangeName(name = "New user"))
@@ -383,7 +383,7 @@ class UserDetailScreenTest: TestCase() {
     fun saveNewUserOffline() = runUITest {
         val useCases = storedUserUseCases()
         val userUuid = uuid()
-        val (store, _) = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
 
         waitUntil { store.state.account != null }
         store.send(action = UserDetailScreenAction.ChangeUsername(username = "newuser"))
@@ -405,7 +405,7 @@ class UserDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.UserList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.UserDetail(uuid = userUuid.toString(), new = true), option = Router.NavOption.ADD)
 
-        val (store, _) = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
 
         waitUntil { store.state.user != null }
         onNodeWithTag(testTag = "action_cancel").performClick()
@@ -425,7 +425,7 @@ class UserDetailScreenTest: TestCase() {
         router.navigate(screen = Screen.UserList, option = Router.NavOption.ADD)
         router.navigate(screen = Screen.UserDetail(uuid = user.uuid.toString()), option = Router.NavOption.ADD)
 
-        val (store, _) = setUserDetailScreen(useCases = useCases, userUuid = user.uuid.toString())
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = user.uuid.toString())
 
         waitUntil { store.state.user != null && store.state.accountReadable }
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
@@ -442,7 +442,7 @@ class UserDetailScreenTest: TestCase() {
         val useCases = storedUserUseCases()
         val deletedUser = FakeData.user.copy(uuid = uuid(), deletedAt = now())
         useCases.userUseCases.upsertUser(user = deletedUser)
-        val (store, _) = setUserDetailScreen(useCases = useCases, userUuid = deletedUser.uuid.toString())
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = deletedUser.uuid.toString())
 
         waitUntil { store.state.user?.deletedAt != null }
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
@@ -461,7 +461,7 @@ class UserDetailScreenTest: TestCase() {
         val useCases = storedUserUseCases()
         val user = FakeData.user.copy(uuid = uuid())
         useCases.userUseCases.upsertUser(user = user)
-        val (store, _) = setUserDetailScreen(useCases = useCases, userUuid = user.uuid.toString())
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = user.uuid.toString())
 
         waitUntil { store.state.user != null && store.state.accountWritable }
         assertNull(actual = store.state.account)
@@ -476,7 +476,7 @@ class UserDetailScreenTest: TestCase() {
     /** Verifies that an invalid user UUID loads nothing. */
     @Test
     fun invalidUserUuid() = runUITest {
-        val (store, sessionStore) = setUserDetailScreen(useCases = storedUserUseCases(), userUuid = "invalid")
+        val [store, sessionStore] = setUserDetailScreen(useCases = storedUserUseCases(), userUuid = "invalid")
 
         waitUntil { sessionStore.state.account != null }
         waitForIdle()
@@ -488,7 +488,7 @@ class UserDetailScreenTest: TestCase() {
     /** Verifies that toggling a permission for an unknown entity type leaves the account unchanged. */
     @Test
     fun toggleUnknownPermission() = runUITest {
-        val (store, _) = setUserDetailScreen(useCases = storedUserUseCases())
+        val [store, _] = setUserDetailScreen(useCases = storedUserUseCases())
 
         waitUntil { store.state.account != null }
         val account = store.state.account
@@ -505,7 +505,7 @@ class UserDetailScreenTest: TestCase() {
         useCases.buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser)
         useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
         useCases.equipmentUserUseCases.upsertEquipmentUser(equipmentUser = FakeData.equipmentUser)
-        val (store, _) = setUserDetailScreen(useCases = useCases)
+        val [store, _] = setUserDetailScreen(useCases = useCases)
 
         waitUntil { store.state.buildings.isNotEmpty() && store.state.equipments.isNotEmpty() && store.state.buildingLinks.canRead && store.state.equipmentLinks.canRead }
         onNodeWithTag(testTag = "user_buildings").assertExists()
@@ -523,7 +523,7 @@ class UserDetailScreenTest: TestCase() {
     fun addBuilding() = runUITest {
         val useCases = storedUserUseCases()
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
-        val (store, _, buildingPickerStore) = setUserDetailScreen(useCases = useCases)
+        val [store, _, buildingPickerStore] = setUserDetailScreen(useCases = useCases)
 
         waitUntil { store.state.savedAccount != null && buildingPickerStore.state.candidates.isNotEmpty() && store.state.buildingLinks.canEdit }
         onNodeWithTag(testTag = "user_buildings_link").assertDoesNotExist()
@@ -547,7 +547,7 @@ class UserDetailScreenTest: TestCase() {
     fun addEquipment() = runUITest {
         val useCases = storedUserUseCases()
         useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
-        val (store, _, _, equipmentPickerStore) = setUserDetailScreen(useCases = useCases)
+        val [store, _, _, equipmentPickerStore] = setUserDetailScreen(useCases = useCases)
 
         waitUntil { store.state.savedAccount != null && equipmentPickerStore.state.candidates.isNotEmpty() && store.state.equipmentLinks.canEdit }
         onNodeWithTag(testTag = "user_equipments_link").assertDoesNotExist()
@@ -618,7 +618,7 @@ class UserDetailScreenTest: TestCase() {
         val useCases = storedUserUseCases()
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
         useCases.buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser)
-        val (store) = setUserDetailScreen(useCases = useCases)
+        val [store] = setUserDetailScreen(useCases = useCases)
 
         waitUntil { store.state.buildings.isNotEmpty() && store.state.buildingLinks.canRead }
         onNodeWithTag(testTag = "user_buildings_${FakeData.building.uuid}").assertExists()
@@ -637,7 +637,7 @@ class UserDetailScreenTest: TestCase() {
     /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */
     @Test
     fun metadataSectionExpandsAndCollapses() = runUITest {
-        val (store) = setUserDetailScreen(useCases = storedUserUseCases())
+        val [store] = setUserDetailScreen(useCases = storedUserUseCases())
 
         waitUntil { store.state.user != null }
         onNodeWithTag(testTag = "section_metadata").assertExists()

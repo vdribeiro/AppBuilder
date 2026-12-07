@@ -35,7 +35,7 @@ class SessionStore(
         combine(
             flow = authenticationUseCases.observeCurrentUser(),
             flow2 = authenticationUseCases.observeCurrentAccount()
-        ) { user, account -> user to account }.observe(id = "current_session") { (user, account) ->
+        ) { user, account -> user to account }.observe(id = "current_session") { [user, account] ->
             updateState { it.copy(loaded = true, user = user, account = account) }
         }
         authenticationUseCases.observeSessionExpired().observe(id = "session_expired") { sessionExpired ->

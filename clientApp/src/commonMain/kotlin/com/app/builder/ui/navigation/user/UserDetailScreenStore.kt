@@ -81,7 +81,7 @@ class UserDetailScreenStore(
         combine(
             flow = authenticationUseCases.observeCurrentAccount(),
             flow2 = ClientFlags.flow
-        ) { account, flags -> account to flags }.observe(id = "current_account") { (account, flags) ->
+        ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
             val userWritable = account?.hasPermission(entityType = EntityType.USER, permission = Permission.WRITE) ?: false
             val accountReadable = account?.hasPermission(entityType = EntityType.ACCOUNT, permission = Permission.READ) ?: false
             val accountWritable = account?.hasPermission(entityType = EntityType.ACCOUNT, permission = Permission.WRITE) ?: false

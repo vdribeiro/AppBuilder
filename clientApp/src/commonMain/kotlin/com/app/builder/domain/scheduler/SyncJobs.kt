@@ -145,7 +145,7 @@ internal suspend fun Scheduler.deleteStaleRows(
     delete: suspend (uuids: List<Uuid>) -> Unit
 ) {
     val before = now() - ServerConfigs.value.tombstoneRetention.milliseconds
-    val purged = getDeleted().filter { (_, deletedAt) -> deletedAt < before }.map { (uuid, _) -> uuid }
+    val purged = getDeleted().filter { [_, deletedAt] -> deletedAt < before }.map { [uuid, _] -> uuid }
     val unreceived = receivedUuids?.let { received -> getUuids().filterNot { it in received } }.orEmpty()
     val active = getActiveEntityUuids(entityType = entityType)
     ((purged + unreceived).toSet() - active).chunked(size = ClientConfigs.value.batchSize).forEach { delete(it) }

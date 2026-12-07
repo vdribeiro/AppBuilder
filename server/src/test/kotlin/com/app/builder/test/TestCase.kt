@@ -107,7 +107,7 @@ abstract class TestCase: SharedTestCase() {
         install(plugin = ContentNegotiation) { json() }
         if (registryHeaders) install(plugin = createClientPlugin(name = "RegistryHeaders") {
             onRequest { request, _ ->
-                registryHeaders().forEach { (key, value) -> if (!request.headers.contains(name = key.header)) request.headers.append(name = key.header, value = value) }
+                registryHeaders().forEach { [key, value] -> if (!request.headers.contains(name = key.header)) request.headers.append(name = key.header, value = value) }
             }
         })
         install(plugin = SSE)

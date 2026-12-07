@@ -105,6 +105,6 @@ class UserUseCasesTest: TestCase() {
             "getUsers" to userUseCases.getUsers(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getUser" to userUseCases.getUser(uuid = FakeData.user.uuid),
             "upsertUser" to userUseCases.upsertUser(user = FakeData.user)
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

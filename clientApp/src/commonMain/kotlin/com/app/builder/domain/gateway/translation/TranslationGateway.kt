@@ -208,7 +208,7 @@ class TranslationGateway(
         val remoteKeys = translations.map { it.languageIso to it.key }.toSet()
         localTranslationsMap.keys
             .filter { it !in remoteKeys }
-            .forEach { (languageIso, key) -> translationDao.deleteTranslation(languageIso = languageIso, key = key) }
+            .forEach { [languageIso, key] -> translationDao.deleteTranslation(languageIso = languageIso, key = key) }
         translations.forEach { translation ->
             val localTranslation = localTranslationsMap[translation.languageIso to translation.key]
             if (localTranslation == null || translation.modifiedAt >= localTranslation.modifiedAt) upsertTranslationInDatabase(translation = translation)

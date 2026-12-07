@@ -69,6 +69,6 @@ class TranslationUseCasesTest: TestCase() {
         listOf(
             "getTranslations" to translationUseCases.getTranslations(),
             "updateTranslation" to translationUseCases.updateTranslation(translation = FakeData.translations.first())
-        ).forEach { (name, outcome) -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+        ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }
 }

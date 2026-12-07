@@ -41,7 +41,7 @@ data class Translation(
  */
 fun decodeTranslations(value: String): List<Translation>? =
     decode<Map<String, Map<String, Map<String, String>>>>(value = value)?.values?.flatMap { keys ->
-        keys.flatMap { (key, values) ->
-            values.map { (languageIso, value) -> Translation(languageIso = languageIso, key = key, value = value) }
+        keys.flatMap { [key, values] ->
+            values.map { [languageIso, value] -> Translation(languageIso = languageIso, key = key, value = value) }
         }
     }

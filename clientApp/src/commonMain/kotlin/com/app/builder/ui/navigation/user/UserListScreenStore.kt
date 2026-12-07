@@ -65,14 +65,14 @@ class UserListScreenStore(
             flow2 = actionBarDataFlow,
         ) { users, actionBarData ->
             users to actionBarData
-        }.mapLatest { (users, actionBarData) ->
+        }.mapLatest { [users, actionBarData] ->
             users.filtered(actionBarData = actionBarData) to actionBarData
         }
 
         combine(
             flow = usersActionBarFlow,
             flow2 = selectedUuidFlow
-        ) { (users, actionBar), selectedUuid ->
+        ) { [users, actionBar], selectedUuid ->
             users
                 .map { it.toUserItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
                 .toPersistentList()
@@ -80,6 +80,7 @@ class UserListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterUsers") { users ->
                 updateState { it.copy(users = users) }
+                AppFile.UserPreferences.saveCount(count = users.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

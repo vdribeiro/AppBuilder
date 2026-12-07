@@ -66,7 +66,7 @@ fun unsecureUuid(): Uuid {
  * @return The [Uuid] of [uuids].
  */
 fun uuidOf(vararg uuids: Uuid): Uuid {
-    val (high, low) = murmur3(blocks = uuids.flatMap { uuid -> uuid.toLongs { msb, lsb -> listOf(msb, lsb) } }.toLongArray())
+    val [high, low] = murmur3(blocks = uuids.flatMap { uuid -> uuid.toLongs { msb, lsb -> listOf(msb, lsb) } }.toLongArray())
     // 4 bits to add the v8 identifier
     val version8 = 0x8000L
     // uuid identifier: sets top bit to 1, leaving 2nd bit as 0
