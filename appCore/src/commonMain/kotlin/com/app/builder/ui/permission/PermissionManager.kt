@@ -46,7 +46,7 @@ open class PermissionManager {
     suspend fun grantPermission(permission: Permission): Boolean {
         when (permission) {
             Permission.NOTIFICATIONS -> if (!ClientFlags.value.notifications) return false
-            Permission.CAMERA -> if (!Hardware.CAMERA.enabled) return false
+            Permission.CAMERA -> if (!ClientFlags.value.camera) return false
             Permission.LOCATION -> if (!Hardware.LOCATION.enabled) return false
         }
         return hasPermission(permission = permission) || mutex.withLock {

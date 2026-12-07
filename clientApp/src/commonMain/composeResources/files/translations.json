@@ -215,21 +215,8 @@
     "audio_shuffle":     { "en": "Shuffle", "pt": "Aleatório" }
   },
   "hardware": {
-    "hardware_nfc":                    { "en": "NFC", "pt": "NFC" },
-    "hardware_camera":                 { "en": "Camera", "pt": "Câmara" },
-    "hardware_audio":                  { "en": "Audio player", "pt": "Leitor de áudio" },
-    "hardware_location":               { "en": "Location", "pt": "Localização" },
-    "hardware_unavailable":            { "en": "Unavailable", "pt": "Indisponível" },
-    "hardware_state_idle":             { "en": "Idle", "pt": "Inativo" },
-    "hardware_state_scanning":         { "en": "Scanning", "pt": "A ler" },
-    "hardware_state_writing":          { "en": "Writing", "pt": "A escrever" },
-    "hardware_state_previewing":       { "en": "Previewing", "pt": "Em pré-visualização" },
-    "hardware_state_recording":        { "en": "Recording", "pt": "A gravar" },
-    "hardware_state_playing":          { "en": "Playing", "pt": "A reproduzir" },
-    "hardware_state_paused":           { "en": "Paused", "pt": "Em pausa" },
-    "hardware_state_active":           { "en": "Active", "pt": "Ativo" },
-    "hardware_permission_granted":     { "en": "Permission granted", "pt": "Permissão concedida" },
-    "hardware_permission_not_granted": { "en": "Permission not granted", "pt": "Permissão não concedida" }
+    "hardware_nfc":      { "en": "NFC", "pt": "NFC" },
+    "hardware_location": { "en": "Location", "pt": "Localização" }
   },
   "nfc": {
     "nfc_scan_tag":               { "en": "Scanning…", "pt": "A ler…" },

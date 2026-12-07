@@ -4,18 +4,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.app.builder.test.ExcludeFromTesting
 
-/** Desktop [PermissionManager] implementation. Desktop has no runtime permission model, so all permissions are treated as granted. */
+/** Desktop [PermissionManager] implementation. Desktop has no runtime permission model, so a permission is granted when desktop supports what it guards. */
 @ExcludeFromTesting
 private class DesktopPermissionManager: PermissionManager() {
     override suspend fun hasPermission(permission: Permission): Boolean {
         super.hasPermission(permission = permission)
-        return true
+        return permission.supported
     }
 
     override suspend fun requestPermission(permission: Permission): Boolean {
         super.requestPermission(permission = permission)
-        return true
+        return permission.supported
     }
+
+    /** Whether desktop supports what the permission guards. */
+    private val Permission.supported: Boolean
+        get() = when (this) {
+            Permission.NOTIFICATIONS -> true
+            Permission.CAMERA,
+            Permission.LOCATION -> false
+        }
 }
 
 @Composable
