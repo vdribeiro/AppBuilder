@@ -209,7 +209,7 @@ class UserProfileScreenTest: TestCase() {
         waitUntil { store.state.selectedLanguage == null }
     }
 
-    /** Verifies that the hardware section lists only NFC and the device location, each while its client flag is on, with the switch disabled for hardware the device lacks. */
+    /** Verifies that the device section lists only NFC and the device location, each while its client flag is on, with the switch disabled for hardware the device lacks. */
     @Test
     fun hardwareFollowsFlagsAndAvailability() = runUITest {
         val useCases = dependency.get()
@@ -230,7 +230,6 @@ class UserProfileScreenTest: TestCase() {
         }
 
         waitUntil { !store.state.guest }
-        onNodeWithText(text = "profile_hardware").performScrollTo().assertIsDisplayed()
         onNodeWithTag(testTag = "hardware_nfc").performScrollTo().assertIsDisplayed()
         onNodeWithTag(testTag = "hardware_nfc_switch").assertIsEnabled().assertIsOn()
         onNodeWithTag(testTag = "hardware_location").performScrollTo().assertIsDisplayed()

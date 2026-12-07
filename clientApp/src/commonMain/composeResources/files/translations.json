@@ -42,7 +42,6 @@
     "profile_notifications":   { "en": "Notifications", "pt": "Notificações" },
     "profile_logout":          { "en": "Logout", "pt": "Terminar sessão" },
     "profile_device":          { "en": "Device", "pt": "Dispositivo" },
-    "profile_hardware":        { "en": "Hardware", "pt": "Hardware" },
     "profile_language":        { "en": "Language", "pt": "Idioma" },
     "profile_language_en":     { "en": "English", "pt": "English" },
     "profile_language_pt":     { "en": "Português", "pt": "Português" },
