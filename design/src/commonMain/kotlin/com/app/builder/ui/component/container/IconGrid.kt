@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Layers
@@ -39,15 +41,17 @@ import com.app.builder.ui.getTranslation
  *
  * @property name The translation key of the cell's name, also the test tag of the cell.
  * @property icon The cell's icon.
+ * @property detail A line of text shown as it is under the name, or `null` to show none.
  */
 @Immutable
 data class IconGridCell(
     val name: String,
     val icon: ImageVector,
+    val detail: String? = null,
 )
 
 /**
- * A grid of square cells, each showing an icon over its name, filling the available width, with as many columns as fit.
+ * A scrollable grid of square cells, each showing an icon over its name, filling the available width, with as many columns as fit.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param cells The cells of the grid.
@@ -64,7 +68,10 @@ fun IconGrid(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val columns = ((maxWidth + SPACING) / (MIN_CELL_SIZE + SPACING)).toInt().coerceAtMost(maximumValue = cells.size).coerceAtLeast(minimumValue = 1)
 
-        Column(verticalArrangement = Arrangement.spacedBy(space = SPACING)) {
+        Column(
+            modifier = Modifier.verticalScroll(state = rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(space = SPACING),
+        ) {
             cells.chunked(size = columns).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -83,10 +90,11 @@ fun IconGrid(
                                     .fillMaxSize()
                                     .padding(all = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(space = 8.dp, alignment = Alignment.CenterVertically),
+                                verticalArrangement = Arrangement.spacedBy(space = 4.dp, alignment = Alignment.CenterVertically),
                             ) {
                                 Icon(modifier = Modifier.size(size = 40.dp), imageVector = cell.icon)
                                 Text(text = getTranslation(key = cell.name), textAlign = TextAlign.Center, maxLines = 2, style = typography.labelMedium)
+                                cell.detail?.let { Text(modifier = Modifier.testTag(tag = "${cell.name}_detail"), text = it, maxLines = 1, style = typography.labelSmall) }
                             }
                         }
                     }
@@ -98,7 +106,7 @@ fun IconGrid(
 }
 
 /** The smallest side of a cell, deciding how many columns fit. */
-private val MIN_CELL_SIZE = 104.dp
+private val MIN_CELL_SIZE = 120.dp
 
 /** The space between cells. */
 private val SPACING = 16.dp
@@ -109,7 +117,7 @@ private fun IconGridPreview() = Preview {
     IconGrid(
         cells = persistentListOf(
             IconGridCell(name = "Credits", icon = Icons.Default.Movie),
-            IconGridCell(name = "Stacker", icon = Icons.Default.Layers),
+            IconGridCell(name = "Stacker", icon = Icons.Default.Layers, detail = "Best: 12"),
             IconGridCell(name = "Clicker", icon = Icons.Default.TouchApp),
             IconGridCell(name = "Mayhem", icon = Icons.Default.Build),
         ),

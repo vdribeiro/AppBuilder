@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalAudioPlayer
 import com.app.builder.ui.LocalColorScheme
 import com.app.builder.ui.Preview
 
@@ -54,6 +56,7 @@ fun OnTimePunchGame(
     onScore: (Int) -> Unit = {},
 ) {
     val colorScheme = LocalColorScheme.current
+    val audioPlayer = LocalAudioPlayer.current
     var angle by remember { mutableFloatStateOf(value = 0f) }
     var target by remember { mutableFloatStateOf(value = 90f) }
     var score by remember { mutableIntStateOf(value = 0) }
@@ -71,6 +74,8 @@ fun OnTimePunchGame(
         }
     }
 
+    LaunchedEffect(key1 = audioPlayer) { audioPlayer.load(sounds = listOf(AudioResource.Click)) }
+
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(space = 16.dp),
@@ -82,6 +87,7 @@ fun OnTimePunchGame(
                 .weight(weight = 1f)
                 .fillMaxWidth()
                 .clickable(enabled = playing, interactionSource = null, indication = null) {
+                    audioPlayer.play(sound = AudioResource.Click)
                     val distance = abs(x = (angle - target + 540f) % 360f - 180f)
                     if (distance <= TOLERANCE) {
                         score++

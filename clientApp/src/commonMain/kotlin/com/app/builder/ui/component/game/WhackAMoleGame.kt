@@ -39,7 +39,7 @@ private const val ROUND_SECONDS = 30
 private const val GRID_SIDE = 3
 
 /**
- * A game where one cell of a grid breaks at a time and clicking it before the next one breaks fixes it and scores a point. A round lasts thirty seconds, and cells break faster as the score grows.
+ * A game where one cell of a grid breaks at a time and clicking it before the next one breaks fixes it and scores a point. A round starts after a countdown and lasts thirty seconds, and cells break faster as the score grows.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -55,6 +55,7 @@ fun WhackAMoleGame(
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
     var broken by remember { mutableStateOf<Int?>(value = null) }
+    var countdown by remember { mutableStateOf<Int?>(value = null) }
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
 
@@ -92,7 +93,14 @@ fun WhackAMoleGame(
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
+            GameCountdown(
+                count = countdown,
+                onCount = {
+                    countdown = it
+                    if (it == null) playing = true
+                },
+            )
+            if (countdown == null) Column(
                 modifier = Modifier.widthIn(max = 360.dp),
                 verticalArrangement = Arrangement.spacedBy(space = 8.dp),
             ) {
@@ -125,11 +133,12 @@ fun WhackAMoleGame(
         GameStart(
             hint = "game_whack_a_mole_hint",
             over = over,
-            enabled = !playing,
+            enabled = !playing && countdown == null,
             onStart = {
                 score = 0
                 over = false
-                playing = true
+                remaining = ROUND_SECONDS
+                countdown = COUNTDOWN_START
             },
         )
     }

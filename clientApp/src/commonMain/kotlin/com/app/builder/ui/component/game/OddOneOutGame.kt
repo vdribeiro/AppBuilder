@@ -94,7 +94,7 @@ private fun randomBoard(): OddBoard {
 }
 
 /**
- * A game where every cell of a board shows the same icon but one, and clicking the odd one scores a point and deals a new board. A round lasts thirty seconds, and a click on any other cell takes two seconds off it.
+ * A game where every cell of a board shows the same icon but one, and clicking the odd one scores a point and deals a new board. A round starts after a countdown and lasts thirty seconds, and a click on any other cell takes two seconds off it.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -110,6 +110,7 @@ fun OddOneOutGame(
     var board by remember { mutableStateOf<OddBoard?>(value = null) }
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
+    var countdown by remember { mutableStateOf<Int?>(value = null) }
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
 
@@ -136,7 +137,17 @@ fun OddOneOutGame(
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
+            GameCountdown(
+                count = countdown,
+                onCount = {
+                    countdown = it
+                    if (it == null) {
+                        board = randomBoard()
+                        playing = true
+                    }
+                },
+            )
+            if (countdown == null) Column(
                 modifier = Modifier.widthIn(max = 360.dp),
                 verticalArrangement = Arrangement.spacedBy(space = 8.dp),
             ) {
@@ -170,13 +181,12 @@ fun OddOneOutGame(
         GameStart(
             hint = "game_odd_one_out_hint",
             over = over,
-            enabled = !playing,
+            enabled = !playing && countdown == null,
             onStart = {
                 score = 0
                 remaining = ROUND_SECONDS
-                board = randomBoard()
                 over = false
-                playing = true
+                countdown = COUNTDOWN_START
             },
         )
     }

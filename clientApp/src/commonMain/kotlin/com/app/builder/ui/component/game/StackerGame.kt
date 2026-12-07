@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalAudioPlayer
 import com.app.builder.ui.LocalColorScheme
 import com.app.builder.ui.LocalShapes
 import com.app.builder.ui.Preview
@@ -55,6 +57,7 @@ fun StackerGame(
     onScore: (Int) -> Unit = {},
 ) {
     val colorScheme = LocalColorScheme.current
+    val audioPlayer = LocalAudioPlayer.current
     val shapes = LocalShapes.current
     val base = remember { StackerBlock(left = 0.25f, width = 0.5f) }
     var tower by remember { mutableStateOf(value = listOf(base)) }
@@ -85,6 +88,8 @@ fun StackerGame(
         }
     }
 
+    LaunchedEffect(key1 = audioPlayer) { audioPlayer.load(sounds = listOf(AudioResource.Click)) }
+
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(space = 16.dp),
@@ -96,6 +101,7 @@ fun StackerGame(
                 .weight(weight = 1f)
                 .fillMaxWidth()
                 .clickable(enabled = playing, interactionSource = null, indication = null) {
+                    audioPlayer.play(sound = AudioResource.Click)
                     val top = tower.last()
                     val left = max(a = position, b = top.left)
                     val right = min(a = position + top.width, b = top.left + top.width)

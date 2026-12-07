@@ -5,13 +5,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Cable
+import androidx.compose.material.icons.filled.Elevator
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.ViewWeek
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** The set of user-triggered intents available within an Easter egg game. */
@@ -62,5 +66,13 @@ enum class MiniGame(val translationKey: String, val icon: ImageVector) {
     /** Clicks as soon as an alarm goes off. */
     REACTION(translationKey = "easter_egg_reaction", icon = Icons.Default.Bolt),
     /** Finds the icon that differs from the rest. */
-    ODD_ONE_OUT(translationKey = "easter_egg_odd_one_out", icon = Icons.Default.Search)
+    ODD_ONE_OUT(translationKey = "easter_egg_odd_one_out", icon = Icons.Default.Search),
+    /** Turns cable pieces until the cable joins two corners. */
+    WIRE_CONNECT(translationKey = "easter_egg_wire_connect", icon = Icons.Default.Cable),
+    /** Moves falling shifts to fill rows. */
+    SHIFT_PLANNER(translationKey = "easter_egg_shift_planner", icon = Icons.Default.ViewWeek),
+    /** Types back a reading shown for a moment. */
+    METER_READING(translationKey = "easter_egg_meter_reading", icon = Icons.Default.Speed),
+    /** Sends a lift to pick passengers up and deliver them in time. */
+    ELEVATOR_DASH(translationKey = "easter_egg_elevator_dash", icon = Icons.Default.Elevator)
 }

@@ -7,7 +7,11 @@ import com.app.builder.ui.navigation.Screen
 
 /** The Easter egg routes. */
 fun EntryProviderScope<NavKey>.easterEggProvider() {
-    entry<Screen.EasterEgg> { EasterEggScreen() }
+    entry<Screen.EasterEgg> {
+        EasterEggScreen(
+            store = viewModel { EasterEggScreenStore() },
+        )
+    }
     entry<Screen.EasterEggGame> {
         EasterEggGameScreen(
             store = viewModel { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = it.game)) },

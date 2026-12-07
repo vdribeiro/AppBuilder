@@ -33,7 +33,7 @@ import com.app.builder.ui.getTranslation
 private const val ROUND_TENTHS = 100
 
 /**
- * A game counting how many times the punch button is clicked in a round of ten seconds.
+ * A game counting how many times the punch button is clicked in a round of ten seconds, which starts after a countdown.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -48,6 +48,7 @@ fun PunchClickerGame(
     val currentOnScore by rememberUpdatedState(newValue = onScore)
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_TENTHS) }
+    var countdown by remember { mutableStateOf<Int?>(value = null) }
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
 
@@ -74,7 +75,14 @@ fun PunchClickerGame(
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
-            Fab(
+            GameCountdown(
+                count = countdown,
+                onCount = {
+                    countdown = it
+                    if (it == null) playing = true
+                },
+            )
+            if (countdown == null) Fab(
                 modifier = Modifier
                     .testTag(tag = "punch_clicker_button")
                     .size(size = 160.dp),
@@ -86,11 +94,12 @@ fun PunchClickerGame(
         GameStart(
             hint = "game_punch_clicker_hint",
             over = over,
-            enabled = !playing,
+            enabled = !playing && countdown == null,
             onStart = {
                 score = 0
                 over = false
-                playing = true
+                remaining = ROUND_TENTHS
+                countdown = COUNTDOWN_START
             },
         )
     }

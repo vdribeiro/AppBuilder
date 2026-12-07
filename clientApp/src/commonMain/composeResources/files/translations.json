@@ -106,6 +106,10 @@
     "easter_egg_sliding_tiles":  { "en": "Floor plan shuffle", "pt": "Planta baralhada" },
     "easter_egg_reaction":       { "en": "Alarm response", "pt": "Resposta ao alarme" },
     "easter_egg_odd_one_out":    { "en": "Spot the fault", "pt": "Encontra a falha" },
+    "easter_egg_wire_connect":   { "en": "Wire connect", "pt": "Liga os cabos" },
+    "easter_egg_shift_planner":  { "en": "Shift planner", "pt": "Planeador de turnos" },
+    "easter_egg_meter_reading":  { "en": "Meter reading", "pt": "Leitura do contador" },
+    "easter_egg_elevator_dash":  { "en": "Elevator dash", "pt": "Corrida do elevador" },
     "easter_egg_credits":        { "en": "Roll credits", "pt": "Ver créditos" }
   },
   "game": {
@@ -124,7 +128,11 @@
     "game_tag_catcher_hint":    { "en": "Move the phone under the falling tags. Three misses end the round.", "pt": "Mova o telemóvel para debaixo das etiquetas que caem. Três falhas terminam a ronda." },
     "game_sliding_tiles_hint":  { "en": "Slide the tiles into order. Fewer moves score more.", "pt": "Deslize as peças até ficarem por ordem. Menos jogadas valem mais pontos." },
     "game_reaction_hint":       { "en": "Wait for the alarm, then tap as fast as you can. Too early scores nothing.", "pt": "Espere pelo alarme e toque o mais depressa possível. Antes do tempo não pontua." },
-    "game_odd_one_out_hint":    { "en": "Tap the icon that differs from the rest. A wrong tap costs 2 seconds.", "pt": "Toque no ícone diferente dos restantes. Um toque errado custa 2 segundos." }
+    "game_odd_one_out_hint":    { "en": "Tap the icon that differs from the rest. A wrong tap costs 2 seconds.", "pt": "Toque no ícone diferente dos restantes. Um toque errado custa 2 segundos." },
+    "game_wire_connect_hint":   { "en": "Tap the pieces to turn them until the cable joins both corners.", "pt": "Toque nas peças para as rodar até o cabo ligar os dois cantos." },
+    "game_shift_planner_hint":  { "en": "Tap a column to move the falling shift there. Full rows clear and score.", "pt": "Toque numa coluna para mover o turno que cai. Linhas completas desaparecem e pontuam." },
+    "game_meter_reading_hint":  { "en": "Memorise the reading, then type it back. It gets longer each time.", "pt": "Memorize a leitura e escreva-a de seguida. Fica mais longa de cada vez." },
+    "game_elevator_dash_hint":  { "en": "Tap a floor to send the lift: pick the passenger up and take them to their floor in time.", "pt": "Toque num piso para enviar o elevador: recolha o passageiro e leve-o ao seu piso a tempo." }
   },
   "credits": {
     "credits_title":      { "en": "Credits", "pt": "Créditos" },
