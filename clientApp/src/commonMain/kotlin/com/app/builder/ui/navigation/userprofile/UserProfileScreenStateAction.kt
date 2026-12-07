@@ -1,8 +1,11 @@
 package com.app.builder.ui.navigation.userprofile
 
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import com.app.builder.AppInfo
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.getDeviceLanguage
 import com.app.builder.ui.core.image.Image
 
@@ -10,6 +13,13 @@ import com.app.builder.ui.core.image.Image
 sealed interface UserProfileScreenAction {
     /** Requests to open notification settings. */
     object Notifications: UserProfileScreenAction
+    /**
+     * Switches a hardware on or off for the current user on this device.
+     *
+     * @param hardware The hardware to switch.
+     * @param enabled `true` to switch it on, `false` to switch it off.
+     */
+    data class SetHardwareEnabled(val hardware: Hardware, val enabled: Boolean): UserProfileScreenAction
     /** Logs out the current user. */
     object Logout: UserProfileScreenAction
     /** Resets the app's local data. */
@@ -40,6 +50,7 @@ sealed interface UserProfileScreenAction {
  * @property languageDialogOpen Whether the language dialog is open.
  * @property pickedLanguage ISO code of the language picked in the language dialog, or `null` for the device language.
  * @property appVersion Current app version.
+ * @property disabledHardware The hardware the current user switched off on this device.
  */
 data class UserProfileScreenState(
     val guest: Boolean = true,
@@ -51,4 +62,5 @@ data class UserProfileScreenState(
     val languageDialogOpen: Boolean = false,
     val pickedLanguage: String? = null,
     val appVersion: String = AppInfo.VERSION,
+    val disabledHardware: ImmutableSet<Hardware> = persistentSetOf(),
 )

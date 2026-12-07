@@ -1,13 +1,16 @@
 package com.app.builder.ui.navigation.userprofile
 
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.firstOrNull
 import com.app.builder.Application
+import com.app.builder.core.hardware.DisabledHardware
 import com.app.builder.core.locale.Language
 import com.app.builder.core.locale.observeLanguage
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.resource.ImageResource
+import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
 import com.app.builder.ui.component.image.toImage
@@ -34,6 +37,7 @@ class UserProfileScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             UserProfileScreenAction.Notifications -> {} // TODO
+            is UserProfileScreenAction.SetHardwareEnabled -> setHardwareEnabled(action = action)
             UserProfileScreenAction.Logout -> logout()
             UserProfileScreenAction.Reset -> reset()
             UserProfileScreenAction.OpenLanguageDialog -> updateState { it.copy(languageDialogOpen = true, pickedLanguage = state.selectedLanguage) }
@@ -77,6 +81,10 @@ class UserProfileScreenStore(
             updateState { it.copy(languages = languages.toPersistentList()) }
         }
 
+        DisabledHardware.flow.observe(id = "disabled_hardware") { disabledHardware ->
+            updateState { it.copy(disabledHardware = disabledHardware.toPersistentSet()) }
+        }
+
         Telemetry.info(tag = TAG, message = "Setup complete")
     }
 
@@ -104,6 +112,21 @@ class UserProfileScreenStore(
 
         updateState { it.copy(languageDialogOpen = false) }
         translationUseCases.selectLanguage(languageIso = state.pickedLanguage)
+    }
+
+    /**
+     * Switches a hardware on or off for the current user on this device and saves the choice.
+     *
+     * @param action Action holding the hardware and its new value.
+     * @return The [Job] representing this execution.
+     */
+    private fun setHardwareEnabled(action: UserProfileScreenAction.SetHardwareEnabled): Job = launch(id = "setHardwareEnabled_${action.hardware}") {
+        Telemetry.info(tag = TAG, message = "Set ${action.hardware} enabled as ${action.enabled}")
+
+        if (!AppFile.HardwarePreferences.set(hardware = action.hardware, enabled = action.enabled)) {
+            return@launch Telemetry.error(tag = TAG, message = "Unable to save ${action.hardware} enabled as ${action.enabled}")
+        }
+        DisabledHardware.set { if (action.enabled) it - action.hardware else it + action.hardware }
     }
 
     /**

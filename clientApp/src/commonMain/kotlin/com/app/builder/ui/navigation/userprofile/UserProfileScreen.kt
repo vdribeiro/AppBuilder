@@ -1,5 +1,6 @@
 package com.app.builder.ui.navigation.userprofile
 
+import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
@@ -7,10 +8,14 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.AppInfo
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.hardware.Hardware
+import com.app.builder.ui.LocalNfcController
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.component.container.UserProfile
+import com.app.builder.ui.component.container.UserProfileHardware
 import com.app.builder.ui.component.overlay.LanguageDialog
+import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.navigation.open
@@ -31,6 +36,25 @@ fun UserProfileScreen(
     val flags by ClientFlags.flow.collectAsStateWithLifecycle()
     val router = LocalRouter.current
     val uri = LocalUriHandler.current
+    val deviceLocationProvider = LocalDeviceLocationProvider.current
+    val nfc = LocalNfcController.current
+
+    val hardware = buildList {
+        if (flags.locationCapture) add(
+            element = UserProfileHardware(
+                name = "hardware_location",
+                available = deviceLocationProvider.available,
+                enabled = Hardware.LOCATION !in state.disabledHardware,
+            )
+        )
+        if (flags.nfc) add(
+            element = UserProfileHardware(
+                name = "hardware_nfc",
+                available = nfc.available,
+                enabled = Hardware.NFC !in state.disabledHardware,
+            )
+        )
+    }.toImmutableList()
 
     Screen(
         onBackClick = { router.back() },
@@ -53,6 +77,15 @@ fun UserProfileScreen(
             appVersion = state.appVersion,
             onEditProfileClick = { router.navigate(screen = Screen.EditProfile) },
             onChangePasswordClick = { router.navigate(screen = Screen.ChangePassword) },
+            hardware = hardware,
+            onHardwareChange = { name, enabled ->
+                val hardware = when (name) {
+                    "hardware_nfc" -> Hardware.NFC
+                    "hardware_location" -> Hardware.LOCATION
+                    else -> null
+                }
+                hardware?.let { store.send(action = UserProfileScreenAction.SetHardwareEnabled(hardware = it, enabled = enabled)) }
+            },
             onNotificationsClick = if (flags.notifications) {
                 { store.send(action = UserProfileScreenAction.Notifications) }
             } else null,

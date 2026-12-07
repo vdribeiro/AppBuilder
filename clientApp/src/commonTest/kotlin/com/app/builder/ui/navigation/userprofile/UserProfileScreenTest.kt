@@ -2,20 +2,36 @@ package com.app.builder.ui.navigation.userprofile
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.firstOrNull
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.devicelocation.DeviceLocationProvider
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.Language
+import com.app.builder.core.nfc.NfcController
 import com.app.builder.domain.gateway.translation.toTranslationSchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.ui.LocalNfcController
+import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.navigation.Screen
+
+/** Reports itself as available, without reaching any platform NFC API. */
+private class FakeNfcController: NfcController() {
+    override val available: Boolean = true
+}
 
 class UserProfileScreenTest: TestCase() {
 
@@ -191,5 +207,70 @@ class UserProfileScreenTest: TestCase() {
         onNodeWithText(text = "language_dialog_apply").performClick()
 
         waitUntil { store.state.selectedLanguage == null }
+    }
+
+    /** Verifies that the hardware section lists only NFC and the device location, each while its client flag is on, with the switch disabled for hardware the device lacks. */
+    @Test
+    fun hardwareFollowsFlagsAndAvailability() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        ClientFlags.set { it.copy(nfc = true, camera = true, music = true, locationCapture = true) }
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI {
+            CompositionLocalProvider(
+                LocalNfcController provides FakeNfcController(),
+                LocalDeviceLocationProvider provides DeviceLocationProvider(),
+            ) {
+                UserProfileScreen(store = store)
+            }
+        }
+
+        waitUntil { !store.state.guest }
+        onNodeWithText(text = "profile_hardware").performScrollTo().assertIsDisplayed()
+        onNodeWithTag(testTag = "hardware_nfc").performScrollTo().assertIsDisplayed()
+        onNodeWithTag(testTag = "hardware_nfc_switch").assertIsEnabled().assertIsOn()
+        onNodeWithTag(testTag = "hardware_location").performScrollTo().assertIsDisplayed()
+        onNodeWithTag(testTag = "hardware_location_switch").assertIsNotEnabled()
+        onNodeWithTag(testTag = "hardware_camera").assertDoesNotExist()
+        onNodeWithTag(testTag = "hardware_audio").assertDoesNotExist()
+
+        ClientFlags.set { it.copy(nfc = false) }
+        waitForIdle()
+
+        onNodeWithTag(testTag = "hardware_nfc").assertDoesNotExist()
+    }
+
+    /** Verifies that a hardware switch turns the hardware off and on again for the current user. */
+    @Test
+    fun hardwareSwitch() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        ClientFlags.set { it.copy(nfc = true) }
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI {
+            CompositionLocalProvider(LocalNfcController provides FakeNfcController()) {
+                UserProfileScreen(store = store)
+            }
+        }
+
+        waitUntil { !store.state.guest }
+        assertTrue(actual = Hardware.NFC.enabled)
+
+        onNodeWithTag(testTag = "hardware_nfc_switch").performScrollTo().performClick()
+        waitUntil { Hardware.NFC in store.state.disabledHardware }
+        assertFalse(actual = Hardware.NFC.enabled)
+        onNodeWithTag(testTag = "hardware_nfc_switch").assertIsOff()
+
+        onNodeWithTag(testTag = "hardware_nfc_switch").performClick()
+        waitUntil { Hardware.NFC !in store.state.disabledHardware }
+        assertTrue(actual = Hardware.NFC.enabled)
     }
 }

@@ -1,11 +1,14 @@
 package com.app.builder.ui.component.container
 
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -14,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.image.Avatar
+import com.app.builder.ui.core.button.Switch
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.image.Image
@@ -21,6 +25,20 @@ import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.core.list.ListItem
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
+
+/**
+ * A hardware row of the [UserProfile].
+ *
+ * @property name The translation key of the hardware's name, also the test tag of its row.
+ * @property available Whether the hardware is available on this device.
+ * @property enabled Whether the hardware is switched on.
+ */
+@Immutable
+data class UserProfileHardware(
+    val name: String,
+    val available: Boolean = false,
+    val enabled: Boolean = true,
+)
 
 /**
  * A user profile, showing the user's avatar and full name followed by grouped sections of settings.
@@ -34,6 +52,8 @@ import com.app.builder.ui.getTranslation
  * @param appVersion The app version, shown as an informative label.
  * @param onEditProfileClick Callback invoked when edit profile is clicked.
  * @param onChangePasswordClick Callback invoked when change password is clicked.
+ * @param hardware The hardware rows, each with a switch, drawn disabled while the hardware is unavailable.
+ * @param onHardwareChange Callback invoked with a hardware's [UserProfileHardware.name] and the new value when its switch is clicked.
  * @param onNotificationsClick Callback invoked when notifications is clicked, or `null` to hide notifications.
  * @param onLogoutClick Callback invoked when logout is clicked.
  * @param onResetClick Callback invoked when reset is clicked.
@@ -53,6 +73,8 @@ fun UserProfile(
     appVersion: String = "",
     onEditProfileClick: () -> Unit = {},
     onChangePasswordClick: () -> Unit = {},
+    hardware: ImmutableList<UserProfileHardware> = persistentListOf(),
+    onHardwareChange: (String, Boolean) -> Unit = { _, _ -> },
     onNotificationsClick: (() -> Unit)? = null,
     onLogoutClick: () -> Unit = {},
     onResetClick: () -> Unit = {},
@@ -90,17 +112,39 @@ fun UserProfile(
                     headlineText = getTranslation(key = "profile_change_password"),
                 )
                 Divider()
-                if (onNotificationsClick != null) {
-                    ListItem(
-                        modifier = Modifier.clickable { onNotificationsClick() },
-                        headlineText = getTranslation(key = "profile_notifications"),
-                    )
-                    Divider()
-                }
                 ListItem(
                     modifier = Modifier.clickable { onLogoutClick() },
                     headlineText = getTranslation(key = "profile_logout"),
                 )
+            }
+        }
+
+        if (!guest && (hardware.isNotEmpty() || onNotificationsClick != null)) item {
+            UserProfileSection(title = "profile_hardware") {
+                if (onNotificationsClick != null) {
+                    ListItem(
+                        modifier = Modifier
+                            .testTag(tag = "profile_notifications")
+                            .clickable { onNotificationsClick() },
+                        headlineText = getTranslation(key = "profile_notifications"),
+                    )
+                }
+                hardware.forEachIndexed { index, item ->
+                    if (index > 0 || onNotificationsClick != null) Divider()
+                    ListItem(
+                        modifier = Modifier.testTag(tag = item.name),
+                        enabled = item.available,
+                        headlineText = getTranslation(key = item.name),
+                        trailingContent = {
+                            Switch(
+                                modifier = Modifier.testTag(tag = "${item.name}_switch"),
+                                enabled = item.available,
+                                checked = item.enabled,
+                                onCheckedChange = { onHardwareChange(item.name, it) },
+                            )
+                        },
+                    )
+                }
             }
         }
 
@@ -187,6 +231,12 @@ private fun UserProfilePreview() = Preview {
         name = "Vitor Ribeiro",
         language = "en",
         appVersion = "1.0.0",
+        guest = false,
+        hardware = persistentListOf(
+            UserProfileHardware(name = "NFC", available = true),
+            UserProfileHardware(name = "Location"),
+        ),
+        onNotificationsClick = {},
         onHelpClick = {},
     )
 }
