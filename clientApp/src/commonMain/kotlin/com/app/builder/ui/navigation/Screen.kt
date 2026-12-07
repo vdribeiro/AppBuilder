@@ -112,6 +112,10 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_device_location_detail")
     data class DeviceLocationDetail(val uuid: String): Screen
+    /** The screen listing the hardware controllers with their availability, state and permission. */
+    @Serializable
+    @SerialName(value = "screen_hardware")
+    data object Hardware: Screen
     /** A screen with nfc scan. */
     @Serializable
     @SerialName(value = "screen_nfc")

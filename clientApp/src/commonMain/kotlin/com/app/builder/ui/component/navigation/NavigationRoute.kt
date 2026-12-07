@@ -32,6 +32,7 @@ enum class NavigationRoute(val section: NavigationSection) {
     USER(section = NavigationSection.MAIN),
     REGISTRY(section = NavigationSection.MAIN),
     DEVICE_LOCATION(section = NavigationSection.MAIN),
+    HARDWARE(section = NavigationSection.SYSTEM),
     NFC(section = NavigationSection.SYSTEM),
     CAMERA(section = NavigationSection.SYSTEM),
     DEVICE_FILE(section = NavigationSection.SYSTEM),
@@ -74,6 +75,7 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
         ) add(NavigationRoute.CONFIG)
         if (permissions[EntityType.TRANSLATION] != null) add(NavigationRoute.TRANSLATION)
         if (flags.notifications && permissions[EntityType.NOTIFICATION] != null) add(NavigationRoute.NOTIFICATION)
+        add(NavigationRoute.HARDWARE)
         if (flags.nfc && permissions[EntityType.NFC] != null) add(NavigationRoute.NFC)
         if (flags.camera) add(NavigationRoute.CAMERA)
         if (flags.music) add(NavigationRoute.AUDIO)

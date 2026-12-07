@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.FormatShapes
 import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Notifications
@@ -152,6 +153,7 @@ private val NavigationRoute.text: String
         NavigationRoute.USER -> "navigation_user"
         NavigationRoute.REGISTRY -> "navigation_registry"
         NavigationRoute.DEVICE_LOCATION -> "navigation_device_location"
+        NavigationRoute.HARDWARE -> "navigation_hardware"
         NavigationRoute.NFC -> "navigation_nfc"
         NavigationRoute.CAMERA -> "navigation_camera"
         NavigationRoute.DEVICE_FILE -> "navigation_device_file"
@@ -177,6 +179,7 @@ private val NavigationRoute.icon: ImageVector
         NavigationRoute.USER -> Icons.Filled.AccountCircle
         NavigationRoute.REGISTRY -> Icons.Filled.AppRegistration
         NavigationRoute.DEVICE_LOCATION -> Icons.Filled.GpsFixed
+        NavigationRoute.HARDWARE -> Icons.Filled.Memory
         NavigationRoute.NFC -> Icons.Filled.Nfc
         NavigationRoute.CAMERA -> Icons.Filled.Camera
         NavigationRoute.DEVICE_FILE -> Icons.Filled.Folder
@@ -202,6 +205,7 @@ private val NavigationRoute.screen: Screen
         NavigationRoute.USER -> Screen.UserList
         NavigationRoute.REGISTRY -> Screen.RegistryList
         NavigationRoute.DEVICE_LOCATION -> Screen.DeviceLocationList
+        NavigationRoute.HARDWARE -> Screen.Hardware
         NavigationRoute.NFC -> Screen.NFC
         NavigationRoute.CAMERA -> Screen.Camera
         NavigationRoute.DEVICE_FILE -> Screen.DeviceFiles
