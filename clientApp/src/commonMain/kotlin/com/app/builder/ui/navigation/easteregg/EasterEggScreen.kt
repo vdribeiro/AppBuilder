@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
-import com.app.builder.ui.component.game.EasterEggCell
-import com.app.builder.ui.component.game.EasterEggs
+import com.app.builder.ui.component.container.IconGrid
+import com.app.builder.ui.component.container.IconGridCell
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.screen.Screen
@@ -27,10 +27,10 @@ fun EasterEggScreen() {
             )
         },
     ) {
-        EasterEggs(
+        IconGrid(
             cells = buildList {
-                add(element = EasterEggCell(name = CREDITS, icon = Icons.Default.Movie))
-                MiniGame.entries.forEach { add(element = EasterEggCell(name = it.translationKey, icon = it.icon)) }
+                add(element = IconGridCell(name = CREDITS, icon = Icons.Default.Movie))
+                MiniGame.entries.forEach { add(element = IconGridCell(name = it.translationKey, icon = it.icon)) }
             }.toImmutableList(),
             onCellClick = { name ->
                 if (name == CREDITS) router.navigate(screen = Screen.Credits)
