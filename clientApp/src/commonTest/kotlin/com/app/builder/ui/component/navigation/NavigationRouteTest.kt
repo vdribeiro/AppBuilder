@@ -63,14 +63,6 @@ class NavigationRouteTest: TestCase() {
         assertFalse(actual = NavigationRoute.DEVICE_LOCATION in permittedRoutes(account = account, flags = ClientFlags.value))
     }
 
-    /** Verifies that an account without any permission opens the hardware route. */
-    @Test
-    fun hardwareNeedsNoPermission() = runUnitTest {
-        val account = FakeData.account.copy(permissions = emptyMap())
-
-        assertTrue(actual = NavigationRoute.HARDWARE in permittedRoutes(account = account, flags = ClientFlags.value))
-    }
-
     /** Verifies that a route whose client feature flag is off is left out, even with the permission. */
     @Test
     fun featureFlagOff() = runUnitTest {

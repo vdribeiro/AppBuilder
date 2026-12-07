@@ -203,7 +203,6 @@ class NavigationTest: TestCase() {
             Screen.Camera,
             Screen.DeviceFiles,
             Screen.Audio,
-            Screen.Hardware,
             Screen.Push,
             Screen.TaskList,
             Screen.TaskDetail(uuid = FakeData.task.uuid.toString()),

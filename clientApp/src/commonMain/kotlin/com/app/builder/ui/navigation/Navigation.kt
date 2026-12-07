@@ -22,7 +22,6 @@ import com.app.builder.ui.navigation.devicefiles.deviceFilesProvider
 import com.app.builder.ui.navigation.devicelocation.deviceLocationProvider
 import com.app.builder.ui.navigation.equipment.equipmentProvider
 import com.app.builder.ui.navigation.error.errorProvider
-import com.app.builder.ui.navigation.hardware.hardwareProvider
 import com.app.builder.ui.navigation.help.helpProvider
 import com.app.builder.ui.navigation.home.homeProvider
 import com.app.builder.ui.navigation.login.authenticationProvider
@@ -134,7 +133,6 @@ fun AuthenticatedNavigation(
                 if (flags.camera) cameraProvider(useCases = useCases)
                 if (flags.deviceFiles) deviceFilesProvider(useCases = useCases)
                 if (flags.music) audioProvider(useCases = useCases)
-                hardwareProvider(useCases = useCases)
                 if (flags.notifications) pushProvider(useCases = useCases)
                 if (flags.registries) registryProvider(useCases = useCases)
                 if (flags.tasks) taskProvider(useCases = useCases)
