@@ -3,6 +3,9 @@ package com.app.builder.ui.navigation.userprofile
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -41,6 +44,7 @@ fun UserProfileScreen(
     val router = LocalRouter.current
     val uri = LocalUriHandler.current
     val deviceLocationProvider = LocalDeviceLocationProvider.current
+    var appVersionClicks by remember { mutableIntStateOf(value = 0) }
     val nfc = LocalNfcController.current
 
     val hardware = buildList {
@@ -79,6 +83,13 @@ fun UserProfileScreen(
                 { store.send(action = UserProfileScreenAction.OpenLanguageDialog) }
             } else null,
             appVersion = state.appVersion,
+            onAppVersionClick = {
+                appVersionClicks++
+                if (appVersionClicks >= EASTER_CLICKS) {
+                    appVersionClicks = 0
+                    router.navigate(screen = Screen.EasterEgg)
+                }
+            },
             onEditProfileClick = { router.navigate(screen = Screen.EditProfile) },
             onChangePasswordClick = { router.navigate(screen = Screen.ChangePassword) },
             hardware = hardware,
@@ -132,6 +143,9 @@ fun UserProfileScreen(
         onDismiss = { store.send(action = UserProfileScreenAction.DismissResetDialog) },
     )
 }
+
+/** Number of clicks to open Easter eggs. */
+private const val EASTER_CLICKS = 5
 
 @PreviewLightDark
 @Composable

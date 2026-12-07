@@ -3,6 +3,7 @@ package com.app.builder.ui.navigation
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import androidx.navigation3.runtime.NavKey
+import com.app.builder.ui.navigation.easteregg.MiniGame
 
 /**
  * All possible screens in the application.
@@ -87,6 +88,22 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_help")
     data object Help: Screen
+    /** The hidden screen.  */
+    @Serializable
+    @SerialName(value = "screen_easter_egg")
+    data object EasterEgg: Screen
+    /**
+     * The screen showing one of the easter eggs.
+     *
+     * @property game The game to show.
+     */
+    @Serializable
+    @SerialName(value = "screen_easter_egg_game")
+    data class EasterEggGame(val game: MiniGame): Screen
+    /** The screen rolling the app's credits. */
+    @Serializable
+    @SerialName(value = "screen_credits")
+    data object Credits: Screen
     /** The screen listing all users. */
     @Serializable
     @SerialName(value = "screen_user_list")

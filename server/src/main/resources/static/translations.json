@@ -94,6 +94,32 @@
     "reset_dialog_confirm": { "en": "Reset", "pt": "Repor" },
     "reset_dialog_cancel":  { "en": "Cancel", "pt": "Cancelar" }
   },
+  "easter_egg": {
+    "easter_egg_title":         { "en": "Easter eggs", "pt": "Surpresas" },
+    "easter_egg_stacker":       { "en": "Builder stacker", "pt": "Empilha blocos" },
+    "easter_egg_punch_clicker": { "en": "Punch clock clicker", "pt": "Pica o ponto" },
+    "easter_egg_whack_a_mole":  { "en": "Maintenance mayhem", "pt": "Manutenção relâmpago" },
+    "easter_egg_credits":       { "en": "Roll credits", "pt": "Ver créditos" }
+  },
+  "game": {
+    "game_start":              { "en": "Start", "pt": "Começar" },
+    "game_again":              { "en": "Play again", "pt": "Jogar de novo" },
+    "game_over":               { "en": "Game over", "pt": "Fim do jogo" },
+    "game_score":              { "en": "Score", "pt": "Pontos" },
+    "game_best":               { "en": "Best", "pt": "Melhor" },
+    "game_time":               { "en": "Time", "pt": "Tempo" },
+    "game_stacker_hint":       { "en": "Tap to drop the block on the tower.", "pt": "Toque para largar o bloco na torre." },
+    "game_punch_clicker_hint": { "en": "Punch as many times as you can in 10 seconds.", "pt": "Pique o ponto o máximo de vezes em 10 segundos." },
+    "game_whack_a_mole_hint":  { "en": "Tap the broken equipment to fix it before the next one breaks.", "pt": "Toque no equipamento avariado para o reparar antes que avarie o seguinte." }
+  },
+  "credits": {
+    "credits_title":      { "en": "Credits", "pt": "Créditos" },
+    "credits_created_by": { "en": "Created by", "pt": "Criado por" },
+    "credits_built_with": { "en": "Built with", "pt": "Feito com" },
+    "credits_services":   { "en": "Powered by", "pt": "Serviços" },
+    "credits_platforms":  { "en": "Runs on", "pt": "Corre em" },
+    "credits_thanks":     { "en": "Thanks for playing", "pt": "Obrigado por jogar" }
+  },
   "help": {
     "help_title":                          { "en": "Help", "pt": "Ajuda" },
     "help_status_icons":                   { "en": "Status icons", "pt": "Ícones de estado" },
