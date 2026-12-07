@@ -44,7 +44,7 @@ fun UserProfileScreen(
     val nfc = LocalNfcController.current
 
     val hardware = buildList {
-        if (flags.locationCapture) add(
+        if (flags.locationCapture && !state.guest) add(
             element = UserProfileHardware(
                 name = "hardware_location",
                 available = deviceLocationProvider.available,

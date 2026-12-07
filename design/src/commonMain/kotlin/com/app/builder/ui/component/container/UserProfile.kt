@@ -128,32 +128,34 @@ fun UserProfile(
                     headlineText = getTranslation(key = "profile_language"),
                     trailingContent = { Text(text = getTranslation(key = "profile_language_$language", default = language), style = typography.bodyMedium) },
                 )
+                if (onNotificationsClick != null) {
+                    Divider()
+                    ListItem(
+                        modifier = Modifier
+                            .testTag(tag = "profile_notifications")
+                            .clickable { onNotificationsClick() },
+                        headlineText = getTranslation(key = "profile_notifications"),
+                    )
+                }
+                hardware.forEach { item ->
+                    Divider()
+                    ListItem(
+                        modifier = Modifier
+                            .testTag(tag = item.name)
+                            .clickable(enabled = item.available) { onHardwareChange(item.name, !item.enabled) },
+                        enabled = item.available,
+                        headlineText = getTranslation(key = item.name),
+                        trailingContent = {
+                            Switch(
+                                modifier = Modifier.testTag(tag = "${item.name}_switch"),
+                                enabled = item.available,
+                                checked = item.enabled,
+                                onCheckedChange = { onHardwareChange(item.name, it) },
+                            )
+                        },
+                    )
+                }
                 if (!guest) {
-                    if (onNotificationsClick != null) {
-                        Divider()
-                        ListItem(
-                            modifier = Modifier
-                                .testTag(tag = "profile_notifications")
-                                .clickable { onNotificationsClick() },
-                            headlineText = getTranslation(key = "profile_notifications"),
-                        )
-                    }
-                    hardware.forEach { item ->
-                        Divider()
-                        ListItem(
-                            modifier = Modifier.testTag(tag = item.name),
-                            enabled = item.available,
-                            headlineText = getTranslation(key = item.name),
-                            trailingContent = {
-                                Switch(
-                                    modifier = Modifier.testTag(tag = "${item.name}_switch"),
-                                    enabled = item.available,
-                                    checked = item.enabled,
-                                    onCheckedChange = { onHardwareChange(item.name, it) },
-                                )
-                            },
-                        )
-                    }
                     Divider()
                     ListItem(
                         modifier = Modifier.clickable { onResetClick() },

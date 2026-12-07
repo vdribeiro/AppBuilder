@@ -308,4 +308,26 @@ class UserProfileScreenTest: TestCase() {
         onNodeWithTag(testTag = "reset_dialog").assertDoesNotExist()
         assertFalse(actual = store.state.guest)
     }
+
+    /** Verifies that a guest gets the notifications row and the NFC switch while their client flags are on, but not the device location. */
+    @Test
+    fun guestHardware() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        ClientFlags.set { it.copy(nfc = true, locationCapture = true, notifications = true) }
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI {
+            CompositionLocalProvider(LocalNfcController provides FakeNfcController()) {
+                UserProfileScreen(store = store)
+            }
+        }
+
+        assertTrue(actual = store.state.guest)
+        onNodeWithTag(testTag = "profile_notifications").performScrollTo().assertIsDisplayed()
+        onNodeWithTag(testTag = "hardware_nfc_switch").performScrollTo().assertIsEnabled().assertIsOn()
+        onNodeWithTag(testTag = "hardware_location").assertDoesNotExist()
+    }
 }
