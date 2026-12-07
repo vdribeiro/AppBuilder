@@ -10,10 +10,8 @@ import com.app.builder.core.flow.StateHolder
 /** The device hardware a user can switch on/off. */
 @Serializable
 enum class Hardware {
-    NFC,
-    CAMERA,
-    AUDIO,
-    LOCATION;
+    LOCATION,
+    NFC;
 
     /** Whether this hardware may be used: its client feature flag is on and the current user has not switched it off. */
     val enabled: Boolean
@@ -36,8 +34,6 @@ enum class Hardware {
      */
     private fun permits(clientFlags: ClientFlags, disabled: Set<Hardware>): Boolean = when (this) {
         NFC -> clientFlags.nfc
-        CAMERA -> clientFlags.camera
-        AUDIO -> clientFlags.music
         LOCATION -> clientFlags.locationCapture
     } && this !in disabled
 }

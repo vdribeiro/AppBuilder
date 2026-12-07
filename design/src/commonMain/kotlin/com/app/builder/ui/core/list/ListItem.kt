@@ -21,6 +21,7 @@ import androidx.compose.material3.ListItem as MaterialListItem
  * A single row entry for lists and menus, standardizing headline, supporting text, and leading/trailing decoration slots.
  *
  * @param modifier The [Modifier] to be applied to the row's layout.
+ * @param enabled When `false`, the row's texts and icons are drawn in their disabled colors.
  * @param selected When `true`, the row is drawn on the secondary container color.
  * @param overlineText An optional small text rendered above the headline.
  * @param headlineText The primary text label for the row.
@@ -31,6 +32,7 @@ import androidx.compose.material3.ListItem as MaterialListItem
 @Composable
 fun ListItem(
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     selected: Boolean = false,
     overlineText: String? = null,
     headlineText: String? = null,
@@ -43,14 +45,26 @@ fun ListItem(
 
     MaterialListItem(
         modifier = modifier,
-        colors = if (selected) ListItemDefaults.colors(
-            containerColor = colorScheme.secondaryContainer,
-            headlineColor = colorScheme.onSecondaryContainer,
-            supportingColor = colorScheme.onSecondaryContainer,
-            overlineColor = colorScheme.onSecondaryContainer,
-            leadingIconColor = colorScheme.onSecondaryContainer,
-            trailingIconColor = colorScheme.onSecondaryContainer,
-        ) else ListItemDefaults.colors(),
+        colors = when {
+            !enabled -> ListItemDefaults.colors().run {
+                ListItemDefaults.colors(
+                    headlineColor = disabledHeadlineColor,
+                    supportingColor = disabledHeadlineColor,
+                    overlineColor = disabledHeadlineColor,
+                    leadingIconColor = disabledLeadingIconColor,
+                    trailingIconColor = disabledTrailingIconColor,
+                )
+            }
+            selected -> ListItemDefaults.colors(
+                containerColor = colorScheme.secondaryContainer,
+                headlineColor = colorScheme.onSecondaryContainer,
+                supportingColor = colorScheme.onSecondaryContainer,
+                overlineColor = colorScheme.onSecondaryContainer,
+                leadingIconColor = colorScheme.onSecondaryContainer,
+                trailingIconColor = colorScheme.onSecondaryContainer,
+            )
+            else -> ListItemDefaults.colors()
+        },
         overlineContent = overlineText?.let {
             {
                 Text(

@@ -6,11 +6,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.telemetry.Telemetry
 
 /** Audio player intended to be extended by platform-specific implementations. */
@@ -40,12 +42,14 @@ open class AudioPlayer {
     /** Observable state of audio playback. */
     val state: StateFlow<State> = _state.asStateFlow()
 
-    /** Scope observing whether the audio player is enabled. */
+    /** Scope observing the client feature flag. */
     private val scope = CoroutineScope(context = SupervisorJob())
 
     init {
         scope.launch(context = Dispatcher.Main) {
-            Hardware.AUDIO.enabledFlow
+            ClientFlags.flow
+                .map { it.music }
+                .distinctUntilChanged()
                 .filter { !it }
                 .collect { if (state.value != State.Idle) stop() }
         }
@@ -60,7 +64,7 @@ open class AudioPlayer {
      */
     fun setPlaylist(playlist: List<String>, loop: Boolean = false, shuffle: Boolean = false) {
         runCatching {
-            if (!Hardware.AUDIO.enabled || !available) return@runCatching stop()
+            if (!ClientFlags.value.music || !available) return@runCatching stop()
             stop()
             this.playlist = if (shuffle) playlist.shuffled() else playlist
             this.loop = loop
@@ -73,7 +77,7 @@ open class AudioPlayer {
     /** Starts or resumes playback. Transitions to [State.Playing]. */
     fun play() {
         runCatching {
-            if (!Hardware.AUDIO.enabled || !available) return@runCatching stop()
+            if (!ClientFlags.value.music || !available) return@runCatching stop()
             when (state.value) {
                 State.Playing -> return
                 State.Idle,
@@ -89,7 +93,7 @@ open class AudioPlayer {
     /** Pauses playback. */
     fun pause() {
         runCatching {
-            if (!Hardware.AUDIO.enabled || !available) return@runCatching stop()
+            if (!ClientFlags.value.music || !available) return@runCatching stop()
             platformPause()
             _state.update { State.Paused }
         }.onFailure {

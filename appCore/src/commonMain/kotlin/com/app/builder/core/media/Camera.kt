@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import com.app.builder.core.hardware.Hardware
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.telemetry.Telemetry
 
 /** Platform-agnostic camera controller intended to be extended by platform-specific implementations. */
@@ -61,7 +61,7 @@ open class Camera {
     /** Starts the platform capture session and attaches the surface. */
     fun startPreview() {
         runCatching {
-            if (!Hardware.CAMERA.enabled || !available || !hasPermission()) return@runCatching stopPreview()
+            if (!ClientFlags.value.camera || !available || !hasPermission()) return@runCatching stopPreview()
             platformStopRecording()
             platformStopPreview()
             platformStartPreview()
@@ -90,7 +90,7 @@ open class Camera {
      */
     fun capturePhoto(onResult: (String?) -> Unit) {
         runCatching {
-            if (!Hardware.CAMERA.enabled || !available || !hasPermission()) {
+            if (!ClientFlags.value.camera || !available || !hasPermission()) {
                 stopPreview()
                 return@runCatching onResult(null)
             }
@@ -109,7 +109,7 @@ open class Camera {
      */
     fun startRecording(onResult: (String) -> Unit) {
         runCatching {
-            if (!Hardware.CAMERA.enabled || !available || !hasPermission()) return@runCatching stopPreview()
+            if (!ClientFlags.value.camera || !available || !hasPermission()) return@runCatching stopPreview()
             if (state.value != State.Previewing) return@runCatching
             platformStopRecording()
             platformStartRecording(onResult = onResult)
@@ -122,7 +122,7 @@ open class Camera {
     /** Finalizes the video file. The result must reach whichever `onResult` callback was passed to [startRecording]. */
     fun stopRecording() {
         runCatching {
-            if (!Hardware.CAMERA.enabled || !available || !hasPermission()) return@runCatching stopPreview()
+            if (!ClientFlags.value.camera || !available || !hasPermission()) return@runCatching stopPreview()
             if (state.value != State.Recording) return@runCatching
             platformStopRecording()
             _state.update { State.Previewing }
@@ -137,7 +137,7 @@ open class Camera {
      */
     fun toggleFacing() {
         runCatching {
-            if (!Hardware.CAMERA.enabled || !available || !hasPermission()) return@runCatching stopPreview()
+            if (!ClientFlags.value.camera || !available || !hasPermission()) return@runCatching stopPreview()
             if (state.value != State.Previewing) return@runCatching
             val previous = _facing.value
             _facing.update {
