@@ -197,6 +197,7 @@ class NavigationTest: TestCase() {
             Screen.EditProfile,
             Screen.ChangePassword,
             Screen.Help,
+            Screen.EasterEgg,
             Screen.UserList,
             Screen.DeviceLocationList,
             Screen.NFC,

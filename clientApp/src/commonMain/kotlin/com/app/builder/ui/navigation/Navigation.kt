@@ -22,6 +22,7 @@ import com.app.builder.ui.navigation.devicefiles.deviceFilesProvider
 import com.app.builder.ui.navigation.devicelocation.deviceLocationProvider
 import com.app.builder.ui.navigation.equipment.equipmentProvider
 import com.app.builder.ui.navigation.error.errorProvider
+import com.app.builder.ui.navigation.easteregg.easterEggProvider
 import com.app.builder.ui.navigation.help.helpProvider
 import com.app.builder.ui.navigation.home.homeProvider
 import com.app.builder.ui.navigation.login.authenticationProvider
@@ -96,6 +97,7 @@ fun UnauthenticatedNavigation(
                 if (useCases == null) return@Navigation
                 if (flags.home) homeProvider(useCases = useCases)
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
+                easterEggProvider()
                 if (flags.login) authenticationProvider(useCases = useCases)
             }
         )
@@ -126,6 +128,7 @@ fun AuthenticatedNavigation(
                 if (flags.home) homeProvider(useCases = useCases)
                 if (flags.design) designProvider(useCases = useCases)
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
+                easterEggProvider()
                 if (flags.help) helpProvider()
                 if (flags.users) userProvider(useCases = useCases)
                 if (flags.deviceLocations) deviceLocationProvider(useCases = useCases)
