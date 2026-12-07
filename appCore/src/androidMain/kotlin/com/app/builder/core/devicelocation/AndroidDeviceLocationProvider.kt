@@ -12,8 +12,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.app.builder.applicationContext
 import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
@@ -119,7 +119,7 @@ internal class AndroidDeviceLocationProvider: DeviceLocationProvider() {
             .build()
         val callback = object: LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
-                if (!ClientFlags.value.locationCapture || !available || !hasPermission()) return platformStopUpdate()
+                if (!Hardware.LOCATION.enabled || !available || !hasPermission()) return platformStopUpdate()
                 result.locations.lastOrNull()?.let { setLastKnownLocation(deviceLocation = it.toDeviceLocation()) }
             }
         }
@@ -144,7 +144,7 @@ internal class AndroidDeviceLocationProvider: DeviceLocationProvider() {
             else -> return platformStopUpdate()
         }
         val listener = LocationListener { location ->
-            if (!ClientFlags.value.locationCapture || !available || !hasPermission()) return@LocationListener platformStopUpdate()
+            if (!Hardware.LOCATION.enabled || !available || !hasPermission()) return@LocationListener platformStopUpdate()
             setLastKnownLocation(deviceLocation = location.toDeviceLocation())
         }
         platformListener = listener

@@ -14,9 +14,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.telemetry.Telemetry
 
 /** Platform-agnostic device location capture controller intended to be extended by platform-specific implementations. Its update loop exists only to keep the platform's location cache warm. */
@@ -43,14 +43,12 @@ open class DeviceLocationProvider {
     /** The last location fix captured, or null if none has been captured yet. */
     val deviceLocation: StateFlow<DeviceLocation?> = _deviceLocation.asStateFlow()
 
-    /** Scope observing the client feature flag and configs. */
+    /** Scope observing whether the location provider is enabled and the client configs. */
     private val scope = CoroutineScope(context = SupervisorJob())
 
     init {
         scope.launch(context = Dispatcher.Main) {
-            ClientFlags.flow
-                .map { it.locationCapture }
-                .distinctUntilChanged()
+            Hardware.LOCATION.observeEnabled()
                 .filter { !it }
                 .collect { if (state.value != State.Idle) stopUpdate() }
         }
@@ -73,7 +71,7 @@ open class DeviceLocationProvider {
     /** Starts location updates. Transitions to [State.Active]. */
     fun startUpdate() {
         runCatching {
-            if (!ClientFlags.value.locationCapture || !available || !hasPermission()) return stopUpdate()
+            if (!Hardware.LOCATION.enabled || !available || !hasPermission()) return stopUpdate()
             platformStopUpdate()
             platformStartUpdate()
             _state.update { State.Active }
@@ -100,7 +98,7 @@ open class DeviceLocationProvider {
      */
     suspend fun getLastKnownLocation(): DeviceLocation? = withContext(context = Dispatcher.Main) {
         runSuspendCatching {
-            if (!ClientFlags.value.locationCapture || !available || !hasPermission()) {
+            if (!Hardware.LOCATION.enabled || !available || !hasPermission()) {
                 stopUpdate()
                 return@withContext null
             }

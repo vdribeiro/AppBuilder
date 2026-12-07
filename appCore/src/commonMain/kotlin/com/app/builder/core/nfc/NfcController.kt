@@ -6,12 +6,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.telemetry.Telemetry
 
 /** Platform-agnostic NFC reader/writer controller intended to be extended by platform-specific implementations. */
@@ -56,20 +54,18 @@ open class NfcController {
     /** Observable state of the NFC session. */
     val state: StateFlow<State> = _state.asStateFlow()
 
-    /** Scope observing the client feature flag. */
+    /** Scope observing whether NFC is enabled. */
     private val scope = CoroutineScope(context = SupervisorJob())
 
     init {
         scope.launch {
-            ClientFlags.flow
-                .map { it.nfc }
-                .distinctUntilChanged()
+            Hardware.NFC.observeEnabled()
                 .filter { !it }
                 .collect { if (state.value != State.Idle) stop() }
         }
     }
 
-    /** Stops observing the client feature flag, stops any active session and releases nfc resources. */
+    /** Stops observing whether NFC is enabled, stops any active session and releases nfc resources. */
     fun dispose() {
         scope.cancel()
         stop()
@@ -98,7 +94,7 @@ open class NfcController {
      */
     fun read(dispatch: Boolean, onResult: (Result) -> Unit) {
         runCatching {
-            if (!ClientFlags.value.nfc || !available) return@runCatching stop()
+            if (!Hardware.NFC.enabled || !available) return@runCatching stop()
             stop()
             platformRead(dispatch = dispatch, onResult = onResult)
             _state.update { State.Scanning }
@@ -116,7 +112,7 @@ open class NfcController {
      */
     fun write(records: List<NfcRecord>, onResult: (Result) -> Unit) {
         runCatching {
-            if (!ClientFlags.value.nfc || !available) return@runCatching stop()
+            if (!Hardware.NFC.enabled || !available) return@runCatching stop()
             stop()
             platformWrite(records = records, onResult = onResult)
             _state.update { State.Writing }
