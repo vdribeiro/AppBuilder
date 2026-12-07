@@ -43,6 +43,7 @@ class NavigationTest: TestCase() {
                 login = true,
                 userProfile = true,
                 help = true,
+                easterEggs = true,
                 design = true,
                 users = true,
                 locationCapture = true,

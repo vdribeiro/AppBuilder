@@ -46,6 +46,8 @@ data class ClientFlags(
     val userProfile: Boolean,
     /** Toggles the Help screen. When false, the screen falls back to the error screen and its entry is hidden from the User Profile screen. */
     val help: Boolean,
+    /** Toggles the Easter egg screens. When false, the screens fall back to the error screen and the app version of the User Profile screen can't be clicked. */
+    val easterEggs: Boolean,
     /** Toggles the user screens. When false, falls back to the error screen. */
     val users: Boolean,
     /** Toggles the registry screens and whether registry entities are queued for background sync. When false, registry screens fall back to the error screen, their navigation item is hidden, and registry data is excluded from sync even if the user has permission to read it. */
@@ -94,6 +96,7 @@ data class ClientFlags(
             deviceFiles = true,
             userProfile = true,
             help = true,
+            easterEggs = true,
             users = true,
             registries = true,
             tasks = true,
@@ -135,6 +138,7 @@ data class ClientFlags(
                 deviceFiles = false,
                 userProfile = false,
                 help = false,
+                easterEggs = false,
                 users = false,
                 registries = false,
                 tasks = false,

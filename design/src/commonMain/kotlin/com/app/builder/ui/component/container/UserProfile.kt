@@ -50,7 +50,7 @@ data class UserProfileHardware(
  * @param language The ISO code of the language the app is shown in, shown translated.
  * @param onLanguageClick Callback invoked when language is clicked, or `null` for a language row that can't be clicked.
  * @param appVersion The app version, shown as an informative label.
- * @param onAppVersionClick Callback invoked when the app version is clicked.
+ * @param onAppVersionClick Callback invoked when the app version is clicked, or `null` for an app version row that can't be clicked.
  * @param onEditProfileClick Callback invoked when edit profile is clicked.
  * @param onChangePasswordClick Callback invoked when change password is clicked.
  * @param hardware The hardware rows, each with a switch, drawn disabled while the hardware is unavailable.
@@ -72,7 +72,7 @@ fun UserProfile(
     language: String = "",
     onLanguageClick: (() -> Unit)? = null,
     appVersion: String = "",
-    onAppVersionClick: () -> Unit = {},
+    onAppVersionClick: (() -> Unit)? = null,
     onEditProfileClick: () -> Unit = {},
     onChangePasswordClick: () -> Unit = {},
     hardware: ImmutableList<UserProfileHardware> = persistentListOf(),
@@ -194,7 +194,7 @@ fun UserProfile(
                 ListItem(
                     modifier = Modifier
                         .testTag(tag = "app_version")
-                        .clickable { onAppVersionClick() },
+                        .then(other = onAppVersionClick?.let { Modifier.clickable { it() } } ?: Modifier),
                     headlineText = getTranslation(key = "profile_app_version"),
                     trailingContent = { Text(text = appVersion, style = typography.bodyMedium) },
                 )

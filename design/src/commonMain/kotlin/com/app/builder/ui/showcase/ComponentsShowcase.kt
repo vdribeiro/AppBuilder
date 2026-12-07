@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Navigation
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.core.navigation.NavigationItem
 import com.app.builder.ui.core.navigation.NavigationRail
+import com.app.builder.ui.showcase.component.container.IconGridShowcase
 import com.app.builder.ui.showcase.core.bar.TopBarShowcase
 import com.app.builder.ui.showcase.core.button.ButtonShowcase
 import com.app.builder.ui.showcase.core.card.CardShowcase
@@ -47,6 +49,7 @@ private val railSections: List<Triple<String, ImageVector, @Composable () -> Uni
     Triple("Card", Icons.Default.CreditCard, { CardShowcase() }),
     Triple("Lists", Icons.AutoMirrored.Filled.List, { ListShowcase() }),
     Triple("Divider", Icons.Default.HorizontalRule, { DividerShowcase() }),
+    Triple("Icon Grid", Icons.Default.GridView, { IconGridShowcase() }),
 )
 
 @Composable

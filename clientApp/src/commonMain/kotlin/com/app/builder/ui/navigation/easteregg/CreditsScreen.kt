@@ -7,8 +7,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.AppInfo
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
-import com.app.builder.ui.component.game.CreditsRoll
-import com.app.builder.ui.component.game.CreditsSection
+import com.app.builder.ui.component.container.CreditsRoll
+import com.app.builder.ui.component.container.CreditsSection
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen
 

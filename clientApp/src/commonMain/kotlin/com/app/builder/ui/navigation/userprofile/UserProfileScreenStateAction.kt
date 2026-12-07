@@ -76,6 +76,3 @@ data class UserProfileScreenState(
     val appVersion: String = AppInfo.VERSION,
     val disabledHardware: ImmutableSet<Hardware> = persistentSetOf(),
 )
-
-/** Number of clicks to open Easter eggs. */
-internal const val EASTER_CLICKS = 5

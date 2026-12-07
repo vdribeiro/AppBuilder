@@ -97,7 +97,7 @@ fun UnauthenticatedNavigation(
                 if (useCases == null) return@Navigation
                 if (flags.home) homeProvider(useCases = useCases)
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
-                easterEggProvider()
+                if (flags.easterEggs) easterEggProvider()
                 if (flags.login) authenticationProvider(useCases = useCases)
             }
         )
@@ -128,7 +128,7 @@ fun AuthenticatedNavigation(
                 if (flags.home) homeProvider(useCases = useCases)
                 if (flags.design) designProvider(useCases = useCases)
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
-                easterEggProvider()
+                if (flags.easterEggs) easterEggProvider()
                 if (flags.help) helpProvider()
                 if (flags.users) userProvider(useCases = useCases)
                 if (flags.deviceLocations) deviceLocationProvider(useCases = useCases)

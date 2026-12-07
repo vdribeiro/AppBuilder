@@ -331,7 +331,7 @@ class UserProfileScreenTest: TestCase() {
         onNodeWithTag(testTag = "hardware_location").assertDoesNotExist()
     }
 
-    /** Verifies that the app version opens the easter egg screen only on its fifth click. */
+    /** Verifies that the app version opens the easter egg screen only while the easter eggs client flag is enabled. */
     @Test
     fun appVersionOpensEasterEgg() = runUITest {
         val useCases = dependency.get()
@@ -342,8 +342,11 @@ class UserProfileScreenTest: TestCase() {
 
         setUI { UserProfileScreen(store = store) }
 
-        repeat(times = 4) { onNodeWithTag(testTag = "app_version").performScrollTo().performClick() }
+        onNodeWithTag(testTag = "app_version").performScrollTo().performClick()
         assertTrue(actual = router.backStack.isEmpty())
+
+        ClientFlags.set { it.copy(easterEggs = true) }
+        waitForIdle()
 
         onNodeWithTag(testTag = "app_version").performClick()
         assertEquals(expected = listOf(Screen.EasterEgg), actual = router.backStack.toList())

@@ -1,0 +1,78 @@
+package com.app.builder.ui.component.game
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import com.app.builder.ui.LocalTypography
+import com.app.builder.ui.Preview
+import com.app.builder.ui.core.button.Button
+import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.getTranslation
+
+/**
+ * The status line of a game, showing the score, the best score and optionally the time left.
+ *
+ * @param score The current score.
+ * @param best The best score so far.
+ * @param time The time left as text, or `null` to show none.
+ */
+@Composable
+internal fun GameStatus(score: Int, best: Int, time: String? = null) {
+    val typography = LocalTypography.current
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(modifier = Modifier.testTag(tag = "game_score"), text = "${getTranslation(key = "game_score")}: $score", style = typography.titleMedium)
+        if (time != null) Text(text = "${getTranslation(key = "game_time")}: $time", style = typography.titleMedium)
+        Text(text = "${getTranslation(key = "game_best")}: $best", style = typography.titleMedium)
+    }
+}
+
+/**
+ * The footer of a game that is not being played, showing the game's hint, or that the game is over, and the button starting a round.
+ *
+ * @param hint The translation key of the game's hint.
+ * @param over Whether a round has just ended.
+ * @param onStart Callback invoked when the start button is clicked.
+ */
+@Composable
+internal fun GameStart(hint: String, over: Boolean, onStart: () -> Unit) {
+    val typography = LocalTypography.current
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+    ) {
+        Text(text = getTranslation(key = if (over) "game_over" else hint), textAlign = TextAlign.Center, style = typography.bodyLarge)
+        Button(
+            modifier = Modifier
+                .testTag(tag = "game_start")
+                .fillMaxWidth(),
+            text = getTranslation(key = if (over) "game_again" else "game_start"),
+            onClick = { onStart() },
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun GameStatusPreview() = Preview {
+    GameStatus(score = 12, best = 30, time = "7.5")
+}
+
+@PreviewLightDark
+@Composable
+private fun GameStartPreview() = Preview {
+    GameStart(hint = "Tap to start", over = false, onStart = {})
+}
