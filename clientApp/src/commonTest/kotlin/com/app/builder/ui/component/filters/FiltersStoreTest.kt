@@ -197,6 +197,7 @@ class FiltersStoreTest: TestCase() {
     @Test
     fun countFollowsFile() = runUnitTest {
         val store = taskFiltersStore()
+        subscribe(store = store)
         testScheduler.advanceUntilIdle()
 
         AppFile.TaskPreferences.saveCount(count = 3)

@@ -2,15 +2,27 @@ package com.app.builder.ui.navigation.easteregg
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import com.app.builder.data.storage.AppFile
 import com.app.builder.test.TestCase
 
 class EasterEggGameScreenStoreTest: TestCase() {
 
+    /**
+     * Keeps the store's state observed, as a rendered game screen would.
+     *
+     * @param store The store to observe.
+     * @return The collecting [Job].
+     */
+    private fun TestScope.subscribe(store: EasterEggGameScreenStore): Job = backgroundScope.launch { store.stateFlow.collect {} }
+
     /** Verifies that a score is saved as the best score of its game only when it beats the one saved, and that the state follows it. */
     @Test
     fun saveScoreKeepsTheBest() = runUnitTest {
         val store = store { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = MiniGame.STACKER)) }
+        subscribe(store = store)
 
         store.send(action = EasterEggGameScreenAction.SaveScore(score = 7))
         testScheduler.advanceUntilIdle()
@@ -28,6 +40,8 @@ class EasterEggGameScreenStoreTest: TestCase() {
     fun scoresAreKeptPerGame() = runUnitTest {
         val stacker = store { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = MiniGame.STACKER)) }
         val clicker = store { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = MiniGame.PUNCH_CLICKER)) }
+        subscribe(store = stacker)
+        subscribe(store = clicker)
 
         stacker.send(action = EasterEggGameScreenAction.SaveScore(score = 4))
         clicker.send(action = EasterEggGameScreenAction.SaveScore(score = 60))
