@@ -3,6 +3,7 @@ package com.app.builder.core.nfc
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.telemetry.Telemetry
 
 /** Provider to manage nfc tag reads. */
@@ -22,11 +23,12 @@ object TagProvider {
     }
 
     /**
-     * Sends a [tag] to the channel.
+     * Sends a [tag] to the channel, or discards it while NFC is not enabled.
      *
      * @param tag The tag to handle.
      */
     internal fun sendTag(tag: NfcTag) {
+        if (!Hardware.NFC.enabled) return Telemetry.info(tag = TAG, message = "Discarded a tag as NFC is not enabled.")
         _tags.trySend(element = tag)
     }
 }

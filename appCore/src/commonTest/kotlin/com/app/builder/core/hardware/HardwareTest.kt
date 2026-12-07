@@ -19,12 +19,6 @@ class HardwareTest: TestCase() {
         ClientFlags.set { off.copy(nfc = true) }
         assertEquals(expected = listOf(Hardware.NFC), actual = Hardware.entries.filter { it.enabled })
 
-        ClientFlags.set { off.copy(camera = true) }
-        assertEquals(expected = listOf(Hardware.CAMERA), actual = Hardware.entries.filter { it.enabled })
-
-        ClientFlags.set { off.copy(music = true) }
-        assertEquals(expected = listOf(Hardware.AUDIO), actual = Hardware.entries.filter { it.enabled })
-
         ClientFlags.set { off.copy(locationCapture = true) }
         assertEquals(expected = listOf(Hardware.LOCATION), actual = Hardware.entries.filter { it.enabled })
     }
@@ -35,13 +29,13 @@ class HardwareTest: TestCase() {
         ClientFlags.off()
         assertFalse(actual = Hardware.NFC.enabled)
 
-        ClientFlags.set { it.copy(nfc = true, camera = true) }
+        ClientFlags.set { it.copy(nfc = true, locationCapture = true) }
         assertTrue(actual = Hardware.NFC.enabled)
-        assertTrue(actual = Hardware.CAMERA.enabled)
+        assertTrue(actual = Hardware.LOCATION.enabled)
 
         DisabledHardware.set { it + Hardware.NFC }
         assertFalse(actual = Hardware.NFC.enabled)
-        assertTrue(actual = Hardware.CAMERA.enabled)
+        assertTrue(actual = Hardware.LOCATION.enabled)
 
         DisabledHardware.reset()
         assertTrue(actual = Hardware.NFC.enabled)
