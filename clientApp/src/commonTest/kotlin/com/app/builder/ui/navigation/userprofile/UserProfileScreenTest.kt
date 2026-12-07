@@ -330,4 +330,22 @@ class UserProfileScreenTest: TestCase() {
         onNodeWithTag(testTag = "hardware_nfc_switch").performScrollTo().assertIsEnabled().assertIsOn()
         onNodeWithTag(testTag = "hardware_location").assertDoesNotExist()
     }
+
+    /** Verifies that the app version opens the easter egg screen only on its fifth click. */
+    @Test
+    fun appVersionOpensEasterEgg() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+
+        repeat(times = 4) { onNodeWithTag(testTag = "app_version").performScrollTo().performClick() }
+        assertTrue(actual = router.backStack.isEmpty())
+
+        onNodeWithTag(testTag = "app_version").performClick()
+        assertEquals(expected = listOf(Screen.EasterEgg), actual = router.backStack.toList())
+    }
 }
