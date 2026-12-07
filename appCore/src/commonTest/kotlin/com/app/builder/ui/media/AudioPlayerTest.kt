@@ -1,7 +1,6 @@
 package com.app.builder.ui.media
 
 import kotlin.test.Test
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +18,7 @@ class AudioPlayerTest: TestCase() {
 
         setUI { audioPlayer = rememberAudioPlayer() }
 
-        assertNotEquals(illegal = AudioPlayer.State.Paused, actual = audioPlayer?.state?.value)
+        assertTrue(actual = audioPlayer?.playlists?.value.orEmpty().values.none { it.state == AudioPlayer.State.Paused })
     }
 
     /** Verifies that [rememberAudioPlayer] provides an audio player. */

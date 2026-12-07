@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
+import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Translation
@@ -110,7 +111,7 @@ class TranslationsScreenTest: TestCase() {
 
     /** Verifies that a user with write permission edits a value in the list and the store keeps it. */
     @Test
-    fun editValue() = runUITest {
+    fun editValue() = runUITest { dispatcher ->
         val useCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -127,6 +128,8 @@ class TranslationsScreenTest: TestCase() {
         onNodeWithTag(testTag = "translation_value_$index").assertIsDisplayed().performTextReplacement(text = "Yep")
 
         waitUntil { store.state.translations.any { it.id == "yes" && it.value == "Yep" } }
-        waitUntil(timeoutMillis = 10_000) { store.state.translations.none { it.pending } }
+        dispatcher.scheduler.advanceTimeBy(delayTimeMillis = ClientConfigs.value.inputDebounceMillis)
+        dispatcher.scheduler.runCurrent()
+        waitUntil { store.state.translations.none { it.pending } }
     }
 }

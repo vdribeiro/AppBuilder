@@ -22,6 +22,7 @@ import com.app.builder.Application
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.toUuid
+import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.deeplink.DeepLink
@@ -31,6 +32,7 @@ import com.app.builder.test.TestCase
 import com.app.builder.test.count
 import com.app.builder.ui.LocalApplicationState
 import com.app.builder.ui.LocalSplitScreen
+import com.app.builder.ui.navigation.easteregg.MiniGame
 
 class NavigationTest: TestCase() {
 
@@ -208,6 +210,41 @@ class NavigationTest: TestCase() {
             Screen.Push,
             Screen.TaskList,
             Screen.TaskDetail(uuid = FakeData.task.uuid.toString()),
+        )
+        router.navigate(screen = screens.first())
+
+        setUI {
+            AuthenticatedNavigation(useCases = authenticatedUseCases)
+        }
+
+        screens.forEach { screen ->
+            router.navigate(screen = screen, option = Router.NavOption.CLEAR)
+            waitForIdle()
+            assertEquals(expected = listOf(screen), actual = router.backStack.toList())
+        }
+    }
+
+    /** Verifies that the entity, translation and game routes registered by authenticated navigation render without falling back to the error screen. */
+    @Test
+    fun everyEntityRouteRenders() = runUITest {
+        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true) }
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        val screens = listOf(
+            Screen.Translations,
+            Screen.EasterEggGame(game = MiniGame.STACKER),
+            Screen.RegistryList,
+            Screen.UserDetail(uuid = uuid().toString(), new = true),
+            Screen.TimePunchList,
+            Screen.TimePunchDetail(uuid = uuid().toString(), new = true),
+            Screen.BuildingList,
+            Screen.BuildingDetail(uuid = uuid().toString(), new = true),
+            Screen.EquipmentList,
+            Screen.EquipmentDetail(uuid = uuid().toString(), new = true),
+            Screen.MaterialList,
+            Screen.MaterialDetail(uuid = uuid().toString(), new = true),
         )
         router.navigate(screen = screens.first())
 
