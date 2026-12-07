@@ -20,10 +20,18 @@ sealed interface UserProfileScreenAction {
      * @param enabled `true` to switch it on, `false` to switch it off.
      */
     data class SetHardwareEnabled(val hardware: Hardware, val enabled: Boolean): UserProfileScreenAction
-    /** Logs out the current user. */
+    /** Opens the dialog asking to confirm the logout. */
+    object OpenLogoutDialog: UserProfileScreenAction
+    /** Closes the logout dialog and logs out the current user. */
     object Logout: UserProfileScreenAction
-    /** Resets the app's local data. */
+    /** Closes the logout dialog without logging out. */
+    object DismissLogoutDialog: UserProfileScreenAction
+    /** Opens the dialog asking to confirm the reset. */
+    object OpenResetDialog: UserProfileScreenAction
+    /** Closes the reset dialog and resets the app's local data. */
     object Reset: UserProfileScreenAction
+    /** Closes the reset dialog without resetting. */
+    object DismissResetDialog: UserProfileScreenAction
     /** Opens the language dialog with the selected language picked. */
     object OpenLanguageDialog: UserProfileScreenAction
     /**
@@ -49,6 +57,8 @@ sealed interface UserProfileScreenAction {
  * @property selectedLanguage ISO code of the language selected for the app, or `null` while the app follows the device language.
  * @property languageDialogOpen Whether the language dialog is open.
  * @property pickedLanguage ISO code of the language picked in the language dialog, or `null` for the device language.
+ * @property logoutDialogOpen Whether the dialog asking to confirm the logout is open.
+ * @property resetDialogOpen Whether the dialog asking to confirm the reset is open.
  * @property appVersion Current app version.
  * @property disabledHardware The hardware the current user switched off on this device.
  */
@@ -61,6 +71,8 @@ data class UserProfileScreenState(
     val selectedLanguage: String? = null,
     val languageDialogOpen: Boolean = false,
     val pickedLanguage: String? = null,
+    val logoutDialogOpen: Boolean = false,
+    val resetDialogOpen: Boolean = false,
     val appVersion: String = AppInfo.VERSION,
     val disabledHardware: ImmutableSet<Hardware> = persistentSetOf(),
 )

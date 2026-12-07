@@ -82,6 +82,18 @@
     "language_dialog_apply":  { "en": "Apply", "pt": "Aplicar" },
     "language_dialog_cancel": { "en": "Cancel", "pt": "Cancelar" }
   },
+  "logout_dialog": {
+    "logout_dialog_title":   { "en": "Log out?", "pt": "Terminar sessão?" },
+    "logout_dialog_text":    { "en": "You will need to log in again to use the app.", "pt": "Terá de iniciar sessão novamente para usar a aplicação." },
+    "logout_dialog_confirm": { "en": "Logout", "pt": "Terminar sessão" },
+    "logout_dialog_cancel":  { "en": "Cancel", "pt": "Cancelar" }
+  },
+  "reset_dialog": {
+    "reset_dialog_title":   { "en": "Reset the app?", "pt": "Repor a aplicação?" },
+    "reset_dialog_text":    { "en": "This deletes all the app's data on this device and logs you out. Changes not yet synced are lost.", "pt": "Isto apaga todos os dados da aplicação neste dispositivo e termina a sessão. As alterações ainda não sincronizadas serão perdidas." },
+    "reset_dialog_confirm": { "en": "Reset", "pt": "Repor" },
+    "reset_dialog_cancel":  { "en": "Cancel", "pt": "Cancelar" }
+  },
   "help": {
     "help_title":                          { "en": "Help", "pt": "Ajuda" },
     "help_status_icons":                   { "en": "Status icons", "pt": "Ícones de estado" },

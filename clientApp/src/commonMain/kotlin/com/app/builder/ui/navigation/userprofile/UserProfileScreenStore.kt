@@ -38,8 +38,12 @@ class UserProfileScreenStore(
         when (action) {
             UserProfileScreenAction.Notifications -> {} // TODO
             is UserProfileScreenAction.SetHardwareEnabled -> setHardwareEnabled(action = action)
+            UserProfileScreenAction.OpenLogoutDialog -> updateState { it.copy(logoutDialogOpen = true) }
             UserProfileScreenAction.Logout -> logout()
+            UserProfileScreenAction.DismissLogoutDialog -> updateState { it.copy(logoutDialogOpen = false) }
+            UserProfileScreenAction.OpenResetDialog -> updateState { it.copy(resetDialogOpen = true) }
             UserProfileScreenAction.Reset -> reset()
+            UserProfileScreenAction.DismissResetDialog -> updateState { it.copy(resetDialogOpen = false) }
             UserProfileScreenAction.OpenLanguageDialog -> updateState { it.copy(languageDialogOpen = true, pickedLanguage = state.selectedLanguage) }
             is UserProfileScreenAction.PickLanguage -> updateState { it.copy(pickedLanguage = action.languageIso) }
             UserProfileScreenAction.ApplyLanguage -> applyLanguage(state = state)
@@ -89,13 +93,14 @@ class UserProfileScreenStore(
     }
 
     /**
-     * Logs out the current user.
+     * Closes the logout dialog and logs out the current user.
      *
      * @return The [Job] representing this execution.
      */
     private fun logout(): Job = launch(id = "logout") {
         Telemetry.info(tag = TAG, message = "Logout")
 
+        updateState { it.copy(logoutDialogOpen = false) }
         authenticationUseCases.observeCurrentUser().firstOrNull()?.let {
             authenticationUseCases.logout(userUuid = it.uuid)
         }
@@ -130,13 +135,14 @@ class UserProfileScreenStore(
     }
 
     /**
-     * Resets the app's local data.
+     * Closes the reset dialog and resets the app's local data.
      *
      * @return The [Job] representing this execution.
      */
     private fun reset(): Job = launch(id = "reset") {
         Telemetry.info(tag = TAG, message = "Reset")
 
+        updateState { it.copy(resetDialogOpen = false) }
         Application.reset()
     }
 

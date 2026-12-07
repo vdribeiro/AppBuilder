@@ -163,6 +163,16 @@ class UserProfileScreenTest: TestCase() {
         onNodeWithText(text = FakeData.adminUser.name).assertIsDisplayed()
         onNodeWithText(text = "profile_account").assertIsDisplayed()
         onNodeWithText(text = "profile_logout").performScrollTo().performClick()
+        waitUntil { store.state.logoutDialogOpen }
+        onNodeWithTag(testTag = "logout_dialog").assertIsDisplayed()
+
+        onNodeWithText(text = "logout_dialog_cancel").performClick()
+        waitUntil { !store.state.logoutDialogOpen }
+        assertFalse(actual = store.state.guest)
+
+        onNodeWithText(text = "profile_logout").performScrollTo().performClick()
+        waitUntil { store.state.logoutDialogOpen }
+        onNodeWithText(text = "logout_dialog_confirm").performClick()
 
         waitUntil { store.state.guest }
         assertNull(actual = store.state.name)
@@ -271,5 +281,31 @@ class UserProfileScreenTest: TestCase() {
         onNodeWithTag(testTag = "hardware_nfc_switch").performClick()
         waitUntil { Hardware.NFC !in store.state.disabledHardware }
         assertTrue(actual = Hardware.NFC.enabled)
+    }
+
+    /** Verifies that reset asks for confirmation first, and that cancelling closes the dialog without resetting. */
+    @Test
+    fun resetAsksForConfirmation() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+
+        waitUntil { !store.state.guest }
+        onNodeWithTag(testTag = "reset_dialog").assertDoesNotExist()
+
+        onNodeWithText(text = "profile_reset").performScrollTo().performClick()
+        waitUntil { store.state.resetDialogOpen }
+        onNodeWithTag(testTag = "reset_dialog").assertIsDisplayed()
+        onNodeWithText(text = "reset_dialog_text").assertIsDisplayed()
+
+        onNodeWithText(text = "reset_dialog_cancel").performClick()
+        waitUntil { !store.state.resetDialogOpen }
+        onNodeWithTag(testTag = "reset_dialog").assertDoesNotExist()
+        assertFalse(actual = store.state.guest)
     }
 }

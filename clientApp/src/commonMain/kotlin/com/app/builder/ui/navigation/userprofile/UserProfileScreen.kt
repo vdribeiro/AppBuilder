@@ -3,7 +3,9 @@ package com.app.builder.ui.navigation.userprofile
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.AppInfo
@@ -15,7 +17,9 @@ import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.component.container.UserProfile
 import com.app.builder.ui.component.container.UserProfileHardware
 import com.app.builder.ui.component.overlay.LanguageDialog
+import com.app.builder.ui.core.overlay.Dialog
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.navigation.open
@@ -89,8 +93,8 @@ fun UserProfileScreen(
             onNotificationsClick = if (flags.notifications) {
                 { store.send(action = UserProfileScreenAction.Notifications) }
             } else null,
-            onLogoutClick = { store.send(action = UserProfileScreenAction.Logout) },
-            onResetClick = { store.send(action = UserProfileScreenAction.Reset) },
+            onLogoutClick = { store.send(action = UserProfileScreenAction.OpenLogoutDialog) },
+            onResetClick = { store.send(action = UserProfileScreenAction.OpenResetDialog) },
             onHelpClick = if (flags.help && !state.guest) {
                 { router.navigate(screen = Screen.Help) }
             } else null,
@@ -106,6 +110,26 @@ fun UserProfileScreen(
         onLanguageSelected = { store.send(action = UserProfileScreenAction.PickLanguage(languageIso = it)) },
         onApply = { store.send(action = UserProfileScreenAction.ApplyLanguage) },
         onDismiss = { store.send(action = UserProfileScreenAction.DismissLanguageDialog) },
+    )
+
+    if (state.logoutDialogOpen) Dialog(
+        modifier = Modifier.testTag(tag = "logout_dialog"),
+        title = getTranslation(key = "logout_dialog_title"),
+        text = getTranslation(key = "logout_dialog_text"),
+        confirmText = getTranslation(key = "logout_dialog_confirm"),
+        dismissText = getTranslation(key = "logout_dialog_cancel"),
+        onConfirm = { store.send(action = UserProfileScreenAction.Logout) },
+        onDismiss = { store.send(action = UserProfileScreenAction.DismissLogoutDialog) },
+    )
+
+    if (state.resetDialogOpen) Dialog(
+        modifier = Modifier.testTag(tag = "reset_dialog"),
+        title = getTranslation(key = "reset_dialog_title"),
+        text = getTranslation(key = "reset_dialog_text"),
+        confirmText = getTranslation(key = "reset_dialog_confirm"),
+        dismissText = getTranslation(key = "reset_dialog_cancel"),
+        onConfirm = { store.send(action = UserProfileScreenAction.Reset) },
+        onDismiss = { store.send(action = UserProfileScreenAction.DismissResetDialog) },
     )
 }
 
