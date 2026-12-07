@@ -45,7 +45,7 @@ javafx = "25.0.5.1"
 # Web
 sql-js = "1.17.0"
 sqlite-wasm = "3.54.1-build1"
-firebase-web = "11.6.1"
+firebase-web = "13.4.0"
 
 # Server
 logback = "1.6.8"

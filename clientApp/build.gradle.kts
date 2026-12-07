@@ -45,13 +45,15 @@ val generateConfigDescriptions = tasks.register<GenerateConfigDescriptionsTask>(
 }
 val webFirebaseConfigJson: String = localProperties.getProperty("web.firebaseConfig", "{}")
 val generateFirebaseMessagingServiceWorker = tasks.register<Copy>(name = "generateFirebaseMessagingServiceWorker") {
-    description = "Generate firebase-messaging-sw.js with the configured Firebase Web config."
+    description = "Generate firebase-messaging-sw.js with the configured Firebase Web config and the catalog's Firebase Web version."
     val configJson = webFirebaseConfigJson
+    val firebaseVersion = libs.versions.firebase.web.get()
     inputs.property("firebaseConfig", configJson)
+    inputs.property("firebaseVersion", firebaseVersion)
     from("src/webMain/resourceTemplates") {
         include("firebase-messaging-sw.js.template")
         rename { "firebase-messaging-sw.js" }
-        filter { line -> line.replace(oldValue = "__FIREBASE_CONFIG__", newValue = configJson) }
+        filter { line -> line.replace(oldValue = "__FIREBASE_CONFIG__", newValue = configJson).replace(oldValue = "__FIREBASE_VERSION__", newValue = firebaseVersion) }
     }
     into(layout.buildDirectory.dir("generated/resources/gradle-web"))
 }
