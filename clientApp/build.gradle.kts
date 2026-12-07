@@ -223,7 +223,7 @@ android {
     val androidStorePassword: String = localProperties.getProperty("android.storePassword", "")
 
     namespace = appId
-    compileSdk = androidCompileSdk
+    compileSdk { version = androidCompileSdk() }
 
     signingConfigs {
         create("release") {

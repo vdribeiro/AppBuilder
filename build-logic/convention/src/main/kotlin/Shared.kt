@@ -4,6 +4,8 @@ import java.io.ByteArrayOutputStream
 import java.util.Properties
 import javax.inject.Inject
 import kotlin.experimental.xor
+import com.android.build.api.dsl.CompileSdkSpec
+import com.android.build.api.dsl.CompileSdkVersion
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -58,7 +60,14 @@ val javaVersion = JavaVersion.VERSION_25
 
 val androidMinSdk: Int = 26
 val androidTargetSdk: Int = 36
-val androidCompileSdk: Int = 37
+
+/**
+ * The Android API level every module compiles against: 37.1.
+ *
+ * @receiver The compile SDK specification of an Android module.
+ * @return The compile SDK version.
+ */
+fun CompileSdkSpec.androidCompileSdk(): CompileSdkVersion = release(37) { minorApiLevel = 1 }
 
 val iosTarget: String = "16.0"
 

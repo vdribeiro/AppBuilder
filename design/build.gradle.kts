@@ -59,7 +59,7 @@ dependencies {
 
 android {
     namespace = "$appId.design"
-    compileSdk = androidCompileSdk
+    compileSdk { version = androidCompileSdk() }
     defaultConfig {
         minSdk = androidMinSdk
     }

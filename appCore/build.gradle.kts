@@ -142,7 +142,7 @@ dependencies {
 
 android {
     namespace = "$appId.appcore"
-    compileSdk = androidCompileSdk
+    compileSdk { version = androidCompileSdk() }
     defaultConfig {
         minSdk = androidMinSdk
     }

@@ -42,7 +42,7 @@ kotlin {
 
 android {
     namespace = "$appId.sharedtest"
-    compileSdk = androidCompileSdk
+    compileSdk { version = androidCompileSdk() }
     defaultConfig {
         minSdk = androidMinSdk
     }

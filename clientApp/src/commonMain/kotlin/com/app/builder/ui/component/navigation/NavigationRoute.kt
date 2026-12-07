@@ -73,9 +73,9 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
                 EntityType.SERVER_CONFIG
             ).any { permissions[it] != null }
         ) add(NavigationRoute.CONFIG)
+        add(NavigationRoute.HARDWARE)
         if (permissions[EntityType.TRANSLATION] != null) add(NavigationRoute.TRANSLATION)
         if (flags.notifications && permissions[EntityType.NOTIFICATION] != null) add(NavigationRoute.NOTIFICATION)
-        add(NavigationRoute.HARDWARE)
         if (flags.nfc && permissions[EntityType.NFC] != null) add(NavigationRoute.NFC)
         if (flags.camera) add(NavigationRoute.CAMERA)
         if (flags.music) add(NavigationRoute.AUDIO)
