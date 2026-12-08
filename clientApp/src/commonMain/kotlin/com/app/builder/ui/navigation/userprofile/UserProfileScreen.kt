@@ -22,7 +22,7 @@ import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.open
+import com.app.builder.ui.uri.open
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore

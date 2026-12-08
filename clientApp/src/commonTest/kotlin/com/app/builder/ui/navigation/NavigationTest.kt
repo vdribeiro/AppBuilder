@@ -70,7 +70,8 @@ class NavigationTest: TestCase() {
             LoadingNavigation()
         }
         waitForIdle()
-        assertEquals(expected = listOf(Screen.Error(error = true)), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.Login), actual = router.backStack.toList())
+        onNodeWithText(text = "feedback_title").assertExists()
     }
 
     /** Verifies that navigating to the splash screen keeps it on the back stack within splash navigation. */
@@ -124,7 +125,8 @@ class NavigationTest: TestCase() {
         }
         waitForIdle()
 
-        assertEquals(expected = listOf(Screen.Error(error = true)), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.Help), actual = router.backStack.toList())
+        onNodeWithText(text = "feedback_title").assertExists()
     }
 
     /** Verifies that navigating to the help screen while the help client flag is disabled falls back to the error screen. */
@@ -141,7 +143,8 @@ class NavigationTest: TestCase() {
         }
         waitForIdle()
 
-        assertEquals(expected = listOf(Screen.Error(error = true)), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.Help), actual = router.backStack.toList())
+        onNodeWithText(text = "feedback_title").assertExists()
     }
 
     /** Verifies that disabling the client flag of the screen being shown falls back to the error screen. */
@@ -161,7 +164,8 @@ class NavigationTest: TestCase() {
         ClientFlags.set { it.copy(help = false) }
         waitForIdle()
 
-        assertEquals(expected = listOf(Screen.Error(error = true)), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.Help), actual = router.backStack.toList())
+        onNodeWithText(text = "feedback_title").assertExists()
     }
 
     /** Verifies that navigating to the login screen while the login client flag is disabled falls back to the error screen. */
@@ -176,7 +180,8 @@ class NavigationTest: TestCase() {
         }
         waitForIdle()
 
-        assertEquals(expected = listOf(Screen.Error(error = true)), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.Login), actual = router.backStack.toList())
+        onNodeWithText(text = "feedback_title").assertExists()
     }
 
     /** Verifies that every route registered by authenticated navigation renders without falling back to the error screen. */
@@ -511,7 +516,8 @@ class NavigationTest: TestCase() {
         }
         waitForIdle()
 
-        assertEquals(expected = listOf(Screen.Error(error = true)), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.Login), actual = router.backStack.toList())
+        onNodeWithText(text = "feedback_title").assertExists()
     }
 
     /** Verifies that authenticated navigation without use cases only offers the error screen. */
@@ -524,7 +530,8 @@ class NavigationTest: TestCase() {
         }
         waitForIdle()
 
-        assertEquals(expected = listOf(Screen.Error(error = true)), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.TaskList), actual = router.backStack.toList())
+        onNodeWithText(text = "feedback_title").assertExists()
     }
 
     /** Verifies that each deep link replaces the back stack with the screens leading to its entity. */
