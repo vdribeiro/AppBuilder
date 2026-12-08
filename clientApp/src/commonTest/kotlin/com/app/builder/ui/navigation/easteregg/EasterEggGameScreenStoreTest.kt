@@ -50,4 +50,24 @@ class EasterEggGameScreenStoreTest: TestCase() {
         assertEquals(expected = 4, actual = stacker.state.best)
         assertEquals(expected = 60, actual = clicker.state.best)
     }
+
+    /** Verifies that toggling the mute saves it for the game alone, and that toggling it again removes it. */
+    @Test
+    fun toggleMuteIsKeptPerGame() = runUnitTest {
+        val stacker = store { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = MiniGame.STACKER)) }
+        val clicker = store { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = MiniGame.PUNCH_CLICKER)) }
+        subscribe(store = stacker)
+        subscribe(store = clicker)
+
+        stacker.send(action = EasterEggGameScreenAction.ToggleMute)
+        testScheduler.advanceUntilIdle()
+        assertEquals(expected = setOf(MiniGame.STACKER.name), actual = AppFile.GameMutes.load())
+        assertEquals(expected = true, actual = stacker.state.muted)
+        assertEquals(expected = false, actual = clicker.state.muted)
+
+        stacker.send(action = EasterEggGameScreenAction.ToggleMute)
+        testScheduler.advanceUntilIdle()
+        assertEquals(expected = emptySet(), actual = AppFile.GameMutes.load())
+        assertEquals(expected = false, actual = stacker.state.muted)
+    }
 }

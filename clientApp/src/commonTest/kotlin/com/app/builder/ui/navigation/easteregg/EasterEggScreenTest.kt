@@ -75,6 +75,20 @@ class EasterEggScreenTest: TestCase() {
         }
     }
 
+    /** Verifies that the mute button on the game's top bar mutes the sound of the game and turns it back on. */
+    @Test
+    fun muteButtonTogglesTheMute() = runUITest {
+        val gameStore = store { EasterEggGameScreenStore(state = EasterEggGameScreenState(game = MiniGame.STACKER)) }
+
+        setUI { EasterEggGameScreen(store = gameStore) }
+
+        onNodeWithTag(testTag = "game_mute").assertIsDisplayed().performClick()
+        waitUntil { gameStore.state.muted }
+
+        onNodeWithTag(testTag = "game_mute").performClick()
+        waitUntil { !gameStore.state.muted }
+    }
+
     /** Verifies that the back button pops the easter egg screen off the back stack. */
     @Test
     fun backReturnsToThePreviousScreen() = runUITest {

@@ -30,6 +30,11 @@ object AppFile {
         override val serializer: KSerializer<Map<String, Int>> = MapSerializer(keySerializer = String.serializer(), valueSerializer = Int.serializer())
     }
 
+    /** The names of the mini-games whose sound is muted on this device. */
+    data object GameMutes: StorageFile<Set<String>>(path = "game_mutes") {
+        override val serializer: KSerializer<Set<String>> = SetSerializer(elementSerializer = String.serializer())
+    }
+
     /** User scoped preferences. */
     data object Preferences: StorageFile<Map<Preferences.Key, String>>(path = "preferences") {
 
@@ -312,6 +317,7 @@ object AppFile {
         ServerRemoteConfigs,
         HardwarePreferences,
         GameScores,
+        GameMutes,
     ) + preferences.map { it.file }
 }
 

@@ -7,14 +7,16 @@ import com.app.builder.data.storage.StorageFile
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the Easter egg game screen, keeping the best score of its game on the device.
+ * Store backing the Easter egg game screen, keeping the best score of its game and whether its sound is muted on the device.
  *
  * @param state The initial [EasterEggGameScreenState].
  * @property storageFile File holding the best score of each game, by the game's name.
+ * @property mutesFile File holding the names of the games whose sound is muted.
  */
 class EasterEggGameScreenStore(
     state: EasterEggGameScreenState,
     private val storageFile: StorageFile<Map<String, Int>> = AppFile.GameScores,
+    private val mutesFile: StorageFile<Set<String>> = AppFile.GameMutes,
 ): Store<EasterEggGameScreenState, EasterEggGameScreenAction>(initialState = state) {
     init {
         setup(state = state)
@@ -24,11 +26,12 @@ class EasterEggGameScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is EasterEggGameScreenAction.SaveScore -> saveScore(state = state, action = action)
+            EasterEggGameScreenAction.ToggleMute -> toggleMute(state = state)
         }
     }
 
     /**
-     * Observes the best score of the game.
+     * Observes the best score of the game and whether its sound is muted.
      *
      * @param state State holding the game.
      * @return The [Job] representing this execution.
@@ -37,6 +40,22 @@ class EasterEggGameScreenStore(
         storageFile.cache().observe(id = "best") { scores ->
             updateState { it.copy(best = scores?.get(key = state.game.name) ?: 0) }
         }
+        mutesFile.cache().observe(id = "muted") { mutes ->
+            updateState { it.copy(muted = state.game.name in mutes.orEmpty()) }
+        }
+    }
+
+    /**
+     * Mutes the sound of the game, or turns it back on if it is muted.
+     *
+     * @param state State holding the game.
+     * @return The [Job] representing this execution.
+     */
+    private fun toggleMute(state: EasterEggGameScreenState): Job = launch(id = "toggleMute") {
+        val saved = mutesFile.save { mutes ->
+            if (state.game.name in mutes.orEmpty()) mutes.orEmpty() - state.game.name else mutes.orEmpty() + state.game.name
+        }
+        if (!saved) Telemetry.error(tag = TAG, message = "Unable to save the mute of ${state.game}")
     }
 
     /**

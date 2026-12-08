@@ -117,6 +117,8 @@
     "game_start":               { "en": "Start", "pt": "Começar" },
     "game_again":               { "en": "Play again", "pt": "Jogar de novo" },
     "game_stop":                { "en": "Stop", "pt": "Parar" },
+    "game_mute":                { "en": "Mute", "pt": "Silenciar" },
+    "game_unmute":              { "en": "Unmute", "pt": "Ativar som" },
     "game_over":                { "en": "Game over", "pt": "Fim do jogo" },
     "game_score":               { "en": "Score", "pt": "Pontos" },
     "game_best":                { "en": "Best", "pt": "Melhor" },
@@ -293,7 +295,10 @@
     "audio_music":       { "en": "Music", "pt": "Música" },
     "audio_sounds":      { "en": "Sound effects", "pt": "Efeitos sonoros" },
     "audio_loop":        { "en": "Loop", "pt": "Repetir" },
-    "audio_shuffle":     { "en": "Shuffle", "pt": "Aleatório" }
+    "audio_shuffle":     { "en": "Shuffle", "pt": "Aleatório" },
+    "audio_tracks":      { "en": "Tracks", "pt": "Faixas" },
+    "audio_playlist":    { "en": "Playlist", "pt": "Lista de reprodução" },
+    "audio_playlist_empty": { "en": "Empty", "pt": "Vazia" }
   },
   "hardware": {
     "hardware_nfc":      { "en": "NFC", "pt": "NFC" },

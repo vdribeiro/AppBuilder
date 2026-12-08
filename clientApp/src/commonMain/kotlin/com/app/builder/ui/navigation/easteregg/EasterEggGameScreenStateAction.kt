@@ -27,6 +27,9 @@ sealed interface EasterEggGameScreenAction {
      * @param score The score of the round.
      */
     data class SaveScore(val score: Int): EasterEggGameScreenAction
+
+    /** Mutes the sound of the game, or turns it back on if it is muted. */
+    data object ToggleMute: EasterEggGameScreenAction
 }
 
 /**
@@ -34,10 +37,12 @@ sealed interface EasterEggGameScreenAction {
  *
  * @property game The game shown.
  * @property best The best score of the game on this device.
+ * @property muted Whether the sound of the game is muted on this device.
  */
 data class EasterEggGameScreenState(
     val game: MiniGame,
     val best: Int = 0,
+    val muted: Boolean = false,
 )
 
 /**

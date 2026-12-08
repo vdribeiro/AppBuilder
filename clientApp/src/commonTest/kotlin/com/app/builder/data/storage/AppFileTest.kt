@@ -36,8 +36,9 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "theme", actual = AppFile.Theme.path)
         assertEquals(expected = "hardware_preferences", actual = AppFile.HardwarePreferences.path)
         assertEquals(expected = "game_scores", actual = AppFile.GameScores.path)
+        assertEquals(expected = "game_mutes", actual = AppFile.GameMutes.path)
 
-        assertEquals(expected = 18, actual = AppFile.all.size)
+        assertEquals(expected = 19, actual = AppFile.all.size)
     }
 
     /** Verifies that the latest receipt time is the latest among the earlier one and the page's items, ignoring items without one. */
