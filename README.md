@@ -1188,9 +1188,7 @@ Setting a playlist always stops and reloads, so set it once rather than on every
 **Sound effects**: sounds decoded into memory by `load(sound)`, played by `play(sound)` and released by `unload(sound)`.
 It holds no state: a sound plays over whatever is already playing, including itself, and is never paused or resumed.
 A sound loaded by several callers stays loaded until each of them unloads it.
-
-> [!NOTE]
-> WAV files is right now the only format every platform decodes. Keep them a few seconds long at most.
+WAV files is right now the only format every platform decodes. Keep them a few seconds long at most.
 
 **Platforms**:
 
