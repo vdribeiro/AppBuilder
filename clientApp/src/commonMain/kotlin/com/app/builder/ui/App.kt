@@ -6,6 +6,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -28,9 +29,9 @@ import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Navigation
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.UnauthenticatedNavigation
+import com.app.builder.ui.navigation.appinuse.AppInUseScreen
 import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.navigation.loadingScreen
-import com.app.builder.ui.navigation.appinuse.AppInUseScreen
 import com.app.builder.ui.navigation.rememberRouter
 import com.app.builder.ui.navigation.unauthenticatedScreen
 import com.app.builder.ui.nfc.rememberNfcController
@@ -70,10 +71,11 @@ fun App(
     val userDependency by Application.userDependency.collectAsState()
     val appState by Application.state.collectAsState()
 
+    val userUuid = userDependency?.account?.userUuid
     val router: Router = when (appState) {
         Application.State.INACTIVE, Application.State.LOADING -> rememberRouter(initialStack = listOf(element = loadingScreen))
         Application.State.UNAUTHENTICATED -> rememberRouter(initialStack = listOf(element = unauthenticatedScreen))
-        Application.State.AUTHENTICATED -> rememberRouter(initialStack = listOf(element = authenticatedScreen))
+        Application.State.AUTHENTICATED -> key(userUuid) { rememberRouter(initialStack = listOf(element = authenticatedScreen)) }
     }
     val permissionManager: PermissionManager = rememberPermissionManager()
     val musicPlayer: MusicPlayer = rememberMusicPlayer()
@@ -123,9 +125,10 @@ fun App(
                             deviceLocationProvider.startUpdate()
                         }
                     }
-                    DeepLinks()
                 }
             }
+
+            DeepLinks()
         }
     }
 }
