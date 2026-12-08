@@ -13,8 +13,8 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -69,7 +69,7 @@ class TombstoneUseCasesTest: TestCase() {
     @Test
     fun purgeDeletesTheAccountOfAPurgedUser() = runServerTest {
         val useCases = dependency.get().useCases
-        val authentication = seedUser(registrationForm = FakeData.registrationForm(username = "purged_user", permissions = mapOf(EntityType.TASK to Permission.READ)))
+        val authentication = seedUser(registrationForm = FakeData.registrationForm(username = "purged_user", permissions = mapOf(PermissionType.TASK to Permission.READ)))
         assertIs<Outcome.Success<Unit>>(value = useCases.userUseCases.upsertUser(user = authentication.user.copy(modifiedAt = now(), deletedAt = now())))
 
         assertEquals(expected = Outcome.Success(data = 1), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))

@@ -23,8 +23,8 @@ import com.app.builder.core.platform.Env
 import com.app.builder.core.security.uuid
 import com.app.builder.data.http.Header
 import com.app.builder.data.http.URL
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -84,13 +84,13 @@ class AccessTest: TestCase() {
         val client = createClient(token = adminBearerToken.accessToken)
         val fallbackResponse = client.get(urlString = "/test/permissions")
         assertEquals(expected = HttpStatusCode.OK, actual = fallbackResponse.status)
-        assertEquals(expected = FakeData.adminAccount.permissions, actual = fallbackResponse.body<Map<EntityType, Permission>>().unstamped())
+        assertEquals(expected = FakeData.adminAccount.permissions, actual = fallbackResponse.body<Map<PermissionType, Permission>>().unstamped())
 
-        val cachedPermissions = mapOf(EntityType.TASK to Permission.READ)
+        val cachedPermissions = mapOf(PermissionType.TASK to Permission.READ)
         permissionService.set(userUuid = FakeData.adminUser.uuid, access = UserAccess(permissions = cachedPermissions, deletedAt = null))
         val cachedResponse = client.get(urlString = "/test/permissions")
         assertEquals(expected = HttpStatusCode.OK, actual = cachedResponse.status)
-        assertEquals(expected = cachedPermissions, actual = cachedResponse.body<Map<EntityType, Permission>>().unstamped())
+        assertEquals(expected = cachedPermissions, actual = cachedResponse.body<Map<PermissionType, Permission>>().unstamped())
     }
 
     /** Verifies that validatePermission() allows write access, restricts read-only access to read requests, and denies access when there is no permission for the entity type. */
@@ -102,15 +102,15 @@ class AccessTest: TestCase() {
             routing {
                 authenticate {
                     get("/test/validate-write") {
-                        if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.TASK, permission = Permission.WRITE)) return@get
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.WRITE)) return@get
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                     get("/test/validate-read") {
-                        if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.TASK, permission = Permission.READ)) return@get
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.READ)) return@get
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                     get("/test/validate-notification-write") {
-                        if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.NOTIFICATION, permission = Permission.WRITE)) return@get
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.NOTIFICATION, permission = Permission.WRITE)) return@get
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                 }
@@ -141,7 +141,7 @@ class AccessTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.get(urlString = adminUserUrl).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        val downgraded = FakeData.account.copy(permissions = FakeData.account.permissions - EntityType.USER)
+        val downgraded = FakeData.account.copy(permissions = FakeData.account.permissions - PermissionType.USER)
         val upsert = adminClient.post(urlString = URL.Accounts.path) {
             contentType(type = ContentType.Application.Json)
             setBody(body = downgraded)
@@ -166,15 +166,15 @@ class AccessTest: TestCase() {
             routing {
                 authenticate {
                     get("/test/deleted-read") {
-                        if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.TASK, permission = Permission.READ)) return@get
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.READ)) return@get
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                     post("/test/deleted-write") {
-                        if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.TASK, permission = Permission.WRITE)) return@post
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.WRITE)) return@post
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                     post("/test/deleted-read-write") {
-                        if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.TASK, permission = Permission.READ)) return@post
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.READ)) return@post
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                 }

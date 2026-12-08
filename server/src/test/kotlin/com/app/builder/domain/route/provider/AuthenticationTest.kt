@@ -20,10 +20,10 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.post
 import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
@@ -43,7 +43,7 @@ class AuthenticationTest: TestCase() {
     fun register() = runServerTest {
         installRouting()
         val client = createClient(token = adminBearerToken.accessToken)
-        val form = FakeData.registrationForm(username = "new_user", permissions = mapOf(EntityType.TASK to Permission.READ))
+        val form = FakeData.registrationForm(username = "new_user", permissions = mapOf(PermissionType.TASK to Permission.READ))
 
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Register), body = "No form").status)
         val response = client.post(request = HttpRequest(url = URL.Register), body = form)
@@ -124,7 +124,7 @@ class AuthenticationTest: TestCase() {
         val client = createClient(token = bearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = HttpRequest(url = URL.Register), body = form).status)
 
-        val userWriter = seedUser(registrationForm = FakeData.registrationForm(username = "user_writer", permissions = mapOf(EntityType.USER to Permission.WRITE)))
+        val userWriter = seedUser(registrationForm = FakeData.registrationForm(username = "user_writer", permissions = mapOf(PermissionType.USER to Permission.WRITE)))
         val userWriterClient = createClient(token = userWriter.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userWriterClient.post(request = HttpRequest(url = URL.Register), body = form).status)
     }

@@ -19,8 +19,8 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.Building
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -140,7 +140,7 @@ class BuildingTest: TestCase() {
         val creatorClient = createClient(token = adminBearerToken.accessToken)
         creatorClient.post(request = HttpRequest(url = URL.Buildings), body = FakeData.building)
 
-        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_building_user", permissions = mapOf(EntityType.BUILDING to Permission.WRITE)))
+        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_building_user", permissions = mapOf(PermissionType.BUILDING to Permission.WRITE)))
         val otherClient = createClient(token = otherAuth.bearer.accessToken)
 
         val editedBuilding = FakeData.building.copy(name = "Edited")
@@ -167,7 +167,7 @@ class BuildingTest: TestCase() {
     fun getBuildingsRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noBuildingAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_building_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+        val noBuildingAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_building_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
         val client = createClient(token = noBuildingAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(request = HttpRequest(url = URL.Buildings)).status)

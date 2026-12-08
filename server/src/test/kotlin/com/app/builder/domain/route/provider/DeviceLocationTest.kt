@@ -19,8 +19,8 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.DeviceLocation
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -164,7 +164,7 @@ class DeviceLocationTest: TestCase() {
         val adminClient = createClient(token = adminBearerToken.accessToken)
         adminClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
 
-        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "device_location_reader", permissions = mapOf(EntityType.DEVICE_LOCATION to Permission.READ)))
+        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "device_location_reader", permissions = mapOf(PermissionType.DEVICE_LOCATION to Permission.READ)))
         val readerClient = createClient(token = readerAuth.bearer.accessToken)
 
         assertEquals(expected = listOf(adminDeviceLocation), actual = readerClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().unstamped())

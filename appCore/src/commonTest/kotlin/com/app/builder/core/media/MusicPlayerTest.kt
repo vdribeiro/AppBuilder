@@ -219,8 +219,8 @@ class MusicPlayerTest: TestCase() {
         val playlist = listOf("a", "b", "c", "d")
 
         musicPlayer.setPlaylist(key = "music", playlist = playlist, shuffle = true)
-        val tracks = musicPlayer.playlists.value["music"]?.tracks
-        assertEquals(expected = playlist, actual = tracks?.sorted())
+        val tracks = assertNotNull(actual = musicPlayer.playlists.value["music"]?.tracks)
+        assertEquals(expected = playlist, actual = tracks.sorted())
 
         musicPlayer.play(key = "music")
 

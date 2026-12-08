@@ -8,7 +8,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
@@ -194,7 +194,7 @@ class ConfigsScreenTest: TestCase() {
         assertEquals(expected = ClientConfigs.initialValue, actual = ClientConfigs.value)
     }
 
-    /** Verifies that a user only gets the sections they can read, and that read-only sections are disabled and ignore edits. */
+    /** Verifies that a user who can only read configs gets every section, disabled and ignoring edits. */
     @Test
     fun configSectionsByPermission() = runUITest {
         val authenticatedUseCases = dependency.get()
@@ -209,12 +209,9 @@ class ConfigsScreenTest: TestCase() {
 
         waitUntil { configScreenStore.state.sections.isNotEmpty() }
 
-        assertEquals(expected = listOf(ConfigType.CLIENT_FLAG, ConfigType.CLIENT_CONFIG), actual = configScreenStore.state.sections.map { it.configType })
+        assertEquals(expected = ConfigType.entries, actual = configScreenStore.state.sections.map { it.configType })
         assertTrue(actual = configScreenStore.state.sections.none { it.editable })
-        onNodeWithText(text = "config_server").assertIsNotEnabled()
-        configScreenStore.send(action = ConfigScreenAction.SelectKind(kind = true))
-        waitForIdle()
-        assertEquals(expected = ConfigType.CLIENT_FLAG, actual = configScreenStore.state.selected)
+        onNodeWithText(text = "config_server").assertIsEnabled()
         onAllNodes(matcher = isToggleable()).assertAll(matcher = isNotEnabled())
 
         val item = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = "http")

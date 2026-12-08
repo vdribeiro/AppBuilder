@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.User
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -130,7 +131,7 @@ class ActionBarTest: TestCase() {
     /** Verifies that write permission on a further editable entity offers editing and saving, while adding and deleting still need it on the entity. */
     @Test
     fun editPermission() = runUITest {
-        setActionBar(user = FakeData.user, account = FakeData.account.copy(permissions = mapOf(EntityType.DEVICE_LOCATION to Permission.WRITE)), editEntityTypes = setOf(EntityType.DEVICE_LOCATION))
+        setActionBar(user = FakeData.user, account = FakeData.account.copy(permissions = mapOf(PermissionType.DEVICE_LOCATION to Permission.WRITE)), editEntityTypes = setOf(EntityType.DEVICE_LOCATION))
 
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
         onNodeWithTag(testTag = "action_save").assertIsDisplayed()

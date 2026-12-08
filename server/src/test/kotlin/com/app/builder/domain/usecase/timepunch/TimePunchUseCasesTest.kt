@@ -16,8 +16,8 @@ import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.TimePunchTable
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -41,7 +41,7 @@ class TimePunchUseCasesTest: TestCase() {
             .useCases
             .notificationsUseCases
         val lastSyncUtc = now() - 1.days
-        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_time_punch_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_time_punch_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
 
         assertTrue(actual = timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
         assertEquals(expected = Outcome.Success(data = Unit), actual = timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch))

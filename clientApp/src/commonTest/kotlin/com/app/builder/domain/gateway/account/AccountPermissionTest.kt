@@ -9,22 +9,22 @@ import kotlin.test.assertTrue
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.core.telemetry.TelemetryEngine
 import com.app.builder.domain.Account
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
 class AccountPermissionTest: TestCase() {
 
     /** An account allowed to read equipments but not to write them. */
-    private val readOnlyAccount: Account = FakeData.account.copy(permissions = mapOf(EntityType.EQUIPMENT to Permission.READ))
+    private val readOnlyAccount: Account = FakeData.account.copy(permissions = mapOf(PermissionType.EQUIPMENT to Permission.READ))
 
     /** Verifies a granted permission returns no failure and reports nothing through telemetry. */
     @Test
     fun returnsNullWhenPermissionIsGranted() = runUnitTest {
         val errors = collectErrors()
 
-        assertNull(actual = readOnlyAccount.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ))
+        assertNull(actual = readOnlyAccount.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.READ))
         assertTrue(actual = errors.isEmpty())
     }
 
@@ -33,7 +33,7 @@ class AccountPermissionTest: TestCase() {
     fun returnsFailureAndReportsWhenPermissionIsDenied() = runUnitTest {
         val errors = collectErrors()
 
-        val throwable = assertNotNull(actual = readOnlyAccount.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.WRITE))
+        val throwable = assertNotNull(actual = readOnlyAccount.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.WRITE))
 
         assertEquals(expected = "User does not have WRITE permission for EQUIPMENT", actual = throwable.message)
         val [message, reported] = errors.single()
@@ -46,7 +46,7 @@ class AccountPermissionTest: TestCase() {
     fun returnsFailureWhenEntityTypeIsNotListed() = runUnitTest {
         val errors = collectErrors()
 
-        assertNotNull(actual = readOnlyAccount.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ))
+        assertNotNull(actual = readOnlyAccount.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ))
         assertEquals(expected = 1, actual = errors.size)
     }
 

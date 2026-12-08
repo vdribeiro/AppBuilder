@@ -24,8 +24,8 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.plugin.UnauthorizedException
 import com.app.builder.data.http.respondMock
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.encrypt
 import com.app.builder.domain.gateway.authentication.toAccountSchema
 import com.app.builder.test.FakeData
@@ -71,7 +71,7 @@ class DependencyTest: TestCase() {
 
         assertSame(expected = userGraph, actual = appGraph.getUserDependency(account = FakeData.account.copy(username = "renamed", modifiedAt = now())))
 
-        val granted = FakeData.account.copy(permissions = FakeData.account.permissions + (EntityType.TASK to Permission.WRITE))
+        val granted = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE))
         val grantedGraph = appGraph.getUserDependency(account = granted)
         assertNotSame(illegal = userGraph, actual = grantedGraph)
         assertEquals(expected = granted, actual = grantedGraph.account)

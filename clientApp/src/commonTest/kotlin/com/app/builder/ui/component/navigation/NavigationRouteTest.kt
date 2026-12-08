@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -76,5 +78,40 @@ class NavigationRouteTest: TestCase() {
         assertFalse(actual = NavigationRoute.MATERIAL in routes)
         assertFalse(actual = NavigationRoute.BUILDING in routes)
         assertTrue(actual = routes.none { it.section == NavigationSection.DESIGN })
+    }
+
+    /** Verifies that the camera, audio and device files routes need only their client feature flags. */
+    @Test
+    fun hardwareRoutesNeedNoPermission() = runUnitTest {
+        val account = FakeData.account.copy(permissions = emptyMap())
+
+        ClientFlags.set { it.copy(camera = true, audio = true, deviceFiles = true) }
+        val routes = permittedRoutes(account = account, flags = ClientFlags.value)
+        assertTrue(actual = NavigationRoute.CAMERA in routes)
+        assertTrue(actual = NavigationRoute.AUDIO in routes)
+        assertTrue(actual = NavigationRoute.DEVICE_FILE in routes)
+
+        ClientFlags.set { it.copy(camera = false, audio = false, deviceFiles = false) }
+        assertTrue(actual = permittedRoutes(account = account, flags = ClientFlags.value).none { it == NavigationRoute.CAMERA || it == NavigationRoute.AUDIO || it == NavigationRoute.DEVICE_FILE })
+    }
+
+    /** Verifies that the configs, translations, notifications and NFC routes are opened only with a permission on their permission type. */
+    @Test
+    fun systemRoutesNeedTheirPermission() = runUnitTest {
+        ClientFlags.set { it.copy(notifications = true, nfc = true) }
+        val routes = mapOf(
+            NavigationRoute.CONFIG to PermissionType.CONFIG,
+            NavigationRoute.TRANSLATION to PermissionType.TRANSLATION,
+            NavigationRoute.NOTIFICATION to PermissionType.NOTIFICATION,
+            NavigationRoute.NFC to PermissionType.NFC,
+        )
+
+        routes.forEach { (route, permissionType) ->
+            val without = FakeData.account.copy(permissions = emptyMap())
+            val with = FakeData.account.copy(permissions = mapOf(permissionType to Permission.READ))
+
+            assertFalse(actual = route in permittedRoutes(account = without, flags = ClientFlags.value), message = route.name)
+            assertTrue(actual = route in permittedRoutes(account = with, flags = ClientFlags.value), message = route.name)
+        }
     }
 }

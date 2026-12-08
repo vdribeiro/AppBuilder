@@ -32,9 +32,9 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.Building
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
@@ -169,8 +169,8 @@ class UserDetailScreenTest: TestCase() {
         onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.account.username)).assertDoesNotExist()
         onNodeWithText(text = "user_account_password").assertDoesNotExist()
         onNodeWithTag(testTag = "account_active").assertIsOn().assertIsNotEnabled()
-        onNodeWithTag(testTag = "${EntityType.TASK.name}_read").assertIsOn().assertIsNotEnabled()
-        onNodeWithTag(testTag = "${EntityType.TASK.name}_write").assertIsOff()
+        onNodeWithTag(testTag = "${PermissionType.TASK.name}_read").assertIsOn().assertIsNotEnabled()
+        onNodeWithTag(testTag = "${PermissionType.TASK.name}_write").assertIsOff()
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
     }
@@ -218,19 +218,19 @@ class UserDetailScreenTest: TestCase() {
         waitUntil { store.state.editing }
         onNodeWithText(text = FakeData.user.name).assertIsEnabled().performTextReplacement(text = "New name")
         onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.account.username)).assertIsEnabled().performTextReplacement(text = "newuser")
-        onNodeWithTag(testTag = "${EntityType.TASK.name}_write").assertIsEnabled()
-        store.send(action = UserDetailScreenAction.TogglePermission(permission = PermissionItem(id = EntityType.TASK.name, read = true, write = true)))
-        waitUntil { store.state.account?.permissions?.get(EntityType.TASK) == Permission.WRITE }
-        store.send(action = UserDetailScreenAction.TogglePermission(permission = PermissionItem(id = EntityType.ACCOUNT.name, read = false, write = false)))
-        waitUntil { store.state.account?.permissions?.containsKey(EntityType.ACCOUNT) == false }
+        onNodeWithTag(testTag = "${PermissionType.TASK.name}_write").assertIsEnabled()
+        store.send(action = UserDetailScreenAction.TogglePermission(permission = PermissionItem(id = PermissionType.TASK.name, read = true, write = true)))
+        waitUntil { store.state.account?.permissions?.get(PermissionType.TASK) == Permission.WRITE }
+        store.send(action = UserDetailScreenAction.TogglePermission(permission = PermissionItem(id = PermissionType.ACCOUNT.name, read = false, write = false)))
+        waitUntil { store.state.account?.permissions?.containsKey(PermissionType.ACCOUNT) == false }
         onNodeWithTag(testTag = "action_save").performClick()
         waitUntil { !store.state.editing }
 
         val savedUser = useCases.userUseCases.observeUser(uuid = FakeData.user.uuid).first { it?.name == "New name" }
         assertTrue(actual = savedUser!!.modifiedAt > FakeData.user.modifiedAt)
         val savedAccount = useCases.accountUseCases.observeAccount(userUuid = FakeData.user.uuid).first { it?.username == "newuser" }
-        assertEquals(expected = Permission.WRITE, actual = savedAccount?.permissions?.get(EntityType.TASK))
-        assertNull(actual = savedAccount?.permissions?.get(EntityType.ACCOUNT))
+        assertEquals(expected = Permission.WRITE, actual = savedAccount?.permissions?.get(PermissionType.TASK))
+        assertNull(actual = savedAccount?.permissions?.get(PermissionType.ACCOUNT))
         assertEquals(expected = savedAccount, actual = store.state.savedAccount)
         onNodeWithText(text = "New name").assert(matcher = !hasSetTextAction())
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()

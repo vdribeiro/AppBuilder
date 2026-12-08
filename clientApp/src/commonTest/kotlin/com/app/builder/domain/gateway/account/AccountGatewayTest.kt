@@ -14,6 +14,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -29,7 +30,7 @@ class AccountGatewayTest: TestCase() {
     }
 
     /** An account allowed to read accounts but not to create or update them. */
-    private val readOnlyAccount: Account = FakeData.account.copy(permissions = mapOf(EntityType.ACCOUNT to Permission.READ))
+    private val readOnlyAccount: Account = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to Permission.READ))
 
     /** Verifies that creating an account stores it and the user it belongs to, so both become observable. */
     @Test

@@ -19,6 +19,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -56,7 +57,7 @@ class AccountTest: TestCase() {
     fun getAccountRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noAccountAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_account_permission", permissions = mapOf(EntityType.USER to Permission.WRITE)))
+        val noAccountAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_account_permission", permissions = mapOf(PermissionType.USER to Permission.WRITE)))
         val client = createClient(token = noAccountAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").status)
@@ -84,7 +85,7 @@ class AccountTest: TestCase() {
     @Test
     fun upsertAccount() = runServerTest {
         installRouting()
-        val updated = FakeData.account.copy(username = "renamed", permissions = FakeData.account.permissions + (EntityType.TASK to Permission.WRITE))
+        val updated = FakeData.account.copy(username = "renamed", permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE))
 
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Accounts), body = updated).status)
@@ -114,7 +115,7 @@ class AccountTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.ktorGet(urlString = adminUserUrl).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        val revoked = FakeData.account.copy(permissions = FakeData.account.permissions - EntityType.USER)
+        val revoked = FakeData.account.copy(permissions = FakeData.account.permissions - PermissionType.USER)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = revoked).status)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = adminUserUrl).status)

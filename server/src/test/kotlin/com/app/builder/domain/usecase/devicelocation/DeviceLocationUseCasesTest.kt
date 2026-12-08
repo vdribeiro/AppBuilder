@@ -13,8 +13,8 @@ import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -65,7 +65,7 @@ class DeviceLocationUseCasesTest: TestCase() {
         val notificationsUseCases = dependency.get()
             .useCases
             .notificationsUseCases
-        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_device_location_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_device_location_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation))
 

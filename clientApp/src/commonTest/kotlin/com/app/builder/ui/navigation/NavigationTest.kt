@@ -547,7 +547,6 @@ class NavigationTest: TestCase() {
             DeepLink.Entity(entityUuid = uuid, entityType = EntityType.USER) to listOf(Screen.UserList, Screen.UserDetail(uuid = uuid.toString())),
             DeepLink.Entity(entityUuid = null, entityType = EntityType.DEVICE_LOCATION) to listOf(Screen.DeviceLocationList),
             DeepLink.Entity(entityUuid = uuid, entityType = EntityType.DEVICE_LOCATION) to listOf(Screen.DeviceLocationList, Screen.DeviceLocationDetail(uuid = uuid.toString())),
-            DeepLink.Entity(entityUuid = null, entityType = EntityType.NFC) to listOf(Screen.NFC),
             DeepLink.Entity(entityUuid = null, entityType = EntityType.TASK) to listOf(Screen.TaskList),
             DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TASK) to listOf(Screen.TaskList, Screen.TaskDetail(uuid = uuid.toString())),
             DeepLink.Entity(entityUuid = null, entityType = EntityType.TIME_PUNCH) to listOf(Screen.TimePunchList),

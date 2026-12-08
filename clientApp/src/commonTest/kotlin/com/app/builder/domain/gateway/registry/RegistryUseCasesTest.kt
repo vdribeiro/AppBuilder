@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.firstOrNull
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.EntityType
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.toUserSchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -56,7 +56,7 @@ class RegistryUseCasesTest: TestCase() {
     @Test
     fun observeRegistriesWithoutUserPermission() = runUnitTest {
         val registryUseCases = dependency.get()
-            .getUserDependency(account = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions - EntityType.USER))
+            .getUserDependency(account = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions - PermissionType.USER))
             .useCases
             .registryUseCases
         val database = dependency.get().database

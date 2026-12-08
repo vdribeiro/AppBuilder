@@ -17,8 +17,8 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.BuildingUser
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -58,9 +58,9 @@ class BuildingUserTest: TestCase() {
         val request = HttpRequest(url = URL.BuildingUsers)
 
         val cases = listOf(
-            "buildings_and_users" to mapOf(EntityType.BUILDING to Permission.WRITE, EntityType.USER to Permission.WRITE) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
-            "link_reader" to mapOf(EntityType.BUILDING_USER to Permission.READ) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
-            "link_writer" to mapOf(EntityType.BUILDING_USER to Permission.WRITE) to (HttpStatusCode.OK to HttpStatusCode.OK)
+            "buildings_and_users" to mapOf(PermissionType.BUILDING to Permission.WRITE, PermissionType.USER to Permission.WRITE) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
+            "link_reader" to mapOf(PermissionType.BUILDING_USER to Permission.READ) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "link_writer" to mapOf(PermissionType.BUILDING_USER to Permission.WRITE) to (HttpStatusCode.OK to HttpStatusCode.OK)
         )
         cases.forEach { [user, expected] ->
             val [username, permissions] = user

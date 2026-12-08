@@ -18,9 +18,9 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Material
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -122,7 +122,7 @@ class MaterialTest: TestCase() {
         val creatorClient = createClient(token = adminBearerToken.accessToken)
         creatorClient.post(request = HttpRequest(url = URL.Materials), body = FakeData.material)
 
-        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_material_user", permissions = mapOf(EntityType.MATERIAL to Permission.WRITE)))
+        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_material_user", permissions = mapOf(PermissionType.MATERIAL to Permission.WRITE)))
         val otherClient = createClient(token = otherAuth.bearer.accessToken)
 
         val editedMaterial = FakeData.material.copy(name = "Edited")
@@ -149,7 +149,7 @@ class MaterialTest: TestCase() {
     fun getMaterialsRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noMaterialAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_material_user", permissions = mapOf(EntityType.USER to Permission.READ)))
+        val noMaterialAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_material_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
         val client = createClient(token = noMaterialAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(request = HttpRequest(url = URL.Materials)).status)

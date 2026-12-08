@@ -44,6 +44,19 @@ class FileTest: TestCase() {
         assertTrue(actual = listFiles(path = appCachePath).isEmpty())
     }
 
+    /** Verifies that [deleteCacheFile] refuses a file outside the cache directory, leaving it in place, and succeeds for a cache file that does not exist. */
+    @Test
+    fun deleteCacheFileOnlyDeletesInTheCacheDirectory() = runUnitTest {
+        assertTrue(actual = TestFile.Plain.save { document })
+        val file = assertNotNull(actual = listFiles(path = appDataPath).firstOrNull { it.name == TestFile.Plain.path })
+
+        assertFalse(actual = deleteCacheFile(path = file.path))
+        assertTrue(actual = listFiles(path = appDataPath).any { it.name == TestFile.Plain.path })
+
+        val missing = listFiles(path = appDataPath).first().path.replaceFirst(oldValue = appDataPath, newValue = appCachePath) + ".missing"
+        assertTrue(actual = deleteCacheFile(path = missing))
+    }
+
     /** Verifies that [openFile] reports failure for a file that does not exist rather than launching a handler. */
     @Test
     fun openFileFailsForAMissingFile() = runUnitTest {

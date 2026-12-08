@@ -8,8 +8,8 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.domain.Account
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.Outcome
@@ -28,7 +28,7 @@ class SeedUseCasesTest: TestCase() {
     private val seedUser = FakeData.user.copy(uuid = uuid(), name = "Seed User")
 
     /** A user with an account. */
-    private val seedRegistration: RegistrationForm = FakeData.registrationForm(username = "seed", permissions = mapOf(EntityType.TASK to Permission.READ))
+    private val seedRegistration: RegistrationForm = FakeData.registrationForm(username = "seed", permissions = mapOf(PermissionType.TASK to Permission.READ))
 
     /** A seed holding one entity of each kind. */
     private val seed = Seed(
@@ -57,7 +57,7 @@ class SeedUseCasesTest: TestCase() {
 
         val account = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
         assertEquals(expected = "su", actual = account.username)
-        assertEquals(expected = EntityType.entries.associateWith { Permission.WRITE }, actual = account.permissions)
+        assertEquals(expected = PermissionType.entries.associateWith { Permission.WRITE }, actual = account.permissions)
         assertEquals(expected = "su", actual = useCases.userUseCases.getUser(uuid = uuid).successData().name)
         assertEquals(expected = account, actual = useCases.authenticationUseCases.login(credentials = UserCredentials(username = "su", password = "su_password_1")).authentication().account)
     }

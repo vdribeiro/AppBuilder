@@ -19,8 +19,8 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.TimePunch
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -166,7 +166,7 @@ class TimePunchTest: TestCase() {
         val adminClient = createClient(token = adminBearerToken.accessToken)
         adminClient.post(request = HttpRequest(url = URL.TimePunches), body = adminTimePunch)
 
-        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "time_punch_reader", permissions = mapOf(EntityType.TIME_PUNCH to Permission.READ)))
+        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "time_punch_reader", permissions = mapOf(PermissionType.TIME_PUNCH to Permission.READ)))
         val readerClient = createClient(token = readerAuth.bearer.accessToken)
 
         assertEquals(expected = listOf(adminTimePunch), actual = readerClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>().unstamped())

@@ -7,8 +7,8 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.domain.DeviceToken
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
@@ -29,7 +29,7 @@ class AccountUseCasesTest: TestCase() {
         assertEquals(expected = FakeData.account, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = accountUseCases.getAccount(userUuid = uuid()))
 
-        val updated = FakeData.account.copy(username = "renamed", permissions = mapOf(EntityType.TASK to Permission.WRITE))
+        val updated = FakeData.account.copy(username = "renamed", permissions = mapOf(PermissionType.TASK to Permission.WRITE))
         assertEquals(expected = Outcome.Success(data = Unit), actual = accountUseCases.upsertAccount(account = updated))
         assertEquals(expected = updated, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
 

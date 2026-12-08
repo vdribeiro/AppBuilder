@@ -20,6 +20,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.test.FakeData
@@ -101,7 +102,7 @@ class BuildingMaterialRepositoryTest: TestCase() {
     @Test
     fun unauthorizedJobsAreRefused() = runUnitTest {
         val buildingMaterialRepository = dependency.get()
-            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(EntityType.MATERIAL to Permission.WRITE)))
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.MATERIAL to Permission.WRITE)))
             .repositories
             .buildingMaterialRepository
 

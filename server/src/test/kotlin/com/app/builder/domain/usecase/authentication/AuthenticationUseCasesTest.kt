@@ -19,10 +19,10 @@ import com.app.builder.data.database.reset
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.UserSessionTable
 import com.app.builder.domain.BearerToken
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.getAccess
@@ -407,7 +407,7 @@ class AuthenticationUseCasesTest: TestCase() {
         val useCases = dependency.get().useCases
         val authenticationUseCases = useCases.authenticationUseCases
 
-        val updatedAccount = FakeData.account.copy(permissions = mapOf(EntityType.TASK to Permission.WRITE), deletedAt = now())
+        val updatedAccount = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to Permission.WRITE), deletedAt = now())
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = updatedAccount))
 
         val bearer = assertIs<Outcome.Success<BearerToken>>(value = authenticationUseCases.refreshTokens(refreshToken = bearerToken.refreshToken)).data

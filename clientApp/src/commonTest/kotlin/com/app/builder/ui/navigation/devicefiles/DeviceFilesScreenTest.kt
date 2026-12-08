@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
 import com.app.builder.test.FakeData
@@ -38,8 +39,8 @@ class DeviceFilesScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
 
-        waitUntil { store.state.files.any { it.name == AppFile.TaskPreferences.path } }
-        val file = store.state.files.first { it.name == AppFile.TaskPreferences.path }
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
+        val file = store.state.systemFiles.first { it.name == AppFile.TaskPreferences.path }
         val size = assertNotNull(actual = file.size)
         assertTrue(actual = Regex(pattern = """^\d+\.\d B$""").matches(input = size), message = size)
     }
@@ -58,8 +59,8 @@ class DeviceFilesScreenTest: TestCase() {
 
         setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
 
-        waitUntil { store.state.files.any { it.name == AppFile.TaskPreferences.path } }
-        val size = assertNotNull(actual = store.state.files.first { it.name == AppFile.TaskPreferences.path }.size)
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
+        val size = assertNotNull(actual = store.state.systemFiles.first { it.name == AppFile.TaskPreferences.path }.size)
         assertTrue(actual = Regex(pattern = """^\d+\.\d KB$""").matches(input = size), message = size)
     }
 
@@ -88,5 +89,67 @@ class DeviceFilesScreenTest: TestCase() {
 
         assertNull(actual = store.state.message)
         onNodeWithText(text = "device_file_unable_to_open").assertDoesNotExist()
+    }
+
+    /** Verifies that the files tab is shown first without the system files, and that the system tab lists them without delete buttons. */
+    @Test
+    fun systemFilesAreListedInTheirOwnTab() = runUITest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "query") }
+
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
+        val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
+
+        setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
+
+        assertEquals(expected = DeviceFilesTab.FILES, actual = store.state.tab)
+        assertTrue(actual = store.state.files.none { it.name == AppFile.TaskPreferences.path })
+        onNodeWithText(text = AppFile.TaskPreferences.path).assertDoesNotExist()
+
+        onNodeWithText(text = "device_file_tab_system").performClick()
+        waitUntil { store.state.tab == DeviceFilesTab.SYSTEM }
+
+        onNodeWithTag(testTag = "file_item_0").assertIsDisplayed()
+        onNodeWithTag(testTag = "file_delete_0").assertDoesNotExist()
+    }
+
+    /** Verifies that deleting asks for confirmation, that canceling keeps the file, and that a file outside the cache directory is not deleted and reported to the user. */
+    @Test
+    fun deleteAsksForConfirmationAndRefusesSystemFiles() = runUITest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "query") }
+
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
+        val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
+
+        setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
+        val file = store.state.systemFiles.first { it.name == AppFile.TaskPreferences.path }
+
+        store.send(action = DeviceFilesScreenAction.ChangeDeleting(file = file))
+        waitUntil { store.state.deleting == file }
+        onNodeWithTag(testTag = "device_file_delete_dialog").assertIsDisplayed()
+
+        onNodeWithText(text = "device_file_delete_dialog_cancel").performClick()
+        waitUntil { store.state.deleting == null }
+        onNodeWithTag(testTag = "device_file_delete_dialog").assertDoesNotExist()
+
+        store.send(action = DeviceFilesScreenAction.ChangeDeleting(file = file))
+        waitUntil { store.state.deleting == file }
+        onNodeWithText(text = "device_file_delete_dialog_confirm").performClick()
+        waitUntil { store.state.message != null }
+
+        assertEquals(expected = "device_file_unable_to_delete", actual = store.state.message)
+        assertNull(actual = store.state.deleting)
+        store.send(action = DeviceFilesScreenAction.Refresh)
+        waitForIdle()
+        assertTrue(actual = store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path })
     }
 }
