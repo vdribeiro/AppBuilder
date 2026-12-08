@@ -57,7 +57,8 @@ class NavigationTest: TestCase() {
                 notifications = true,
                 registries = true,
                 tasks = true,
-                timePunches = true
+                timePunches = true,
+                translations = true
             )
         }
     }

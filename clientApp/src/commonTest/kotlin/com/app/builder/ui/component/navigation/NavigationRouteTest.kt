@@ -12,7 +12,7 @@ class NavigationRouteTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true, users = true, tasks = true, timePunches = true, registries = true, home = true, design = true) }
+        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true, users = true, tasks = true, timePunches = true, registries = true, home = true, design = true, translations = true) }
     }
 
     /** Verifies that without an account there are no routes to open. */
