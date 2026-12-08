@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -242,5 +243,25 @@ class TimePunchRepositoryTest: TestCase() {
 
         val jobResult = timePunchRepository.executeSyncTimePunch(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TIME_PUNCH, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Error)
+    }
+
+    /** Verifies that a time punches sync whose watermark is older than the tombstone retention runs a full sync, keeping the received time punch and deleting the local time punches it didn't receive, deleted ones included. */
+    @Test
+    fun executeSyncTimePunchesWithExpiredWatermarkRunsAFullSync() = runUnitTest {
+        val timePunchRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .timePunchRepository
+        val timePunchDao = dependency.get().database.timePunchQueries
+        val removed = FakeData.timePunch.copy(uuid = uuid())
+        val purged = FakeData.timePunch.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
+        listOf(FakeData.timePunch, removed, purged).forEach { timePunchDao.upsertTimePunch(TimePunch = it.toTimePunchSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.TIME_PUNCHES_LAST_SYNC_UTC) to expired) }
+
+        val jobResult = timePunchRepository.executeSyncTimePunches(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TIME_PUNCH, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = setOf(element = FakeData.timePunch.uuid), actual = timePunchDao.getTimePunchUuids().awaitAsList().toSet())
     }
 }

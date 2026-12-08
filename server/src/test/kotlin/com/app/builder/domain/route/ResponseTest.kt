@@ -50,4 +50,25 @@ class ResponseTest: TestCase() {
             assertEquals(expected = response.second, actual = actual.body<String>().unstamped(), message = name)
         }
     }
+
+    /** A response body no serializer is registered for. */
+    private class Unserializable
+
+    /** Verifies that respondSafely() returns null instead of throwing when the body cannot be serialized, leaving the call free for another response. */
+    @Test
+    fun respondSafelyReturnsNullWhenTheResponseFails() = runServerTest {
+        installRouting()
+        application {
+            routing {
+                get("/test/unserializable") {
+                    call.respondSafely(status = HttpStatusCode.OK, message = Unserializable()) ?: call.respondSafely(status = HttpStatusCode.InternalServerError, message = "fallback")
+                }
+            }
+        }
+
+        val response = createClient(token = null).get(urlString = "/test/unserializable")
+
+        assertEquals(expected = HttpStatusCode.InternalServerError, actual = response.status)
+        assertEquals(expected = "fallback", actual = response.body<String>().unstamped())
+    }
 }

@@ -5,10 +5,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
@@ -94,5 +101,42 @@ class EquipmentUserRepositoryTest: TestCase() {
             equipmentUserRepository.executeSyncEquipmentUser(job = Job(userUuid = Uuid.NIL, entityUuid = FakeData.equipmentUser.uuid, entityType = EntityType.EQUIPMENT_USER, type = Job.Type.GET)),
             equipmentUserRepository.executeUpsertEquipmentUser(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT_USER, type = Job.Type.POST, payload = encode(value = FakeData.equipmentUser)))
         ).forEach { assertTrue(actual = it is JobResult.Error) }
+    }
+
+    /** Verifies that a equipment users sync whose watermark is older than the tombstone retention runs a full sync, keeping the received equipment user and deleting the local equipment users it didn't receive, deleted ones included. */
+    @Test
+    fun executeSyncEquipmentUsersWithExpiredWatermarkRunsAFullSync() = runUnitTest {
+        val equipmentUserRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .equipmentUserRepository
+        val equipmentUserDao = dependency.get().database.equipmentUserQueries
+        val removed = FakeData.equipmentUser.copy(equipmentUuid = uuid())
+        val purged = FakeData.equipmentUser.copy(equipmentUuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
+        listOf(FakeData.equipmentUser, removed, purged).forEach { equipmentUserDao.upsertEquipmentUser(EquipmentUser = it.toEquipmentUserSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.EQUIPMENT_USERS_LAST_SYNC_UTC) to expired) }
+
+        val jobResult = equipmentUserRepository.executeSyncEquipmentUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT_USER, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = setOf(element = FakeData.equipmentUser.uuid), actual = equipmentUserDao.getEquipmentUserUuids().awaitAsList().toSet())
+    }
+
+    /** Verifies that requesting a equipment users sync and a single equipment user sync queues a get job for each. */
+    @Test
+    fun syncEquipmentUsersQueuesGetJobs() = runUnitTest {
+        ClientFlags.set { it.copy(scheduler = true) }
+        val equipmentUserRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .equipmentUserRepository
+
+        equipmentUserRepository.syncEquipmentUsers()
+        equipmentUserRepository.syncEquipmentUser(uuid = FakeData.equipmentUser.uuid)
+
+        val jobs = dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList()
+            .filter { it.entityType == EntityType.EQUIPMENT_USER && it.type == Job.Type.GET }
+        assertEquals(expected = setOf(null, FakeData.equipmentUser.uuid), actual = jobs.map { it.entityUuid }.toSet())
     }
 }

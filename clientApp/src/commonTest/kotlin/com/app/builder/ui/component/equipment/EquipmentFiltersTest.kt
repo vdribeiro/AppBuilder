@@ -31,15 +31,23 @@ class EquipmentFiltersTest: TestCase() {
         status = Equipment.Status.MALFUNCTIONING,
     )
 
-    /** Verifies that sorting by each property in descending order gives the reverse of sorting by it in ascending order. */
+    /** Verifies that sorting by each sortable property in descending order gives the reverse of sorting by it in ascending order. */
     @Test
-    fun sortsByEveryProperty() = runUnitTest {
-        Property.entries.forEach { property ->
+    fun sortsByEverySortableProperty() = runUnitTest {
+        (Property.entries - Property.STATUS).forEach { property ->
             val ascending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true))
             val descending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true))
 
             assertEquals(expected = ascending.reversed(), actual = descending, message = property.name)
         }
+    }
+
+    /** Verifies that sorting by the status, which is not sortable, keeps the equipment in their order. */
+    @Test
+    fun statusSortKeepsTheOrder() = runUnitTest {
+        val filtered = listOf(second, first).filtered(actionBarData = AppFile.ActionBarData(sortProperty = Property.STATUS.name, showDeleted = true))
+
+        assertEquals(expected = listOf(second, first), actual = filtered)
     }
 
     /** Verifies that an unknown sort property keeps the equipment in their order. */

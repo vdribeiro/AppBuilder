@@ -7,11 +7,13 @@ import kotlin.test.assertTrue
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
+import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
@@ -207,5 +209,21 @@ class SeedUseCasesTest: TestCase() {
             "seedTranslations" to seedUseCases.seedTranslations(translations = FakeData.translations),
             "seedEntities" to seedUseCases.seedEntities(seed = seed)
         ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+    }
+
+    /** Verifies that seeding a stored super user whose permissions cannot be restored reports [Outcome.Error]. */
+    @Test
+    fun seedSuperUserReportsAFailedPermissionRestore() = runServerTest {
+        val useCases = dependency.get().useCases
+        val seedUseCases = SeedGateway(
+            database = database.get(),
+            authenticationUseCases = useCases.authenticationUseCases,
+            accountUseCases = object: AccountUseCases by useCases.accountUseCases {
+                override suspend fun upsertAccount(account: Account): Outcome<Unit> = Outcome.Error
+            }
+        )
+
+        assertEquals(expected = Outcome.Error, actual = seedUseCases.seedSuperUser(uuid = FakeData.user.uuid, username = FakeData.account.username, password = "su_password_1"))
+        assertEquals(expected = FakeData.account.permissions, actual = useCases.accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().permissions)
     }
 }

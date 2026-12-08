@@ -32,4 +32,20 @@ class UserListScreenStoreTest: TestCase() {
 
         assertEquals(expected = userUuid, actual = state.selectedUserUuid)
     }
+
+    /** Verifies that selecting a user opens its detail screen on top of the list. */
+    @Test
+    fun selectUserNavigatesToTheDetailScreen() = runUnitTest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        val userUuid = uuid().toString()
+        router.navigate(screen = Screen.UserList)
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = authenticatedUseCases.userUseCases) }
+
+        store.send(action = UserListScreenAction.SelectUser(userUuid = userUuid))
+
+        store.stateFlow.first { router.backStack.lastOrNull() is Screen.UserDetail }
+        assertEquals(expected = listOf(Screen.UserList, Screen.UserDetail(uuid = userUuid)), actual = router.backStack.toList())
+    }
 }

@@ -22,6 +22,14 @@ import com.app.builder.test.TestCase
 
 class StoreTest: TestCase() {
 
+    /** Verifies that [previewStore] creates a store holding the given initial state. */
+    @Test
+    fun previewStoreHoldsTheInitialState() = runUnitTest {
+        val store = previewStore<CounterState, CounterAction>(initialState = CounterState(count = 5))
+
+        assertEquals(expected = CounterState(count = 5), actual = store.state)
+    }
+
     /** Verifies that sending an action runs the reducer and updates the exposed state. */
     @Test
     fun sendDispatchesActionThroughReducerAndUpdatesState() = runUnitTest {

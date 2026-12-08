@@ -232,6 +232,22 @@ class NfcControllerTest: TestCase() {
         assertEquals(expected = NfcController.State.Idle, actual = reader.state.value)
     }
 
+    /** Verifies that an exception thrown by the platform's stop call is caught and still leaves the controller idle. */
+    @Test
+    fun exceptionFromPlatformStopIsCaught() = runUnitTest {
+        val reader = object: NfcController() {
+            override val available: Boolean = true
+            override fun platformStop() {
+                throw IllegalStateException("boom")
+            }
+        }
+        reader.read(dispatch = false, onResult = {})
+
+        reader.stop()
+
+        assertEquals(expected = NfcController.State.Idle, actual = reader.state.value)
+    }
+
     /** Verifies that an exception thrown by the platform's read call is caught and force-stops the session. */
     @Test
     fun exceptionFromPlatformReadForceStopsSession() = runUnitTest {

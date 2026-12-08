@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -113,5 +114,27 @@ class LoginScreenTest: TestCase() {
         onNodeWithContentDescription(label = "text_field_hide_password").performClick()
         onNodeWithTag(testTag = "password").assertTextEquals("••••••")
         onNodeWithContentDescription(label = "text_field_show_password").assertIsDisplayed()
+    }
+
+    /** Verifies that a login refused as a disabled account, refused as rate limited, or left without an answer shows why. */
+    @Test
+    fun loginFailureMessages() = runUnitTest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
+        store.send(action = LoginScreenAction.UpdatePassword(password = "password"))
+
+        listOf("disabled_user" to "login_account_disabled", "rate_limited_user" to "login_too_many_attempts").forEach { (username, message) ->
+            store.send(action = LoginScreenAction.UpdateUsername(username = username))
+            store.send(action = LoginScreenAction.Submit)
+
+            store.stateFlow.first { !it.loading && it.message == message }
+        }
+
+        ClientFlags.set { it.copy(http = false) }
+        store.send(action = LoginScreenAction.Submit)
+        store.stateFlow.first { !it.loading && it.message == "login_no_connection" }
     }
 }

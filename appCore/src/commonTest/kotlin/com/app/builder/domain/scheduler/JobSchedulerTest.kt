@@ -576,4 +576,29 @@ class JobSchedulerTest: TestCase() {
             JobScheduler(jobStore = ThrowingJobStore(), jobFactory = FakeJobFactory(), clockService = FakeClockService()).getActiveEntityUuids(entityType = EntityType.TASK)
         }
     }
+
+    /** Verifies a job store failure while updating a job's state is swallowed, leaving the job pending, while the job still runs. */
+    @Test
+    fun jobStateUpdateFailuresAreSwallowed() = runUnitTest {
+        val jobStore = LocalJobStore()
+        val failingStore = object: JobStore by jobStore {
+            override suspend fun updateJobStateAndAttempt(job: Job): Boolean = throw IllegalStateException("boom")
+        }
+        val resolved = CompletableDeferred<Job>()
+        val jobFactory = object: JobFactory {
+            override fun resolve(job: Job): suspend () -> JobResult = {
+                resolved.complete(value = job)
+                JobResult.Success
+            }
+        }
+        val scheduler = JobScheduler(jobStore = failingStore, jobFactory = jobFactory, clockService = FakeClockService())
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.CLIENT_FLAG, type = Job.Type.GET)
+
+        scheduler.queue(job = job)
+        scheduler.start()
+        assertEquals(expected = job.uuid, actual = resolved.await().uuid)
+        scheduler.stop()
+
+        assertEquals(expected = Job.State.PENDING, actual = jobStore.jobs.value.first { it.uuid == job.uuid }.state)
+    }
 }

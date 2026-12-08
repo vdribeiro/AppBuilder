@@ -224,7 +224,7 @@ class NavigationTest: TestCase() {
         }
     }
 
-    /** Verifies that the entity, translation and game routes registered by authenticated navigation render without falling back to the error screen. */
+    /** Verifies that the entity, device location, translation and game routes registered by authenticated navigation render without falling back to the error screen. */
     @Test
     fun everyEntityRouteRenders() = runUITest {
         ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true) }
@@ -245,6 +245,7 @@ class NavigationTest: TestCase() {
             Screen.EquipmentDetail(uuid = uuid().toString(), new = true),
             Screen.MaterialList,
             Screen.MaterialDetail(uuid = uuid().toString(), new = true),
+            Screen.DeviceLocationDetail(uuid = uuid().toString()),
         )
         router.navigate(screen = screens.first())
 
@@ -550,6 +551,17 @@ class NavigationTest: TestCase() {
             DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TASK) to listOf(Screen.TaskList, Screen.TaskDetail(uuid = uuid.toString())),
             DeepLink.Entity(entityUuid = null, entityType = EntityType.TIME_PUNCH) to listOf(Screen.TimePunchList),
             DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TIME_PUNCH) to listOf(Screen.TimePunchList, Screen.TimePunchDetail(uuid = uuid.toString())),
+            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.FILE) to listOf(Screen.Home),
+            DeepLink.Entity(entityUuid = null, entityType = EntityType.BUILDING) to listOf(Screen.BuildingList),
+            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.BUILDING) to listOf(Screen.BuildingList, Screen.BuildingDetail(uuid = uuid.toString())),
+            DeepLink.Entity(entityUuid = null, entityType = EntityType.EQUIPMENT) to listOf(Screen.EquipmentList),
+            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.EQUIPMENT) to listOf(Screen.EquipmentList, Screen.EquipmentDetail(uuid = uuid.toString())),
+            DeepLink.Entity(entityUuid = null, entityType = EntityType.MATERIAL) to listOf(Screen.MaterialList),
+            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.MATERIAL) to listOf(Screen.MaterialList, Screen.MaterialDetail(uuid = uuid.toString())),
+            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.BUILDING_EQUIPMENT) to listOf(Screen.BuildingList),
+            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.BUILDING_MATERIAL) to listOf(Screen.BuildingList),
+            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.BUILDING_USER) to listOf(Screen.BuildingList),
+            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.EQUIPMENT_USER) to listOf(Screen.EquipmentList),
         )
         router.navigate(screen = Screen.Home)
 

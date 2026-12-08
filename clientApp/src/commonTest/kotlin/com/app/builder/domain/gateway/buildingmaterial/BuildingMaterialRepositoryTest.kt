@@ -5,10 +5,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
@@ -103,5 +110,42 @@ class BuildingMaterialRepositoryTest: TestCase() {
             buildingMaterialRepository.executeSyncBuildingMaterial(job = Job(userUuid = Uuid.NIL, entityUuid = FakeData.buildingMaterial.uuid, entityType = EntityType.BUILDING_MATERIAL, type = Job.Type.GET)),
             buildingMaterialRepository.executeUpsertBuildingMaterial(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_MATERIAL, type = Job.Type.POST, payload = encode(value = FakeData.buildingMaterial)))
         ).forEach { assertTrue(actual = it is JobResult.Error) }
+    }
+
+    /** Verifies that a building materials sync whose watermark is older than the tombstone retention runs a full sync, keeping the received building material and deleting the local building materials it didn't receive, deleted ones included. */
+    @Test
+    fun executeSyncBuildingMaterialsWithExpiredWatermarkRunsAFullSync() = runUnitTest {
+        val buildingMaterialRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .buildingMaterialRepository
+        val buildingMaterialDao = dependency.get().database.buildingMaterialQueries
+        val removed = FakeData.buildingMaterial.copy(buildingUuid = uuid())
+        val purged = FakeData.buildingMaterial.copy(buildingUuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
+        listOf(FakeData.buildingMaterial, removed, purged).forEach { buildingMaterialDao.upsertBuildingMaterial(BuildingMaterial = it.toBuildingMaterialSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.BUILDING_MATERIALS_LAST_SYNC_UTC) to expired) }
+
+        val jobResult = buildingMaterialRepository.executeSyncBuildingMaterials(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_MATERIAL, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = setOf(element = FakeData.buildingMaterial.uuid), actual = buildingMaterialDao.getBuildingMaterialUuids().awaitAsList().toSet())
+    }
+
+    /** Verifies that requesting a building materials sync and a single building material sync queues a get job for each. */
+    @Test
+    fun syncBuildingMaterialsQueuesGetJobs() = runUnitTest {
+        ClientFlags.set { it.copy(scheduler = true) }
+        val buildingMaterialRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .buildingMaterialRepository
+
+        buildingMaterialRepository.syncBuildingMaterials()
+        buildingMaterialRepository.syncBuildingMaterial(uuid = FakeData.buildingMaterial.uuid)
+
+        val jobs = dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList()
+            .filter { it.entityType == EntityType.BUILDING_MATERIAL && it.type == Job.Type.GET }
+        assertEquals(expected = setOf(null, FakeData.buildingMaterial.uuid), actual = jobs.map { it.entityUuid }.toSet())
     }
 }

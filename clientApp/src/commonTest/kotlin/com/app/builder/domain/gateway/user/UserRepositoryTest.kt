@@ -5,16 +5,23 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.gateway.authentication.toUserSchema
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.test.FakeData
@@ -243,5 +250,25 @@ class UserRepositoryTest: TestCase() {
 
         val jobResult = userRepository.executeSyncUser(job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Error)
+    }
+
+    /** Verifies that a users sync whose watermark is older than the tombstone retention runs a full sync, keeping the received user and deleting the local users it didn't receive, deleted ones included. */
+    @Test
+    fun executeSyncUsersWithExpiredWatermarkRunsAFullSync() = runUnitTest {
+        val userRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .userRepository
+        val userDao = dependency.get().database.userQueries
+        val removed = FakeData.user.copy(uuid = uuid())
+        val purged = FakeData.user.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
+        listOf(FakeData.user, removed, purged).forEach { userDao.upsertUser(User = it.toUserSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC) to expired) }
+
+        val jobResult = userRepository.executeSyncUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = mockServer.users.map { it.uuid }.toSet(), actual = userDao.getUserUuids().awaitAsList().toSet())
     }
 }

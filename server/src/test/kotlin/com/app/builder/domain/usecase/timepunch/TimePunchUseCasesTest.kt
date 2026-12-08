@@ -6,12 +6,16 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.firstOrNull
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.r2dbc.update
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
+import com.app.builder.data.database.safeTransaction
+import com.app.builder.data.database.table.TimePunchTable
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.usecase.Outcome
@@ -99,5 +103,21 @@ class TimePunchUseCasesTest: TestCase() {
             "getTimePunch" to timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid),
             "upsertTimePunch" to timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
         ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+    }
+
+    /** Verifies that a stored time punch with an unknown source is left out of the time punch list and reported as not found. */
+    @Test
+    fun unknownStoredSourceIsSkipped() = runServerTest {
+        val timePunchUseCases = dependency.get()
+            .useCases
+            .timePunchUseCases
+        assertEquals(expected = Outcome.Success(data = Unit), actual = timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch))
+
+        database.get().safeTransaction {
+            TimePunchTable.update(where = { TimePunchTable.uuid eq FakeData.timePunch.uuid }) { it[TimePunchTable.punchSource] = "UNKNOWN" }
+        }.getOrThrow()
+
+        assertEquals(expected = Outcome.NotFound, actual = timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid))
+        assertTrue(actual = timePunchUseCases.getTimePunches(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
     }
 }

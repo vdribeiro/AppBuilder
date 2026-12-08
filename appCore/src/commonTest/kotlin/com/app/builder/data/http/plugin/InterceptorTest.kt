@@ -234,4 +234,37 @@ class InterceptorTest: TestCase() {
         assertTrue(actual = messages.isEmpty())
         assertNull(actual = CoreFile.Device.cache().value.orEmpty()[CoreFile.Device.Key.CLOCK_OFFSET])
     }
+
+    /** Verifies a failure is reported through telemetry when the clock offset cannot be computed from the server headers. */
+    @Test
+    fun reportsFailureWhenClockOffsetCannotBeComputed() = runUnitTest {
+        val messages = mutableListOf<String>()
+        Telemetry.engines += object: TelemetryEngine {
+            override fun info(tag: String, message: String) {}
+            override fun error(tag: String, message: String, throwable: Throwable?) {
+                if (tag == "Interceptor") messages.add(message)
+            }
+
+            override fun feedback(message: String) {}
+        }
+
+        val client = HttpClient(engine = TestEngine {
+            respond(
+                content = "",
+                status = HttpStatusCode.OK,
+                headers = headersOf(
+                    HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()),
+                    Header.ServerArriveUtc.header to listOf("+1000000000-01-01T00:00:00Z"),
+                    Header.ServerSentUtc.header to listOf("-1000000000-01-01T00:00:00Z"),
+                )
+            )
+        }) {
+            installInterceptor()
+        }
+
+        client.get(urlString = baseUrl)
+
+        assertTrue(actual = "Failed to synchronize clock" in messages)
+        assertNull(actual = CoreFile.Device.cache().value.orEmpty()[CoreFile.Device.Key.CLOCK_OFFSET])
+    }
 }

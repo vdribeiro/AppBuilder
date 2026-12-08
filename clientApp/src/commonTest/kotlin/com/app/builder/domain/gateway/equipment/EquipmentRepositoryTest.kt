@@ -5,12 +5,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -201,5 +207,25 @@ class EquipmentRepositoryTest: TestCase() {
 
         val jobResult = equipmentRepository.executeSyncEquipment(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Error)
+    }
+
+    /** Verifies that a equipments sync whose watermark is older than the tombstone retention runs a full sync, keeping the received equipment and deleting the local equipments it didn't receive, deleted ones included. */
+    @Test
+    fun executeSyncEquipmentsWithExpiredWatermarkRunsAFullSync() = runUnitTest {
+        val equipmentRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .equipmentRepository
+        val equipmentDao = dependency.get().database.equipmentQueries
+        val removed = FakeData.equipment.copy(uuid = uuid())
+        val purged = FakeData.equipment.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
+        listOf(FakeData.equipment, removed, purged).forEach { equipmentDao.upsertEquipment(Equipment = it.toEquipmentSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.EQUIPMENTS_LAST_SYNC_UTC) to expired) }
+
+        val jobResult = equipmentRepository.executeSyncEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = setOf(element = FakeData.equipment.uuid), actual = equipmentDao.getEquipmentUuids().awaitAsList().toSet())
     }
 }

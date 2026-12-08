@@ -6,12 +6,16 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.firstOrNull
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.r2dbc.update
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
+import com.app.builder.data.database.safeTransaction
+import com.app.builder.data.database.table.TaskTable
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -68,5 +72,21 @@ class TaskUseCasesTest: TestCase() {
             "getTask" to taskUseCases.getTask(uuid = FakeData.task.uuid),
             "upsertTask" to taskUseCases.upsertTask(task = FakeData.task)
         ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
+    }
+
+    /** Verifies that a stored task with an unknown state is left out of the task list and reported as not found. */
+    @Test
+    fun unknownStoredStateIsSkipped() = runServerTest {
+        val taskUseCases = dependency.get()
+            .useCases
+            .taskUseCases
+        assertEquals(expected = Outcome.Success(data = Unit), actual = taskUseCases.upsertTask(task = FakeData.task))
+
+        database.get().safeTransaction {
+            TaskTable.update(where = { TaskTable.uuid eq FakeData.task.uuid }) { it[TaskTable.state] = "UNKNOWN" }
+        }.getOrThrow()
+
+        assertEquals(expected = Outcome.NotFound, actual = taskUseCases.getTask(uuid = FakeData.task.uuid))
+        assertTrue(actual = taskUseCases.getTasks(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
     }
 }

@@ -146,6 +146,14 @@ class TranslationsScreenStoreTest: TestCase() {
         assertEquals(expected = listOf("No"), actual = store.listedValues(count = 1))
     }
 
+    /** Verifies that a search skips an unknown searchable property and still matches the known ones. */
+    @Test
+    fun searchSkipsUnknownProperties() = runUnitTest {
+        val store = store(preferences = AppFile.ActionBarData(search = "yes", searchableProperties = listOf("UNKNOWN", Property.VALUE.name), visibleProperties = allProperties))
+
+        assertEquals(expected = listOf("Yes"), actual = store.listedValues(count = 1))
+    }
+
     /** Verifies that translations are sorted by value in both directions. */
     @Test
     fun sortByValue() = runUnitTest {

@@ -44,6 +44,25 @@ class DeviceFilesScreenTest: TestCase() {
         assertTrue(actual = Regex(pattern = """^\d+\.\d B$""").matches(input = size), message = size)
     }
 
+    /** Verifies that a file of more than a kilobyte is listed with its size in kilobytes. */
+    @Test
+    fun listLargeFileInKilobytes() = runUITest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "q".repeat(n = 2_048)) }
+
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
+        val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
+
+        setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
+
+        waitUntil { store.state.files.any { it.name == AppFile.TaskPreferences.path } }
+        val size = assertNotNull(actual = store.state.files.first { it.name == AppFile.TaskPreferences.path }.size)
+        assertTrue(actual = Regex(pattern = """^\d+\.\d KB$""").matches(input = size), message = size)
+    }
+
     /** Verifies that failing to open a file reports it to the user, and that the report can be dismissed. */
     @Test
     fun openMissingFile() = runUITest {

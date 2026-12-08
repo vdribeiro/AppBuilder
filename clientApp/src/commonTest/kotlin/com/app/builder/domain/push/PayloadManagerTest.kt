@@ -87,15 +87,15 @@ class PayloadManagerTest: TestCase() {
     }
 
     /**
-     * Gets the GET jobs queued for the given entity.
+     * Counts the GET jobs queued for the given entity.
      *
      * @param entityType The type of the entity.
      * @param entityUuid The UUID of the entity.
-     * @return The GET jobs of the entity, in any state.
+     * @return The number of GET jobs of the entity, in any state.
      */
-    private suspend fun getJobs(entityType: EntityType, entityUuid: Uuid): List<Job> =
+    private suspend fun countJobs(entityType: EntityType, entityUuid: Uuid): Int =
         dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList()
-            .filter { it.entityType == entityType && it.entityUuid == entityUuid && it.type == Job.Type.GET }
+            .count { it.entityType == entityType && it.entityUuid == entityUuid && it.type == Job.Type.GET }
 
     /** Verifies that handling an entity notification with push sync on queues a GET job for the notified entity, for every synced entity type. */
     @Test
@@ -108,7 +108,7 @@ class PayloadManagerTest: TestCase() {
 
             handlePushPayload(payload = FakeData.entityNotification.copy(entityType = entityType, entityUuid = entityUuid))
 
-            assertEquals(expected = 1, actual = getJobs(entityType = entityType, entityUuid = entityUuid).size, message = entityType.name)
+            assertEquals(expected = 1, actual = countJobs(entityType = entityType, entityUuid = entityUuid), message = entityType.name)
         }
     }
 
@@ -121,7 +121,7 @@ class PayloadManagerTest: TestCase() {
 
         handlePushPayload(payload = FakeData.entityNotification.copy(entityType = EntityType.TRANSLATION, entityUuid = entityUuid))
 
-        assertEquals(expected = emptyList(), actual = getJobs(entityType = EntityType.TRANSLATION, entityUuid = entityUuid))
+        assertEquals(expected = 0, actual = countJobs(entityType = EntityType.TRANSLATION, entityUuid = entityUuid))
     }
 
     /** Verifies that handling an entity notification with push sync off queues no job for the notified entity. */
@@ -132,6 +132,6 @@ class PayloadManagerTest: TestCase() {
 
         handlePushPayload(payload = FakeData.entityNotification.copy(entityType = EntityType.TASK, entityUuid = entityUuid))
 
-        assertEquals(expected = emptyList(), actual = getJobs(entityType = EntityType.TASK, entityUuid = entityUuid))
+        assertEquals(expected = 0, actual = countJobs(entityType = EntityType.TASK, entityUuid = entityUuid))
     }
 }

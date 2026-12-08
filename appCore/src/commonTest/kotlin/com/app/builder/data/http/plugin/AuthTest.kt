@@ -102,4 +102,21 @@ class AuthTest: TestCase() {
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = response.status)
         assertEquals(expected = 1, actual = attempt)
     }
+
+    /** Verifies that [installAuth] without arguments attaches no Authorization header and leaves an unauthorized response unretried. */
+    @Test
+    fun defaultsLoadAndRefreshNoTokens() = runUnitTest {
+        val authorizations = mutableListOf<String?>()
+        val client = HttpClient(engine = TestEngine { request ->
+            authorizations.add(element = request.headers[HttpHeaders.Authorization])
+            respondMock(status = HttpStatusCode.Unauthorized)
+        }) {
+            installAuth()
+        }
+
+        val response = client.get(urlString = baseUrl)
+
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = response.status)
+        assertEquals(expected = listOf<String?>(null), actual = authorizations)
+    }
 }

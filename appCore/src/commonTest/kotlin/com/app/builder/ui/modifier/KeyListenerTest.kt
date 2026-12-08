@@ -7,7 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.onNodeWithTag
@@ -48,6 +52,30 @@ class KeyListenerTest: TestCase() {
         press(keys = listOf(Key.Enter, Key.A, Key.Spacebar))
 
         assertEquals(expected = 2, actual = presses)
+    }
+
+    /** Verifies that [onKeyPress] without a callback still consumes the listed keys, so only the other keys reach the key event handler. */
+    @Test
+    fun onKeyPressWithoutCallbackConsumesListedKeys() = runUITest {
+        val received = mutableListOf<Key>()
+
+        setUI {
+            Box(
+                modifier = Modifier
+                    .size(size = 24.dp)
+                    .testTag(tag = TAG)
+                    .onKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown) received.add(element = event.key)
+                        false
+                    }
+                    .onKeyPress(keys = listOf(Key.Enter))
+                    .focusable()
+            )
+        }
+
+        press(keys = listOf(Key.Enter, Key.A))
+
+        assertEquals(expected = listOf(Key.A), actual = received)
     }
 
     /** Verifies that [rememberKeySequence] completes once the whole sequence is pressed in order, and restarts after a wrong key. */

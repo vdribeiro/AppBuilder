@@ -356,7 +356,7 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithText(text = "user_account_password").assertDoesNotExist()
     }
 
-    /** Verifies that saving a new user with a password the server refuses keeps editing and shows why, in a message that can be dismissed. */
+    /** Verifies that saving a new user with a password the server refuses keeps editing and shows why in a snackbar, in a message that can be dismissed. */
     @Test
     fun saveNewUserWithRefusedPassword() = runUITest {
         val useCases = storedUserUseCases()
@@ -371,6 +371,7 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_save").performClick()
 
         waitUntil(timeoutMillis = 10_000) { store.state.message == "password_too_short" && store.state.messageArgs == persistentListOf("10") }
+        waitUntil { onAllNodes(matcher = hasText(text = "password_too_short", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(actual = store.state.editing)
         assertNull(actual = store.state.savedAccount)
 

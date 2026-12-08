@@ -5,12 +5,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
@@ -201,5 +207,25 @@ class BuildingRepositoryTest: TestCase() {
 
         val jobResult = buildingRepository.executeSyncBuilding(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Error)
+    }
+
+    /** Verifies that a buildings sync whose watermark is older than the tombstone retention runs a full sync, keeping the received building and deleting the local buildings it didn't receive, deleted ones included. */
+    @Test
+    fun executeSyncBuildingsWithExpiredWatermarkRunsAFullSync() = runUnitTest {
+        val buildingRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .buildingRepository
+        val buildingDao = dependency.get().database.buildingQueries
+        val removed = FakeData.building.copy(uuid = uuid())
+        val purged = FakeData.building.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
+        listOf(FakeData.building, removed, purged).forEach { buildingDao.upsertBuilding(Building = it.toBuildingSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC) to expired) }
+
+        val jobResult = buildingRepository.executeSyncBuildings(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = setOf(element = FakeData.building.uuid), actual = buildingDao.getBuildingUuids().awaitAsList().toSet())
     }
 }

@@ -4,6 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
@@ -11,6 +13,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.data.database.reset
 import com.app.builder.data.database.table.ConfigTable
+import com.app.builder.data.signal.InstanceSignal
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.TestCase
 
@@ -98,5 +101,33 @@ class ConfigUseCasesTest: TestCase() {
             awaitUntil { ServerFlags.value == serverFlags }
             job.cancelAndJoin()
         }
+    }
+
+    /** Verifies that loading the configs when the database fails keeps the current values. */
+    @Test
+    fun loadKeepsTheCurrentValuesWhenTheDatabaseFails() = runServerTest {
+        val configUseCases = dependency.get()
+            .useCases
+            .configUseCases
+        val serverFlags = ServerFlags.value
+        database.get().reset()
+
+        configUseCases.load()
+
+        assertEquals(expected = serverFlags, actual = ServerFlags.value)
+    }
+
+    /** Verifies that an update persisted but not signaled to the other instances still succeeds. */
+    @Test
+    fun unsignaledUpdateSucceeds() = runServerTest {
+        val configUseCases = ConfigGateway(
+            database = database.get(),
+            instanceSignal = object: InstanceSignal {
+                override suspend fun notify(channel: String, payload: String): Boolean = false
+                override fun observe(channel: String): Flow<String> = emptyFlow()
+            }
+        )
+
+        assertEquals(expected = Outcome.Success(data = Unit), actual = configUseCases.updateServerFeatureFlags(flags = ServerFlags.value))
     }
 }

@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,7 +12,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
@@ -197,5 +200,33 @@ class ConfigsScreenTest: TestCase() {
         val configScreenStore = setUpScreen()
 
         assertTrue(actual = configScreenStore.state.sections.all { it.editable })
+    }
+
+    /** Verifies that a client config form value is persisted once the input debounce has passed. */
+    @Test
+    fun clientConfigIsPersistedAfterTheDebounce() = runUITest { dispatcher ->
+        val configScreenStore = setUpScreen()
+        val item = configScreenStore.item(configType = ConfigType.CLIENT_CONFIG, name = "httpConnectTimeoutMillis")
+
+        configScreenStore.send(action = ConfigScreenAction.UpdateValue(configType = ConfigType.CLIENT_CONFIG, item = item, value = ConfigValue.Form(value = "123")))
+        dispatcher.scheduler.advanceTimeBy(delayTime = (ClientConfigs.value.inputDebounceMillis + 1).milliseconds)
+        waitUntil { !configScreenStore.item(configType = ConfigType.CLIENT_CONFIG, name = "httpConnectTimeoutMillis").pending }
+
+        assertEquals(expected = 123L, actual = ClientConfigs.value.httpConnectTimeoutMillis)
+    }
+
+    /** Verifies that toggling a client flag on the screen persists it once the input debounce has passed. */
+    @Test
+    fun clientFlagToggledOnTheScreenIsPersisted() = runUITest { dispatcher ->
+        val configScreenStore = setUpScreen()
+        val name = configScreenStore.state.sections.first { it.configType == ConfigType.CLIENT_FLAG }.items.first().name
+        val before = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name).value
+
+        onAllNodes(matcher = isToggleable()).onFirst().performClick()
+        waitUntil { configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name).value != before }
+        dispatcher.scheduler.advanceTimeBy(delayTime = (ClientConfigs.value.inputDebounceMillis + 1).milliseconds)
+        waitUntil { !configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name).pending }
+
+        assertEquals(expected = ConfigValue.Toggle(value = !(before as ConfigValue.Toggle).value), actual = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name).value)
     }
 }

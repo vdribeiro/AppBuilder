@@ -72,4 +72,13 @@ class CryptographyTest: TestCase() {
     fun deriveKeyRejectsEmptySalt() = runUnitTest {
         assertNull(actual = deriveKey(password = "password", salt = ""))
     }
+
+    /** Verifies that [deriveKey] derives the PBKDF2-HMAC-SHA256 key of the password and salt. */
+    @Test
+    fun deriveKeyMatchesTheReferenceDerivation() = runUnitTest {
+        assertEquals(
+            expected = "669cfe52482116fda1aa2cbe409b2f56c8e4563752b7a28f6eaab614ee005178",
+            actual = deriveKey(password = "password", salt = "salt")
+        )
+    }
 }

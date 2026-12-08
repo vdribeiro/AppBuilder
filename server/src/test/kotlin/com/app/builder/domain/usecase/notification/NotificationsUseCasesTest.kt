@@ -12,7 +12,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeout
+import org.jetbrains.exposed.v1.r2dbc.update
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.data.database.reset
+import com.app.builder.data.database.safeTransaction
+import com.app.builder.data.database.table.NotificationTable
 import com.app.builder.domain.PushPayload
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -65,5 +69,32 @@ class NotificationsUseCasesTest: TestCase() {
 
         assertFalse(actual = notificationsUseCases.saveAdminEntityNotification())
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isEmpty())
+    }
+
+    /** Verifies that a stored notification with an unknown entity type is left out of the pending notifications. */
+    @Test
+    fun unknownStoredEntityTypeIsSkipped() = runServerTest {
+        val notificationsUseCases = dependency.get()
+            .useCases
+            .notificationsUseCases
+        assertTrue(actual = notificationsUseCases.saveAdminEntityNotification())
+
+        database.get().safeTransaction {
+            NotificationTable.update { it[NotificationTable.entityType] = "UNKNOWN" }
+        }.getOrThrow()
+
+        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).first().isEmpty())
+    }
+
+    /** Verifies that a database failure while reading the pending notifications emits no notifications. */
+    @Test
+    fun databaseFailureEmitsNoNotifications() = runServerTest {
+        val notificationsUseCases = dependency.get()
+            .useCases
+            .notificationsUseCases
+        assertTrue(actual = notificationsUseCases.saveAdminEntityNotification())
+        database.get().reset()
+
+        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).first().isEmpty())
     }
 }

@@ -5,10 +5,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
@@ -95,5 +102,42 @@ class BuildingEquipmentRepositoryTest: TestCase() {
             buildingEquipmentRepository.executeSyncBuildingEquipment(job = Job(userUuid = Uuid.NIL, entityUuid = FakeData.buildingEquipment.uuid, entityType = EntityType.BUILDING_EQUIPMENT, type = Job.Type.GET)),
             buildingEquipmentRepository.executeUpsertBuildingEquipment(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_EQUIPMENT, type = Job.Type.POST, payload = encode(value = FakeData.buildingEquipment)))
         ).forEach { assertTrue(actual = it is JobResult.Error) }
+    }
+
+    /** Verifies that a building equipments sync whose watermark is older than the tombstone retention runs a full sync, keeping the received building equipment and deleting the local building equipments it didn't receive, deleted ones included. */
+    @Test
+    fun executeSyncBuildingEquipmentsWithExpiredWatermarkRunsAFullSync() = runUnitTest {
+        val buildingEquipmentRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .buildingEquipmentRepository
+        val buildingEquipmentDao = dependency.get().database.buildingEquipmentQueries
+        val removed = FakeData.buildingEquipment.copy(buildingUuid = uuid())
+        val purged = FakeData.buildingEquipment.copy(buildingUuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
+        listOf(FakeData.buildingEquipment, removed, purged).forEach { buildingEquipmentDao.upsertBuildingEquipment(BuildingEquipment = it.toBuildingEquipmentSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC) to expired) }
+
+        val jobResult = buildingEquipmentRepository.executeSyncBuildingEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_EQUIPMENT, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = setOf(element = FakeData.buildingEquipment.uuid), actual = buildingEquipmentDao.getBuildingEquipmentUuids().awaitAsList().toSet())
+    }
+
+    /** Verifies that requesting a building equipments sync and a single building equipment sync queues a get job for each. */
+    @Test
+    fun syncBuildingEquipmentsQueuesGetJobs() = runUnitTest {
+        ClientFlags.set { it.copy(scheduler = true) }
+        val buildingEquipmentRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .buildingEquipmentRepository
+
+        buildingEquipmentRepository.syncBuildingEquipments()
+        buildingEquipmentRepository.syncBuildingEquipment(uuid = FakeData.buildingEquipment.uuid)
+
+        val jobs = dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList()
+            .filter { it.entityType == EntityType.BUILDING_EQUIPMENT && it.type == Job.Type.GET }
+        assertEquals(expected = setOf(null, FakeData.buildingEquipment.uuid), actual = jobs.map { it.entityUuid }.toSet())
     }
 }

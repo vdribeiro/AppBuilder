@@ -5,12 +5,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
@@ -215,5 +219,45 @@ class DeviceLocationRepositoryTest: TestCase() {
 
         val jobResult = deviceLocationRepository.executeSyncDeviceLocation(job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Error)
+    }
+
+    /** Verifies that a device locations sync whose watermark is older than the tombstone retention runs a full sync, keeping the received device location and deleting the local device locations it didn't receive, deleted ones included. */
+    @Test
+    fun executeSyncDeviceLocationsWithExpiredWatermarkRunsAFullSync() = runUnitTest {
+        val deviceLocationRepository = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .repositories
+            .deviceLocationRepository
+        val deviceLocationDao = dependency.get().database.deviceLocationQueries
+        val removed = FakeData.deviceLocation.copy(uuid = uuid())
+        val purged = FakeData.deviceLocation.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
+        listOf(FakeData.deviceLocation, removed, purged).forEach { deviceLocationDao.upsertDeviceLocation(DeviceLocation = it.toDeviceLocationSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC) to expired) }
+
+        val jobResult = deviceLocationRepository.executeSyncDeviceLocations(job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = setOf(element = FakeData.deviceLocation.uuid), actual = deviceLocationDao.getDeviceLocationUuids().awaitAsList().toSet())
+    }
+
+    /** Verifies that a full sync of the own device locations, run after an expired watermark, deletes the own device locations it didn't receive and keeps the ones of other users. */
+    @Test
+    fun executeSyncOwnDeviceLocationsWithExpiredWatermarkKeepsOtherUsers() = runUnitTest {
+        val deviceLocationRepository = dependency.get()
+            .getUserDependency(account = FakeData.account)
+            .repositories
+            .deviceLocationRepository
+        val deviceLocationDao = dependency.get().database.deviceLocationQueries
+        val ownRemoved = FakeData.deviceLocation.copy(uuid = uuid())
+        val otherUser = FakeData.deviceLocation.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
+        listOf(ownRemoved, otherUser).forEach { deviceLocationDao.upsertDeviceLocation(DeviceLocation = it.toDeviceLocationSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC, userUuid = FakeData.account.userUuid) to expired) }
+
+        val jobResult = deviceLocationRepository.executeSyncDeviceLocations(job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = setOf(FakeData.deviceLocation.uuid, otherUser.uuid), actual = deviceLocationDao.getDeviceLocationUuids().awaitAsList().toSet())
     }
 }

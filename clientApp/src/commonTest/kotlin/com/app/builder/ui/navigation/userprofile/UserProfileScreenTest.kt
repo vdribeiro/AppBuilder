@@ -33,6 +33,11 @@ private class FakeNfcController: NfcController() {
     override val available: Boolean = true
 }
 
+/** Reports itself as available, without reaching any platform location API. */
+private class FakeDeviceLocationProvider: DeviceLocationProvider() {
+    override val available: Boolean = true
+}
+
 class UserProfileScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
@@ -350,5 +355,72 @@ class UserProfileScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "app_version").performClick()
         assertEquals(expected = listOf(Screen.EasterEgg), actual = router.backStack.toList())
+    }
+
+    /** Verifies that the back button shows while there is a screen to return to, and returns to it. */
+    @Test
+    fun backReturnsToThePreviousScreen() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        router.navigate(screen = Screen.Home)
+        router.navigate(screen = Screen.UserProfile)
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+
+        onNodeWithTag(testTag = "action_back").performClick()
+        waitForIdle()
+
+        assertEquals(expected = listOf(Screen.Home), actual = router.backStack.toList())
+    }
+
+    /** Verifies that dismissing the language dialog closes it without changing the app language. */
+    @Test
+    fun dismissLanguageDialog() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+
+        onNodeWithTag(testTag = "language").performScrollTo().performClick()
+        waitUntil { store.state.languageDialogOpen }
+
+        store.send(action = UserProfileScreenAction.DismissLanguageDialog)
+        waitUntil { !store.state.languageDialogOpen }
+
+        onNodeWithTag(testTag = "language_dialog").assertDoesNotExist()
+        assertNull(actual = store.state.selectedLanguage)
+    }
+
+    /** Verifies that the device location switch turns the location off and on again for the current user. */
+    @Test
+    fun locationSwitch() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        ClientFlags.set { it.copy(locationCapture = true) }
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI {
+            CompositionLocalProvider(LocalDeviceLocationProvider provides FakeDeviceLocationProvider()) {
+                UserProfileScreen(store = store)
+            }
+        }
+
+        waitUntil { !store.state.guest }
+        onNodeWithTag(testTag = "hardware_location_switch").performScrollTo().assertIsEnabled().performClick()
+        waitUntil { Hardware.LOCATION in store.state.disabledHardware }
+        assertFalse(actual = Hardware.LOCATION.enabled)
+
+        onNodeWithTag(testTag = "hardware_location_switch").performClick()
+        waitUntil { Hardware.LOCATION !in store.state.disabledHardware }
+        assertTrue(actual = Hardware.LOCATION.enabled)
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -253,13 +254,15 @@ class NfcScreenTest: TestCase() {
             NfcRecord.Open(entityType = EntityType.BUILDING, entityUuid = FakeData.building.uuid),
             NfcRecord.Upsert(entityType = EntityType.MATERIAL),
             NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH),
+            NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = "https://example.com"),
+            NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = "application/example", content = "Hello"),
         )
 
         onNodeWithText(text = "nfc_scan_start").performClick()
         waitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = records, contents = records.map { NfcContent(type = "mime", value = "") })))
 
-        val description = "nfc_tag_action_open_list\nnfc_tag_action_open\nnfc_tag_action_upsert\nnfc_tag_action_upsert"
+        val description = "nfc_tag_action_open_list\nnfc_tag_action_open\nnfc_tag_action_upsert\nnfc_tag_action_upsert\nnfc_tag_action_uri\nnfc_tag_action_mime"
         waitUntil { onAllNodes(matcher = hasText(text = description)).fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -456,5 +459,29 @@ class NfcScreenTest: TestCase() {
         onNodeWithText(text = "nfc_scan_start").assertIsEnabled()
         onNodeWithTag(testTag = "nfc_tabs").assertDoesNotExist()
         onNodeWithTag(testTag = "nfc_write_tag").assertDoesNotExist()
+    }
+
+    /** Verifies that the entity chip opens the picker of the selected entity type, for every entity type besides the building. */
+    @Test
+    fun pickOpensThePickerOfTheEntityType() = runUITest {
+        val [store, _] = setUpScreen(nfcController = FakeNfcController(available = true))
+        val pickers = mapOf(
+            EntityType.EQUIPMENT to "equipment_picker",
+            EntityType.MATERIAL to "material_picker",
+            EntityType.TASK to "task_picker",
+            EntityType.TIME_PUNCH to "time_punch_picker",
+            EntityType.USER to "user_picker",
+        )
+
+        openWriteTab(store = store)
+        pickers.forEach { (entityType, picker) ->
+            store.send(action = NfcScreenAction.ChangeEntityType(entityType = entityType))
+            waitUntil { store.state.entityType == entityType }
+            onNodeWithTag(testTag = "nfc_entity_pick").performClick()
+            waitUntil { onAllNodesWithTag(testTag = picker).fetchSemanticsNodes().isNotEmpty() }
+
+            onNode(matcher = hasTestTag(testTag = "action_back") and hasAnyAncestor(matcher = hasTestTag(testTag = picker))).performClick()
+            waitUntil { onAllNodesWithTag(testTag = picker).fetchSemanticsNodes().isEmpty() }
+        }
     }
 }

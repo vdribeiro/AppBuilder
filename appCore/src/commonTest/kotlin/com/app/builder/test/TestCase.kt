@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import com.app.builder.App
@@ -82,6 +83,18 @@ abstract class TestCase: PlatformTestCase() {
                 }
             }
         }
+        waitForIdle()
+    }
+
+    /**
+     * Moves [lifecycleOwner] to the background and back to the foreground, waiting for the UI to settle after each move.
+     *
+     * @param lifecycleOwner The lifecycle owner to move.
+     */
+    protected fun ComposeUiTest.pauseAndResume(lifecycleOwner: OverridableLifecycleOwner) {
+        runOnUiThread { lifecycleOwner.setCurrentState(state = Lifecycle.State.STARTED) }
+        waitForIdle()
+        runOnUiThread { lifecycleOwner.setCurrentState(state = Lifecycle.State.RESUMED) }
         waitForIdle()
     }
 }
