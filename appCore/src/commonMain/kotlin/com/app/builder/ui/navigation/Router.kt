@@ -6,7 +6,7 @@ import androidx.navigation3.runtime.NavKey
 /** Handles routing logic and manages the navigation backstack for the application. */
 interface Router {
 
-    /** The mutable backstack. Mutations can be applied directly to this property or through the [navigate] function. */
+    /** The backstack. */
     val backStack: NavBackStack<NavKey>
 
     /** Pops the top screen off the stack. Does nothing if only one screen remains. */
@@ -19,6 +19,13 @@ interface Router {
      * @param option The strategy used to modify the stack. Defaults to [NavOption.ADD].
      */
     fun navigate(screen: NavKey, option: NavOption = NavOption.ADD)
+
+    /**
+     * Replaces the whole backstack.
+     *
+     * @param screens The screens of the new backstack, from the first to the last.
+     */
+    fun set(screens: List<NavKey>)
 
     /** Defines the backstack mutation strategy when navigating to a screen. */
     enum class NavOption {

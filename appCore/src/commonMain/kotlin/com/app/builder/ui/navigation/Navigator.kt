@@ -60,6 +60,13 @@ class Navigator(override val backStack: NavBackStack<NavKey>): Router {
         Telemetry.info(tag = TAG, message = "Navigation stack: ${read { backStack.joinToString(separator = " -> ") }}")
     }
 
+    override fun set(screens: List<NavKey>) = synchronized(lock = lock) {
+        Telemetry.info(tag = TAG, message = "Setting the navigation stack")
+        backStack.clear()
+        backStack.addAll(elements = screens)
+        Telemetry.info(tag = TAG, message = "Navigation stack: ${read { backStack.joinToString(separator = " -> ") }}")
+    }
+
     /**
      * Runs [block] in a read-only snapshot of the current state, where changes made by other threads are not seen.
      *
