@@ -32,6 +32,10 @@ data class ClientFlags(
     val locationCapture: Boolean,
     /** Toggles the scrollbar on screens it is not enforced. */
     val scrollBar: Boolean,
+    /** Toggles the Configurations screen. When false, falls back to the error screen. */
+    val configs: Boolean,
+    /** Toggles the Translations screen. When false, falls back to the error screen. */
+    val translations: Boolean,
     /** Toggles the design section screens, showcasing the design system's components, icons, colors, shapes and typography. When false, the screens are not reachable and their navigation item is hidden. */
     val design: Boolean,
     /** Toggles the Home screen. When false, falls back to the error screen. */
@@ -89,6 +93,8 @@ data class ClientFlags(
             pushSync = true,
             locationCapture = true,
             scrollBar = true,
+            configs = true,
+            translations = true,
             design = true,
             home = true,
             login = true,
@@ -131,6 +137,8 @@ data class ClientFlags(
                 pushSync = false,
                 locationCapture = false,
                 scrollBar = false,
+                configs = false,
+                translations = false,
                 design = false,
                 home = false,
                 login = false,

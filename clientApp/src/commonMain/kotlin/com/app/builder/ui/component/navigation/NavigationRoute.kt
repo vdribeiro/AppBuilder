@@ -32,6 +32,7 @@ enum class NavigationRoute(val section: NavigationSection) {
     USER(section = NavigationSection.MAIN),
     REGISTRY(section = NavigationSection.MAIN),
     DEVICE_LOCATION(section = NavigationSection.MAIN),
+
     NFC(section = NavigationSection.SYSTEM),
     CAMERA(section = NavigationSection.SYSTEM),
     DEVICE_FILE(section = NavigationSection.SYSTEM),
@@ -39,6 +40,7 @@ enum class NavigationRoute(val section: NavigationSection) {
     NOTIFICATION(section = NavigationSection.SYSTEM),
     CONFIG(section = NavigationSection.SYSTEM),
     TRANSLATION(section = NavigationSection.SYSTEM),
+
     DESIGN_COMPONENTS(section = NavigationSection.DESIGN),
     DESIGN_COLORS(section = NavigationSection.DESIGN),
     DESIGN_SHAPES(section = NavigationSection.DESIGN),
@@ -56,7 +58,7 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
     val permissions = account?.permissions ?: return persistentListOf()
     return buildList {
         if (flags.home) add(NavigationRoute.HOME)
-        if (flags.timePunches) add(NavigationRoute.TIME_PUNCH)
+        if (flags.timePunches && permissions[EntityType.TIME_PUNCH] != null) add(NavigationRoute.TIME_PUNCH)
         if (flags.materials && permissions[EntityType.MATERIAL] != null) add(NavigationRoute.MATERIAL)
         if (flags.equipments && permissions[EntityType.EQUIPMENT] != null) add(NavigationRoute.EQUIPMENT)
         if (flags.buildings && permissions[EntityType.BUILDING] != null) add(NavigationRoute.BUILDING)
