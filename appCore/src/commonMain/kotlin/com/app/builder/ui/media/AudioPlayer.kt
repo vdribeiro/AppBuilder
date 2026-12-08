@@ -17,21 +17,22 @@ import com.app.builder.ui.lifecycle.Register
 fun rememberAudioPlayer(): AudioPlayer = remember { AudioPlayer.create() }.also { RegisterAudioPlayerLifecycle(audioPlayer = it) }
 
 /**
- * Registers a lifecycle callback for audio playback to pause when the app is in the background and resume when the app is in the foreground.
+ * Registers a lifecycle callback for audio playback to pause the playing playlists when the app is in the background and resume them when the app is in the foreground.
  *
  * @param audioPlayer to register lifecycle.
  */
 @Composable
 private fun RegisterAudioPlayerLifecycle(audioPlayer: AudioPlayer) {
-    var state by remember { mutableStateOf(value = audioPlayer.state.value) }
+    var playing by remember { mutableStateOf(value = setOf<String>()) }
     Register(
         audioPlayer,
         onBackground = {
-            state = audioPlayer.state.value
-            audioPlayer.pause()
+            playing = audioPlayer.playlists.value.filterValues { it.state == AudioPlayer.State.Playing }.keys
+            playing.forEach { audioPlayer.pause(key = it) }
         },
         onForeground = {
-            if (state == AudioPlayer.State.Playing) audioPlayer.play()
+            playing.forEach { audioPlayer.play(key = it) }
+            playing = setOf()
         },
         onDispose = {
             audioPlayer.dispose()
