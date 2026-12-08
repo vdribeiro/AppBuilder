@@ -25,19 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 
 /** The number of cells on each side of the grid. */
 private const val GRID_SIDE = 3
-
-/** The note of each cell of the grid. */
-private val notes = listOf(
-    AudioResource.Note0, AudioResource.Note1, AudioResource.Note2,
-    AudioResource.Note3, AudioResource.Note4, AudioResource.Note5,
-    AudioResource.Note6, AudioResource.Note7, AudioResource.Note8,
-)
 
 /**
  * A game where the cells of a grid light up, each with its own note, in a sequence that has to be repeated by clicking them in the same order. Each sequence repeated scores a point and adds a cell to the next one, and the round ends on the first wrong cell.
@@ -53,7 +45,7 @@ fun SequenceGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playNotes = List(size = GRID_SIDE * GRID_SIDE) { rememberGameSound(key = "sequence_note_$it", sound = notes[it]) }
+    val playNotes = List(size = GRID_SIDE * GRID_SIDE) { rememberGameSound(key = "sequence_note_$it", sound = gameNotes[it]) }
     var sequence by remember { mutableStateOf(value = emptyList<Int>()) }
     var position by remember { mutableIntStateOf(value = 0) }
     var lit by remember { mutableStateOf<Int?>(value = null) }
