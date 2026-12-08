@@ -43,7 +43,7 @@ private val keypad = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9), l
  * @param previous A reading the new one must differ from.
  * @return The reading.
  */
-private fun randomReading(length: Int, previous: String = ""): String =
+private fun randomReading(length: Int, previous: String): String =
     generateSequence { (1..length).joinToString(separator = "") { Random.nextInt(until = 10).toString() } }.first { it != previous }
 
 /**
