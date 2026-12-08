@@ -18,6 +18,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.BuildingMaterial
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
@@ -51,7 +52,7 @@ fun Route.buildingMaterialRoutes(
         route(path = URL.BuildingMaterials.path) {
             get {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)) return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -70,7 +71,7 @@ fun Route.buildingMaterialRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid building material uuid")
@@ -90,7 +91,7 @@ fun Route.buildingMaterialRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.WRITE)) return@post
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.WRITE)) return@post
                 val buildingMaterial = call.receive<BuildingMaterial>() ?: return@post
                 if (buildingMaterial.quantity < 1) {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid building material quantity")

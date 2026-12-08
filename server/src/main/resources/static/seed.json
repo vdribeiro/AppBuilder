@@ -24,10 +24,7 @@
         "userUuid": "00000000-0000-4000-8000-000100000001",
         "username": "ana",
         "permissions": {
-          "CLIENT_FLAG": "WRITE",
-          "CLIENT_CONFIG": "WRITE",
-          "SERVER_FLAG": "WRITE",
-          "SERVER_CONFIG": "WRITE",
+          "CONFIG": "WRITE",
           "REGISTRY": "WRITE",
           "NOTIFICATION": "WRITE",
           "TRANSLATION": "WRITE",
@@ -57,10 +54,7 @@
         "userUuid": "00000000-0000-4000-8000-000100000002",
         "username": "bruno",
         "permissions": {
-          "CLIENT_FLAG": "READ",
-          "CLIENT_CONFIG": "READ",
-          "SERVER_FLAG": "READ",
-          "SERVER_CONFIG": "READ",
+          "CONFIG": "READ",
           "REGISTRY": "READ",
           "NOTIFICATION": "READ",
           "TRANSLATION": "READ",
@@ -90,8 +84,7 @@
         "userUuid": "00000000-0000-4000-8000-000100000003",
         "username": "carla",
         "permissions": {
-          "CLIENT_FLAG": "READ",
-          "CLIENT_CONFIG": "READ",
+          "CONFIG": "READ",
           "TRANSLATION": "READ",
           "ACCOUNT": "READ",
           "USER": "READ",
@@ -118,8 +111,7 @@
         "userUuid": "00000000-0000-4000-8000-000100000004",
         "username": "diogo",
         "permissions": {
-          "CLIENT_FLAG": "READ",
-          "CLIENT_CONFIG": "READ",
+          "CONFIG": "READ",
           "TRANSLATION": "READ",
           "TASK": "READ"
         }
@@ -147,8 +139,7 @@
         "userUuid": "00000000-0000-4000-8000-000100000006",
         "username": "filipe",
         "permissions": {
-          "CLIENT_FLAG": "READ",
-          "CLIENT_CONFIG": "READ",
+          "CONFIG": "READ",
           "TRANSLATION": "READ",
           "ACCOUNT": "READ",
           "USER": "READ",
@@ -176,8 +167,7 @@
         "userUuid": "00000000-0000-4000-8000-000100000007",
         "username": "marta",
         "permissions": {
-          "CLIENT_FLAG": "READ",
-          "CLIENT_CONFIG": "READ",
+          "CONFIG": "READ",
           "TRANSLATION": "READ",
           "USER": "READ",
           "BUILDING": "READ",
@@ -196,8 +186,7 @@
         "userUuid": "00000000-0000-4000-8000-000100000008",
         "username": "nuno",
         "permissions": {
-          "CLIENT_FLAG": "READ",
-          "CLIENT_CONFIG": "READ",
+          "CONFIG": "READ",
           "TRANSLATION": "READ",
           "REGISTRY": "READ",
           "ACCOUNT": "READ",
@@ -216,10 +205,7 @@
         "userUuid": "00000000-0000-4000-8000-000100000009",
         "username": "joao",
         "permissions": {
-          "CLIENT_FLAG": "READ",
-          "CLIENT_CONFIG": "READ",
-          "SERVER_FLAG": "READ",
-          "SERVER_CONFIG": "READ",
+          "CONFIG": "READ",
           "REGISTRY": "READ",
           "NOTIFICATION": "READ",
           "TRANSLATION": "READ",

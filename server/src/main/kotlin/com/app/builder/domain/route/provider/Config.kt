@@ -14,6 +14,7 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.receive
@@ -50,7 +51,7 @@ fun Route.configRoutes(
     authenticate {
         post(path = URL.ClientFlags.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.CLIENT_FLAG, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)) return@post
             val flags = call.receive<ClientFlags>() ?: return@post
             call.getOrRespond(outcome = configUseCases.updateClientFeatureFlags(flags = flags), error = "Unable to update client flags") ?: return@post
             call.respondSafely(status = HttpStatusCode.OK, message = ClientFlags.value)
@@ -61,7 +62,7 @@ fun Route.configRoutes(
 
         post(path = URL.ClientConfigs.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.CLIENT_CONFIG, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)) return@post
             val configs = call.receive<ClientConfigs>() ?: return@post
             call.getOrRespond(outcome = configUseCases.updateClientConfigs(configs = configs), error = "Unable to update client configs") ?: return@post
             call.respondSafely(status = HttpStatusCode.OK, message = ClientConfigs.value)
@@ -71,20 +72,20 @@ fun Route.configRoutes(
         }
 
         get(path = URL.ServerFlags.path) {
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.SERVER_FLAG, permission = Permission.READ)) return@get
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.READ)) return@get
             call.respondSafely(status = HttpStatusCode.OK, message = ServerFlags.value)
             Telemetry.info(tag = TAG, message = "Fetched server flags")
         }
 
         get(path = URL.ServerConfigs.path) {
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.SERVER_CONFIG, permission = Permission.READ)) return@get
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.READ)) return@get
             call.respondSafely(status = HttpStatusCode.OK, message = ServerConfigs.value)
             Telemetry.info(tag = TAG, message = "Fetched server configs")
         }
 
         post(path = URL.ServerFlags.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.SERVER_FLAG, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)) return@post
             val flags = call.receive<ServerFlags>() ?: return@post
             call.getOrRespond(outcome = configUseCases.updateServerFeatureFlags(flags = flags), error = "Unable to update server flags") ?: return@post
             call.respondSafely(status = HttpStatusCode.OK, message = ServerFlags.value)
@@ -95,7 +96,7 @@ fun Route.configRoutes(
 
         post(path = URL.ServerConfigs.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.SERVER_CONFIG, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)) return@post
             val configs = call.receive<ServerConfigs>() ?: return@post
             call.getOrRespond(outcome = configUseCases.updateServerConfigs(configs = configs), error = "Unable to update server configs") ?: return@post
             call.respondSafely(status = HttpStatusCode.OK, message = ServerConfigs.value)

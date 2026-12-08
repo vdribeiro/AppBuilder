@@ -19,8 +19,8 @@ import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.usecase.Outcome
 
 /**
@@ -83,7 +83,7 @@ class AccountGateway(
         modifiedAt = this[UserAccountTable.modifiedAt],
         deletedAt = this[UserAccountTable.deletedAt],
         username = this[UserAccountTable.username],
-        permissions = decode<Map<EntityType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty()
+        permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty()
     )
 
     companion object {

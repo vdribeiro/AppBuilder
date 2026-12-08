@@ -21,6 +21,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.FileMetadata
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
@@ -51,7 +52,7 @@ fun Route.fileRoutes(
         route(path = URL.Files.path) {
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.FILE, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.FILE, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid file uuid")
@@ -69,7 +70,7 @@ fun Route.fileRoutes(
 
             get(path = "/{uuid}/content") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.FILE, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.FILE, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid file uuid")
@@ -103,7 +104,7 @@ fun Route.fileRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.FILE, permission = Permission.WRITE)) return@post
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.FILE, permission = Permission.WRITE)) return@post
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid file uuid")

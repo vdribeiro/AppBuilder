@@ -18,6 +18,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
@@ -51,7 +52,7 @@ fun Route.buildingRoutes(
         route(path = URL.Buildings.path) {
             get {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.BUILDING, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING, permission = Permission.READ)) return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -70,7 +71,7 @@ fun Route.buildingRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.BUILDING, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid building uuid")
@@ -90,7 +91,7 @@ fun Route.buildingRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.BUILDING, permission = Permission.WRITE)) return@post
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING, permission = Permission.WRITE)) return@post
                 val building = call.receive<Building>() ?: return@post
                 val latitude = building.latitude
                 val longitude = building.longitude

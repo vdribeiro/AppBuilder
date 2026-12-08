@@ -18,6 +18,7 @@ import com.app.builder.domain.Equipment
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Material
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.PushPayload
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.Registry
@@ -70,38 +71,32 @@ object FakeData {
     val adminAccount: Account = Account(
         userUuid = adminUser.uuid,
         username = "admin",
-        permissions = EntityType.entries.associateWith { Permission.WRITE }
+        permissions = PermissionType.entries.associateWith { Permission.WRITE }
     )
 
     val account: Account = Account(
         userUuid = user.uuid,
         username = "user",
-        permissions = EntityType.entries.mapNotNull { type ->
+        permissions = PermissionType.entries.mapNotNull { type ->
             when (type) {
-                EntityType.CLIENT_FLAG -> Permission.READ
-                EntityType.CLIENT_CONFIG -> Permission.READ
-                EntityType.SERVER_FLAG -> null
-                EntityType.SERVER_CONFIG -> null
-                EntityType.REGISTRY -> null
-                EntityType.NOTIFICATION -> null
-                EntityType.TRANSLATION -> Permission.READ
-                EntityType.ACCOUNT -> Permission.READ
-                EntityType.USER -> Permission.READ
-                EntityType.DEVICE_LOCATION -> null
-                EntityType.NFC -> Permission.READ
-                EntityType.CAMERA -> Permission.READ
-                EntityType.AUDIO -> Permission.READ
-                EntityType.DEVICE_FILE -> Permission.READ
-                EntityType.TASK -> Permission.READ
-                EntityType.TIME_PUNCH -> null
-                EntityType.FILE -> Permission.READ
-                EntityType.EQUIPMENT -> Permission.READ
-                EntityType.BUILDING -> Permission.READ
-                EntityType.BUILDING_EQUIPMENT -> Permission.READ
-                EntityType.MATERIAL -> Permission.READ
-                EntityType.BUILDING_MATERIAL -> Permission.READ
-                EntityType.BUILDING_USER -> Permission.READ
-                EntityType.EQUIPMENT_USER -> Permission.READ
+                PermissionType.CONFIG -> Permission.READ
+                PermissionType.REGISTRY -> null
+                PermissionType.NOTIFICATION -> null
+                PermissionType.TRANSLATION -> Permission.READ
+                PermissionType.ACCOUNT -> Permission.READ
+                PermissionType.USER -> Permission.READ
+                PermissionType.DEVICE_LOCATION -> null
+                PermissionType.NFC -> Permission.READ
+                PermissionType.TASK -> Permission.READ
+                PermissionType.TIME_PUNCH -> null
+                PermissionType.FILE -> Permission.READ
+                PermissionType.EQUIPMENT -> Permission.READ
+                PermissionType.BUILDING -> Permission.READ
+                PermissionType.BUILDING_EQUIPMENT -> Permission.READ
+                PermissionType.MATERIAL -> Permission.READ
+                PermissionType.BUILDING_MATERIAL -> Permission.READ
+                PermissionType.BUILDING_USER -> Permission.READ
+                PermissionType.EQUIPMENT_USER -> Permission.READ
             }?.let { type to it }
         }.toMap()
     )
@@ -259,7 +254,7 @@ object FakeData {
      * @param permissions The permissions granted to the new account.
      * @return The [RegistrationForm] of the new user.
      */
-    fun registrationForm(username: String, permissions: Map<EntityType, Permission>): RegistrationForm {
+    fun registrationForm(username: String, permissions: Map<PermissionType, Permission>): RegistrationForm {
         val newUser = user.copy(uuid = uuid())
         return RegistrationForm(
             user = newUser,

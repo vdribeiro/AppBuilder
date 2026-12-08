@@ -11,6 +11,7 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.PushPayload
 import com.app.builder.domain.Translation
 import com.app.builder.domain.permission.PermissionService
@@ -51,7 +52,7 @@ fun Route.translationRoutes(
             if (!call.validateRegistryHeaders()) return@post
             if (!call.validateTime()) return@post
             val userUuid = call.getUserUuid() ?: return@post
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.TRANSLATION, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TRANSLATION, permission = Permission.WRITE)) return@post
             val translation = call.receive<Translation>() ?: return@post
 
             val stored = call.getOrRespond(

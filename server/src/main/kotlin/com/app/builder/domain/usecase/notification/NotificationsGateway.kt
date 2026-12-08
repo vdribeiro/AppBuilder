@@ -27,6 +27,7 @@ import com.app.builder.data.serializer.decode
 import com.app.builder.data.signal.InstanceSignal
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.PushPayload
 import com.app.builder.domain.grants
 import com.app.builder.toEnumOrNull
@@ -69,7 +70,7 @@ class NotificationsGateway(
                 .select(UserAccountTable.userUuid, UserAccountTable.permissions)
                 .where { UserAccountTable.deletedAt.isNull() }
                 .toList()
-                .filter { it[UserAccountTable.userUuid] == ownerUuid || decode<Map<EntityType, Permission>>(value = it[UserAccountTable.permissions])?.grants(entityType = entityType, permission = Permission.READ) == true }
+                .filter { it[UserAccountTable.userUuid] == ownerUuid || decode<Map<PermissionType, Permission>>(value = it[UserAccountTable.permissions])?.grants(permissionType = entityType.permissionType, permission = Permission.READ) == true }
                 .map { it[UserAccountTable.userUuid] }
         }.getOrElse {
             Telemetry.error(tag = TAG, message = "Unable to get the readers of $entityType $entityUuid", throwable = it)

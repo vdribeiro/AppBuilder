@@ -18,6 +18,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
@@ -51,7 +52,7 @@ fun Route.equipmentUserRoutes(
         route(path = URL.EquipmentUsers.path) {
             get {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.EQUIPMENT_USER, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)) return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -70,7 +71,7 @@ fun Route.equipmentUserRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.EQUIPMENT_USER, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid equipment user uuid")
@@ -90,7 +91,7 @@ fun Route.equipmentUserRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.EQUIPMENT_USER, permission = Permission.WRITE)) return@post
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.WRITE)) return@post
                 val equipmentUser = call.receive<EquipmentUser>() ?: return@post
 
                 call.getOrRespond(outcome = equipmentUserUseCases.upsertEquipmentUser(equipmentUser = equipmentUser), error = "Error upserting equipment user") ?: return@post

@@ -24,6 +24,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.PushPayload
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.push.PushService
@@ -55,7 +56,7 @@ fun Route.pushRoutes(
     authenticate {
         post(path = URL.Push.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.NOTIFICATION, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.NOTIFICATION, permission = Permission.WRITE)) return@post
             val pushPayload = call.receive<PushPayload>() ?: return@post
             pushService.sendNotification(pushPayload = pushPayload)
             call.respondSafely(status = HttpStatusCode.OK, message = "Push sent")

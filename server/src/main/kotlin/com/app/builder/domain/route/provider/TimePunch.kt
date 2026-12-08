@@ -17,6 +17,7 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getAccess
@@ -68,7 +69,7 @@ fun Route.timePunchRoutes(
 
                 val timePunches = call.getOrRespond(
                     outcome = timePunchUseCases.getTimePunches(
-                        userUuid = access.ownerFilter(userUuid = userUuid, entityType = EntityType.TIME_PUNCH),
+                        userUuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.TIME_PUNCH),
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
@@ -95,7 +96,7 @@ fun Route.timePunchRoutes(
                 ) ?: return@get
 
                 // A user with read permission can get any time punch, while any other user can only get its own
-                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = timePunch.userUuid, entityType = EntityType.TIME_PUNCH, permission = Permission.READ)) return@get
+                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = timePunch.userUuid, permissionType = PermissionType.TIME_PUNCH, permission = Permission.READ)) return@get
 
                 call.respondSafely(status = HttpStatusCode.OK, message = timePunch)
                 Telemetry.info(tag = TAG, message = "Fetched time punch $uuid")
@@ -119,7 +120,7 @@ fun Route.timePunchRoutes(
                 val created = timePunch.userUuid == userUuid && timePunch.deletedAt == null && (dbTimePunch == null || dbTimePunch.matches(other = timePunch))
                 val authorized = when {
                     created -> call.validateActiveOrDraining(permissionService = permissionService)
-                    else -> call.validatePermission(permissionService = permissionService, entityType = EntityType.TIME_PUNCH, permission = Permission.WRITE)
+                    else -> call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TIME_PUNCH, permission = Permission.WRITE)
                 }
                 if (!authorized) return@post
 

@@ -13,6 +13,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.route.getOrRespond
@@ -51,7 +52,7 @@ fun Route.accountRoutes(
                 }
 
                 // A user with read permission can get any account, while any other user can only get its own
-                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = uuid, entityType = EntityType.ACCOUNT, permission = Permission.READ)) return@get
+                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = uuid, permissionType = PermissionType.ACCOUNT, permission = Permission.READ)) return@get
 
                 val account = call.getOrRespond(
                     outcome = accountUseCases.getAccount(userUuid = uuid),
@@ -72,7 +73,7 @@ fun Route.accountRoutes(
             post {
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
-                if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.ACCOUNT, permission = Permission.WRITE)) return@post
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
                 val account = call.receive<Account>() ?: return@post
 
                 call.getOrRespond(

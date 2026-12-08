@@ -10,6 +10,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.permission.PermissionService
@@ -43,7 +44,7 @@ fun Route.authenticationRoutes(
     authenticate {
         post(path = URL.Register.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, entityType = EntityType.ACCOUNT, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
             val registrationForm = call.receive<RegistrationForm>() ?: return@post
             if (registrationForm.account.userUuid != registrationForm.user.uuid) {
                 call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid registration form")

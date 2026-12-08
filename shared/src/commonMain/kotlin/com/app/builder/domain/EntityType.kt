@@ -2,31 +2,31 @@ package com.app.builder.domain
 
 import kotlinx.serialization.Serializable
 
-/** Defines the existing entities. */
+/**
+ * Defines the existing entities.
+ *
+ * @property permissionType The permission type that grants access to the entity.
+ */
 @Serializable
-enum class EntityType {
-    CLIENT_FLAG,
-    CLIENT_CONFIG,
-    SERVER_FLAG,
-    SERVER_CONFIG,
-    REGISTRY,
-    NOTIFICATION,
-    TRANSLATION,
-    ACCOUNT,
-    USER,
-    DEVICE_LOCATION,
-    NFC,
-    CAMERA,
-    AUDIO,
-    DEVICE_FILE,
-    TASK,
-    TIME_PUNCH,
-    FILE,
-    EQUIPMENT,
-    BUILDING,
-    BUILDING_EQUIPMENT,
-    MATERIAL,
-    BUILDING_MATERIAL,
-    BUILDING_USER,
-    EQUIPMENT_USER,
+enum class EntityType(val permissionType: PermissionType) {
+    CLIENT_FLAG(permissionType = PermissionType.CONFIG),
+    CLIENT_CONFIG(permissionType = PermissionType.CONFIG),
+    SERVER_FLAG(permissionType = PermissionType.CONFIG),
+    SERVER_CONFIG(permissionType = PermissionType.CONFIG),
+    REGISTRY(permissionType = PermissionType.REGISTRY),
+    NOTIFICATION(permissionType = PermissionType.NOTIFICATION),
+    TRANSLATION(permissionType = PermissionType.TRANSLATION),
+    ACCOUNT(permissionType = PermissionType.ACCOUNT),
+    USER(permissionType = PermissionType.USER),
+    DEVICE_LOCATION(permissionType = PermissionType.DEVICE_LOCATION),
+    TASK(permissionType = PermissionType.TASK),
+    TIME_PUNCH(permissionType = PermissionType.TIME_PUNCH),
+    FILE(permissionType = PermissionType.FILE),
+    EQUIPMENT(permissionType = PermissionType.EQUIPMENT),
+    BUILDING(permissionType = PermissionType.BUILDING),
+    BUILDING_EQUIPMENT(permissionType = PermissionType.BUILDING_EQUIPMENT),
+    MATERIAL(permissionType = PermissionType.MATERIAL),
+    BUILDING_MATERIAL(permissionType = PermissionType.BUILDING_MATERIAL),
+    BUILDING_USER(permissionType = PermissionType.BUILDING_USER),
+    EQUIPMENT_USER(permissionType = PermissionType.EQUIPMENT_USER),
 }

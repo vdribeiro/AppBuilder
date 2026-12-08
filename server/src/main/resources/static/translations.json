@@ -247,10 +247,7 @@
     "permission_title":              { "en": "Permissions", "pt": "Permissões" },
     "permission_read":               { "en": "Read", "pt": "Leitura" },
     "permission_write":              { "en": "Write", "pt": "Escrita" },
-    "permission_client_flag":        { "en": "Client Features", "pt": "Features do Cliente" },
-    "permission_client_config":      { "en": "Client Configurations", "pt": "Configurações do Cliente" },
-    "permission_server_flag":        { "en": "Server Features", "pt": "Features do Servidor" },
-    "permission_server_config":      { "en": "Server Configurations", "pt": "Configurações do Servidor" },
+    "permission_config":             { "en": "Configurations", "pt": "Configurações" },
     "permission_registry":           { "en": "Registry", "pt": "Registos" },
     "permission_notification":       { "en": "Notifications", "pt": "Notificações" },
     "permission_translation":        { "en": "Translations", "pt": "Traduções" },
@@ -374,7 +371,13 @@
     "camera_video_saved":       { "en": "Video saved", "pt": "Vídeo guardado" }
   },
   "device_file": {
-    "device_file_unable_to_open": { "en": "Unable to open this file", "pt": "Não foi possível abrir este ficheiro" }
+    "device_file_unable_to_open":        { "en": "Unable to open this file", "pt": "Não foi possível abrir este ficheiro" },
+    "device_file_unable_to_delete":      { "en": "Unable to delete this file", "pt": "Não foi possível eliminar este ficheiro" },
+    "device_file_tab_files":             { "en": "Files", "pt": "Ficheiros" },
+    "device_file_tab_system":            { "en": "System", "pt": "Sistema" },
+    "device_file_delete_dialog_title":   { "en": "Delete this file?", "pt": "Eliminar este ficheiro?" },
+    "device_file_delete_dialog_confirm": { "en": "Delete", "pt": "Eliminar" },
+    "device_file_delete_dialog_cancel":  { "en": "Cancel", "pt": "Cancelar" }
   },
   "color_picker": {
     "color_picker_apply":  { "en": "Apply", "pt": "Aplicar" },

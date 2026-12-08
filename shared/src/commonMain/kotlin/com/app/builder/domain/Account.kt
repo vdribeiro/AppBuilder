@@ -13,7 +13,7 @@ import com.app.builder.core.security.uuid
  * @property modifiedAt The timestamp indicating when this account was last updated.
  * @property deletedAt The timestamp indicating when this account was disabled, or null while it is active.
  * @property username The unique login username.
- * @property permissions The permissions granted to this account by entity type. If the entity is not listed, then the account has no access to it.
+ * @property permissions The permissions granted to this account by permission type. If the permission type is not listed, then the account has no access to it.
  */
 @Serializable
 data class Account(
@@ -21,15 +21,15 @@ data class Account(
     val modifiedAt: Instant = now(),
     val deletedAt: Instant? = null,
     val username: String = "",
-    val permissions: Map<EntityType, Permission> = emptyMap(),
+    val permissions: Map<PermissionType, Permission> = emptyMap(),
 ) {
     /**
-     * Checks if the account has a given [permission] for a given [entityType], as [grants] decides it.
+     * Checks if the account has a given [permission] for a given [permissionType], as [grants] decides it.
      *
-     * @param entityType to check.
+     * @param permissionType to check.
      * @param permission to check.
      * @return true if the account has permission, false otherwise.
      */
-    fun hasPermission(entityType: EntityType, permission: Permission): Boolean =
-        permissions.grants(entityType = entityType, permission = permission)
+    fun hasPermission(permissionType: PermissionType, permission: Permission): Boolean =
+        permissions.grants(permissionType = permissionType, permission = permission)
 }

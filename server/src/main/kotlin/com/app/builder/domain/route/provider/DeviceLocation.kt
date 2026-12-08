@@ -18,6 +18,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
@@ -68,7 +69,7 @@ fun Route.deviceLocationRoutes(
 
                 val deviceLocations = call.getOrRespond(
                     outcome = deviceLocationUseCases.getDeviceLocations(
-                        userUuid = access.ownerFilter(userUuid = userUuid, entityType = EntityType.DEVICE_LOCATION),
+                        userUuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.DEVICE_LOCATION),
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
@@ -95,7 +96,7 @@ fun Route.deviceLocationRoutes(
                 ) ?: return@get
 
                 // A user with read permission can get any device location, while any other user can only get its own
-                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = deviceLocation.userUuid, entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ)) return@get
+                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = deviceLocation.userUuid, permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.READ)) return@get
 
                 call.respondSafely(status = HttpStatusCode.OK, message = deviceLocation)
                 Telemetry.info(tag = TAG, message = "Fetched device location $uuid")
@@ -119,7 +120,7 @@ fun Route.deviceLocationRoutes(
                 val created = deviceLocation.userUuid == userUuid && deviceLocation.deletedAt == null && (dbDeviceLocation == null || dbDeviceLocation.matches(other = deviceLocation))
                 val authorized = when {
                     created -> call.validateActiveOrDraining(permissionService = permissionService)
-                    else -> call.validatePermission(permissionService = permissionService, entityType = EntityType.DEVICE_LOCATION, permission = Permission.WRITE)
+                    else -> call.validatePermission(permissionService = permissionService, permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.WRITE)
                 }
                 if (!authorized) return@post
 

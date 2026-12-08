@@ -13,8 +13,8 @@ import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
@@ -53,7 +53,7 @@ fun Route.registryRoutes(
 
                 val registries = call.getOrRespond(
                     outcome = registryUseCases.getRegistries(
-                        userUuid = access.ownerFilter(userUuid = userUuid, entityType = EntityType.REGISTRY),
+                        userUuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.REGISTRY),
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,

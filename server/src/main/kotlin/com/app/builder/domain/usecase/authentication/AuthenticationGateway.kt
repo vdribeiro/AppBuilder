@@ -39,10 +39,10 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
@@ -225,7 +225,7 @@ class AuthenticationGateway(
         } ?: return@withContext Outcome.Rejected
 
         val access = UserAccess(
-            permissions = decode<Map<EntityType, Permission>>(value = accountRow[UserAccountTable.permissions]) ?: return@withContext Outcome.Error,
+            permissions = decode<Map<PermissionType, Permission>>(value = accountRow[UserAccountTable.permissions]) ?: return@withContext Outcome.Error,
             deletedAt = accountRow[UserAccountTable.deletedAt]
         )
         val expiresAt = listOfNotNull(
@@ -459,7 +459,7 @@ class AuthenticationGateway(
         modifiedAt = this[UserAccountTable.modifiedAt],
         deletedAt = this[UserAccountTable.deletedAt],
         username = this[UserAccountTable.username],
-        permissions = decode<Map<EntityType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty()
+        permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty()
     )
 
     companion object {

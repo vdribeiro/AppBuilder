@@ -12,8 +12,8 @@ import com.app.builder.core.locale.toInstant
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Header
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.grants
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.UserAccess
@@ -55,24 +55,24 @@ suspend fun ApplicationCall.getAccess(permissionService: PermissionService): Use
 }
 
 /**
- * Checks if the user has the required [permission] for the [entityType], responding to the call when they do not.
+ * Checks if the user has the required [permission] for the [permissionType], responding to the call when they do not.
  * Permissions are taken from [permissionService] so that changes apply before the access token expires.
  * A deleted account is also narrowed to draining what it already had: `GET` calls are refused outright, and any other call is accepted only when the action predates the deletion, whichever [permission] it checks.
  *
  * @receiver [ApplicationCall] The context of the call.
  * @param permissionService The permission service.
- * @param entityType The entity type.
+ * @param permissionType The permission type.
  * @param permission The permission.
  * @return `true` if the user is authorized, `false` otherwise.
  */
 suspend fun ApplicationCall.validatePermission(
     permissionService: PermissionService,
-    entityType: EntityType,
+    permissionType: PermissionType,
     permission: Permission
 ): Boolean {
     val access = getAccess(permissionService = permissionService) ?: return false
-    val authorized = access.permissions.grants(entityType = entityType, permission = permission) && isActiveOrDraining(deletedAt = access.deletedAt)
-    if (!authorized) respondSafely(status = HttpStatusCode.Forbidden, message = "Not authorized to $permission $entityType")
+    val authorized = access.permissions.grants(permissionType = permissionType, permission = permission) && isActiveOrDraining(deletedAt = access.deletedAt)
+    if (!authorized) respondSafely(status = HttpStatusCode.Forbidden, message = "Not authorized to $permission $permissionType")
     return authorized
 }
 
@@ -92,26 +92,26 @@ suspend fun ApplicationCall.validateActiveOrDraining(permissionService: Permissi
 }
 
 /**
- * Checks that the caller can access a row of [entityType] owned by [ownerUuid], responding to the call when it cannot.
+ * Checks that the caller can access a row granted by [permissionType] owned by [ownerUuid], responding to the call when it cannot.
  * The caller's own rows only require its account to be active or draining, while the rows of any other user also require [permission].
  *
  * @receiver [ApplicationCall] The context of the call.
  * @param permissionService The permission service.
  * @param ownerUuid The UUID of the user who owns the row.
- * @param entityType The entity type of the row.
+ * @param permissionType The permission type granting access to the row.
  * @param permission The permission required for the rows of any other user.
  * @return `true` if the caller is authorized, `false` otherwise.
  */
 suspend fun ApplicationCall.validateOwnerOrPermission(
     permissionService: PermissionService,
     ownerUuid: Uuid,
-    entityType: EntityType,
+    permissionType: PermissionType,
     permission: Permission
 ): Boolean {
     val userUuid = getUserUuid() ?: return false
     return when (ownerUuid) {
         userUuid -> validateActiveOrDraining(permissionService = permissionService)
-        else -> validatePermission(permissionService = permissionService, entityType = entityType, permission = permission)
+        else -> validatePermission(permissionService = permissionService, permissionType = permissionType, permission = permission)
     }
 }
 

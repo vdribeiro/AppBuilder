@@ -34,8 +34,8 @@ import com.app.builder.data.database.table.UserTable
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.Translation
 import com.app.builder.domain.User
@@ -86,7 +86,7 @@ class SeedGateway(
             modifiedAt = now,
             deletedAt = null,
             username = username,
-            permissions = EntityType.entries.associateWith { Permission.WRITE }
+            permissions = PermissionType.entries.associateWith { Permission.WRITE }
         )
 
         val account = when (val stored = accountUseCases.getAccount(userUuid = uuid)) {
