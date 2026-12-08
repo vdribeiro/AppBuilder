@@ -56,7 +56,7 @@ fun ConfigsScreen(
                 selectedTabIndex = if (state.selected.server) 1 else 0,
                 items = listOf(false, true).map { server ->
                     Tab(
-                        enabled = state.has(server = server, flag = true) || state.has(server = server, flag = false),
+                        enabled = state.sections.isNotEmpty(),
                         text = getTranslation(key = if (server) "config_server" else "config_client"),
                         onClick = { store.send(action = ConfigScreenAction.SelectKind(kind = server)) }
                     )
@@ -67,7 +67,7 @@ fun ConfigsScreen(
                 selectedTabIndex = if (state.selected.flag) 0 else 1,
                 items = listOf(true, false).map { flag ->
                     Tab(
-                        enabled = state.has(server = state.selected.server, flag = flag),
+                        enabled = state.sections.isNotEmpty(),
                         text = getTranslation(key = if (flag) "config_flags" else "config_configs"),
                         onClick = { store.send(action = ConfigScreenAction.SelectFlag(flag = flag)) }
                     )

@@ -38,8 +38,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.Account
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.navigation.NavigationBar
@@ -220,7 +220,7 @@ private val NavigationRoute.screen: Screen
 private fun NavigationPreview() = Preview {
     val account = Account(
         username = "preview",
-        permissions = EntityType.entries.associateWith { Permission.WRITE },
+        permissions = PermissionType.entries.associateWith { Permission.WRITE },
     )
     Navigation(sessionStore = previewStore(initialState = SessionState(loaded = true, account = account)), selected = NavigationRoute.TASK)
 }

@@ -58,7 +58,7 @@ data class ClientConfigs(
         initialValue = ClientConfigs(
             splitScreenMaximumWidth = 600,
             splitPaneRatio = 60,
-            inputDebounceMillis = 2_500L,
+            inputDebounceMillis = 2_000L,
             httpConnectTimeoutMillis = 20_000L,
             httpSocketTimeoutMillis = 50_000L,
             httpRequestTimeoutMillis = 120_000L,
