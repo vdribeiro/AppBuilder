@@ -45,4 +45,13 @@ sealed class AudioResource(val path: String) {
     data object Note7: AudioResource(path = "tracks/note_7.wav")
     /** The ninth note of a rising scale of nine notes. */
     data object Note8: AudioResource(path = "tracks/note_8.wav")
+
+    companion object {
+        /** The tracks to play with the music player. */
+        internal val music: List<AudioResource> by lazy { listOf(Ping, Chime, Pulse, Drone) }
+        /** The sounds to play with the sound effects. */
+        internal val sounds: List<AudioResource> by lazy {
+            listOf(Click, Catch, Miss, RoundOver, NewBest, Alarm, Note0, Note1, Note2, Note3, Note4, Note5, Note6, Note7, Note8)
+        }
+    }
 }

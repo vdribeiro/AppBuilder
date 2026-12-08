@@ -290,7 +290,8 @@
   },
   "audio": {
     "audio_unavailable": { "en": "Audio playback is unavailable", "pt": "A reprodução de áudio não está disponível" },
-    "audio_tracks":      { "en": "Tracks", "pt": "Faixas" },
+    "audio_music":       { "en": "Music", "pt": "Música" },
+    "audio_sounds":      { "en": "Sound effects", "pt": "Efeitos sonoros" },
     "audio_loop":        { "en": "Loop", "pt": "Repetir" },
     "audio_shuffle":     { "en": "Shuffle", "pt": "Aleatório" }
   },
