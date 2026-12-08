@@ -135,7 +135,7 @@ fun AuthenticatedNavigation(
                 if (flags.nfc) nfcProvider(useCases = useCases)
                 if (flags.camera) cameraProvider(useCases = useCases)
                 if (flags.deviceFiles) deviceFilesProvider(useCases = useCases)
-                if (flags.music) audioProvider(useCases = useCases)
+                if (flags.audio) audioProvider(useCases = useCases)
                 if (flags.notifications) pushProvider(useCases = useCases)
                 if (flags.registries) registryProvider(useCases = useCases)
                 if (flags.tasks) taskProvider(useCases = useCases)
