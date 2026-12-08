@@ -134,7 +134,7 @@ fun OddOneOutGame(
         playing = false
     }
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "odd_one_out_music", track = AudioResource.Rush.path, playing = playing)
+    LoopingTrack(musicPlayer = musicPlayer, key = "odd_one_out_music", track = AudioResource.Hunt.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

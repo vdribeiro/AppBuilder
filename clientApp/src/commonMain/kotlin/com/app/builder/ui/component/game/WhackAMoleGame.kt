@@ -90,7 +90,7 @@ fun WhackAMoleGame(
         }
     }
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "whack_a_mole_music", track = AudioResource.Rush.path, playing = playing)
+    LoopingTrack(musicPlayer = musicPlayer, key = "whack_a_mole_music", track = AudioResource.Mayhem.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

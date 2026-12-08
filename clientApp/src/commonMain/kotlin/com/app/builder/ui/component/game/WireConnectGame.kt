@@ -187,7 +187,7 @@ fun WireConnectGame(
         playing = false
     }
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "wire_connect_music", track = AudioResource.Rush.path, playing = playing)
+    LoopingTrack(musicPlayer = musicPlayer, key = "wire_connect_music", track = AudioResource.Circuit.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),
