@@ -89,6 +89,9 @@ object FakeData {
                 EntityType.USER -> Permission.READ
                 EntityType.DEVICE_LOCATION -> null
                 EntityType.NFC -> Permission.READ
+                EntityType.CAMERA -> Permission.READ
+                EntityType.AUDIO -> Permission.READ
+                EntityType.DEVICE_FILE -> Permission.READ
                 EntityType.TASK -> Permission.READ
                 EntityType.TIME_PUNCH -> null
                 EntityType.FILE -> Permission.READ
