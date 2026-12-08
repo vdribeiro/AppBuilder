@@ -20,9 +20,9 @@ import com.app.builder.ui.navigation.configs.configsProvider
 import com.app.builder.ui.navigation.design.designProvider
 import com.app.builder.ui.navigation.devicefiles.deviceFilesProvider
 import com.app.builder.ui.navigation.devicelocation.deviceLocationProvider
+import com.app.builder.ui.navigation.easteregg.easterEggProvider
 import com.app.builder.ui.navigation.equipment.equipmentProvider
 import com.app.builder.ui.navigation.error.errorProvider
-import com.app.builder.ui.navigation.easteregg.easterEggProvider
 import com.app.builder.ui.navigation.help.helpProvider
 import com.app.builder.ui.navigation.home.homeProvider
 import com.app.builder.ui.navigation.login.authenticationProvider
@@ -122,12 +122,12 @@ fun AuthenticatedNavigation(
             entryProviderScope = {
                 errorProvider()
                 if (useCases == null) return@Navigation
+                configsProvider(useCases = useCases)
                 if (flags.home) homeProvider(useCases = useCases)
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
                 if (flags.easterEggs) easterEggProvider()
                 if (flags.help) helpProvider()
                 if (flags.design) designProvider(useCases = useCases)
-                if (flags.configs) configsProvider(useCases = useCases)
                 if (flags.translations) translationsProvider(useCases = useCases)
                 if (flags.users) userProvider(useCases = useCases)
                 if (flags.deviceLocations) deviceLocationProvider(useCases = useCases)
@@ -191,6 +191,9 @@ private fun setBackStack(
         EntityType.USER -> buildList<Screen> { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())) } }
         EntityType.DEVICE_LOCATION -> buildList<Screen> { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
         EntityType.NFC -> listOf(Screen.NFC)
+        EntityType.CAMERA -> listOf(Screen.Camera)
+        EntityType.AUDIO -> listOf(Screen.Audio)
+        EntityType.DEVICE_FILE -> listOf(Screen.DeviceFiles)
         EntityType.TIME_PUNCH -> buildList<Screen> { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }
         EntityType.TASK -> buildList<Screen> { add(Screen.TaskList); entityUuid?.let { add(Screen.TaskDetail(uuid = it.toString())) } }
         EntityType.FILE -> emptyList()

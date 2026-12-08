@@ -58,28 +58,24 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
     val permissions = account?.permissions ?: return persistentListOf()
     return buildList {
         if (flags.home) add(NavigationRoute.HOME)
-        if (flags.timePunches && permissions[EntityType.TIME_PUNCH] != null) add(NavigationRoute.TIME_PUNCH)
+        if (flags.timePunches) add(NavigationRoute.TIME_PUNCH)
+
         if (flags.materials && permissions[EntityType.MATERIAL] != null) add(NavigationRoute.MATERIAL)
         if (flags.equipments && permissions[EntityType.EQUIPMENT] != null) add(NavigationRoute.EQUIPMENT)
         if (flags.buildings && permissions[EntityType.BUILDING] != null) add(NavigationRoute.BUILDING)
         if (flags.users && permissions[EntityType.USER] != null) add(NavigationRoute.USER)
         if (flags.tasks && permissions[EntityType.TASK] != null) add(NavigationRoute.TASK)
+
         if (flags.deviceLocations) add(NavigationRoute.DEVICE_LOCATION)
         if (flags.registries) add(NavigationRoute.REGISTRY)
 
-        if (listOf(
-                EntityType.CLIENT_FLAG,
-                EntityType.CLIENT_CONFIG,
-                EntityType.SERVER_FLAG,
-                EntityType.SERVER_CONFIG
-            ).any { permissions[it] != null }
-        ) add(NavigationRoute.CONFIG)
-        if (permissions[EntityType.TRANSLATION] != null) add(NavigationRoute.TRANSLATION)
+        if (listOf(EntityType.CLIENT_FLAG, EntityType.CLIENT_CONFIG, EntityType.SERVER_FLAG, EntityType.SERVER_CONFIG).any { permissions[it] != null }) add(NavigationRoute.CONFIG)
+        if (flags.translations && permissions[EntityType.TRANSLATION] != null) add(NavigationRoute.TRANSLATION)
         if (flags.notifications && permissions[EntityType.NOTIFICATION] != null) add(NavigationRoute.NOTIFICATION)
         if (flags.nfc && permissions[EntityType.NFC] != null) add(NavigationRoute.NFC)
-        if (flags.camera) add(NavigationRoute.CAMERA)
-        if (flags.audio) add(NavigationRoute.AUDIO)
-        if (flags.deviceFiles) add(NavigationRoute.DEVICE_FILE)
+        if (flags.camera && permissions[EntityType.CAMERA] != null) add(NavigationRoute.CAMERA)
+        if (flags.audio && permissions[EntityType.AUDIO] != null) add(NavigationRoute.AUDIO)
+        if (flags.deviceFiles && permissions[EntityType.DEVICE_FILE] != null) add(NavigationRoute.DEVICE_FILE)
 
         if (flags.design) addAll(
             elements = listOf(
