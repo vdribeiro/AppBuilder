@@ -43,15 +43,16 @@ internal fun GameStatus(score: Int, best: Int, time: String? = null) {
 }
 
 /**
- * The footer of a game, showing the game's hint, or that the game is over, and the button starting a round, disabled while a round is being played.
+ * The footer of a game, showing the game's hint, or that the game is over, and a button that starts a round, or stops the one being played.
  *
  * @param hint The translation key of the game's hint.
  * @param over Whether a round has just ended.
- * @param enabled Whether a round can be started.
- * @param onStart Callback invoked when the start button is clicked.
+ * @param playing Whether a round is being played.
+ * @param onStart Callback invoked when the button is clicked while no round is being played.
+ * @param onStop Callback invoked when the button is clicked while a round is being played.
  */
 @Composable
-internal fun GameStart(hint: String, over: Boolean, enabled: Boolean = true, onStart: () -> Unit) {
+internal fun GameStart(hint: String, over: Boolean, playing: Boolean = false, onStart: () -> Unit, onStop: () -> Unit) {
     val typography = LocalTypography.current
 
     Column(
@@ -62,11 +63,16 @@ internal fun GameStart(hint: String, over: Boolean, enabled: Boolean = true, onS
         Text(text = getTranslation(key = if (over) "game_over" else hint), textAlign = TextAlign.Center, style = typography.bodyLarge)
         Button(
             modifier = Modifier
-                .testTag(tag = "game_start")
+                .testTag(tag = if (playing) "game_stop" else "game_start")
                 .fillMaxWidth(),
-            text = getTranslation(key = if (over) "game_again" else "game_start"),
-            enabled = enabled,
-            onClick = { onStart() },
+            text = getTranslation(
+                key = when {
+                    playing -> "game_stop"
+                    over -> "game_again"
+                    else -> "game_start"
+                }
+            ),
+            onClick = { if (playing) onStop() else onStart() },
         )
     }
 }
@@ -103,7 +109,7 @@ private fun GameStatusPreview() = Preview {
 @PreviewLightDark
 @Composable
 private fun GameStartPreview() = Preview {
-    GameStart(hint = "Tap to start", over = false, onStart = {})
+    GameStart(hint = "Tap to start", over = false, onStart = {}, onStop = {})
 }
 
 @PreviewLightDark
