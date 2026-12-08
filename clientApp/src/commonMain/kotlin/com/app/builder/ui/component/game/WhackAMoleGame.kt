@@ -29,9 +29,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.media.rememberSound
 
 /** The length of a round, in seconds. */
 private const val ROUND_SECONDS = 30
@@ -53,7 +55,8 @@ fun WhackAMoleGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playHit = rememberGameSound(sound = AudioResource.Catch)
+    val soundEffects = LocalSoundEffects.current
+    val playHit = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
     var broken by remember { mutableStateOf<Int?>(value = null) }

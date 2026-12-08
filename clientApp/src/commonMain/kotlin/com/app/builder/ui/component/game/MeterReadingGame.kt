@@ -28,11 +28,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.media.rememberSound
 
 /** The number of digits of the first reading, each reading after it being one digit longer. */
 private const val FIRST_LENGTH = 3
@@ -67,8 +69,9 @@ fun MeterReadingGame(
     onScore: (Int) -> Unit = {},
 ) {
     val typography = LocalTypography.current
-    val playKey = rememberGameSound(sound = AudioResource.Click)
-    val playCorrect = rememberGameSound(sound = AudioResource.Catch)
+    val soundEffects = LocalSoundEffects.current
+    val playKey = rememberSound(soundEffects = soundEffects, sound = AudioResource.Click.path)
+    val playCorrect = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
     var reading by remember { mutableStateOf(value = "") }
     var typed by remember { mutableStateOf(value = "") }
     var showing by remember { mutableStateOf(value = false) }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.component.game.FuseBoxGame
@@ -22,7 +23,7 @@ import com.app.builder.ui.component.game.StockCountGame
 import com.app.builder.ui.component.game.TagCatcherGame
 import com.app.builder.ui.component.game.WhackAMoleGame
 import com.app.builder.ui.component.game.WireConnectGame
-import com.app.builder.ui.component.game.rememberGameSound
+import com.app.builder.ui.media.rememberSound
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
@@ -39,8 +40,9 @@ fun EasterEggGameScreen(
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
     val router = LocalRouter.current
-    val playRoundOver = rememberGameSound(sound = AudioResource.RoundOver)
-    val playNewBest = rememberGameSound(sound = AudioResource.NewBest)
+    val soundEffects = LocalSoundEffects.current
+    val playRoundOver = rememberSound(soundEffects = soundEffects, sound = AudioResource.RoundOver.path)
+    val playNewBest = rememberSound(soundEffects = soundEffects, sound = AudioResource.NewBest.path)
     val onScore: (Int) -> Unit = {
         if (it > state.best) playNewBest() else playRoundOver()
         store.send(action = EasterEggGameScreenAction.SaveScore(score = it))

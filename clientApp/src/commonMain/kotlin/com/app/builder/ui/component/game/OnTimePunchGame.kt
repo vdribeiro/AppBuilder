@@ -36,7 +36,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.LocalColorScheme
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
+import com.app.builder.ui.media.rememberSound
 
 /** How far from the middle of the mark the hand can be for a click to count, in degrees. */
 private const val TOLERANCE = 14f
@@ -55,7 +57,8 @@ fun OnTimePunchGame(
     onScore: (Int) -> Unit = {},
 ) {
     val colorScheme = LocalColorScheme.current
-    val playPunch = rememberGameSound(sound = AudioResource.Click)
+    val soundEffects = LocalSoundEffects.current
+    val playPunch = rememberSound(soundEffects = soundEffects, sound = AudioResource.Click.path)
     var angle by remember { mutableFloatStateOf(value = 0f) }
     var target by remember { mutableFloatStateOf(value = 90f) }
     var score by remember { mutableIntStateOf(value = 0) }

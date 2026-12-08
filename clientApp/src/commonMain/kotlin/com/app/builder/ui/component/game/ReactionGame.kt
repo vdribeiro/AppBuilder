@@ -30,9 +30,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.core.locale.markNow
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.media.rememberSound
 
 /** The score of an instant click, each millisecond taken to click taking a point off. */
 private const val FULL_SCORE = 1000
@@ -50,7 +52,8 @@ fun ReactionGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
-    val playAlarm = rememberGameSound(sound = AudioResource.Alarm)
+    val soundEffects = LocalSoundEffects.current
+    val playAlarm = rememberSound(soundEffects = soundEffects, sound = AudioResource.Alarm.path)
     var alarm by remember { mutableStateOf<TimeMark?>(value = null) }
     var score by remember { mutableIntStateOf(value = 0) }
     var playing by remember { mutableStateOf(value = false) }

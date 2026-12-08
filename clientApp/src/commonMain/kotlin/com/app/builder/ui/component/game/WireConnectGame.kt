@@ -30,8 +30,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.LocalColorScheme
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
+import com.app.builder.ui.media.rememberSound
 
 /** The number of cells on each side of the board. */
 private const val BOARD_SIDE = 4
@@ -159,7 +161,8 @@ fun WireConnectGame(
 ) {
     val colorScheme = LocalColorScheme.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playJoined = rememberGameSound(sound = AudioResource.Catch)
+    val soundEffects = LocalSoundEffects.current
+    val playJoined = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
     var wires by remember { mutableStateOf<List<Int>?>(value = null) }
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }

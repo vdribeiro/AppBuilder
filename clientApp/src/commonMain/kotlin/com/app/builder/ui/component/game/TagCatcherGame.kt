@@ -33,8 +33,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.media.rememberSound
 
 /**
  * A tag falling down the [TagCatcherGame] board.
@@ -70,8 +72,9 @@ fun TagCatcherGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playCatch = rememberGameSound(sound = AudioResource.Catch)
-    val playMiss = rememberGameSound(sound = AudioResource.Miss)
+    val soundEffects = LocalSoundEffects.current
+    val playCatch = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
+    val playMiss = rememberSound(soundEffects = soundEffects, sound = AudioResource.Miss.path)
     var tags by remember { mutableStateOf(value = emptyList<FallingTag>()) }
     var phone by remember { mutableFloatStateOf(value = 0.5f) }
     var score by remember { mutableIntStateOf(value = 0) }

@@ -27,11 +27,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.media.rememberSound
 
 /** The number of cells on each side of the floor. */
 private const val GRID_SIDE = 5
@@ -100,8 +102,9 @@ fun RoutePlannerGame(
     onScore: (Int) -> Unit = {},
 ) {
     val typography = LocalTypography.current
-    val playStop = rememberGameSound(sound = AudioResource.Click)
-    val playShortest = rememberGameSound(sound = AudioResource.Catch)
+    val soundEffects = LocalSoundEffects.current
+    val playStop = rememberSound(soundEffects = soundEffects, sound = AudioResource.Click.path)
+    val playShortest = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
     var stops by remember { mutableStateOf(value = emptyList<Int>()) }
     var route by remember { mutableStateOf(value = emptyList<Int>()) }
     var floor by remember { mutableIntStateOf(value = 0) }

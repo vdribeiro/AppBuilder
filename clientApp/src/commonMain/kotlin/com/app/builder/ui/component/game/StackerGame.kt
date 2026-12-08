@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.LocalColorScheme
 import com.app.builder.ui.LocalShapes
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
+import com.app.builder.ui.media.rememberSound
 
 /**
  * A block of the [StackerGame] tower.
@@ -55,7 +57,8 @@ fun StackerGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
-    val playDrop = rememberGameSound(sound = AudioResource.Click)
+    val soundEffects = LocalSoundEffects.current
+    val playDrop = rememberSound(soundEffects = soundEffects, sound = AudioResource.Click.path)
     val colorScheme = LocalColorScheme.current
     val shapes = LocalShapes.current
     val base = remember { StackerBlock(left = 0.25f, width = 0.5f) }

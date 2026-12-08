@@ -33,11 +33,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.media.rememberSound
 
 /** The icon of each kind of part. */
 private val partIcons = listOf(Icons.Default.Build, Icons.Default.Settings, Icons.Default.Lightbulb)
@@ -92,7 +94,8 @@ fun StockCountGame(
     onScore: (Int) -> Unit = {},
 ) {
     val typography = LocalTypography.current
-    val playCorrect = rememberGameSound(sound = AudioResource.Catch)
+    val soundEffects = LocalSoundEffects.current
+    val playCorrect = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
     var shelf by remember { mutableStateOf<Shelf?>(value = null) }
     var showing by remember { mutableStateOf(value = false) }
     var score by remember { mutableIntStateOf(value = 0) }

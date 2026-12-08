@@ -35,9 +35,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.media.rememberSound
 
 /** The icons to pair, each on two cards. */
 private val pairIcons = listOf(
@@ -74,7 +76,8 @@ fun MatchingPairsGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playPair = rememberGameSound(sound = AudioResource.Catch)
+    val soundEffects = LocalSoundEffects.current
+    val playPair = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
     var deck by remember { mutableStateOf(value = emptyList<Int>()) }
     var first by remember { mutableStateOf<Int?>(value = null) }
     var second by remember { mutableStateOf<Int?>(value = null) }

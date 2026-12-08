@@ -26,8 +26,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
+import com.app.builder.ui.media.rememberSound
 
 /** The number of cells on each side of the grid. */
 private const val GRID_SIDE = 3
@@ -53,7 +55,8 @@ fun SequenceGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playNotes = List(size = GRID_SIDE * GRID_SIDE) { rememberGameSound(sound = notes[it]) }
+    val soundEffects = LocalSoundEffects.current
+    val playNotes = List(size = GRID_SIDE * GRID_SIDE) { rememberSound(soundEffects = soundEffects, sound = notes[it].path) }
     var sequence by remember { mutableStateOf(value = emptyList<Int>()) }
     var position by remember { mutableIntStateOf(value = 0) }
     var lit by remember { mutableStateOf<Int?>(value = null) }
