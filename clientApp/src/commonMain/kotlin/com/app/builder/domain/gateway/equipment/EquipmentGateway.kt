@@ -22,6 +22,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -54,7 +55,7 @@ class EquipmentGateway(
     private val equipmentDao = database.equipmentQueries
 
     override fun observeEquipments(): Flow<List<Equipment>> {
-        account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ)?.let { return emptyFlow() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.READ)?.let { return emptyFlow() }
 
         return equipmentDao.getEquipments(mapper = ::EquipmentSchema)
             .asFlow { it.toEquipment() }
@@ -67,7 +68,7 @@ class EquipmentGateway(
     }
 
     override fun observeEquipment(uuid: Uuid): Flow<Equipment?> {
-        account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ)?.let { return emptyFlow() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.READ)?.let { return emptyFlow() }
 
         return equipmentDao.getEquipment(equipmentUuid = uuid)
             .asFlow { it.toEquipment() }
@@ -80,7 +81,7 @@ class EquipmentGateway(
     }
 
     override suspend fun upsertEquipment(equipment: Equipment) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.WRITE)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.WRITE)?.let { return@withContext }
 
         database.safeTransaction {
             upsertEquipmentInDatabase(equipment = equipment)
@@ -98,19 +99,19 @@ class EquipmentGateway(
     }
 
     override suspend fun syncEquipments() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.EQUIPMENT)
     }
 
     override suspend fun syncEquipment(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.EQUIPMENT, entityUuid = uuid)
     }
 
     override suspend fun executeSyncEquipments(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<Equipment>(
             tag = TAG,
@@ -135,7 +136,7 @@ class EquipmentGateway(
     }
 
     override suspend fun executeSyncEquipment(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<Equipment>(
             tag = TAG,
@@ -148,7 +149,7 @@ class EquipmentGateway(
     }
 
     override suspend fun executeUpsertEquipment(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.EQUIPMENT, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
         httpClient.postItem<Equipment>(
             tag = TAG,

@@ -22,6 +22,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -55,7 +56,7 @@ class DeviceLocationGateway(
     private val deviceLocationDao = database.deviceLocationQueries
 
     /** Whether the account can read the device locations of every user, rather than only its own. */
-    private val canReadDeviceLocations get() = account.hasPermission(entityType = EntityType.DEVICE_LOCATION, permission = Permission.READ)
+    private val canReadDeviceLocations get() = account.hasPermission(permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.READ)
 
     override fun observeDeviceLocations(): Flow<List<DeviceLocation>> {
         val query = when {
@@ -85,7 +86,7 @@ class DeviceLocationGateway(
 
     override suspend fun upsertDeviceLocation(deviceLocation: DeviceLocation) = withContext(context = Dispatcher.IO) {
         val created = deviceLocation.userUuid == account.userUuid && deviceLocation.deletedAt == null && deviceLocationDao.getDeviceLocation(deviceLocationUuid = deviceLocation.uuid).awaitAsOneOrNull() == null
-        if (!created) account.validatePermission(tag = TAG, entityType = EntityType.DEVICE_LOCATION, permission = Permission.WRITE)?.let { return@withContext }
+        if (!created) account.validatePermission(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.WRITE)?.let { return@withContext }
 
         database.safeTransaction {
             upsertDeviceLocationInDatabase(deviceLocation = deviceLocation)
@@ -157,7 +158,7 @@ class DeviceLocationGateway(
             job = job,
             database = database,
             url = URL.DeviceLocations,
-            validate = { if (it.userUuid != account.userUuid || it.deletedAt != null) account.validatePermission(tag = TAG, entityType = EntityType.DEVICE_LOCATION, permission = Permission.WRITE) else null },
+            validate = { if (it.userUuid != account.userUuid || it.deletedAt != null) account.validatePermission(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.WRITE) else null },
             save = { syncDeviceLocationsInDatabase(deviceLocations = listOf(it)) }
         )
     }

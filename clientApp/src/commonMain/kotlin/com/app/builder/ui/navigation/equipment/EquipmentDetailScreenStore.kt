@@ -10,10 +10,10 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.BuildingEquipment
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.buildingequipment.BuildingEquipmentUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
@@ -69,9 +69,9 @@ class EquipmentDetailScreenStore(
             flow = authenticationUseCases.observeCurrentAccount(),
             flow2 = ClientFlags.flow
         ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
-            val writable = account?.hasPermission(entityType = EntityType.EQUIPMENT, permission = Permission.WRITE) ?: false
-            val buildingLinks = account.linkPermissions(enabled = flags.buildingEquipments, linked = EntityType.BUILDING, link = EntityType.BUILDING_EQUIPMENT)
-            val userLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = EntityType.USER, link = EntityType.EQUIPMENT_USER)
+            val writable = account?.hasPermission(permissionType = PermissionType.EQUIPMENT, permission = Permission.WRITE) ?: false
+            val buildingLinks = account.linkPermissions(enabled = flags.buildingEquipments, linked = PermissionType.BUILDING, link = PermissionType.BUILDING_EQUIPMENT)
+            val userLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = PermissionType.USER, link = PermissionType.EQUIPMENT_USER)
             updateState { it.copy(writable = writable, buildingLinks = buildingLinks, userLinks = userLinks) }
         }
         equipmentUseCases.observeEquipment(uuid = uuid).observe(id = "equipment") { equipment ->

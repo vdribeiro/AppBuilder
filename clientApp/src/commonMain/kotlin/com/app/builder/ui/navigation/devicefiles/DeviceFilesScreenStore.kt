@@ -1,5 +1,6 @@
 package com.app.builder.ui.navigation.devicefiles
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import com.app.builder.core.flow.Dispatcher
@@ -8,13 +9,14 @@ import com.app.builder.core.platform.appCachePath
 import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.DeviceFile
+import com.app.builder.data.storage.deleteCacheFile
 import com.app.builder.data.storage.listFiles
 import com.app.builder.data.storage.openFile
 import com.app.builder.ui.component.list.DeviceFileItem
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the device files screen, listing the application's own files and handing them over to the platform when opened.
+ * Store backing the device files screen, listing the application's own files, handing them over to the platform when opened and deleting the ones of the cache directory.
  *
  * @param state The initial [DeviceFilesScreenState].
  */
@@ -30,25 +32,52 @@ class DeviceFilesScreenStore(
         when (action) {
             is DeviceFilesScreenAction.Refresh -> setup()
             is DeviceFilesScreenAction.OpenFile -> openDeviceFile(action = action)
+            is DeviceFilesScreenAction.ChangeTab -> updateState { it.copy(tab = action.tab) }
+            is DeviceFilesScreenAction.ChangeDeleting -> updateState { it.copy(deleting = action.file) }
+            is DeviceFilesScreenAction.DeleteFile -> deleteDeviceFile(file = state.deleting)
             is DeviceFilesScreenAction.DismissMessage -> updateState { it.copy(message = null) }
         }
     }
 
     /**
-     * Lists the files held in the application's cache and data directories, newest first.
+     * Lists the files held in the application's cache directory and the ones held in its data directory, each newest first.
      *
      * @return The [Job] representing this execution.
      */
     private fun setup(): Job = launch(id = "setup", context = Dispatcher.IO) {
         Telemetry.info(tag = TAG, message = "Setup")
 
-        val files = (listFiles(path = appCachePath) + listFiles(path = appDataPath))
-            .sortedByDescending { it.modifiedAt ?: 0L }
-            .map { it.toDeviceFileItem() }
-            .toPersistentList()
+        val files = listFiles(path = appCachePath).toDeviceFileItems()
+        val systemFiles = listFiles(path = appDataPath).toDeviceFileItems()
 
-        updateState { it.copy(files = files) }
+        updateState { it.copy(files = files, systemFiles = systemFiles) }
     }
+
+    /**
+     * Deletes a file from the cache directory and lists the files again, reporting back when it could not be deleted.
+     *
+     * @param file The file to delete, or `null` to only stop asking for confirmation.
+     * @return The [Job] representing this execution.
+     */
+    private fun deleteDeviceFile(file: DeviceFileItem?): Job = launch(id = "deleteFile", context = Dispatcher.IO) {
+        updateState { it.copy(deleting = null) }
+        if (file == null) return@launch
+        Telemetry.info(tag = TAG, message = "Delete file ${file.name}")
+
+        val deleted = deleteCacheFile(path = file.path)
+        val files = listFiles(path = appCachePath).toDeviceFileItems()
+
+        updateState { it.copy(files = files, message = if (deleted) null else "device_file_unable_to_delete") }
+    }
+
+    /**
+     * Converts the files of a directory into the items rendered by the list.
+     *
+     * @return The [DeviceFileItem] of each file, newest first.
+     */
+    private fun List<DeviceFile>.toDeviceFileItems(): PersistentList<DeviceFileItem> = sortedByDescending { it.modifiedAt ?: 0L }
+        .map { it.toDeviceFileItem() }
+        .toPersistentList()
 
     /**
      * Hands the selected file over to the platform, reporting back when no handler took it.
