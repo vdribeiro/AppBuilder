@@ -8,19 +8,6 @@ import database.GetBuildingsOfMaterial
 import database.GetMaterialsInBuilding
 
 /**
- * Maps a [BuildingMaterialSchema] entity to a [BuildingMaterial] domain model.
- *
- * @return The corresponding [BuildingMaterial] instance.
- */
-fun BuildingMaterialSchema.toBuildingMaterial(): BuildingMaterial = BuildingMaterial(
-    modifiedAt = modifiedAt,
-    deletedAt = deletedAt,
-    buildingUuid = buildingUuid,
-    materialUuid = materialUuid,
-    quantity = quantity
-)
-
-/**
  * Maps a [BuildingMaterial] domain model to a [BuildingMaterialSchema] entity.
  *
  * @return The corresponding [BuildingMaterialSchema] instance.

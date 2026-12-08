@@ -382,11 +382,17 @@ class UserProfileScreenTest: TestCase() {
         val useCases = dependency.get()
             .userGraph
             .useCases
+        val translationDao = dependency.get()
+            .database
+            .translationQueries
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        FakeData.translations.forEach { translationDao.upsertTranslation(Translation = it.toTranslationSchema()) }
 
         val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
 
         setUI { UserProfileScreen(store = store) }
 
+        waitUntil { !store.state.guest && store.state.languages.isNotEmpty() }
         onNodeWithTag(testTag = "language").performScrollTo().performClick()
         waitUntil { store.state.languageDialogOpen }
 
