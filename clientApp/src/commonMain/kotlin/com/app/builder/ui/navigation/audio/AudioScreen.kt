@@ -13,13 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.builder.core.media.AudioPlayer
+import com.app.builder.core.media.MusicPlayer
 import com.app.builder.data.resource.AudioResource
 import com.app.builder.data.resource.AudioResource.Chime
 import com.app.builder.data.resource.AudioResource.Drone
 import com.app.builder.data.resource.AudioResource.Ping
 import com.app.builder.data.resource.AudioResource.Pulse
-import com.app.builder.ui.LocalAudioPlayer
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.navigation.Navigation
@@ -48,11 +48,11 @@ import com.app.builder.ui.store.previewStore
 fun AudioScreen(
     sessionStore: Store<SessionState, Unit>,
 ) {
-    val audioPlayer = LocalAudioPlayer.current
+    val musicPlayer = LocalMusicPlayer.current
     val router = LocalRouter.current
 
-    val playlists by audioPlayer.playlists.collectAsStateWithLifecycle()
-    val state = playlists[PLAYLIST]?.state ?: AudioPlayer.State.Idle
+    val playlists by musicPlayer.playlists.collectAsStateWithLifecycle()
+    val state = playlists[PLAYLIST]?.state ?: MusicPlayer.State.Idle
 
     var selected by remember { mutableStateOf(value = setOf<AudioResource>(Ping)) }
     var loop by remember { mutableStateOf(value = true) }
@@ -64,7 +64,7 @@ fun AudioScreen(
         topBar = { ActionBar(sessionStore = sessionStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.AUDIO) },
     ) {
-        if (!audioPlayer.available) {
+        if (!musicPlayer.available) {
             Text(modifier = Modifier.align(alignment = Alignment.Center), text = getTranslation(key = "audio_unavailable"))
             return@Screen
         }
@@ -112,7 +112,7 @@ fun AudioScreen(
                     text = "Set playlist",
                     enabled = selected.isNotEmpty(),
                 ) {
-                    audioPlayer.setPlaylist(
+                    musicPlayer.setPlaylist(
                         key = PLAYLIST,
                         playlist = entries.filter { it in selected }.map { it.path },
                     )
@@ -126,25 +126,25 @@ fun AudioScreen(
                         modifier = Modifier.weight(weight = 1f),
                         style = ButtonStyle.FILLED,
                         text = "Play",
-                        enabled = state != AudioPlayer.State.Playing,
+                        enabled = state != MusicPlayer.State.Playing,
                     ) {
-                        audioPlayer.play(key = PLAYLIST, loop = loop, shuffle = shuffle)
+                        musicPlayer.play(key = PLAYLIST, loop = loop, shuffle = shuffle)
                     }
                     Button(
                         modifier = Modifier.weight(weight = 1f),
                         style = ButtonStyle.FILLED,
                         text = "Pause",
-                        enabled = state == AudioPlayer.State.Playing,
+                        enabled = state == MusicPlayer.State.Playing,
                     ) {
-                        audioPlayer.pause(key = PLAYLIST)
+                        musicPlayer.pause(key = PLAYLIST)
                     }
                     Button(
                         modifier = Modifier.weight(weight = 1f),
                         style = ButtonStyle.FILLED,
                         text = "Stop",
-                        enabled = state != AudioPlayer.State.Idle,
+                        enabled = state != MusicPlayer.State.Idle,
                     ) {
-                        audioPlayer.stop(key = PLAYLIST)
+                        musicPlayer.stop(key = PLAYLIST)
                     }
                 }
             }
