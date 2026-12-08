@@ -8,6 +8,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithText
@@ -56,7 +59,7 @@ class AudioScreenTest: TestCase() {
      * @param text The text of the node.
      */
     private fun ComposeUiTest.scrollTo(text: String) {
-        onNodeWithTag(testTag = "audio_list").performScrollToNode(matcher = hasText(text = text))
+        onNode(matcher = hasScrollToNodeAction() and hasAnyAncestor(matcher = hasTestTag(testTag = "audio_list"))).performScrollToNode(matcher = hasText(text = text))
     }
 
     /** Verifies that the audio screen renders its bars, track list and loaded playlist, that its current track and transport controls follow the player's state, and that a sound button plays its sound. */
