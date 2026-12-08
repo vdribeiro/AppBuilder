@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.LocalColorScheme
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
@@ -144,7 +145,7 @@ private fun randomWires(): List<Int> {
 }
 
 /**
- * A game where a board of cable pieces hides a cable from one corner to the opposite one, and clicking a piece turns it a quarter. Joining both corners scores a point and deals a new board, for a round of sixty seconds that starts after a countdown.
+ * A game where a board of cable pieces hides a cable from one corner to the opposite one, and clicking a piece turns it a quarter. Joining both corners sounds, scores a point and deals a new board, for a round of sixty seconds that starts after a countdown.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -158,6 +159,7 @@ fun WireConnectGame(
 ) {
     val colorScheme = LocalColorScheme.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
+    val playJoined = rememberGameSound(key = "wire_connect_joined", sound = AudioResource.Catch)
     var wires by remember { mutableStateOf<List<Int>?>(value = null) }
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
@@ -217,6 +219,7 @@ fun WireConnectGame(
                                     .clickable(enabled = playing) {
                                         val turned = wires?.mapIndexed { index, piece -> if (index == cell) piece.turned() else piece } ?: return@clickable
                                         if (SINK in turned.powered()) {
+                                            playJoined()
                                             score++
                                             wires = randomWires()
                                         } else {

@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
@@ -94,7 +95,7 @@ private fun randomBoard(): OddBoard {
 }
 
 /**
- * A game where every cell of a board shows the same icon but one, and clicking the odd one scores a point and deals a new board. A round starts after a countdown and lasts thirty seconds, and a click on any other cell takes two seconds off it.
+ * A game where every cell of a board shows the same icon but one, and clicking the odd one sounds, scores a point and deals a new board. A round starts after a countdown and lasts thirty seconds, and a click on any other cell takes two seconds off it.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -107,6 +108,7 @@ fun OddOneOutGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
+    val playFound = rememberGameSound(key = "odd_one_out_found", sound = AudioResource.Catch)
     var board by remember { mutableStateOf<OddBoard?>(value = null) }
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
@@ -162,6 +164,7 @@ fun OddOneOutGame(
                                     .aspectRatio(ratio = 1f)
                                     .clickable(enabled = playing) {
                                         if (board?.oddCell == cell) {
+                                            playFound()
                                             score++
                                             board = randomBoard()
                                         } else {
