@@ -18,7 +18,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavBackStack
-import com.app.builder.Application
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.toUuid
@@ -30,7 +29,6 @@ import com.app.builder.domain.gateway.registry.toRegistrySchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.count
-import com.app.builder.ui.LocalApplicationState
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.navigation.easteregg.MiniGame
 
@@ -109,7 +107,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = Screen.TaskList)
 
         setUI {
-            AuthenticatedNavigation(useCases = authenticatedUseCases)
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
         }
         waitForIdle()
         assertEquals(expected = listOf(Screen.TaskList), actual = router.backStack.toList())
@@ -139,7 +137,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = Screen.Help)
 
         setUI {
-            AuthenticatedNavigation(useCases = authenticatedUseCases)
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
         }
         waitForIdle()
 
@@ -155,7 +153,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = Screen.Help)
 
         setUI {
-            AuthenticatedNavigation(useCases = authenticatedUseCases)
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
         }
         waitForIdle()
         assertEquals(expected = listOf(Screen.Help), actual = router.backStack.toList())
@@ -215,7 +213,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = screens.first())
 
         setUI {
-            AuthenticatedNavigation(useCases = authenticatedUseCases)
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
         }
 
         screens.forEach { screen ->
@@ -251,7 +249,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = screens.first())
 
         setUI {
-            AuthenticatedNavigation(useCases = authenticatedUseCases)
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
         }
 
         screens.forEach { screen ->
@@ -271,7 +269,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = Screen.TaskList)
 
         setUI {
-            AuthenticatedNavigation(useCases = authenticatedUseCases)
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
         }
         waitForIdle()
 
@@ -305,7 +303,7 @@ class NavigationTest: TestCase() {
 
         setUI {
             CompositionLocalProvider(value = LocalSplitScreen provides true) {
-                AuthenticatedNavigation(useCases = authenticatedUseCases)
+                AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
             }
         }
         waitUntil { onAllNodesWithTag(testTag = "task_row_0").fetchSemanticsNodes().isNotEmpty() }
@@ -330,7 +328,7 @@ class NavigationTest: TestCase() {
 
         setUI {
             CompositionLocalProvider(value = LocalSplitScreen provides true) {
-                AuthenticatedNavigation(useCases = authenticatedUseCases)
+                AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
             }
         }
         waitForIdle()
@@ -367,7 +365,7 @@ class NavigationTest: TestCase() {
 
         setUI {
             CompositionLocalProvider(value = LocalSplitScreen provides true) {
-                AuthenticatedNavigation(useCases = authenticatedUseCases)
+                AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
             }
         }
         waitForIdle()
@@ -405,7 +403,7 @@ class NavigationTest: TestCase() {
 
         setUI {
             CompositionLocalProvider(value = LocalSplitScreen provides true) {
-                AuthenticatedNavigation(useCases = authenticatedUseCases)
+                AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
             }
         }
         // Registry cards are taller than the screen, so the list row count is checked rather than each card.
@@ -428,7 +426,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = Screen.DesignComponents)
 
         setUI {
-            AuthenticatedNavigation(useCases = authenticatedUseCases)
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
         }
         waitForIdle()
 
@@ -466,7 +464,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = screens.first())
 
         setUI {
-            AuthenticatedNavigation(useCases = authenticatedUseCases)
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
         }
         waitForIdle()
 
@@ -522,7 +520,7 @@ class NavigationTest: TestCase() {
         router.navigate(screen = Screen.TaskList)
 
         setUI {
-            AuthenticatedNavigation(useCases = null)
+            AuthenticatedNavigation(useCases = null, account = null)
         }
         waitForIdle()
 
@@ -565,11 +563,7 @@ class NavigationTest: TestCase() {
         )
         router.navigate(screen = Screen.Home)
 
-        setUI {
-            CompositionLocalProvider(LocalApplicationState provides Application.State.AUTHENTICATED) {
-                DeepLinks()
-            }
-        }
+        setUI { DeepLinks() }
 
         expectations.forEach { [deepLink, backStack] ->
             router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR)
@@ -579,19 +573,16 @@ class NavigationTest: TestCase() {
         }
     }
 
-    /** Verifies that a deep link sent before the user is authenticated waits, and is applied to the router of the authenticated navigation. */
+    /** Verifies that a deep link sent before the deep links are composed waits, and is applied to the router they are composed with. */
     @Test
     fun deepLinkWaitsForTheAuthenticatedRouter() = runUITest {
         val authenticatedRouter: Router = Navigator(backStack = NavBackStack())
-        var appState by mutableStateOf(value = Application.State.LOADING)
+        var authenticated by mutableStateOf(value = false)
         router.navigate(screen = Screen.Home)
         authenticatedRouter.navigate(screen = Screen.Home)
 
         setUI {
-            CompositionLocalProvider(
-                LocalApplicationState provides appState,
-                LocalRouter provides if (appState == Application.State.AUTHENTICATED) authenticatedRouter else router
-            ) {
+            if (authenticated) CompositionLocalProvider(LocalRouter provides authenticatedRouter) {
                 DeepLinks()
             }
         }
@@ -600,7 +591,7 @@ class NavigationTest: TestCase() {
         waitForIdle()
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
 
-        appState = Application.State.AUTHENTICATED
+        authenticated = true
         waitForIdle()
         waitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.TaskList) }
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())

@@ -82,6 +82,7 @@ fun App(
     val nfcController: NfcController = rememberNfcController()
     val providedValues = remember(
         compositionValues,
+        appState,
         router,
         permissionManager,
         musicPlayer,
@@ -115,17 +116,16 @@ fun App(
                 Application.State.INACTIVE -> AppInUseScreen(onClick = Application::takeOwnership)
                 Application.State.LOADING -> LoadingNavigation(modifier = modifier)
                 Application.State.UNAUTHENTICATED -> UnauthenticatedNavigation(modifier = modifier, useCases = dependency?.userGraph?.useCases)
-                Application.State.AUTHENTICATED -> AuthenticatedNavigation(modifier = modifier, useCases = userDependency?.useCases).also {
+                Application.State.AUTHENTICATED -> AuthenticatedNavigation(modifier = modifier, useCases = userDependency?.useCases, account = userDependency?.account).also {
                     val deviceLocationProvider = LocalDeviceLocationProvider.current
                     LaunchedEffect(key1 = locationEnabled) {
                         if (permissionManager.grantPermission(permission = Permission.LOCATION)) {
                             deviceLocationProvider.startUpdate()
                         }
                     }
+                    DeepLinks()
                 }
             }
-
-            DeepLinks()
         }
     }
 }

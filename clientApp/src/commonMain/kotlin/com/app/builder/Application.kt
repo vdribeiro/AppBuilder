@@ -81,6 +81,9 @@ object Application {
     /** Guards concurrent start()/stop() transitions. */
     private val mutex by lazy { Mutex() }
 
+    /** Guards [updateState], so each update reads the sources and writes [state] without another update in between. */
+    private val stateMutex by lazy { Mutex() }
+
     /** The app job. */
     private var appJob: Job? = null
 
@@ -309,8 +312,8 @@ object Application {
         }
     }
 
-    /** Sets [state] from the database ownership and the current [dependency] and [userDependency] graphs. */
-    private fun updateState() {
+    /** Sets [state] from the database ownership and the current [dependency] and [userDependency] graphs, under [stateMutex]. */
+    private suspend fun updateState() = stateMutex.withLock {
         _state.value = when {
             DatabaseOwnership.owned.value == false -> State.INACTIVE
             _dependency.value == null -> State.LOADING
