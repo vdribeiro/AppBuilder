@@ -20,11 +20,6 @@ SELECT *
 FROM BuildingUser
 WHERE uuid IN :buildingUserUuids;
 
-getBuildingUser:
-SELECT *
-FROM BuildingUser
-WHERE uuid = :buildingUserUuid;
-
 getUsersInBuilding:
 SELECT User.*
 FROM User

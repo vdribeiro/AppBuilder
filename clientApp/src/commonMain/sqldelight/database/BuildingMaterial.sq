@@ -22,11 +22,6 @@ SELECT *
 FROM BuildingMaterial
 WHERE uuid IN :buildingMaterialUuids;
 
-getBuildingMaterial:
-SELECT *
-FROM BuildingMaterial
-WHERE uuid = :buildingMaterialUuid;
-
 getMaterialsInBuilding:
 SELECT Material.*, BuildingMaterial.quantity
 FROM Material

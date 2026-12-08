@@ -374,6 +374,7 @@ kover {
                 annotatedBy(
                     "kotlinx.serialization.Serializable",
                     "androidx.compose.ui.tooling.preview.Preview",
+                    "androidx.compose.ui.tooling.preview.PreviewLightDark",
                     "$appId.test.ExcludeFromTesting",
                 )
                 packages("*.generated.*")

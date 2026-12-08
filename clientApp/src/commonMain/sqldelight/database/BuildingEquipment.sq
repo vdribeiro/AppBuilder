@@ -20,11 +20,6 @@ SELECT *
 FROM BuildingEquipment
 WHERE uuid IN :buildingEquipmentUuids;
 
-getBuildingEquipment:
-SELECT *
-FROM BuildingEquipment
-WHERE uuid = :buildingEquipmentUuid;
-
 getEquipmentsInBuilding:
 SELECT Equipment.*
 FROM Equipment

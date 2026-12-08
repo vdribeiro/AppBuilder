@@ -20,11 +20,6 @@ SELECT *
 FROM EquipmentUser
 WHERE uuid IN :equipmentUserUuids;
 
-getEquipmentUser:
-SELECT *
-FROM EquipmentUser
-WHERE uuid = :equipmentUserUuid;
-
 getUsersOfEquipment:
 SELECT User.*
 FROM User

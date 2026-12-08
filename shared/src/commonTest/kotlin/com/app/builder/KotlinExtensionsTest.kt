@@ -2,7 +2,9 @@ package com.app.builder
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import com.app.builder.test.TestCase
 
 class KotlinExtensionsTest: TestCase() {
@@ -27,5 +29,14 @@ class KotlinExtensionsTest: TestCase() {
         assertEquals(expected = listOf(1, 2, 3), actual = listOf(1, 2).plusOrMinus(element = 3))
         assertEquals(expected = listOf(1), actual = listOf(1, 2).plusOrMinus(element = 2))
         assertEquals(expected = listOf(1), actual = emptyList<Int>().plusOrMinus(element = 1))
+    }
+
+    /** Verifies contentEqualsInConstantTime accepts equal strings and rejects strings differing in content or length. */
+    @Test
+    fun contentEqualsInConstantTime() = runUnitTest {
+        assertTrue(actual = "secret".contentEqualsInConstantTime(other = "secret"))
+        assertTrue(actual = "".contentEqualsInConstantTime(other = ""))
+        assertFalse(actual = "secret".contentEqualsInConstantTime(other = "secreT"))
+        assertFalse(actual = "secret".contentEqualsInConstantTime(other = "secrets"))
     }
 }
