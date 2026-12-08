@@ -21,6 +21,7 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
@@ -55,7 +56,7 @@ class TimePunchGateway(
     private val timePunchDao = database.timePunchQueries
 
     /** Whether the account can read the time punches of every user, rather than only its own. */
-    private val canReadTimePunches get() = account.hasPermission(entityType = EntityType.TIME_PUNCH, permission = Permission.READ)
+    private val canReadTimePunches get() = account.hasPermission(permissionType = PermissionType.TIME_PUNCH, permission = Permission.READ)
 
     override fun observeTimePunches(): Flow<List<TimePunch>> {
         val query = when {
@@ -85,7 +86,7 @@ class TimePunchGateway(
 
     override suspend fun upsertTimePunch(timePunch: TimePunch) = withContext(context = Dispatcher.IO) {
         val created = timePunch.userUuid == account.userUuid && timePunch.deletedAt == null && timePunchDao.getTimePunch(timePunchUuid = timePunch.uuid).awaitAsOneOrNull() == null
-        if (!created) account.validatePermission(tag = TAG, entityType = EntityType.TIME_PUNCH, permission = Permission.WRITE)?.let { return@withContext }
+        if (!created) account.validatePermission(tag = TAG, permissionType = PermissionType.TIME_PUNCH, permission = Permission.WRITE)?.let { return@withContext }
 
         database.safeTransaction {
             upsertTimePunchInDatabase(timePunch = timePunch)
@@ -157,7 +158,7 @@ class TimePunchGateway(
             job = job,
             database = database,
             url = URL.TimePunches,
-            validate = { if (it.userUuid != account.userUuid || it.deletedAt != null) account.validatePermission(tag = TAG, entityType = EntityType.TIME_PUNCH, permission = Permission.WRITE) else null },
+            validate = { if (it.userUuid != account.userUuid || it.deletedAt != null) account.validatePermission(tag = TAG, permissionType = PermissionType.TIME_PUNCH, permission = Permission.WRITE) else null },
             save = { syncTimePunchesInDatabase(timePunches = listOf(it)) }
         )
     }

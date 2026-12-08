@@ -21,6 +21,7 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.Task
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
@@ -54,7 +55,7 @@ class TaskGateway(
     private val taskDao = database.taskQueries
 
     override fun observeTasks(): Flow<List<Task>> {
-        account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.READ)?.let { return emptyFlow() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return emptyFlow() }
 
         return taskDao.getTasks(mapper = ::TaskSchema)
             .asFlow { it.toTask() }
@@ -67,7 +68,7 @@ class TaskGateway(
     }
 
     override fun observeTask(uuid: Uuid): Flow<Task?> {
-        account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.READ)?.let { return emptyFlow() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return emptyFlow() }
 
         return taskDao.getTask(taskUuid = uuid)
             .asFlow { it.toTask() }
@@ -80,7 +81,7 @@ class TaskGateway(
     }
 
     override suspend fun upsertTask(task: Task) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.WRITE)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.WRITE)?.let { return@withContext }
 
         database.safeTransaction {
             upsertTaskInDatabase(task = task)
@@ -98,19 +99,19 @@ class TaskGateway(
     }
 
     override suspend fun syncTasks() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TASK)
     }
 
     override suspend fun syncTask(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TASK, entityUuid = uuid)
     }
 
     override suspend fun executeSyncTasks(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<Task>(
             tag = TAG,
@@ -135,7 +136,7 @@ class TaskGateway(
     }
 
     override suspend fun executeSyncTask(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<Task>(
             tag = TAG,
@@ -148,7 +149,7 @@ class TaskGateway(
     }
 
     override suspend fun executeUpsertTask(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.TASK, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
         httpClient.postItem<Task>(
             tag = TAG,

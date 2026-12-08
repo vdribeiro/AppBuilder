@@ -16,6 +16,7 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.Registry
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -42,10 +43,10 @@ class RegistryGateway(
     private val registryDao = database.registryQueries
 
     /** Whether the account can read users. */
-    private val canReadUsers get() = account.hasPermission(entityType = EntityType.USER, permission = Permission.READ)
+    private val canReadUsers get() = account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ)
 
     /** Whether the account can read the registries of every user, rather than only its own. */
-    private val canReadRegistries get() = account.hasPermission(entityType = EntityType.REGISTRY, permission = Permission.READ)
+    private val canReadRegistries get() = account.hasPermission(permissionType = PermissionType.REGISTRY, permission = Permission.READ)
 
     override fun observeRegistries(): Flow<List<RegistryEntry>> {
         val query = when {

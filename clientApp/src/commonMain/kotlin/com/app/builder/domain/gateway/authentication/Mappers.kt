@@ -11,8 +11,8 @@ import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
 import com.app.builder.domain.BearerToken
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 
@@ -52,7 +52,7 @@ fun AccountSchema.toAccount(): Account = Account(
     modifiedAt = modifiedAt,
     deletedAt = deletedAt,
     username = username,
-    permissions = decode<Map<EntityType, Permission>>(value = permissions).orEmpty(),
+    permissions = decode<Map<PermissionType, Permission>>(value = permissions).orEmpty(),
 )
 
 /**

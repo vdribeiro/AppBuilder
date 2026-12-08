@@ -2,8 +2,8 @@ package com.app.builder.ui.navigation.nfc
 
 import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.ui.store.Store
 
@@ -22,7 +22,7 @@ class NfcScreenStore(
     }
 
     /**
-     * Observes the current account and updates [NfcScreenState.writable] from its [EntityType.NFC] permission.
+     * Observes the current account and updates [NfcScreenState.writable] from its [PermissionType.NFC] permission.
      *
      * @return The [Job] representing this execution.
      */
@@ -30,7 +30,7 @@ class NfcScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
-            val writable = account?.hasPermission(entityType = EntityType.NFC, permission = Permission.WRITE) ?: false
+            val writable = account?.hasPermission(permissionType = PermissionType.NFC, permission = Permission.WRITE) ?: false
             updateState { it.copy(writable = writable) }
         }
 

@@ -10,9 +10,9 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.BuildingMaterial
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Material
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.buildingmaterial.BuildingMaterialUseCases
 import com.app.builder.domain.gateway.material.MaterialUseCases
@@ -65,8 +65,8 @@ class MaterialDetailScreenStore(
             flow = authenticationUseCases.observeCurrentAccount(),
             flow2 = ClientFlags.flow
         ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
-            val writable = account?.hasPermission(entityType = EntityType.MATERIAL, permission = Permission.WRITE) ?: false
-            val buildingLinks = account.linkPermissions(enabled = flags.buildingMaterials, linked = EntityType.BUILDING, link = EntityType.BUILDING_MATERIAL)
+            val writable = account?.hasPermission(permissionType = PermissionType.MATERIAL, permission = Permission.WRITE) ?: false
+            val buildingLinks = account.linkPermissions(enabled = flags.buildingMaterials, linked = PermissionType.BUILDING, link = PermissionType.BUILDING_MATERIAL)
             updateState { it.copy(writable = writable, buildingLinks = buildingLinks) }
         }
         materialUseCases.observeMaterial(uuid = uuid).observe(id = "material") { material ->
