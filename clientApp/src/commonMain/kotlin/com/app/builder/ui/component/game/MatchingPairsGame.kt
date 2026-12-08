@@ -35,10 +35,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.media.LoopingTrack
 import com.app.builder.ui.media.rememberSound
 
 /** The icons to pair, each on two cards. */
@@ -75,6 +77,7 @@ fun MatchingPairsGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
     val soundEffects = LocalSoundEffects.current
     val playPair = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
@@ -106,6 +109,8 @@ fun MatchingPairsGame(
             second = null
         }
     }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "matching_pairs_music", track = AudioResource.Calm.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

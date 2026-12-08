@@ -29,10 +29,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.media.LoopingTrack
 import com.app.builder.ui.media.rememberSound
 
 /** The length of a round, in seconds. */
@@ -54,6 +56,7 @@ fun WhackAMoleGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
     val soundEffects = LocalSoundEffects.current
     val playHit = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
@@ -86,6 +89,8 @@ fun WhackAMoleGame(
             delay(timeMillis = max(a = 350L, b = 900L - score * 20L))
         }
     }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "whack_a_mole_music", track = AudioResource.Rush.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

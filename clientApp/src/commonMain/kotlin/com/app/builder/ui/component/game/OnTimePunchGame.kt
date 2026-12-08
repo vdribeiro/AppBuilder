@@ -36,8 +36,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.LocalColorScheme
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
+import com.app.builder.ui.media.LoopingTrack
 import com.app.builder.ui.media.rememberSound
 
 /** How far from the middle of the mark the hand can be for a click to count, in degrees. */
@@ -56,6 +58,7 @@ fun OnTimePunchGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val colorScheme = LocalColorScheme.current
     val soundEffects = LocalSoundEffects.current
     val playPunch = rememberSound(soundEffects = soundEffects, sound = AudioResource.Click.path)
@@ -75,6 +78,8 @@ fun OnTimePunchGame(
             last = now
         }
     }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "on_time_punch_music", track = AudioResource.Groove.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

@@ -23,10 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.media.LoopingTrack
 
 /** The number of cells on each side of the board. */
 private const val BOARD_SIDE = 3
@@ -85,12 +88,15 @@ fun SlidingTilesGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val typography = LocalTypography.current
     var tiles by remember { mutableStateOf(value = solved) }
     var moves by remember { mutableIntStateOf(value = 0) }
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
     val score = if (playing || over) max(a = 0, b = FULL_SCORE - moves) else 0
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "sliding_tiles_music", track = AudioResource.Calm.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

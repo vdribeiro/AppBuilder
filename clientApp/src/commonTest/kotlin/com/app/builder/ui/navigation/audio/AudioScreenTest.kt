@@ -68,7 +68,7 @@ class AudioScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
-        onNodeWithText(text = "Ping").assertIsDisplayed()
+        onNodeWithText(text = "Rush").assertIsDisplayed()
 
         // Idle: nothing is playing yet, so only Play is offered.
         onNodeWithText(text = "Play").assertIsEnabled()
@@ -108,7 +108,7 @@ class AudioScreenTest: TestCase() {
         onNodeWithText(text = "Stop").assertIsNotEnabled()
 
         // Sound effects: each sound has a button that plays it.
-        onNode(matcher = hasScrollToNodeAction() and hasAnyDescendant(matcher = hasText(text = "Ping"))).performScrollToNode(matcher = hasText(text = "Click"))
+        onNode(matcher = hasScrollToNodeAction() and hasAnyDescendant(matcher = hasText(text = "Rush"))).performScrollToNode(matcher = hasText(text = "Click"))
         onNodeWithText(text = "Click").performClick()
         waitForIdle()
 

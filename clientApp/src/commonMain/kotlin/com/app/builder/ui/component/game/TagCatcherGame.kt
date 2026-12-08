@@ -33,9 +33,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.media.LoopingTrack
 import com.app.builder.ui.media.rememberSound
 
 /**
@@ -71,6 +73,7 @@ fun TagCatcherGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
     val soundEffects = LocalSoundEffects.current
     val playCatch = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
@@ -81,6 +84,8 @@ fun TagCatcherGame(
     var misses by remember { mutableIntStateOf(value = 0) }
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "tag_catcher_music", track = AudioResource.Groove.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

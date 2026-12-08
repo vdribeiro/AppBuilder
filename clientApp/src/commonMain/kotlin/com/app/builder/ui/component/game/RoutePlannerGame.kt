@@ -27,12 +27,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.media.LoopingTrack
 import com.app.builder.ui.media.rememberSound
 
 /** The number of cells on each side of the floor. */
@@ -101,6 +103,7 @@ fun RoutePlannerGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val typography = LocalTypography.current
     val soundEffects = LocalSoundEffects.current
     val playStop = rememberSound(soundEffects = soundEffects, sound = AudioResource.Click.path)
@@ -111,6 +114,8 @@ fun RoutePlannerGame(
     var score by remember { mutableIntStateOf(value = 0) }
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "route_planner_music", track = AudioResource.Calm.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

@@ -6,10 +6,10 @@ import com.app.builder.test.TestCase
 
 class ResourceTest: TestCase() {
 
-    /** Verifies that [AudioResource.Ping] resolves to its expected file path. */
+    /** Verifies that [AudioResource.Rush] resolves to its expected file path. */
     @Test
     fun audioResource() = runUnitTest {
-        assertEquals(expected = "tracks/ping.mp3", actual = AudioResource.Ping.path)
+        assertEquals(expected = "tracks/rush.mp3", actual = AudioResource.Rush.path)
     }
 
     /** Verifies that [ImageResource.Launcher] resolves to its expected file path. */

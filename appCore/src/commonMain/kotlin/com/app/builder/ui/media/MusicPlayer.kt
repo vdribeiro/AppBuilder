@@ -1,6 +1,8 @@
 package com.app.builder.ui.media
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,4 +40,24 @@ private fun RegisterMusicPlayerLifecycle(musicPlayer: MusicPlayer) {
             musicPlayer.dispose()
         }
     )
+}
+
+/**
+ * Keeps a track set as a playlist of a [MusicPlayer] while in the composition, removing it when leaving, and plays it on a loop while [playing].
+ *
+ * @param musicPlayer The [MusicPlayer] playing the track.
+ * @param key The key of the playlist, unique to the caller.
+ * @param track The resource to play.
+ * @param playing Whether the track plays; it stops when `false`.
+ */
+@Composable
+fun LoopingTrack(musicPlayer: MusicPlayer, key: String, track: String, playing: Boolean) {
+    DisposableEffect(key1 = musicPlayer, key2 = key, key3 = track) {
+        musicPlayer.setPlaylist(key = key, playlist = listOf(track))
+        onDispose { musicPlayer.setPlaylist(key = key, playlist = null) }
+    }
+
+    LaunchedEffect(musicPlayer, key, track, playing) {
+        if (playing) musicPlayer.play(key = key, loop = true) else musicPlayer.stop(key = key)
+    }
 }

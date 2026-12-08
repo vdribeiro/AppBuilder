@@ -7,14 +7,12 @@ package com.app.builder.data.resource
  * @property path The asset's path relative to `commonMain/resources`, including the `tracks/` prefix.
  */
 sealed class AudioResource(val path: String) {
-    /** A short notification ping sound. */
-    data object Ping: AudioResource(path = "tracks/ping.mp3")
-    /** An arpeggio climbing and falling back through a major chord. */
-    data object Chime: AudioResource(path = "tracks/chime.mp3")
-    /** A low note re-struck at a steady beat. */
-    data object Pulse: AudioResource(path = "tracks/pulse.mp3")
-    /** A sustained ambient chord under a slow tremolo. */
-    data object Drone: AudioResource(path = "tracks/drone.mp3")
+    /** A fast loop in a minor key with a driving beat. */
+    data object Rush: AudioResource(path = "tracks/rush.mp3")
+    /** A mid-tempo loop in a major key with a bouncing bass. */
+    data object Groove: AudioResource(path = "tracks/groove.mp3")
+    /** A slow loop of soft chords without drums. */
+    data object Calm: AudioResource(path = "tracks/calm.mp3")
     /** A short click. */
     data object Click: AudioResource(path = "tracks/click.wav")
     /** A short rising tone. */
@@ -48,7 +46,7 @@ sealed class AudioResource(val path: String) {
 
     companion object {
         /** The tracks to play with the music player. */
-        internal val music: List<AudioResource> by lazy { listOf(Ping, Chime, Pulse, Drone) }
+        internal val music: List<AudioResource> by lazy { listOf(Rush, Groove, Calm) }
         /** The sounds to play with the sound effects. */
         internal val sounds: List<AudioResource> by lazy {
             listOf(Click, Catch, Miss, RoundOver, NewBest, Alarm, Note0, Note1, Note2, Note3, Note4, Note5, Note6, Note7, Note8)

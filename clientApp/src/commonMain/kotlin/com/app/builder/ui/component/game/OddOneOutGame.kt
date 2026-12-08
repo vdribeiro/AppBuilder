@@ -45,10 +45,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.media.LoopingTrack
 import com.app.builder.ui.media.rememberSound
 
 /**
@@ -109,6 +111,7 @@ fun OddOneOutGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
     val soundEffects = LocalSoundEffects.current
     val playFound = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
@@ -130,6 +133,8 @@ fun OddOneOutGame(
         over = true
         playing = false
     }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "odd_one_out_music", track = AudioResource.Rush.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

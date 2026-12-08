@@ -28,9 +28,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.LocalColorScheme
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalShapes
 import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
+import com.app.builder.ui.media.LoopingTrack
 import com.app.builder.ui.media.rememberSound
 
 /**
@@ -57,6 +59,7 @@ fun StackerGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val soundEffects = LocalSoundEffects.current
     val playDrop = rememberSound(soundEffects = soundEffects, sound = AudioResource.Click.path)
     val colorScheme = LocalColorScheme.current
@@ -89,6 +92,8 @@ fun StackerGame(
             }
         }
     }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "stacker_music", track = AudioResource.Groove.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

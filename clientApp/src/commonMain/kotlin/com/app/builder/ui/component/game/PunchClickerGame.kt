@@ -23,11 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Fab
 import com.app.builder.ui.core.button.FabSize
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.getTranslation
+import com.app.builder.ui.media.LoopingTrack
 
 /** The length of a round, in tenths of a second. */
 private const val ROUND_TENTHS = 100
@@ -45,6 +48,7 @@ fun PunchClickerGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_TENTHS) }
@@ -63,6 +67,8 @@ fun PunchClickerGame(
         over = true
         playing = false
     }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "punch_clicker_music", track = AudioResource.Rush.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),
