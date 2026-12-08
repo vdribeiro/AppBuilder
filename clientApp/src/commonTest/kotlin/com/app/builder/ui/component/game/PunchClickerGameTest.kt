@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -39,13 +38,13 @@ class PunchClickerGameTest: TestCase() {
         listOf("3", "2", "1").forEach { count ->
             onNodeWithTag(testTag = "game_countdown").assertTextEquals(count)
             onNodeWithTag(testTag = "punch_clicker_button").assertDoesNotExist()
-            onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+            onNodeWithTag(testTag = "game_stop").assertExists()
             mainClock.advanceTimeBy(milliseconds = 1000L)
         }
 
         onNodeWithTag(testTag = "game_countdown").assertDoesNotExist()
         onNodeWithTag(testTag = "punch_clicker_button").assertExists()
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
     }
 
     /** Verifies that each punch during a round scores a point. */
@@ -80,6 +79,32 @@ class PunchClickerGameTest: TestCase() {
 
         punch(times = 1)
         onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 5")
+    }
+
+    /** Verifies that the stop button abandons a countdown and a round being played without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { PunchClickerGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 500L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 5000L)
+
+        onNodeWithTag(testTag = "game_countdown").assertDoesNotExist()
+        onNodeWithTag(testTag = "game_start").assertExists()
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 3500L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_punch_clicker_hint").assertExists()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 
     /** Clicks the start button and advances the clock past the countdown. */

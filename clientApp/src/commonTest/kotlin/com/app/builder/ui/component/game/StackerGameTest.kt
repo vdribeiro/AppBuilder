@@ -3,7 +3,6 @@ package com.app.builder.ui.component.game
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -35,7 +34,7 @@ class StackerGameTest: TestCase() {
 
         onNodeWithTag(testTag = "game_start").performClick()
         mainClock.advanceTimeByFrame()
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
 
         onNodeWithTag(testTag = "stacker_board").performClick()
         mainClock.advanceTimeByFrame()
@@ -63,7 +62,7 @@ class StackerGameTest: TestCase() {
         mainClock.advanceTimeBy(milliseconds = 4000L)
 
         assertEquals(expected = emptyList(), actual = scores)
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
     }
 
     /** Verifies that starting again after a round resets the score and keeps the best score shown. */
@@ -84,6 +83,24 @@ class StackerGameTest: TestCase() {
 
         onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
         onNodeWithText(text = "game_best: 3").assertExists()
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
+    }
+
+    /** Verifies that the stop button abandons the round without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { StackerGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 100L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_stacker_hint").assertExists()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 }

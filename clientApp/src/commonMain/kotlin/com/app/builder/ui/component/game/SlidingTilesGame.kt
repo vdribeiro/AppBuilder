@@ -140,12 +140,18 @@ fun SlidingTilesGame(
         GameStart(
             hint = "game_sliding_tiles_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 tiles = shuffledTiles()
                 moves = 0
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                tiles = solved
+                moves = 0
+                over = false
             },
         )
     }

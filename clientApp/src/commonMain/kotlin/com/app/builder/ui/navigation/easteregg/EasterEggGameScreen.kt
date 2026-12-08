@@ -8,12 +8,10 @@ import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.component.game.FuseBoxGame
-import com.app.builder.ui.component.game.LadderClimbGame
 import com.app.builder.ui.component.game.MatchingPairsGame
 import com.app.builder.ui.component.game.MeterReadingGame
 import com.app.builder.ui.component.game.OddOneOutGame
 import com.app.builder.ui.component.game.OnTimePunchGame
-import com.app.builder.ui.component.game.PipePressureGame
 import com.app.builder.ui.component.game.PunchClickerGame
 import com.app.builder.ui.component.game.ReactionGame
 import com.app.builder.ui.component.game.RoutePlannerGame
@@ -24,7 +22,6 @@ import com.app.builder.ui.component.game.StockCountGame
 import com.app.builder.ui.component.game.TagCatcherGame
 import com.app.builder.ui.component.game.WhackAMoleGame
 import com.app.builder.ui.component.game.WireConnectGame
-import com.app.builder.ui.component.game.WorkOrderSortGame
 import com.app.builder.ui.component.game.rememberGameSound
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen
@@ -42,8 +39,8 @@ fun EasterEggGameScreen(
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
     val router = LocalRouter.current
-    val playRoundOver = rememberGameSound(key = "easter_egg_round_over", sound = AudioResource.RoundOver)
-    val playNewBest = rememberGameSound(key = "easter_egg_new_best", sound = AudioResource.NewBest)
+    val playRoundOver = rememberGameSound(sound = AudioResource.RoundOver)
+    val playNewBest = rememberGameSound(sound = AudioResource.NewBest)
     val onScore: (Int) -> Unit = {
         if (it > state.best) playNewBest() else playRoundOver()
         store.send(action = EasterEggGameScreenAction.SaveScore(score = it))
@@ -71,12 +68,9 @@ fun EasterEggGameScreen(
             MiniGame.ODD_ONE_OUT -> OddOneOutGame(best = state.best, onScore = onScore)
             MiniGame.WIRE_CONNECT -> WireConnectGame(best = state.best, onScore = onScore)
             MiniGame.METER_READING -> MeterReadingGame(best = state.best, onScore = onScore)
-            MiniGame.PIPE_PRESSURE -> PipePressureGame(best = state.best, onScore = onScore)
-            MiniGame.WORK_ORDER_SORT -> WorkOrderSortGame(best = state.best, onScore = onScore)
             MiniGame.ROUTE_PLANNER -> RoutePlannerGame(best = state.best, onScore = onScore)
             MiniGame.FUSE_BOX -> FuseBoxGame(best = state.best, onScore = onScore)
             MiniGame.STOCK_COUNT -> StockCountGame(best = state.best, onScore = onScore)
-            MiniGame.LADDER_CLIMB -> LadderClimbGame(best = state.best, onScore = onScore)
         }
     }
 }

@@ -10,15 +10,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.media.AudioPlayer
+import com.app.builder.core.media.MusicPlayer
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.ui.LocalAudioPlayer
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
 
 /** Reports itself as available so the screen renders its controls, without reaching any platform media API. */
-private class FakeAudioPlayer: AudioPlayer() {
+private class FakeMusicPlayer: MusicPlayer() {
     override val available: Boolean = true
 }
 
@@ -26,7 +26,7 @@ class AudioScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, music = true) }
+        ClientFlags.set { it.copy(http = true, audio = true) }
     }
 
     /** Verifies that the audio screen renders its bars and track list, and that its transport controls follow the player's state. */
@@ -38,10 +38,10 @@ class AudioScreenTest: TestCase() {
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
-        val audioPlayer = FakeAudioPlayer()
+        val musicPlayer = FakeMusicPlayer()
 
         setUI {
-            CompositionLocalProvider(LocalAudioPlayer provides audioPlayer) {
+            CompositionLocalProvider(LocalMusicPlayer provides musicPlayer) {
                 AudioScreen(sessionStore = sessionStore)
             }
         }
@@ -65,7 +65,7 @@ class AudioScreenTest: TestCase() {
 
         // Playing: Play gives way to Pause and Stop.
         onNodeWithText(text = "Play").performClick()
-        waitUntil { audioPlayer.playlists.value.values.single().state == AudioPlayer.State.Playing }
+        waitUntil { musicPlayer.playlists.value.values.single().state == MusicPlayer.State.Playing }
 
         onNodeWithText(text = "Play").assertIsNotEnabled()
         onNodeWithText(text = "Pause").assertIsEnabled()
@@ -73,7 +73,7 @@ class AudioScreenTest: TestCase() {
 
         // Paused: playback can resume or be stopped.
         onNodeWithText(text = "Pause").performClick()
-        waitUntil { audioPlayer.playlists.value.values.single().state == AudioPlayer.State.Paused }
+        waitUntil { musicPlayer.playlists.value.values.single().state == MusicPlayer.State.Paused }
 
         onNodeWithText(text = "Play").assertIsEnabled()
         onNodeWithText(text = "Pause").assertIsNotEnabled()
@@ -81,7 +81,7 @@ class AudioScreenTest: TestCase() {
 
         // Stopped: back to the idle controls.
         onNodeWithText(text = "Stop").performClick()
-        waitUntil { audioPlayer.playlists.value.values.single().state == AudioPlayer.State.Idle }
+        waitUntil { musicPlayer.playlists.value.values.single().state == MusicPlayer.State.Idle }
 
         onNodeWithText(text = "Play").assertIsEnabled()
         onNodeWithText(text = "Pause").assertIsNotEnabled()

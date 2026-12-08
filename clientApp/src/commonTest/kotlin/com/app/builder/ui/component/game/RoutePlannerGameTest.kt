@@ -44,7 +44,7 @@ class RoutePlannerGameTest: TestCase() {
         val stops = readStops()
         assertEquals(expected = 4, actual = stops.size)
         assertFalse(actual = ENTRANCE in stops)
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
     }
 
     /** Verifies that equipment clicked shows the order it is visited in and cannot be clicked again. */
@@ -106,6 +106,24 @@ class RoutePlannerGameTest: TestCase() {
         onNodeWithText(text = "game_over").assertExists()
         onNodeWithText(text = "game_best: 50").assertExists()
         onNodeWithTag(testTag = "game_start").assertIsEnabled()
+    }
+
+    /** Verifies that the stop button abandons the round without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { RoutePlannerGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 100L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_route_planner_hint").assertExists()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 
     /**

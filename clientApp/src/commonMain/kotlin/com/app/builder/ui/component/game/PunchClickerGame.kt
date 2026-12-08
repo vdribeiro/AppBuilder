@@ -94,12 +94,19 @@ fun PunchClickerGame(
         GameStart(
             hint = "game_punch_clicker_hint",
             over = over,
-            enabled = !playing && countdown == null,
+            playing = playing || countdown != null,
             onStart = {
                 score = 0
                 over = false
                 remaining = ROUND_TENTHS
                 countdown = COUNTDOWN_START
+            },
+            onStop = {
+                playing = false
+                countdown = null
+                score = 0
+                remaining = ROUND_TENTHS
+                over = false
             },
         )
     }

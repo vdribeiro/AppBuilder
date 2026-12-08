@@ -67,8 +67,8 @@ fun MeterReadingGame(
     onScore: (Int) -> Unit = {},
 ) {
     val typography = LocalTypography.current
-    val playKey = rememberGameSound(key = "meter_reading_key", sound = AudioResource.Click)
-    val playCorrect = rememberGameSound(key = "meter_reading_correct", sound = AudioResource.Catch)
+    val playKey = rememberGameSound(sound = AudioResource.Click)
+    val playCorrect = rememberGameSound(sound = AudioResource.Catch)
     var reading by remember { mutableStateOf(value = "") }
     var typed by remember { mutableStateOf(value = "") }
     var showing by remember { mutableStateOf(value = false) }
@@ -163,13 +163,21 @@ fun MeterReadingGame(
         GameStart(
             hint = "game_meter_reading_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 score = 0
                 typed = ""
                 reading = randomReading(length = FIRST_LENGTH, previous = reading)
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                reading = ""
+                typed = ""
+                showing = false
+                score = 0
+                over = false
             },
         )
     }

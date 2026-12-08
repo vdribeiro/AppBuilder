@@ -8,7 +8,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -49,7 +48,7 @@ class SlidingTilesGameTest: TestCase() {
         assertNotEquals(illegal = solvedTiles, actual = tiles)
         assertEquals(expected = solvedTiles.sorted(), actual = tiles.sorted())
         onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 300")
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
     }
 
     /** Verifies that a tile next to the empty cell slides into it and costs a point, while any other tile stays put. */
@@ -89,6 +88,24 @@ class SlidingTilesGameTest: TestCase() {
         onNodeWithText(text = "game_best: $score").assertExists()
         onNodeWithText(text = "game_over").assertExists()
         onNodeWithTag(testTag = "game_start").assertIsEnabled()
+    }
+
+    /** Verifies that the stop button abandons the round without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { SlidingTilesGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 100L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_sliding_tiles_hint").assertExists()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 
     /**

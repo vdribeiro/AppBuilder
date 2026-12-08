@@ -44,7 +44,7 @@ class WhackAMoleGameTest: TestCase() {
 
         onNodeWithTag(testTag = "game_countdown").assertDoesNotExist()
         onNodeWithTag(testTag = "whack_a_mole_cell_0").assertIsEnabled()
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
     }
 
     /** Verifies that only the broken cell scores, once, and that the next cell to break scores again. */
@@ -79,6 +79,32 @@ class WhackAMoleGameTest: TestCase() {
         onNodeWithText(text = "game_best: 1").assertExists()
         onNodeWithTag(testTag = "game_start").assertIsEnabled()
         onNodeWithTag(testTag = "whack_a_mole_cell_0").assertIsNotEnabled()
+    }
+
+    /** Verifies that the stop button abandons a countdown and a round being played without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { WhackAMoleGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 500L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 5000L)
+
+        onNodeWithTag(testTag = "game_countdown").assertDoesNotExist()
+        onNodeWithTag(testTag = "game_start").assertExists()
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 3500L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_whack_a_mole_hint").assertExists()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 
     /** Clicks the start button and advances the clock past the countdown and the first cell breaking. */

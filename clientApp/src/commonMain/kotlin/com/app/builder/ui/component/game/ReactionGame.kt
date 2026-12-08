@@ -50,7 +50,7 @@ fun ReactionGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
-    val playAlarm = rememberGameSound(key = "reaction_alarm", sound = AudioResource.Alarm)
+    val playAlarm = rememberGameSound(sound = AudioResource.Alarm)
     var alarm by remember { mutableStateOf<TimeMark?>(value = null) }
     var score by remember { mutableIntStateOf(value = 0) }
     var playing by remember { mutableStateOf(value = false) }
@@ -97,12 +97,18 @@ fun ReactionGame(
         GameStart(
             hint = "game_reaction_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 score = 0
                 alarm = null
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                alarm = null
+                score = 0
+                over = false
             },
         )
     }

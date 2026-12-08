@@ -108,7 +108,7 @@ fun OddOneOutGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playFound = rememberGameSound(key = "odd_one_out_found", sound = AudioResource.Catch)
+    val playFound = rememberGameSound(sound = AudioResource.Catch)
     var board by remember { mutableStateOf<OddBoard?>(value = null) }
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
@@ -184,12 +184,20 @@ fun OddOneOutGame(
         GameStart(
             hint = "game_odd_one_out_hint",
             over = over,
-            enabled = !playing && countdown == null,
+            playing = playing || countdown != null,
             onStart = {
                 score = 0
                 remaining = ROUND_SECONDS
                 over = false
                 countdown = COUNTDOWN_START
+            },
+            onStop = {
+                playing = false
+                countdown = null
+                board = null
+                score = 0
+                remaining = ROUND_SECONDS
+                over = false
             },
         )
     }

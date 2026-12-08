@@ -41,7 +41,7 @@ class MatchingPairsGameTest: TestCase() {
         onNodeWithTag(testTag = "game_start").performClick()
         mainClock.advanceTimeByFrame()
         onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 100")
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
 
         val matched = turn(one = 0, other = 1)
 
@@ -72,6 +72,24 @@ class MatchingPairsGameTest: TestCase() {
         onNodeWithText(text = "game_best: $score").assertExists()
         onNodeWithText(text = "game_over").assertExists()
         onNodeWithTag(testTag = "game_start").assertIsEnabled()
+    }
+
+    /** Verifies that the stop button abandons the round without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { MatchingPairsGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 100L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_matching_pairs_hint").assertExists()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 
     /**

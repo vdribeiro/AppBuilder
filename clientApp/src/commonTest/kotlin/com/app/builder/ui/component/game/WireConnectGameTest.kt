@@ -63,7 +63,7 @@ class WireConnectGameTest: TestCase() {
         mainClock.advanceTimeBy(milliseconds = 3000L)
 
         onNodeWithTag(testTag = "game_countdown").assertDoesNotExist()
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
         onNodeWithTag(testTag = "wire_connect_cell_0").assertIsEnabled()
     }
 
@@ -126,6 +126,32 @@ class WireConnectGameTest: TestCase() {
         onNodeWithText(text = "game_best: 0").assertExists()
         onNodeWithTag(testTag = "game_start").assertIsEnabled()
         onNodeWithTag(testTag = "wire_connect_cell_0").assertIsNotEnabled()
+    }
+
+    /** Verifies that the stop button abandons a countdown and a round being played without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { WireConnectGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 500L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 5000L)
+
+        onNodeWithTag(testTag = "game_countdown").assertDoesNotExist()
+        onNodeWithTag(testTag = "game_start").assertExists()
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 3500L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_wire_connect_hint").assertExists()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 
     /** Clicks the start button and advances the clock past the countdown. */

@@ -92,7 +92,7 @@ fun StockCountGame(
     onScore: (Int) -> Unit = {},
 ) {
     val typography = LocalTypography.current
-    val playCorrect = rememberGameSound(key = "stock_count_correct", sound = AudioResource.Catch)
+    val playCorrect = rememberGameSound(sound = AudioResource.Catch)
     var shelf by remember { mutableStateOf<Shelf?>(value = null) }
     var showing by remember { mutableStateOf(value = false) }
     var score by remember { mutableIntStateOf(value = 0) }
@@ -193,13 +193,20 @@ fun StockCountGame(
         GameStart(
             hint = "game_stock_count_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 score = 0
                 showing = true
                 shelf = randomShelf(parts = FIRST_PARTS)
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                shelf = null
+                showing = false
+                score = 0
+                over = false
             },
         )
     }

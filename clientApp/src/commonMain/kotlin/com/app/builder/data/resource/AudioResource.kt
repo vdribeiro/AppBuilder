@@ -1,7 +1,7 @@
 package com.app.builder.data.resource
 
 /**
- * A type-safe registry for audio assets, serving as a centralized index for background music and ambient tracks.
+ * A type-safe registry for audio assets, serving as a centralized index for music tracks and sound effects.
  * Eliminates the need for hardcoded string paths to reduce the risk of asset resolution errors.
  *
  * @property path The asset's path relative to `commonMain/resources`, including the `tracks/` prefix.

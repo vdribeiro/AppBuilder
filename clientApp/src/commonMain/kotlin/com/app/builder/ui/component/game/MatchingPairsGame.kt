@@ -74,7 +74,7 @@ fun MatchingPairsGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playPair = rememberGameSound(key = "matching_pairs_pair", sound = AudioResource.Catch)
+    val playPair = rememberGameSound(sound = AudioResource.Catch)
     var deck by remember { mutableStateOf(value = emptyList<Int>()) }
     var first by remember { mutableStateOf<Int?>(value = null) }
     var second by remember { mutableStateOf<Int?>(value = null) }
@@ -153,7 +153,7 @@ fun MatchingPairsGame(
         GameStart(
             hint = "game_matching_pairs_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 deck = (pairIcons.indices + pairIcons.indices).shuffled()
                 matched = emptySet()
@@ -162,6 +162,15 @@ fun MatchingPairsGame(
                 misses = 0
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                deck = emptyList()
+                matched = emptySet()
+                first = null
+                second = null
+                misses = 0
+                over = false
             },
         )
     }

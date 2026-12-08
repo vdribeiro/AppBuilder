@@ -9,8 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -48,7 +49,7 @@ class TagCatcherGameTest: TestCase() {
 
         assertTrue(actual = score() > 0)
         assertEquals(expected = emptyList(), actual = scores)
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
     }
 
     /** Verifies that the round ends on the third tag missed, reporting the score, on a board too wide for the phone to reach most tags. */
@@ -62,7 +63,7 @@ class TagCatcherGameTest: TestCase() {
         mainClock.advanceTimeByFrame()
         onNodeWithTag(testTag = "tag_catcher_board").performTouchInput { click(position = center) }
         var waited = 0L
-        while (SemanticsProperties.Disabled in onNodeWithTag(testTag = "game_start").fetchSemanticsNode().config && waited < MAX_ROUND_MILLIS) {
+        while (onAllNodesWithTag(testTag = "game_stop").fetchSemanticsNodes().isNotEmpty() && waited < MAX_ROUND_MILLIS) {
             mainClock.advanceTimeBy(milliseconds = STEP_MILLIS)
             waited += STEP_MILLIS
         }
@@ -71,6 +72,24 @@ class TagCatcherGameTest: TestCase() {
         onNodeWithText(text = "game_over").assertExists()
         onNodeWithText(text = "game_best: ${score()}").assertExists()
         onNodeWithTag(testTag = "game_start").assertIsEnabled()
+    }
+
+    /** Verifies that the stop button abandons the round without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { TagCatcherGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 100L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_tag_catcher_hint").assertExists()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 
     /**

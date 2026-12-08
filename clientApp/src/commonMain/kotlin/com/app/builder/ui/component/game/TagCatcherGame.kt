@@ -70,8 +70,8 @@ fun TagCatcherGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playCatch = rememberGameSound(key = "tag_catcher_catch", sound = AudioResource.Catch)
-    val playMiss = rememberGameSound(key = "tag_catcher_miss", sound = AudioResource.Miss)
+    val playCatch = rememberGameSound(sound = AudioResource.Catch)
+    val playMiss = rememberGameSound(sound = AudioResource.Miss)
     var tags by remember { mutableStateOf(value = emptyList<FallingTag>()) }
     var phone by remember { mutableFloatStateOf(value = 0.5f) }
     var score by remember { mutableIntStateOf(value = 0) }
@@ -152,13 +152,20 @@ fun TagCatcherGame(
         GameStart(
             hint = "game_tag_catcher_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 tags = emptyList()
                 score = 0
                 misses = 0
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                tags = emptyList()
+                score = 0
+                misses = 0
+                over = false
             },
         )
     }

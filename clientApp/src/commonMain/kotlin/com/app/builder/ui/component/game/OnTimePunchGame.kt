@@ -55,7 +55,7 @@ fun OnTimePunchGame(
     onScore: (Int) -> Unit = {},
 ) {
     val colorScheme = LocalColorScheme.current
-    val playPunch = rememberGameSound(key = "on_time_punch_punch", sound = AudioResource.Click)
+    val playPunch = rememberGameSound(sound = AudioResource.Click)
     var angle by remember { mutableFloatStateOf(value = 0f) }
     var target by remember { mutableFloatStateOf(value = 90f) }
     var score by remember { mutableIntStateOf(value = 0) }
@@ -129,13 +129,20 @@ fun OnTimePunchGame(
         GameStart(
             hint = "game_on_time_punch_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 score = 0
                 angle = 0f
                 target = 90f
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                score = 0
+                angle = 0f
+                target = 90f
+                over = false
             },
         )
     }

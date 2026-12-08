@@ -100,8 +100,8 @@ fun RoutePlannerGame(
     onScore: (Int) -> Unit = {},
 ) {
     val typography = LocalTypography.current
-    val playStop = rememberGameSound(key = "route_planner_stop", sound = AudioResource.Click)
-    val playShortest = rememberGameSound(key = "route_planner_shortest", sound = AudioResource.Catch)
+    val playStop = rememberGameSound(sound = AudioResource.Click)
+    val playShortest = rememberGameSound(sound = AudioResource.Catch)
     var stops by remember { mutableStateOf(value = emptyList<Int>()) }
     var route by remember { mutableStateOf(value = emptyList<Int>()) }
     var floor by remember { mutableIntStateOf(value = 0) }
@@ -174,7 +174,7 @@ fun RoutePlannerGame(
         GameStart(
             hint = "game_route_planner_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 score = 0
                 floor = 0
@@ -182,6 +182,14 @@ fun RoutePlannerGame(
                 route = emptyList()
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                stops = emptyList()
+                route = emptyList()
+                floor = 0
+                score = 0
+                over = false
             },
         )
     }

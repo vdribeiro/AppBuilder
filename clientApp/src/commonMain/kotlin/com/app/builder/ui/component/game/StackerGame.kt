@@ -55,7 +55,7 @@ fun StackerGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
-    val playDrop = rememberGameSound(key = "stacker_drop", sound = AudioResource.Click)
+    val playDrop = rememberGameSound(sound = AudioResource.Click)
     val colorScheme = LocalColorScheme.current
     val shapes = LocalShapes.current
     val base = remember { StackerBlock(left = 0.25f, width = 0.5f) }
@@ -136,11 +136,16 @@ fun StackerGame(
         GameStart(
             hint = "game_stacker_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 tower = listOf(base)
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                tower = listOf(base)
+                over = false
             },
         )
     }

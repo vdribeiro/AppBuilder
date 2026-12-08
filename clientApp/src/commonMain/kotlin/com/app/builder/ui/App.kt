@@ -13,12 +13,14 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.Application
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.hardware.Hardware
-import com.app.builder.core.media.AudioPlayer
 import com.app.builder.core.media.Camera
+import com.app.builder.core.media.MusicPlayer
+import com.app.builder.core.media.SoundEffects
 import com.app.builder.core.nfc.NfcController
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
-import com.app.builder.ui.media.rememberAudioPlayer
 import com.app.builder.ui.media.rememberCamera
+import com.app.builder.ui.media.rememberMusicPlayer
+import com.app.builder.ui.media.rememberSoundEffects
 import com.app.builder.ui.navigation.AuthenticatedNavigation
 import com.app.builder.ui.navigation.DeepLinks
 import com.app.builder.ui.navigation.LoadingNavigation
@@ -40,8 +42,11 @@ import com.app.builder.ui.permission.rememberPermissionManager
 /** CompositionLocal providing the current [Application.State]. */
 val LocalApplicationState: ProvidableCompositionLocal<Application.State> = staticCompositionLocalOf { Application.State.LOADING }
 
-/** CompositionLocal providing the current [AudioPlayer]. */
-val LocalAudioPlayer: ProvidableCompositionLocal<AudioPlayer> = staticCompositionLocalOf { AudioPlayer() }
+/** CompositionLocal providing the current [MusicPlayer]. */
+val LocalMusicPlayer: ProvidableCompositionLocal<MusicPlayer> = staticCompositionLocalOf { MusicPlayer() }
+
+/** CompositionLocal providing the current [SoundEffects]. */
+val LocalSoundEffects: ProvidableCompositionLocal<SoundEffects> = staticCompositionLocalOf { SoundEffects() }
 
 /** CompositionLocal providing the current [Camera]. */
 val LocalCamera: ProvidableCompositionLocal<Camera> = staticCompositionLocalOf { Camera() }
@@ -71,14 +76,16 @@ fun App(
         Application.State.AUTHENTICATED -> rememberRouter(initialStack = listOf(element = authenticatedScreen))
     }
     val permissionManager: PermissionManager = rememberPermissionManager()
-    val audioPlayer: AudioPlayer = rememberAudioPlayer()
+    val musicPlayer: MusicPlayer = rememberMusicPlayer()
+    val soundEffects: SoundEffects = rememberSoundEffects()
     val camera: Camera = rememberCamera()
     val nfcController: NfcController = rememberNfcController()
     val providedValues = remember(
         compositionValues,
         router,
         permissionManager,
-        audioPlayer,
+        musicPlayer,
+        soundEffects,
         camera,
         nfcController
     ) {
@@ -86,7 +93,8 @@ fun App(
             LocalApplicationState provides appState,
             LocalRouter provides router,
             LocalPermissionManager provides permissionManager,
-            LocalAudioPlayer provides audioPlayer,
+            LocalMusicPlayer provides musicPlayer,
+            LocalSoundEffects provides soundEffects,
             LocalCamera provides camera,
             LocalNfcController provides nfcController
         )

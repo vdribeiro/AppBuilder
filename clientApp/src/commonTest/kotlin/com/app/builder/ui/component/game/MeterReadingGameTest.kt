@@ -41,7 +41,7 @@ class MeterReadingGameTest: TestCase() {
         val reading = readDisplay()
         assertTrue(actual = reading.length == 3 && reading.all { it.isDigit() }, message = reading)
         onNodeWithTag(testTag = "meter_reading_key_0").assertIsNotEnabled()
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
 
         waitForReadingToHide(length = reading.length)
 
@@ -137,6 +137,24 @@ class MeterReadingGameTest: TestCase() {
         mainClock.advanceTimeBy(milliseconds = 100L)
 
         assertEquals(expected = 3, actual = readDisplay().length)
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
+    }
+
+    /** Verifies that the stop button abandons the round without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { MeterReadingGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 100L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_meter_reading_hint").assertExists()
         onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 

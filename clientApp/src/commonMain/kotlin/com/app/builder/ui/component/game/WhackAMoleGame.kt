@@ -53,7 +53,7 @@ fun WhackAMoleGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playHit = rememberGameSound(key = "whack_a_mole_hit", sound = AudioResource.Catch)
+    val playHit = rememberGameSound(sound = AudioResource.Catch)
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
     var broken by remember { mutableStateOf<Int?>(value = null) }
@@ -136,12 +136,20 @@ fun WhackAMoleGame(
         GameStart(
             hint = "game_whack_a_mole_hint",
             over = over,
-            enabled = !playing && countdown == null,
+            playing = playing || countdown != null,
             onStart = {
                 score = 0
                 over = false
                 remaining = ROUND_SECONDS
                 countdown = COUNTDOWN_START
+            },
+            onStop = {
+                playing = false
+                countdown = null
+                broken = null
+                score = 0
+                remaining = ROUND_SECONDS
+                over = false
             },
         )
     }

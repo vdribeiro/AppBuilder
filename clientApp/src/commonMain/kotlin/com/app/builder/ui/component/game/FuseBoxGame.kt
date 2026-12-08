@@ -131,12 +131,18 @@ fun FuseBoxGame(
         GameStart(
             hint = "game_fuse_box_hint",
             over = over,
-            enabled = !playing,
+            playing = playing,
             onStart = {
                 lights = randomLights()
                 flips = 0
                 over = false
                 playing = true
+            },
+            onStop = {
+                playing = false
+                lights = allOn
+                flips = 0
+                over = false
             },
         )
     }

@@ -159,7 +159,7 @@ fun WireConnectGame(
 ) {
     val colorScheme = LocalColorScheme.current
     val currentOnScore by rememberUpdatedState(newValue = onScore)
-    val playJoined = rememberGameSound(key = "wire_connect_joined", sound = AudioResource.Catch)
+    val playJoined = rememberGameSound(sound = AudioResource.Catch)
     var wires by remember { mutableStateOf<List<Int>?>(value = null) }
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
@@ -250,12 +250,20 @@ fun WireConnectGame(
         GameStart(
             hint = "game_wire_connect_hint",
             over = over,
-            enabled = !playing && countdown == null,
+            playing = playing || countdown != null,
             onStart = {
                 score = 0
                 remaining = ROUND_SECONDS
                 over = false
                 countdown = COUNTDOWN_START
+            },
+            onStop = {
+                playing = false
+                countdown = null
+                wires = null
+                score = 0
+                remaining = ROUND_SECONDS
+                over = false
             },
         )
     }

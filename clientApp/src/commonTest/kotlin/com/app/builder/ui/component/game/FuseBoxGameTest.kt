@@ -44,7 +44,7 @@ class FuseBoxGameTest: TestCase() {
 
         assertNotEquals(illegal = everyLightOn, actual = readLights())
         onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 100")
-        onNodeWithTag(testTag = "game_start").assertIsNotEnabled()
+        onNodeWithTag(testTag = "game_stop").assertExists()
     }
 
     /** Verifies that a switch changes its own light and the ones beside, above and below it, and costs five points. */
@@ -82,6 +82,24 @@ class FuseBoxGameTest: TestCase() {
         onNodeWithText(text = "game_over").assertExists()
         onNodeWithTag(testTag = "game_start").assertIsEnabled()
         onNodeWithTag(testTag = "fuse_box_cell_0").assertIsNotEnabled()
+    }
+
+    /** Verifies that the stop button abandons the round without reporting a score, leaving the game waiting to be started. */
+    @Test
+    fun stoppingAbandonsTheRound() = runUITest {
+        val scores = mutableListOf<Int>()
+        mainClock.autoAdvance = false
+        setUI { FuseBoxGame(onScore = { scores.add(element = it) }) }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 100L)
+        onNodeWithTag(testTag = "game_stop").performClick()
+        mainClock.advanceTimeBy(milliseconds = 70_000L)
+
+        assertEquals(expected = emptyList(), actual = scores)
+        onNodeWithTag(testTag = "game_start").assertExists()
+        onNodeWithText(text = "game_fuse_box_hint").assertExists()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 
     /**
