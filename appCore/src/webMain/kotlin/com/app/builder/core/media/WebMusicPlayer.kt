@@ -60,6 +60,14 @@ internal class WebMusicPlayer: MusicPlayer() {
         playbacks[key]?.player?.pause()
     }
 
+    override fun platformSkip(key: String, index: Int, playing: Boolean) {
+        super.platformSkip(key = key, index = index, playing = playing)
+        val playback = playbacks[key] ?: return
+        if (playing) return start(playback = playback, index = index)
+        prepare(playback = playback, index = index)
+        playback.player.currentTime = 0.0
+    }
+
     override fun platformStop(key: String) {
         super.platformStop(key = key)
         playbacks[key]?.player?.apply {

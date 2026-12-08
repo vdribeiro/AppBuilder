@@ -13,6 +13,8 @@ sealed class AudioResource(val path: String) {
     data object Groove: AudioResource(path = "tracks/groove.mp3")
     /** A slow loop of soft chords without drums. */
     data object Calm: AudioResource(path = "tracks/calm.mp3")
+    /** A fast track that builds for ten seconds to a final chord. */
+    data object Sprint: AudioResource(path = "tracks/sprint.mp3")
     /** A short click. */
     data object Click: AudioResource(path = "tracks/click.wav")
     /** A short rising tone. */
@@ -46,7 +48,7 @@ sealed class AudioResource(val path: String) {
 
     companion object {
         /** The tracks to play with the music player. */
-        internal val music: List<AudioResource> by lazy { listOf(Rush, Groove, Calm) }
+        internal val music: List<AudioResource> by lazy { listOf(Rush, Groove, Calm, Sprint) }
         /** The sounds to play with the sound effects. */
         internal val sounds: List<AudioResource> by lazy {
             listOf(Click, Catch, Miss, RoundOver, NewBest, Alarm, Note0, Note1, Note2, Note3, Note4, Note5, Note6, Note7, Note8)

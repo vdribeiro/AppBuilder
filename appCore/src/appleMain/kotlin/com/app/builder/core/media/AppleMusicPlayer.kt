@@ -74,6 +74,14 @@ internal class AppleMusicPlayer: MusicPlayer() {
         playbacks[key]?.player?.pause()
     }
 
+    override fun platformSkip(key: String, index: Int, playing: Boolean) {
+        super.platformSkip(key = key, index = index, playing = playing)
+        val playback = playbacks[key] ?: return
+        if (playing) return start(key = key, playback = playback, index = index)
+        prepare(key = key, playback = playback, index = index)
+        playback.player.rewind()
+    }
+
     override fun platformStop(key: String) {
         super.platformStop(key = key)
         playbacks[key]?.player?.apply {

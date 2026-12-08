@@ -68,7 +68,7 @@ fun PunchClickerGame(
         playing = false
     }
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "punch_clicker_music", track = AudioResource.Rush.path, playing = playing)
+    LoopingTrack(musicPlayer = musicPlayer, key = "punch_clicker_music", track = AudioResource.Sprint.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

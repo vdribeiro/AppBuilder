@@ -125,6 +125,43 @@ open class MusicPlayer {
     }
 
     /**
+     * Moves the playlist of a key to its next track when it is playing or paused, going from the last track to the first.
+     *
+     * @param key The key of the playlist.
+     */
+    fun next(key: String) {
+        skip(key = key, offset = 1)
+    }
+
+    /**
+     * Moves the playlist of a key to its previous track when it is playing or paused, going from the first track to the last.
+     *
+     * @param key The key of the playlist.
+     */
+    fun previous(key: String) {
+        skip(key = key, offset = -1)
+    }
+
+    /**
+     * Moves the playlist of a key by a number of tracks when it is playing or paused, keeping its state.
+     *
+     * @param key The key of the playlist.
+     * @param offset The number of tracks to move by, negative to move back.
+     */
+    private fun skip(key: String, offset: Int) {
+        runCatching {
+            if (!ClientFlags.value.audio || !available) return@runCatching stop()
+            val playlist = playlists.value[key] ?: return
+            val index = (playlist.index ?: return).plus(other = offset).mod(other = playlist.tracks.size)
+            platformSkip(key = key, index = index, playing = playlist.state == State.Playing)
+            update(key = key) { it.copy(index = index) }
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Error skipping track of $key", throwable = it)
+            stop(key = key)
+        }
+    }
+
+    /**
      * Stops the playlist of a key, keeping it set.
      *
      * @param key The key of the playlist.
@@ -223,6 +260,15 @@ open class MusicPlayer {
      * @param key The key of the playlist.
      */
     protected open fun platformPause(key: String) {}
+
+    /**
+     * Moves the playlist of a key to the beginning of a track.
+     *
+     * @param key The key of the playlist.
+     * @param index The index of the track in the playback order.
+     * @param playing If true, plays the track, otherwise holds it paused.
+     */
+    protected open fun platformSkip(key: String, index: Int, playing: Boolean) {}
 
     /**
      * Stops the playlist of a key and keeps it prepared.

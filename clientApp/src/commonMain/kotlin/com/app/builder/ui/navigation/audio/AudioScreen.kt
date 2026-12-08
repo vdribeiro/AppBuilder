@@ -137,7 +137,7 @@ fun AudioScreen(
                     Button(
                         modifier = Modifier.fillMaxWidth(),
                         style = ButtonStyle.FILLED,
-                        text = "Set playlist",
+                        text = getTranslation(key = "audio_set_playlist"),
                         enabled = selected.isNotEmpty(),
                     ) {
                         musicPlayer.setPlaylist(
@@ -154,7 +154,7 @@ fun AudioScreen(
                         Button(
                             modifier = Modifier.weight(weight = 1f),
                             style = ButtonStyle.FILLED,
-                            text = "Play",
+                            text = getTranslation(key = "audio_play"),
                             enabled = state != MusicPlayer.State.Playing,
                         ) {
                             musicPlayer.play(key = PLAYLIST, loop = loop)
@@ -162,7 +162,7 @@ fun AudioScreen(
                         Button(
                             modifier = Modifier.weight(weight = 1f),
                             style = ButtonStyle.FILLED,
-                            text = "Pause",
+                            text = getTranslation(key = "audio_pause"),
                             enabled = state == MusicPlayer.State.Playing,
                         ) {
                             musicPlayer.pause(key = PLAYLIST)
@@ -170,10 +170,32 @@ fun AudioScreen(
                         Button(
                             modifier = Modifier.weight(weight = 1f),
                             style = ButtonStyle.FILLED,
-                            text = "Stop",
+                            text = getTranslation(key = "audio_stop"),
                             enabled = state != MusicPlayer.State.Idle,
                         ) {
                             musicPlayer.stop(key = PLAYLIST)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
+                    ) {
+                        Button(
+                            modifier = Modifier.weight(weight = 1f),
+                            style = ButtonStyle.FILLED,
+                            text = getTranslation(key = "audio_previous"),
+                            enabled = state != MusicPlayer.State.Idle,
+                        ) {
+                            musicPlayer.previous(key = PLAYLIST)
+                        }
+                        Button(
+                            modifier = Modifier.weight(weight = 1f),
+                            style = ButtonStyle.FILLED,
+                            text = getTranslation(key = "audio_next"),
+                            enabled = state != MusicPlayer.State.Idle,
+                        ) {
+                            musicPlayer.next(key = PLAYLIST)
                         }
                     }
                 }

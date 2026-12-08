@@ -42,6 +42,10 @@ class MusicPlayerTest: TestCase() {
             events.add(element = "pause $key")
         }
 
+        override fun platformSkip(key: String, index: Int, playing: Boolean) {
+            events.add(element = "skip $key $index $playing")
+        }
+
         override fun platformStop(key: String) {
             events.add(element = "stop $key")
         }
@@ -249,6 +253,35 @@ class MusicPlayerTest: TestCase() {
         musicPlayer.play(key = "music")
         musicPlayer.callOnPlaylistEnded(key = "music")
         assertNull(actual = musicPlayer.playlists.value["music"]?.index)
+    }
+
+    /** Verifies that next and previous move through the tracks in both directions past the ends, keep the state, and are ignored while idle. */
+    @Test
+    fun nextAndPreviousMoveThroughTheTracks() = runUnitTest {
+        val musicPlayer = RecordingMusicPlayer()
+        musicPlayer.setPlaylist(key = "music", playlist = listOf("a", "b", "c"))
+        musicPlayer.next(key = "music")
+        assertNull(actual = musicPlayer.playlists.value["music"]?.index)
+
+        musicPlayer.play(key = "music")
+        musicPlayer.events.clear()
+
+        musicPlayer.next(key = "music")
+        assertEquals(expected = 1, actual = musicPlayer.playlists.value["music"]?.index)
+
+        musicPlayer.previous(key = "music")
+        musicPlayer.previous(key = "music")
+        assertEquals(expected = 2, actual = musicPlayer.playlists.value["music"]?.index)
+        assertEquals(expected = MusicPlayer.State.Playing, actual = musicPlayer.stateOf(key = "music"))
+
+        musicPlayer.pause(key = "music")
+        musicPlayer.next(key = "music")
+        assertEquals(expected = 0, actual = musicPlayer.playlists.value["music"]?.index)
+        assertEquals(expected = MusicPlayer.State.Paused, actual = musicPlayer.stateOf(key = "music"))
+        assertEquals(
+            expected = listOf("skip music 1 true", "skip music 0 true", "skip music 2 true", "pause music", "skip music 0 false"),
+            actual = musicPlayer.events
+        )
     }
 
     /** Verifies that stopping a playlist transitions it back to idle and keeps it set. */

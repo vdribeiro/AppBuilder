@@ -75,47 +75,51 @@ class AudioScreenTest: TestCase() {
         onNodeWithText(text = "audio_playlist_empty").assertIsDisplayed()
 
         // Idle: nothing is playing yet, so only Play is offered.
-        onNodeWithText(text = "Play").assertIsEnabled()
-        onNodeWithText(text = "Pause").assertIsNotEnabled()
-        onNodeWithText(text = "Stop").assertIsNotEnabled()
+        onNodeWithText(text = "audio_play").assertIsEnabled()
+        onNodeWithText(text = "audio_pause").assertIsNotEnabled()
+        onNodeWithText(text = "audio_stop").assertIsNotEnabled()
 
         // Setting a playlist leaves the player idle, so the controls do not move.
-        onNodeWithText(text = "Set playlist").performClick()
+        onNodeWithText(text = "audio_set_playlist").performClick()
         waitForIdle()
 
         onAllNodesWithText(text = "Rush").assertCountEquals(expectedSize = 2)
         onNodeWithText(text = "audio_playlist_empty").assertDoesNotExist()
         onNode(matcher = hasText(text = "Rush") and isSelected()).assertDoesNotExist()
-        onNodeWithText(text = "Play").assertIsEnabled()
-        onNodeWithText(text = "Pause").assertIsNotEnabled()
-        onNodeWithText(text = "Stop").assertIsNotEnabled()
+        onNodeWithText(text = "audio_play").assertIsEnabled()
+        onNodeWithText(text = "audio_pause").assertIsNotEnabled()
+        onNodeWithText(text = "audio_stop").assertIsNotEnabled()
 
         // Playing: Play gives way to Pause and Stop.
-        onNodeWithText(text = "Play").performClick()
+        onNodeWithText(text = "audio_play").performClick()
         waitUntil { musicPlayer.playlists.value.values.single().state == MusicPlayer.State.Playing }
 
         onNode(matcher = hasText(text = "Rush") and isSelected()).assertIsDisplayed()
-        onNodeWithText(text = "Play").assertIsNotEnabled()
-        onNodeWithText(text = "Pause").assertIsEnabled()
-        onNodeWithText(text = "Stop").assertIsEnabled()
+        onNodeWithText(text = "audio_play").assertIsNotEnabled()
+        onNodeWithText(text = "audio_pause").assertIsEnabled()
+        onNodeWithText(text = "audio_stop").assertIsEnabled()
+        onNodeWithText(text = "audio_previous").assertIsEnabled()
+        onNodeWithText(text = "audio_next").assertIsEnabled()
 
         // Paused: playback can resume or be stopped.
-        onNodeWithText(text = "Pause").performClick()
+        onNodeWithText(text = "audio_pause").performClick()
         waitUntil { musicPlayer.playlists.value.values.single().state == MusicPlayer.State.Paused }
 
         onNode(matcher = hasText(text = "Rush") and isSelected()).assertIsDisplayed()
-        onNodeWithText(text = "Play").assertIsEnabled()
-        onNodeWithText(text = "Pause").assertIsNotEnabled()
-        onNodeWithText(text = "Stop").assertIsEnabled()
+        onNodeWithText(text = "audio_play").assertIsEnabled()
+        onNodeWithText(text = "audio_pause").assertIsNotEnabled()
+        onNodeWithText(text = "audio_stop").assertIsEnabled()
 
         // Stopped: back to the idle controls.
-        onNodeWithText(text = "Stop").performClick()
+        onNodeWithText(text = "audio_stop").performClick()
         waitUntil { musicPlayer.playlists.value.values.single().state == MusicPlayer.State.Idle }
 
         onNode(matcher = hasText(text = "Rush") and isSelected()).assertDoesNotExist()
-        onNodeWithText(text = "Play").assertIsEnabled()
-        onNodeWithText(text = "Pause").assertIsNotEnabled()
-        onNodeWithText(text = "Stop").assertIsNotEnabled()
+        onNodeWithText(text = "audio_play").assertIsEnabled()
+        onNodeWithText(text = "audio_pause").assertIsNotEnabled()
+        onNodeWithText(text = "audio_stop").assertIsNotEnabled()
+        onNodeWithText(text = "audio_previous").assertIsNotEnabled()
+        onNodeWithText(text = "audio_next").assertIsNotEnabled()
 
         // Sound effects: each sound has a button that plays it.
         onNode(matcher = hasScrollToNodeAction() and hasAnyDescendant(matcher = hasText(text = "Rush"))).performScrollToNode(matcher = hasText(text = "Click"))

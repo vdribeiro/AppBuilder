@@ -67,6 +67,11 @@ internal class AndroidMusicPlayer: MusicPlayer() {
         playbacks[key]?.player?.pause()
     }
 
+    override fun platformSkip(key: String, index: Int, playing: Boolean) {
+        super.platformSkip(key = key, index = index, playing = playing)
+        playbacks[key]?.player?.seekTo(index, 0L)
+    }
+
     /** Pauses and rewinds instead of stopping, as a stopped [ExoPlayer] releases what it buffered. */
     override fun platformStop(key: String) {
         super.platformStop(key = key)
