@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
@@ -60,7 +61,7 @@ private const val FULL_SCORE = 100
 private const val MISS_PENALTY = 4
 
 /**
- * A game where face-down cards hide pairs of icons and two cards are turned at a time: a pair stays face up, any other two turn back. The round ends when every pair is found, scoring a hundred points less four for each wrong pair.
+ * A game where face-down cards hide pairs of icons and two cards are turned at a time: a pair stays face up with a sound, any other two turn back. The round ends when every pair is found, scoring a hundred points less four for each wrong pair.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -73,6 +74,7 @@ fun MatchingPairsGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
+    val playPair = rememberGameSound(key = "matching_pairs_pair", sound = AudioResource.Catch)
     var deck by remember { mutableStateOf(value = emptyList<Int>()) }
     var first by remember { mutableStateOf<Int?>(value = null) }
     var second by remember { mutableStateOf<Int?>(value = null) }
@@ -128,7 +130,13 @@ fun MatchingPairsGame(
                                     .weight(weight = 1f)
                                     .aspectRatio(ratio = 1f)
                                     .clickable(enabled = playing && second == null && !faceUp) {
-                                        if (first == null) first = card else second = card
+                                        val one = first
+                                        if (one == null) {
+                                            first = card
+                                        } else {
+                                            if (deck[one] == deck[card]) playPair()
+                                            second = card
+                                        }
                                     },
                                 selected = card in matched,
                             ) {
