@@ -111,8 +111,6 @@ class TagManager(
         val dateTime = getLocalDateTime()
         val uuid = record.entityUuid ?: uuid()
         when (record.entityType) {
-            EntityType.USER -> useCases.userUseCases.upsertUser(user = User(uuid = uuid, name = dateTime))
-            EntityType.TASK -> useCases.taskUseCases.upsertTask(task = Task(uuid = uuid, title = dateTime))
             EntityType.TIME_PUNCH -> useCases.authenticationUseCases.observeCurrentUser().first()?.let { user ->
                 val deviceLocation = lastKnownLocation()?.toDeviceLocation(userUuid = user.uuid)
                 val timePunch = TimePunch(userUuid = user.uuid, source = TimePunch.Source.NFC, deviceLocationUuid = deviceLocation?.uuid)
@@ -125,6 +123,8 @@ class TagManager(
                 lastKnownLocation()?.let { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it.toDeviceLocation(userUuid = user.uuid)) }
             }
 
+            EntityType.USER -> useCases.userUseCases.upsertUser(user = User(uuid = uuid, name = dateTime))
+            EntityType.TASK -> useCases.taskUseCases.upsertTask(task = Task(uuid = uuid, title = dateTime))
             EntityType.BUILDING -> useCases.buildingUseCases.upsertBuilding(building = Building(uuid = uuid, name = dateTime))
             EntityType.EQUIPMENT -> useCases.equipmentUseCases.upsertEquipment(equipment = Equipment(uuid = uuid, name = dateTime))
             EntityType.MATERIAL -> useCases.materialUseCases.upsertMaterial(material = Material(uuid = uuid, name = dateTime))
@@ -138,6 +138,9 @@ class TagManager(
             EntityType.TRANSLATION,
             EntityType.ACCOUNT,
             EntityType.NFC,
+            EntityType.CAMERA,
+            EntityType.AUDIO,
+            EntityType.DEVICE_FILE,
             EntityType.BUILDING_EQUIPMENT,
             EntityType.BUILDING_MATERIAL,
             EntityType.BUILDING_USER,
