@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.LocalColorScheme
 import com.app.builder.ui.LocalShapes
 import com.app.builder.ui.Preview
@@ -42,7 +43,7 @@ private data class StackerBlock(val left: Float, val width: Float)
 private val blockHeight = 28.dp
 
 /**
- * A game where a block slides across the board and a tap drops it on the tower. The part of the block that misses the tower is cut off, the round ends when the whole block misses, and each block dropped slides faster than the one before.
+ * A game where a block slides across the board and a tap drops it on the tower, with a sound. The part of the block that misses the tower is cut off, the round ends when the whole block misses, and each block dropped slides faster than the one before.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -54,6 +55,7 @@ fun StackerGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val playDrop = rememberGameSound(key = "stacker_drop", sound = AudioResource.Click)
     val colorScheme = LocalColorScheme.current
     val shapes = LocalShapes.current
     val base = remember { StackerBlock(left = 0.25f, width = 0.5f) }
@@ -96,6 +98,7 @@ fun StackerGame(
                 .weight(weight = 1f)
                 .fillMaxWidth()
                 .clickable(enabled = playing, interactionSource = null, indication = null) {
+                    playDrop()
                     val top = tower.last()
                     val left = max(a = position, b = top.left)
                     val right = min(a = position + top.width, b = top.left + top.width)

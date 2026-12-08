@@ -53,6 +53,7 @@ val generateWebPushValues = tasks.register<GenerateWebPushValuesTask>(name = "ge
 kotlin {
     val (iosTargets, webTargets) = configureMultiplatformTargets(binary = false)
     wasmJs { binaries.executable() }
+    iosTargets.forEach { iosTarget -> iosTarget.binaries.all { linkerOpts("-lsqlite3") } }
 
     cocoapods {
         version = appVersion

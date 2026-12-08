@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
@@ -52,6 +53,7 @@ fun WhackAMoleGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
+    val playHit = rememberGameSound(key = "whack_a_mole_hit", sound = AudioResource.Catch)
     var score by remember { mutableIntStateOf(value = 0) }
     var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
     var broken by remember { mutableStateOf<Int?>(value = null) }
@@ -115,6 +117,7 @@ fun WhackAMoleGame(
                                     .aspectRatio(ratio = 1f)
                                     .clickable(enabled = playing) {
                                         if (broken == cell) {
+                                            playHit()
                                             score++
                                             broken = null
                                         }

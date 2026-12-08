@@ -4,9 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
-import com.app.builder.ui.component.game.ElevatorDashGame
 import com.app.builder.ui.component.game.MatchingPairsGame
 import com.app.builder.ui.component.game.MeterReadingGame
 import com.app.builder.ui.component.game.OddOneOutGame
@@ -14,19 +14,19 @@ import com.app.builder.ui.component.game.OnTimePunchGame
 import com.app.builder.ui.component.game.PunchClickerGame
 import com.app.builder.ui.component.game.ReactionGame
 import com.app.builder.ui.component.game.SequenceGame
-import com.app.builder.ui.component.game.ShiftPlannerGame
 import com.app.builder.ui.component.game.SlidingTilesGame
 import com.app.builder.ui.component.game.StackerGame
 import com.app.builder.ui.component.game.TagCatcherGame
 import com.app.builder.ui.component.game.WireConnectGame
 import com.app.builder.ui.component.game.WhackAMoleGame
+import com.app.builder.ui.component.game.rememberGameSound
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The Easter Egg Game Screen, showing one of the games under its name with its best score on this device.
+ * The Easter Egg Game Screen, showing one of the games under its name with its best score on this device, and playing a sound when a round ends, a different one if it beats the best score.
  *
  * @param store Provides the game and its best score and receives the score of each round.
  */
@@ -36,7 +36,12 @@ fun EasterEggGameScreen(
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
     val router = LocalRouter.current
-    val onScore: (Int) -> Unit = { store.send(action = EasterEggGameScreenAction.SaveScore(score = it)) }
+    val playRoundOver = rememberGameSound(key = "easter_egg_round_over", sound = AudioResource.RoundOver)
+    val playNewBest = rememberGameSound(key = "easter_egg_new_best", sound = AudioResource.NewBest)
+    val onScore: (Int) -> Unit = {
+        if (it > state.best) playNewBest() else playRoundOver()
+        store.send(action = EasterEggGameScreenAction.SaveScore(score = it))
+    }
 
     Screen(
         onBackClick = { router.back() },
@@ -59,9 +64,7 @@ fun EasterEggGameScreen(
             MiniGame.REACTION -> ReactionGame(best = state.best, onScore = onScore)
             MiniGame.ODD_ONE_OUT -> OddOneOutGame(best = state.best, onScore = onScore)
             MiniGame.WIRE_CONNECT -> WireConnectGame(best = state.best, onScore = onScore)
-            MiniGame.SHIFT_PLANNER -> ShiftPlannerGame(best = state.best, onScore = onScore)
             MiniGame.METER_READING -> MeterReadingGame(best = state.best, onScore = onScore)
-            MiniGame.ELEVATOR_DASH -> ElevatorDashGame(best = state.best, onScore = onScore)
         }
     }
 }

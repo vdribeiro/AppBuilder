@@ -74,6 +74,26 @@ class MeterReadingGameTest: TestCase() {
         assertEquals(expected = emptyList(), actual = scores)
     }
 
+    /** Verifies that the delete key removes the digit typed last and is disabled while nothing is typed. */
+    @Test
+    fun deleteRemovesTheLastDigit() = runUITest {
+        mainClock.autoAdvance = false
+        setUI { MeterReadingGame() }
+
+        onNodeWithTag(testTag = "game_start").performClick()
+        mainClock.advanceTimeBy(milliseconds = 100L)
+        val reading = readDisplay()
+        waitForReadingToHide(length = reading.length)
+        onNodeWithTag(testTag = "meter_reading_key_delete").assertIsNotEnabled()
+
+        type(digits = reading.take(n = 2))
+        mainClock.advanceTimeByFrame()
+        onNodeWithTag(testTag = "meter_reading_key_delete").performClick()
+        mainClock.advanceTimeByFrame()
+
+        assertEquals(expected = reading.take(n = 1) + "__", actual = readDisplay())
+    }
+
     /** Verifies that a wrong reading ends the round, reporting the readings typed back before it. */
     @Test
     fun wrongReadingEndsTheRound() = runUITest {

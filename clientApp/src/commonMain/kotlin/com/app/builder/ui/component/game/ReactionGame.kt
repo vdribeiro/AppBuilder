@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.core.locale.markNow
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
@@ -37,7 +38,7 @@ import com.app.builder.ui.core.image.Icon
 private const val FULL_SCORE = 1000
 
 /**
- * A game where an alarm goes off after a random wait and the click answering it scores more the sooner it comes: a thousand points less one for each millisecond. A click before the alarm ends the round without points.
+ * A game where an alarm sounds after a random wait and the click answering it scores more the sooner it comes: a thousand points less one for each millisecond. A click before the alarm ends the round without points.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -49,6 +50,7 @@ fun ReactionGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val playAlarm = rememberGameSound(key = "reaction_alarm", sound = AudioResource.Alarm)
     var alarm by remember { mutableStateOf<TimeMark?>(value = null) }
     var score by remember { mutableIntStateOf(value = 0) }
     var playing by remember { mutableStateOf(value = false) }
@@ -58,6 +60,7 @@ fun ReactionGame(
         if (!playing) return@LaunchedEffect
         delay(timeMillis = Random.nextLong(from = 1500L, until = 4000L))
         alarm = markNow()
+        playAlarm()
     }
 
     Column(

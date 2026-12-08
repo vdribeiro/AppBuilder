@@ -32,6 +32,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.image.Icon
 
@@ -69,6 +70,8 @@ fun TagCatcherGame(
     onScore: (Int) -> Unit = {},
 ) {
     val currentOnScore by rememberUpdatedState(newValue = onScore)
+    val playCatch = rememberGameSound(key = "tag_catcher_catch", sound = AudioResource.Catch)
+    val playMiss = rememberGameSound(key = "tag_catcher_miss", sound = AudioResource.Miss)
     var tags by remember { mutableStateOf(value = emptyList<FallingTag>()) }
     var phone by remember { mutableFloatStateOf(value = 0.5f) }
     var score by remember { mutableIntStateOf(value = 0) }
@@ -113,6 +116,7 @@ fun TagCatcherGame(
                     tags = moved - caught.toSet() - missed.toSet()
                     score += caught.size
                     misses += missed.size
+                    if (missed.isNotEmpty()) playMiss() else if (caught.isNotEmpty()) playCatch()
                     if (misses >= LIVES) {
                         tags = emptyList()
                         playing = false

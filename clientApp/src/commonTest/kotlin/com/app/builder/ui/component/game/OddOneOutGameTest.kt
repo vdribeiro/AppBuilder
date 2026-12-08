@@ -3,6 +3,7 @@ package com.app.builder.ui.component.game
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsEnabled
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import com.app.builder.test.TestCase
 
 /** The number of cells of the board. */
@@ -89,13 +91,13 @@ class OddOneOutGameTest: TestCase() {
     }
 
     /**
-     * Clicks the cells in order until one of them is the odd one and scores a point.
+     * Clicks the cells in order, through their click action so the clock only moves a frame per click, until one of them is the odd one and scores a point.
      *
      * @return The number of cells clicked before the odd one.
      */
     private fun ComposeUiTest.clickUntilScored(): Int {
         val misses = (0 until CELLS).indexOfFirst { cell ->
-            onNodeWithTag(testTag = "odd_one_out_cell_$cell").performClick()
+            onNodeWithTag(testTag = "odd_one_out_cell_$cell").performSemanticsAction(key = SemanticsActions.OnClick)
             mainClock.advanceTimeByFrame()
             score() == 1
         }

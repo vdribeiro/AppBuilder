@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,16 +27,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
+import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.text.Text
 
 /** The number of digits of the first reading, each reading after it being one digit longer. */
 private const val FIRST_LENGTH = 3
 
-/** The keys of the keypad by row, `null` leaving a gap. */
-private val keypad = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9), listOf(null, 0, null))
+/** The keypad key that deletes the digit typed last. */
+private const val DELETE = -1
+
+/** The keys of the keypad by row: a digit, [DELETE], or `null` leaving a gap. */
+private val keypad = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9), listOf(null, 0, DELETE))
 
 /**
  * Builds a reading of random digits.
@@ -47,7 +54,7 @@ private fun randomReading(length: Int, previous: String): String =
     generateSequence { (1..length).joinToString(separator = "") { Random.nextInt(until = 10).toString() } }.first { it != previous }
 
 /**
- * A game where a meter shows a reading for a moment and the reading has to be typed back on a keypad. Each reading typed back scores a point and makes the next one a digit longer, and the round ends on the first wrong reading.
+ * A game where a meter shows a reading for a moment and the reading has to be typed back on a keypad, which has a key to delete the digit typed last. Every key sounds when pressed and so does a reading typed back. Each reading typed back scores a point and makes the next one a digit longer, and the round ends on the first wrong reading.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
@@ -60,6 +67,8 @@ fun MeterReadingGame(
     onScore: (Int) -> Unit = {},
 ) {
     val typography = LocalTypography.current
+    val playKey = rememberGameSound(key = "meter_reading_key", sound = AudioResource.Click)
+    val playCorrect = rememberGameSound(key = "meter_reading_correct", sound = AudioResource.Catch)
     var reading by remember { mutableStateOf(value = "") }
     var typed by remember { mutableStateOf(value = "") }
     var showing by remember { mutableStateOf(value = false) }
@@ -108,15 +117,28 @@ fun MeterReadingGame(
                             val keyModifier = Modifier
                                 .weight(weight = 1f)
                                 .aspectRatio(ratio = 1.6f)
-                            if (key == null) Box(modifier = keyModifier) else Card(
+                            if (key == null) Box(modifier = keyModifier) else if (key == DELETE) Card(
+                                modifier = keyModifier
+                                    .testTag(tag = "meter_reading_key_delete")
+                                    .clickable(enabled = playing && !showing && typed.isNotEmpty()) {
+                                        playKey()
+                                        typed = typed.dropLast(n = 1)
+                                    },
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Icon(imageVector = Icons.AutoMirrored.Filled.Backspace)
+                                }
+                            } else Card(
                                 modifier = keyModifier
                                     .testTag(tag = "meter_reading_key_$key")
                                     .clickable(enabled = playing && !showing && typed.length < reading.length) {
+                                        playKey()
                                         val entered = typed + key
                                         typed = entered
                                         when {
                                             entered.length < reading.length -> Unit
                                             entered == reading -> {
+                                                playCorrect()
                                                 score++
                                                 reading = randomReading(length = reading.length + 1, previous = reading)
                                             }
