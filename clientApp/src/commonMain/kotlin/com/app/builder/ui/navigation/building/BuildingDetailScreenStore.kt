@@ -16,8 +16,8 @@ import com.app.builder.domain.Building
 import com.app.builder.domain.BuildingEquipment
 import com.app.builder.domain.BuildingMaterial
 import com.app.builder.domain.BuildingUser
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.building.BuildingUseCases
 import com.app.builder.domain.gateway.buildingequipment.BuildingEquipmentUseCases
@@ -78,10 +78,10 @@ class BuildingDetailScreenStore(
             flow = authenticationUseCases.observeCurrentAccount(),
             flow2 = ClientFlags.flow
         ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
-            val writable = account?.hasPermission(entityType = EntityType.BUILDING, permission = Permission.WRITE) ?: false
-            val equipmentLinks = account.linkPermissions(enabled = flags.buildingEquipments, linked = EntityType.EQUIPMENT, link = EntityType.BUILDING_EQUIPMENT)
-            val materialLinks = account.linkPermissions(enabled = flags.buildingMaterials, linked = EntityType.MATERIAL, link = EntityType.BUILDING_MATERIAL)
-            val userLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = EntityType.USER, link = EntityType.BUILDING_USER)
+            val writable = account?.hasPermission(permissionType = PermissionType.BUILDING, permission = Permission.WRITE) ?: false
+            val equipmentLinks = account.linkPermissions(enabled = flags.buildingEquipments, linked = PermissionType.EQUIPMENT, link = PermissionType.BUILDING_EQUIPMENT)
+            val materialLinks = account.linkPermissions(enabled = flags.buildingMaterials, linked = PermissionType.MATERIAL, link = PermissionType.BUILDING_MATERIAL)
+            val userLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = PermissionType.USER, link = PermissionType.BUILDING_USER)
             updateState { it.copy(writable = writable, equipmentLinks = equipmentLinks, materialLinks = materialLinks, userLinks = userLinks) }
         }
         buildingUseCases.observeBuilding(uuid = uuid).observe(id = "building") { building ->

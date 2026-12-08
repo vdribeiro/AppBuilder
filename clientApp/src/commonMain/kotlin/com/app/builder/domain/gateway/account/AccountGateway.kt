@@ -27,6 +27,7 @@ import com.app.builder.data.http.post
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.domain.gateway.authentication.toAccount
@@ -84,7 +85,7 @@ class AccountGateway(
     }
 
     override suspend fun createAccount(registrationForm: RegistrationForm): PasswordResult<Account> = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext PasswordResult.Failed }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext PasswordResult.Failed }
 
         val newAccount = when (val result = httpClient.post<RegistrationForm, Account>(
             request = HttpRequest(url = URL.Register, headerMap = requestHeaderMap()),
@@ -111,7 +112,7 @@ class AccountGateway(
     }
 
     override suspend fun updateAccount(account: Account): Account? = withContext(context = Dispatcher.IO) {
-        this@AccountGateway.account.validatePermission(tag = TAG, entityType = EntityType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
+        this@AccountGateway.account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
 
         val updated = when (val result = httpClient.post<Account, Account>(
             request = HttpRequest(url = URL.Accounts, headerMap = requestHeaderMap()),
@@ -204,7 +205,7 @@ class AccountGateway(
      * @return The denial failure if the current user cannot read the account, `null` otherwise.
      */
     private fun validateRead(userUuid: Uuid): Throwable? =
-        if (userUuid == account.userUuid) null else account.validatePermission(tag = TAG, entityType = EntityType.ACCOUNT, permission = Permission.READ)
+        if (userUuid == account.userUuid) null else account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.READ)
 
     companion object {
         private const val TAG = "AccountGateway"

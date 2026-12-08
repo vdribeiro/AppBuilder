@@ -12,6 +12,9 @@ import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
+import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
+import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
 
@@ -57,10 +60,16 @@ class ConfigTest: TestCase() {
     @Test
     fun getServerConfigs() = runServerTest {
         installRouting()
+        val noConfigAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_config_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
+        val noConfigClient = createClient(token = noConfigAuth.bearer.accessToken)
+
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = noConfigClient.get(request = HttpRequest(url = URL.ServerFlags)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = noConfigClient.get(request = HttpRequest(url = URL.ServerConfigs)).status)
+
         val client = createClient(token = bearerToken.accessToken)
 
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(request = HttpRequest(url = URL.ServerFlags)).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(request = HttpRequest(url = URL.ServerConfigs)).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.get(request = HttpRequest(url = URL.ServerFlags)).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.get(request = HttpRequest(url = URL.ServerConfigs)).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
 

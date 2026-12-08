@@ -20,6 +20,7 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.User
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.gateway.authentication.toUser
@@ -56,7 +57,7 @@ class UserGateway(
 
     override fun observeUsers(): Flow<List<User>> {
         val query = when {
-            account.hasPermission(entityType = EntityType.USER, permission = Permission.READ) -> userDao.getUsers()
+            account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ) -> userDao.getUsers()
             else -> userDao.getUser(userUuid = account.userUuid)
         }
 
@@ -113,7 +114,7 @@ class UserGateway(
     }
 
     override suspend fun executeSyncUsers(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        if (!account.hasPermission(entityType = EntityType.USER, permission = Permission.READ)) {
+        if (!account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ)) {
             return@withContext executeSyncUser(job = job.copy(entityUuid = account.userUuid))
         }
 
@@ -172,7 +173,7 @@ class UserGateway(
      * @return The denial failure if the current user cannot read the user, `null` otherwise.
      */
     private fun validateRead(uuid: Uuid): Throwable? =
-        if (uuid == account.userUuid) null else account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.READ)
+        if (uuid == account.userUuid) null else account.validatePermission(tag = TAG, permissionType = PermissionType.USER, permission = Permission.READ)
 
     /**
      * Validates that the current user can upsert the given [user].
@@ -182,7 +183,7 @@ class UserGateway(
      * @return The denial failure if the current user cannot upsert [user], `null` otherwise.
      */
     private fun validateUpsert(user: User): Throwable? =
-        if (user.uuid == account.userUuid) null else account.validatePermission(tag = TAG, entityType = EntityType.USER, permission = Permission.WRITE)
+        if (user.uuid == account.userUuid) null else account.validatePermission(tag = TAG, permissionType = PermissionType.USER, permission = Permission.WRITE)
 
     /**
      * Saves the users that have no local row, or that are not older than it.

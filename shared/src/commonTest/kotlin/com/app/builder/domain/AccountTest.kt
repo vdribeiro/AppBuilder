@@ -46,7 +46,9 @@ class AccountTest: TestCase() {
         assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.USER, permission = Permission.WRITE))
         assertTrue(actual = FakeData.account.hasPermission(permissionType = PermissionType.TASK, permission = Permission.READ))
         assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.TASK, permission = Permission.WRITE))
-        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.CONFIG, permission = Permission.READ))
+        assertTrue(actual = FakeData.account.hasPermission(permissionType = PermissionType.CONFIG, permission = Permission.READ))
+        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.CONFIG, permission = Permission.WRITE))
+        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.NOTIFICATION, permission = Permission.READ))
     }
 
     /** Verifies an account survives a JSON round trip, including its permissions map. */

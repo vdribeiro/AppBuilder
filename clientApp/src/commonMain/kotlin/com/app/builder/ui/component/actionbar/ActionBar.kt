@@ -13,6 +13,7 @@ import com.app.builder.data.resource.ImageResource
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.User
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.AvatarButton
@@ -65,8 +66,8 @@ fun ActionBar(
     val filters = filtersStore?.stateFlow?.collectAsStateWithLifecycle()?.value ?: FiltersState()
 
     val account = session.account
-    val writable = entityType != null && account?.hasPermission(entityType = entityType, permission = Permission.WRITE) == true
-    val editable = writable || editEntityTypes.any { account?.hasPermission(entityType = it, permission = Permission.WRITE) == true }
+    val writable = entityType != null && account?.hasPermission(permissionType = entityType.permissionType, permission = Permission.WRITE) == true
+    val editable = writable || editEntityTypes.any { account?.hasPermission(permissionType = it.permissionType, permission = Permission.WRITE) == true }
     val user = session.user
 
     TopActionBar(
@@ -165,7 +166,7 @@ private fun previewSession(synced: Boolean = true): SessionState {
         account = Account(
             userUuid = user.uuid,
             username = "preview",
-            permissions = EntityType.entries.associateWith { Permission.WRITE },
+            permissions = PermissionType.entries.associateWith { Permission.WRITE },
         ),
         synced = synced,
     )

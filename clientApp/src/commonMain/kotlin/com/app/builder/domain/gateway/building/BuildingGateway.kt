@@ -22,6 +22,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -54,7 +55,7 @@ class BuildingGateway(
     private val buildingDao = database.buildingQueries
 
     override fun observeBuildings(): Flow<List<Building>> {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return emptyFlow() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return emptyFlow() }
 
         return buildingDao.getBuildings(mapper = ::BuildingSchema)
             .asFlow { it.toBuilding() }
@@ -67,7 +68,7 @@ class BuildingGateway(
     }
 
     override fun observeBuilding(uuid: Uuid): Flow<Building?> {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return emptyFlow() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return emptyFlow() }
 
         return buildingDao.getBuilding(buildingUuid = uuid)
             .asFlow { it.toBuilding() }
@@ -80,7 +81,7 @@ class BuildingGateway(
     }
 
     override suspend fun upsertBuilding(building: Building) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.WRITE)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.WRITE)?.let { return@withContext }
 
         database.safeTransaction {
             upsertBuildingInDatabase(building = building)
@@ -98,19 +99,19 @@ class BuildingGateway(
     }
 
     override suspend fun syncBuildings() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING)
     }
 
     override suspend fun syncBuilding(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING, entityUuid = uuid)
     }
 
     override suspend fun executeSyncBuildings(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<Building>(
             tag = TAG,
@@ -135,7 +136,7 @@ class BuildingGateway(
     }
 
     override suspend fun executeSyncBuilding(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<Building>(
             tag = TAG,
@@ -148,7 +149,7 @@ class BuildingGateway(
     }
 
     override suspend fun executeUpsertBuilding(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
         httpClient.postItem<Building>(
             tag = TAG,

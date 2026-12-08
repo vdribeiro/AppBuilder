@@ -20,6 +20,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.BuildingMaterial
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -52,7 +53,7 @@ class BuildingMaterialGateway(
     private val buildingMaterialDao = database.buildingMaterialQueries
 
     override fun observeMaterialsInBuilding(buildingUuid: Uuid): Flow<List<MaterialInBuilding>> {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return emptyFlow() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return emptyFlow() }
 
         return buildingMaterialDao.getMaterialsInBuilding(buildingUuid = buildingUuid)
             .asFlow { it.toMaterialInBuilding() }
@@ -65,7 +66,7 @@ class BuildingMaterialGateway(
     }
 
     override fun observeBuildingsOfMaterial(materialUuid: Uuid): Flow<List<BuildingOfMaterial>> {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return emptyFlow() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return emptyFlow() }
 
         return buildingMaterialDao.getBuildingsOfMaterial(materialUuid = materialUuid)
             .asFlow { it.toBuildingOfMaterial() }
@@ -78,7 +79,7 @@ class BuildingMaterialGateway(
     }
 
     override suspend fun upsertBuildingMaterial(buildingMaterial: BuildingMaterial) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.WRITE)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.WRITE)?.let { return@withContext }
 
         database.safeTransaction {
             upsertBuildingMaterialInDatabase(buildingMaterial = buildingMaterial)
@@ -96,19 +97,19 @@ class BuildingMaterialGateway(
     }
 
     override suspend fun syncBuildingMaterials() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL)
     }
 
     override suspend fun syncBuildingMaterial(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL, entityUuid = uuid)
     }
 
     override suspend fun executeSyncBuildingMaterials(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<BuildingMaterial>(
             tag = TAG,
@@ -133,7 +134,7 @@ class BuildingMaterialGateway(
     }
 
     override suspend fun executeSyncBuildingMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<BuildingMaterial>(
             tag = TAG,
@@ -146,7 +147,7 @@ class BuildingMaterialGateway(
     }
 
     override suspend fun executeUpsertBuildingMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, entityType = EntityType.BUILDING_MATERIAL, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
 
         httpClient.postItem<BuildingMaterial>(
             tag = TAG,

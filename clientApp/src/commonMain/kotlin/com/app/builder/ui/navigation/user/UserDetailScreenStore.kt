@@ -12,10 +12,10 @@ import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.Account
 import com.app.builder.domain.BuildingUser
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.User
 import com.app.builder.domain.gateway.account.AccountUseCases
@@ -82,11 +82,11 @@ class UserDetailScreenStore(
             flow = authenticationUseCases.observeCurrentAccount(),
             flow2 = ClientFlags.flow
         ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
-            val userWritable = account?.hasPermission(entityType = EntityType.USER, permission = Permission.WRITE) ?: false
-            val accountReadable = account?.hasPermission(entityType = EntityType.ACCOUNT, permission = Permission.READ) ?: false
-            val accountWritable = account?.hasPermission(entityType = EntityType.ACCOUNT, permission = Permission.WRITE) ?: false
-            val buildingLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = EntityType.BUILDING, link = EntityType.BUILDING_USER)
-            val equipmentLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = EntityType.EQUIPMENT, link = EntityType.EQUIPMENT_USER)
+            val userWritable = account?.hasPermission(permissionType = PermissionType.USER, permission = Permission.WRITE) ?: false
+            val accountReadable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ) ?: false
+            val accountWritable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) ?: false
+            val buildingLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = PermissionType.BUILDING, link = PermissionType.BUILDING_USER)
+            val equipmentLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = PermissionType.EQUIPMENT, link = PermissionType.EQUIPMENT_USER)
             updateState {
                 it.copy(
                     userWritable = userWritable,
@@ -282,17 +282,17 @@ class UserDetailScreenStore(
     }
 
     /**
-     * Applies the toggled [permission] item to this account's permissions, removing the entity type when it has neither read nor write access.
+     * Applies the toggled [permission] item to this account's permissions, removing the permission type when it has neither read nor write access.
      *
-     * @param permission The toggled permission item, identified by its [EntityType] name.
-     * @return This account with the updated permissions, or unchanged if the item doesn't match a known [EntityType].
+     * @param permission The toggled permission item, identified by its [PermissionType] name.
+     * @return This account with the updated permissions, or unchanged if the item doesn't match a known [PermissionType].
      */
     private fun Account.withPermission(permission: PermissionItem): Account {
-        val entityType = permission.id.toEnumOrNull<EntityType>() ?: return this
+        val permissionType = permission.id.toEnumOrNull<PermissionType>() ?: return this
         val permissions = when {
-            permission.write -> permissions + (entityType to Permission.WRITE)
-            permission.read -> permissions + (entityType to Permission.READ)
-            else -> permissions - entityType
+            permission.write -> permissions + (permissionType to Permission.WRITE)
+            permission.read -> permissions + (permissionType to Permission.READ)
+            else -> permissions - permissionType
         }
         return copy(permissions = permissions)
     }

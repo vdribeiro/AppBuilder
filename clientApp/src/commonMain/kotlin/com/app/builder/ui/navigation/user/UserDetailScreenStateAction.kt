@@ -5,7 +5,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import com.app.builder.domain.Account
-import com.app.builder.domain.EntityType
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.User
 import com.app.builder.ui.component.button.PermissionItem
@@ -126,15 +126,15 @@ data class UserDetailScreenState(
 )
 
 /**
- * Converts this account's permissions into one permission item per [EntityType].
+ * Converts this account's permissions into one permission item per [PermissionType].
  *
- * @return Permission items in [EntityType] order.
+ * @return Permission items in [PermissionType] order.
  */
-internal fun Account.toPermissionItems(): ImmutableList<PermissionItem> = EntityType.entries.map {
+internal fun Account.toPermissionItems(): ImmutableList<PermissionItem> = PermissionType.entries.map {
     PermissionItem(
         id = it.name,
         name = "permission_${it.name.lowercase()}",
-        read = hasPermission(entityType = it, permission = Permission.READ),
-        write = hasPermission(entityType = it, permission = Permission.WRITE)
+        read = hasPermission(permissionType = it, permission = Permission.READ),
+        write = hasPermission(permissionType = it, permission = Permission.WRITE)
     )
 }.toPersistentList()
