@@ -1,6 +1,5 @@
 package com.app.builder.ui.navigation.nfc
 
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,12 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.Composable
@@ -68,9 +64,6 @@ import com.app.builder.ui.component.timepunch.NamedTimePunch
 import com.app.builder.ui.component.timepunch.TimePunchLinkPicker
 import com.app.builder.ui.component.user.UserLinkPicker
 import com.app.builder.ui.core.button.Button
-import com.app.builder.ui.core.button.ButtonGroup
-import com.app.builder.ui.core.button.ButtonGroupItem
-import com.app.builder.ui.core.button.ButtonGroupVariant
 import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.button.Chip
 import com.app.builder.ui.core.button.FloatingActionButtonPadding
@@ -78,7 +71,6 @@ import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.navigation.Tab
 import com.app.builder.ui.core.navigation.Tabs
 import com.app.builder.ui.core.overlay.Snackbar
-import com.app.builder.ui.core.progress.ProgressIndicator
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
@@ -90,10 +82,10 @@ import com.app.builder.ui.store.previewStore
 import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
 
 /**
- * The user-facing NFC Screen. A user that can write tags gets a read tab and a write tab, any other user only the read content.
- * The read content shows the state of the NFC session, the scan controls and every value of the last tag read, with a description of what its records do. A scan only reads the tag, without running its instructions.
- * The write content shows the state of the NFC session and writes to a tag an instruction for this app or a custom record: a link, a text or a payload under a mime type.
- * Scanning and writing are exclusive: each can only be started while the session is idle, and changing tab or leaving the screen stops the active session.
+ * The user-facing NFC Screen. Without NFC on the device it only shows a not supported label. A user that can write tags gets a read tab and a write tab, any other user only the read content.
+ * The read content has a button that starts and stops a scan and every value of the last tag read, with a description of what its records do. A scan only reads the tag, without running its instructions.
+ * The write content has a button that writes to a tag, and cancels the write in progress, an instruction for this app or a custom record: a link, a text or a payload under a mime type.
+ * Changing tab or leaving the screen stops the active session.
  * The outcome of each scan and write shows in a snackbar.
  *
  * @param sessionStore The session store shared by every screen.
@@ -149,8 +141,9 @@ fun NfcScreen(
         onDispose { nfc.stop() }
     }
 
-    val available = nfc.available
     val idle = nfcState == NfcController.State.Idle
+    val scanning = nfcState == NfcController.State.Scanning
+    val writing = nfcState == NfcController.State.Writing
     val tab = if (state.writable) state.tab else NfcTab.READ
     val picked = setOfNotNull(element = state.entity?.uuid)
     val onPicked: (List<Link>) -> Unit = { store.send(action = NfcScreenAction.ChangeEntity(entity = it.firstOrNull())) }
@@ -169,6 +162,11 @@ fun NfcScreen(
             }
         }
     ) {
+        if (!nfc.available) {
+            Text(modifier = Modifier.align(alignment = Alignment.Center), text = getTranslation(key = "nfc_not_supported"))
+            return@Screen
+        }
+
         Column(modifier = Modifier.fillMaxSize()) {
             if (state.writable) Tabs(
                 modifier = Modifier.testTag(tag = "nfc_tabs"),
@@ -189,51 +187,19 @@ fun NfcScreen(
                 modifier = Modifier.fillMaxWidth().weight(weight = 1f),
                 contentPadding = FloatingActionButtonPadding
             ) {
-                item(key = "status") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(all = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(space = 12.dp)
-                    ) {
-                        Icon(imageVector = if (available) Icons.Default.Nfc else Icons.Default.Block)
-                        Text(
-                            modifier = Modifier.weight(weight = 1f).testTag(tag = "nfc_status"),
-                            text = getTranslation(
-                                key = when {
-                                    !available -> "nfc_status_unavailable"
-                                    nfcState == NfcController.State.Scanning -> "nfc_scan_tag"
-                                    nfcState == NfcController.State.Writing -> "nfc_status_writing"
-                                    else -> "nfc_status_idle"
-                                }
-                            )
-                        )
-                        if (!idle) ProgressIndicator(modifier = Modifier.size(size = 16.dp))
-                    }
-                }
-
                 when (tab) {
                     NfcTab.READ -> {
                         item(key = "scan") {
-                            ButtonGroup(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                variant = ButtonGroupVariant.STANDARD,
-                                items = persistentListOf(
-                                    ButtonGroupItem(
-                                        enabled = available && idle,
-                                        text = getTranslation(key = "nfc_scan_start"),
-                                        icon = Icons.Default.PlayArrow,
-                                        onClick = { nfc.read(dispatch = false, onResult = onResult) }
-                                    ),
-                                    ButtonGroupItem(
-                                        enabled = nfcState == NfcController.State.Scanning,
-                                        text = getTranslation(key = "nfc_stop"),
-                                        icon = Icons.Default.Stop,
-                                        onClick = { nfc.stop() }
-                                    )
-                                )
-                            )
+                            Button(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                style = ButtonStyle.FILLED,
+                                text = getTranslation(key = if (scanning) "nfc_stop" else "nfc_scan_start"),
+                                content = { Icon(imageVector = if (scanning) Icons.Default.Stop else Icons.Default.PlayArrow) }
+                            ) {
+                                if (scanning) nfc.stop() else nfc.read(dispatch = false, onResult = onResult)
+                            }
                         }
 
                         item(key = "tag") {
@@ -266,6 +232,18 @@ fun NfcScreen(
 
                     NfcTab.WRITE -> item(key = "write") {
                         Column(modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .testTag(tag = "nfc_write_tag"),
+                                style = ButtonStyle.FILLED,
+                                enabled = writing || (idle && state.writeReady),
+                                text = getTranslation(key = if (writing) "nfc_write_cancel" else "nfc_write_tag"),
+                                content = { Icon(imageVector = if (writing) Icons.Default.Close else Icons.AutoMirrored.Filled.Send) }
+                            ) {
+                                if (writing) nfc.stop() else nfc.write(records = listOf(state.record), onResult = onResult)
+                            }
                             ChoiceField(
                                 label = "nfc_write_mode",
                                 selected = state.mode.translationKey,
@@ -364,28 +342,6 @@ fun NfcScreen(
                                     }
                                 }
                             }
-                            Row(
-                                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(space = 12.dp)
-                            ) {
-                                Button(
-                                    modifier = Modifier.testTag(tag = "nfc_write_tag"),
-                                    style = ButtonStyle.FILLED,
-                                    enabled = available && idle && state.writeReady,
-                                    text = getTranslation(key = "nfc_write_tag"),
-                                    content = { Icon(imageVector = Icons.AutoMirrored.Filled.Send) }
-                                ) {
-                                    nfc.write(records = listOf(state.record), onResult = onResult)
-                                }
-                                if (nfcState == NfcController.State.Writing) Button(
-                                    modifier = Modifier.testTag(tag = "nfc_write_cancel"),
-                                    style = ButtonStyle.TEXT,
-                                    text = getTranslation(key = "nfc_write_cancel"),
-                                    content = { Icon(imageVector = Icons.Default.Close) }
-                                ) {
-                                    nfc.stop()
-                                }
-                            }
                         }
                     }
                 }
@@ -406,7 +362,6 @@ fun NfcScreen(
 private fun NfcScreenPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
-            "nfc_status_unavailable" to "NFC is not available on this device.",
             "nfc_scan" to "Read",
             "nfc_scan_start" to "Start scan",
             "nfc_stop" to "Stop",

@@ -71,7 +71,7 @@ fun AudioScreen(
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.AUDIO) },
     ) {
         if (!musicPlayer.available && !soundEffects.available) {
-            Text(modifier = Modifier.align(alignment = Alignment.Center), text = getTranslation(key = "audio_unavailable"))
+            Text(modifier = Modifier.align(alignment = Alignment.Center), text = getTranslation(key = "audio_not_supported"))
             return@Screen
         }
 

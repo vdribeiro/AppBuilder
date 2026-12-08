@@ -93,7 +93,7 @@ fun StackerGame(
         }
     }
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "stacker_music", track = AudioResource.Groove.path, playing = playing)
+    LoopingTrack(musicPlayer = musicPlayer, key = "stacker_music", track = AudioResource.Tower.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

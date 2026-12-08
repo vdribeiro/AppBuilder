@@ -2,7 +2,6 @@ package com.app.builder.ui.navigation.camera
 
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,8 +17,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.media.Camera
-import com.app.builder.core.platform.OS
-import com.app.builder.core.platform.platform
 import com.app.builder.ui.LocalCamera
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
@@ -28,8 +25,10 @@ import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.button.ButtonStyle
+import com.app.builder.ui.core.overlay.Badge
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.media.CameraPreview
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
@@ -58,6 +57,7 @@ fun CameraScreen(
     val facing by camera.facing.collectAsStateWithLifecycle()
 
     var snackbarMessage by remember { mutableStateOf<String?>(value = null) }
+    var permissionDenied by remember { mutableStateOf(value = false) }
 
     Screen(
         onBackClick = { router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR) },
@@ -65,83 +65,65 @@ fun CameraScreen(
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.CAMERA) },
         snackbarHost = {
             snackbarMessage?.let {
-                Snackbar(message = it, onDismiss = { snackbarMessage = null })
+                Snackbar(message = getTranslation(key = it), onDismiss = { snackbarMessage = null })
             }
         }
     ) {
-        CameraPreview(modifier = Modifier.fillMaxSize(), camera = camera)
+        if (!camera.available) {
+            Text(modifier = Modifier.align(alignment = Alignment.Center), text = getTranslation(key = "camera_not_supported"))
+            return@Screen
+        }
 
-        if (platform.os == OS.Windows || platform.os == OS.Mac || platform.os == OS.Linux) return@Screen
-        Column(
+        if (permissionDenied) {
+            Text(modifier = Modifier.align(alignment = Alignment.Center), text = getTranslation(key = "camera_permission_denied"))
+        } else {
+            CameraPreview(modifier = Modifier.fillMaxSize(), camera = camera)
+        }
+
+        if (state == Camera.State.Recording) {
+            Badge(modifier = Modifier.align(alignment = Alignment.TopCenter), text = getTranslation(key = "camera_recording"))
+        }
+
+        Row(
             modifier = Modifier
                 .align(alignment = Alignment.BottomCenter)
                 .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(space = 8.dp)
+            horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
         ) {
-            Text(text = state.toString())
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
+            Button(
+                modifier = Modifier.weight(weight = 1f),
+                style = ButtonStyle.FILLED,
+                text = getTranslation(key = if (state == Camera.State.Idle) "camera_start" else "camera_stop"),
             ) {
-                Button(
-                    modifier = Modifier.weight(weight = 1f),
-                    style = ButtonStyle.FILLED,
-                    text = "Start",
-                    enabled = state == Camera.State.Idle,
-                ) {
-                    coroutineScope.launch {
-                        if (permissionManager.grantPermission(permission = Permission.CAMERA)) {
-                            camera.startPreview()
-                        }
-                    }
-                }
-                Button(
-                    modifier = Modifier.weight(weight = 1f),
-                    style = ButtonStyle.FILLED,
-                    text = "Stop",
-                    enabled = state != Camera.State.Idle,
-                ) {
-                    camera.stopPreview()
-                }
-                Button(
-                    modifier = Modifier.weight(weight = 1f),
-                    style = ButtonStyle.FILLED,
-                    text = if (facing == Camera.Facing.BACK) "Front" else "Back",
-                    enabled = state == Camera.State.Previewing,
-                ) {
-                    camera.toggleFacing()
+                if (state != Camera.State.Idle) return@Button camera.stopPreview()
+                coroutineScope.launch {
+                    permissionDenied = !permissionManager.grantPermission(permission = Permission.CAMERA)
+                    if (!permissionDenied) camera.startPreview()
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
+            Button(
+                modifier = Modifier.weight(weight = 1f),
+                style = ButtonStyle.FILLED,
+                text = getTranslation(key = if (facing == Camera.Facing.BACK) "camera_front" else "camera_back"),
+                enabled = state == Camera.State.Previewing,
             ) {
-                Button(
-                    modifier = Modifier.weight(weight = 1f),
-                    style = ButtonStyle.FILLED,
-                    text = "Photo",
-                    enabled = state == Camera.State.Previewing,
-                ) {
-                    camera.capturePhoto { path -> snackbarMessage = path }
-                }
-                Button(
-                    modifier = Modifier.weight(weight = 1f),
-                    style = ButtonStyle.FILLED,
-                    text = "Record",
-                    enabled = state == Camera.State.Previewing,
-                ) {
-                    camera.startRecording { path -> snackbarMessage = path }
-                }
-                Button(
-                    modifier = Modifier.weight(weight = 1f),
-                    style = ButtonStyle.FILLED,
-                    text = "Stop recording",
-                    enabled = state == Camera.State.Recording,
-                ) {
-                    camera.stopRecording()
-                }
-
+                camera.toggleFacing()
+            }
+            Button(
+                modifier = Modifier.weight(weight = 1f),
+                style = ButtonStyle.FILLED,
+                text = getTranslation(key = "camera_photo"),
+                enabled = state == Camera.State.Previewing,
+            ) {
+                camera.capturePhoto { path -> snackbarMessage = if (path == null) "camera_photo_failed" else "camera_photo_saved" }
+            }
+            Button(
+                modifier = Modifier.weight(weight = 1f),
+                style = ButtonStyle.FILLED,
+                text = getTranslation(key = if (state == Camera.State.Recording) "camera_finish" else "camera_record"),
+                enabled = state != Camera.State.Idle,
+            ) {
+                if (state == Camera.State.Recording) camera.stopRecording() else camera.startRecording { snackbarMessage = "camera_video_saved" }
             }
         }
     }

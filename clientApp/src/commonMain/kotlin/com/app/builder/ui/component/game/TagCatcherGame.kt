@@ -85,7 +85,7 @@ fun TagCatcherGame(
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "tag_catcher_music", track = AudioResource.Groove.path, playing = playing)
+    LoopingTrack(musicPlayer = musicPlayer, key = "tag_catcher_music", track = AudioResource.Rush.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

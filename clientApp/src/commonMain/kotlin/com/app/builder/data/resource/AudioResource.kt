@@ -21,6 +21,8 @@ sealed class AudioResource(val path: String) {
     data object Hunt: AudioResource(path = "tracks/hunt.mp3")
     /** A track of arpeggios with a quiet middle that builds for sixty seconds to a final chord. */
     data object Circuit: AudioResource(path = "tracks/circuit.mp3")
+    /** A steady loop in a major key whose melody climbs a step at a time. */
+    data object Tower: AudioResource(path = "tracks/tower.mp3")
     /** A short click. */
     data object Click: AudioResource(path = "tracks/click.wav")
     /** A short rising tone. */
@@ -54,7 +56,7 @@ sealed class AudioResource(val path: String) {
 
     companion object {
         /** The tracks to play with the music player. */
-        internal val music: List<AudioResource> by lazy { listOf(Rush, Groove, Calm, Sprint, Mayhem, Hunt, Circuit) }
+        internal val music: List<AudioResource> by lazy { listOf(Rush, Groove, Calm, Sprint, Mayhem, Hunt, Circuit, Tower) }
         /** The sounds to play with the sound effects. */
         internal val sounds: List<AudioResource> by lazy {
             listOf(Click, Catch, Miss, RoundOver, NewBest, Alarm, Note0, Note1, Note2, Note3, Note4, Note5, Note6, Note7, Note8)

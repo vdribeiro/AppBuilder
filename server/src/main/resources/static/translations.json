@@ -291,20 +291,20 @@
     "push_sent":              { "en": "Sent %1$s", "pt": "Enviados: %1$s" }
   },
   "audio": {
-    "audio_unavailable": { "en": "Audio playback is unavailable", "pt": "A reprodução de áudio não está disponível" },
-    "audio_music":       { "en": "Music", "pt": "Música" },
-    "audio_sounds":      { "en": "Sound effects", "pt": "Efeitos sonoros" },
-    "audio_loop":        { "en": "Loop", "pt": "Repetir" },
-    "audio_shuffle":     { "en": "Shuffle", "pt": "Aleatório" },
-    "audio_tracks":      { "en": "Tracks", "pt": "Faixas" },
-    "audio_playlist":    { "en": "Playlist", "pt": "Lista de reprodução" },
+    "audio_not_supported":  { "en": "Not supported", "pt": "Não suportado" },
+    "audio_music":          { "en": "Music", "pt": "Música" },
+    "audio_sounds":         { "en": "Sound effects", "pt": "Efeitos sonoros" },
+    "audio_loop":           { "en": "Loop", "pt": "Repetir" },
+    "audio_shuffle":        { "en": "Shuffle", "pt": "Aleatório" },
+    "audio_tracks":         { "en": "Tracks", "pt": "Faixas" },
+    "audio_playlist":       { "en": "Playlist", "pt": "Lista de reprodução" },
     "audio_playlist_empty": { "en": "Empty", "pt": "Vazia" },
-    "audio_set_playlist": { "en": "Set playlist", "pt": "Definir lista" },
-    "audio_play": { "en": "Play", "pt": "Reproduzir" },
-    "audio_pause": { "en": "Pause", "pt": "Pausar" },
-    "audio_stop": { "en": "Stop", "pt": "Parar" },
-    "audio_previous": { "en": "Previous", "pt": "Anterior" },
-    "audio_next": { "en": "Next", "pt": "Seguinte" }
+    "audio_set_playlist":   { "en": "Set playlist", "pt": "Definir lista" },
+    "audio_play":           { "en": "Play", "pt": "Reproduzir" },
+    "audio_pause":          { "en": "Pause", "pt": "Pausar" },
+    "audio_stop":           { "en": "Stop", "pt": "Parar" },
+    "audio_previous":       { "en": "Previous", "pt": "Anterior" },
+    "audio_next":           { "en": "Next", "pt": "Seguinte" }
   },
   "hardware": {
     "hardware_nfc":      { "en": "NFC", "pt": "NFC" },
@@ -316,8 +316,7 @@
     "nfc_tag_written":            { "en": "Tag written.", "pt": "Tag escrita." },
     "nfc_tag_read_failed":        { "en": "Unable to read the tag.", "pt": "Não foi possível ler a tag." },
     "nfc_tag_write_failed":       { "en": "Unable to write the tag.", "pt": "Não foi possível escrever a tag." },
-    "nfc_status_unavailable":     { "en": "NFC is not available on this device.", "pt": "O NFC não está disponível neste dispositivo." },
-    "nfc_status_idle":            { "en": "NFC is ready.", "pt": "O NFC está pronto." },
+    "nfc_not_supported":          { "en": "Not supported", "pt": "Não suportado" },
     "nfc_status_writing":         { "en": "Writing…", "pt": "A escrever…" },
     "nfc_scan":                   { "en": "Read", "pt": "Ler" },
     "nfc_scan_start":             { "en": "Start scan", "pt": "Iniciar leitura" },
@@ -361,7 +360,19 @@
     "nfc_tag_action_unknown":     { "en": "Not recognised by this app", "pt": "Não reconhecido por esta aplicação" }
   },
   "camera": {
-    "camera_not_supported": { "en": "Not supported", "pt": "Não suportado" }
+    "camera_not_supported":     { "en": "Not supported", "pt": "Não suportado" },
+    "camera_permission_denied": { "en": "Camera permission denied", "pt": "Permissão da câmara recusada" },
+    "camera_start":             { "en": "Start", "pt": "Iniciar" },
+    "camera_stop":              { "en": "Stop", "pt": "Parar" },
+    "camera_front":             { "en": "Front", "pt": "Frontal" },
+    "camera_back":              { "en": "Back", "pt": "Traseira" },
+    "camera_photo":             { "en": "Photo", "pt": "Foto" },
+    "camera_record":            { "en": "Record", "pt": "Gravar" },
+    "camera_finish":            { "en": "Finish", "pt": "Terminar" },
+    "camera_recording":         { "en": "Recording", "pt": "A gravar" },
+    "camera_photo_saved":       { "en": "Photo saved", "pt": "Foto guardada" },
+    "camera_photo_failed":      { "en": "Unable to take the photo", "pt": "Não foi possível tirar a foto" },
+    "camera_video_saved":       { "en": "Video saved", "pt": "Vídeo guardado" }
   },
   "device_file": {
     "device_file_unable_to_open": { "en": "Unable to open this file", "pt": "Não foi possível abrir este ficheiro" }

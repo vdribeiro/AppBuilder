@@ -85,21 +85,21 @@ fun EasterEggGameScreen(
     ) {
         CompositionLocalProvider(LocalMusicPlayer provides musicPlayer, LocalSoundEffects provides soundEffects) {
             when (state.game) {
+                MiniGame.TAG_CATCHER -> TagCatcherGame(best = state.best, onScore = onScore)
+                MiniGame.WIRE_CONNECT -> WireConnectGame(best = state.best, onScore = onScore)
+                MiniGame.SEQUENCE -> SequenceGame(best = state.best, onScore = onScore)
                 MiniGame.STACKER -> StackerGame(best = state.best, onScore = onScore)
                 MiniGame.PUNCH_CLICKER -> PunchClickerGame(best = state.best, onScore = onScore)
-                MiniGame.WHACK_A_MOLE -> WhackAMoleGame(best = state.best, onScore = onScore)
-                MiniGame.SEQUENCE -> SequenceGame(best = state.best, onScore = onScore)
-                MiniGame.ON_TIME_PUNCH -> OnTimePunchGame(best = state.best, onScore = onScore)
                 MiniGame.MATCHING_PAIRS -> MatchingPairsGame(best = state.best, onScore = onScore)
-                MiniGame.TAG_CATCHER -> TagCatcherGame(best = state.best, onScore = onScore)
-                MiniGame.SLIDING_TILES -> SlidingTilesGame(best = state.best, onScore = onScore)
-                MiniGame.REACTION -> ReactionGame(best = state.best, onScore = onScore)
                 MiniGame.ODD_ONE_OUT -> OddOneOutGame(best = state.best, onScore = onScore)
-                MiniGame.WIRE_CONNECT -> WireConnectGame(best = state.best, onScore = onScore)
                 MiniGame.METER_READING -> MeterReadingGame(best = state.best, onScore = onScore)
-                MiniGame.ROUTE_PLANNER -> RoutePlannerGame(best = state.best, onScore = onScore)
+                MiniGame.ON_TIME_PUNCH -> OnTimePunchGame(best = state.best, onScore = onScore)
                 MiniGame.FUSE_BOX -> FuseBoxGame(best = state.best, onScore = onScore)
+                MiniGame.WHACK_A_MOLE -> WhackAMoleGame(best = state.best, onScore = onScore)
                 MiniGame.STOCK_COUNT -> StockCountGame(best = state.best, onScore = onScore)
+                MiniGame.ROUTE_PLANNER -> RoutePlannerGame(best = state.best, onScore = onScore)
+                MiniGame.REACTION -> ReactionGame(best = state.best, onScore = onScore)
+                MiniGame.SLIDING_TILES -> SlidingTilesGame(best = state.best, onScore = onScore)
             }
         }
     }

@@ -1,11 +1,14 @@
 package com.app.builder.ui.navigation.camera
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,8 +16,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.media.Camera
-import com.app.builder.core.platform.OS
-import com.app.builder.core.platform.platform
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.LocalCamera
@@ -57,81 +58,108 @@ class CameraScreenTest: TestCase() {
         ClientFlags.set { it.copy(http = true, camera = true) }
     }
 
-    /** Verifies that the camera screen renders its bars and that, on platforms with camera controls, the controls follow the camera's state. */
-    @Test
-    fun cameraScreen() = runUITest {
+    /**
+     * Shows the camera screen for a logged in user.
+     *
+     * @param camera The camera the screen uses.
+     * @param permissionManager The permission manager the screen uses.
+     */
+    private suspend fun ComposeUiTest.setCameraScreen(camera: Camera, permissionManager: PermissionManager) {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
-        val camera = FakeCamera()
 
         setUI {
             CompositionLocalProvider(
                 LocalCamera provides camera,
-                LocalPermissionManager provides GrantingPermissionManager(),
+                LocalPermissionManager provides permissionManager,
             ) {
                 CameraScreen(sessionStore = sessionStore)
             }
         }
+    }
+
+    /** Verifies that the camera screen renders its bars and that its controls follow the camera's state. */
+    @Test
+    fun cameraScreen() = runUITest {
+        val camera = FakeCamera()
+        setCameraScreen(camera = camera, permissionManager = GrantingPermissionManager())
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
 
-        // Desktop platforms only show the preview, without controls.
-        if (platform.os == OS.Windows || platform.os == OS.Mac || platform.os == OS.Linux) {
-            onNodeWithText(text = "Start").assertDoesNotExist()
-            return@runUITest
-        }
-
         // Idle: only Start is offered.
-        onNodeWithText(text = "Start").assertIsEnabled()
-        onNodeWithText(text = "Stop").assertIsNotEnabled()
-        onNodeWithText(text = "Front").assertIsNotEnabled()
-        onNodeWithText(text = "Photo").assertIsNotEnabled()
-        onNodeWithText(text = "Record").assertIsNotEnabled()
-        onNodeWithText(text = "Stop recording").assertIsNotEnabled()
+        onNodeWithText(text = "camera_start").assertIsEnabled()
+        onNodeWithText(text = "camera_front").assertIsNotEnabled()
+        onNodeWithText(text = "camera_photo").assertIsNotEnabled()
+        onNodeWithText(text = "camera_record").assertIsNotEnabled()
 
         // Previewing: the preview can be stopped, flipped, photographed or recorded.
-        onNodeWithText(text = "Start").performClick()
+        onNodeWithText(text = "camera_start").performClick()
         waitUntil { camera.state.value == Camera.State.Previewing }
 
-        onNodeWithText(text = "Start").assertIsNotEnabled()
-        onNodeWithText(text = "Stop").assertIsEnabled()
-        onNodeWithText(text = "Photo").assertIsEnabled()
-        onNodeWithText(text = "Record").assertIsEnabled()
-        onNodeWithText(text = "Stop recording").assertIsNotEnabled()
+        onNodeWithText(text = "camera_stop").assertIsEnabled()
+        onNodeWithText(text = "camera_photo").assertIsEnabled()
+        onNodeWithText(text = "camera_record").assertIsEnabled()
+        onNodeWithText(text = "camera_recording").assertDoesNotExist()
 
         // Toggling the lens relabels the button with the other lens.
-        onNodeWithText(text = "Front").performClick()
+        onNodeWithText(text = "camera_front").performClick()
         waitUntil { camera.facing.value == Camera.Facing.FRONT }
-        onNodeWithText(text = "Back").assertIsEnabled()
+        onNodeWithText(text = "camera_back").assertIsEnabled()
 
         // A captured photo is reported in the snackbar.
-        onNodeWithText(text = "Photo").performClick()
-        onNodeWithText(text = "photo.jpg").assertIsDisplayed()
+        onNodeWithText(text = "camera_photo").performClick()
+        onNodeWithText(text = "camera_photo_saved").assertIsDisplayed()
 
         // The snackbar overlaps the controls from here on, so they are clicked through their semantics instead of a pointer tap.
-        // Recording: only Stop recording is offered among the capture controls.
-        onNodeWithText(text = "Record").performSemanticsAction(key = SemanticsActions.OnClick)
+        // Recording: the record button finishes the recording and the recording marker shows.
+        onNodeWithText(text = "camera_record").performSemanticsAction(key = SemanticsActions.OnClick)
         waitUntil { camera.state.value == Camera.State.Recording }
 
-        onNodeWithText(text = "Photo").assertIsNotEnabled()
-        onNodeWithText(text = "Record").assertIsNotEnabled()
-        onNodeWithText(text = "Stop recording").assertIsEnabled()
+        onNodeWithText(text = "camera_recording").assertIsDisplayed()
+        onNodeWithText(text = "camera_photo").assertIsNotEnabled()
+        onNodeWithText(text = "camera_back").assertIsNotEnabled()
+        onNodeWithText(text = "camera_finish").assertIsEnabled()
 
-        // Stopping the recording reports the video and returns to the preview.
-        onNodeWithText(text = "Stop recording").performSemanticsAction(key = SemanticsActions.OnClick)
+        // Finishing the recording reports the video and returns to the preview.
+        onNodeWithText(text = "camera_finish").performSemanticsAction(key = SemanticsActions.OnClick)
         waitUntil { camera.state.value == Camera.State.Previewing }
-        onNodeWithText(text = "video.mp4").assertIsDisplayed()
+        onNodeWithText(text = "camera_video_saved").assertIsDisplayed()
+        onNodeWithText(text = "camera_record").assertIsEnabled()
 
         // Stopped: back to the idle controls.
-        onNodeWithText(text = "Stop").performSemanticsAction(key = SemanticsActions.OnClick)
+        onNodeWithText(text = "camera_stop").performSemanticsAction(key = SemanticsActions.OnClick)
         waitUntil { camera.state.value == Camera.State.Idle }
 
-        onNodeWithText(text = "Start").assertIsEnabled()
-        onNodeWithText(text = "Stop").assertIsNotEnabled()
+        onNodeWithText(text = "camera_start").assertIsEnabled()
+        onNodeWithText(text = "camera_record").assertIsNotEnabled()
+    }
+
+    /** Verifies that a camera that is not available shows only the not supported label. */
+    @Test
+    fun cameraScreenNotSupported() = runUITest {
+        setCameraScreen(camera = Camera(), permissionManager = GrantingPermissionManager())
+
+        onNodeWithText(text = "camera_not_supported").assertIsDisplayed()
+        onNodeWithText(text = "camera_start").assertDoesNotExist()
+    }
+
+    /** Verifies that a refused camera permission shows the permission denied label and leaves the camera idle. */
+    @Test
+    fun cameraScreenPermissionDenied() = runUITest {
+        val camera = FakeCamera()
+        setCameraScreen(camera = camera, permissionManager = PermissionManager())
+
+        onNodeWithText(text = "camera_permission_denied").assertDoesNotExist()
+
+        onNodeWithText(text = "camera_start").performClick()
+        waitUntil { onAllNodesWithText(text = "camera_permission_denied").fetchSemanticsNodes().isNotEmpty() }
+
+        onNodeWithText(text = "camera_start").assertIsEnabled()
+        assertEquals(expected = Camera.State.Idle, actual = camera.state.value)
     }
 }
