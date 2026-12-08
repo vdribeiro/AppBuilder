@@ -111,7 +111,7 @@ fun MeterReadingGame(
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         val shown = if (showing) reading else typed.padEnd(length = reading.length, padChar = '_')
-                        Text(text = shown.toList().joinToString(separator = " "), maxLines = 1, style = typography.headlineMedium)
+                        Text(text = shown.toList().joinToString(separator = " "), style = typography.headlineMedium)
                     }
                 }
                 keypad.forEach { keys ->

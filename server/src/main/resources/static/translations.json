@@ -142,7 +142,7 @@
     "credits_created_by": { "en": "Created by", "pt": "Criado por" },
     "credits_built_with": { "en": "Built with", "pt": "Feito com" },
     "credits_platforms":  { "en": "Runs on", "pt": "Corre em" },
-    "credits_thanks":     { "en": "Thanks for playing", "pt": "Obrigado por jogar" }
+    "credits_thanks":     { "en": "Thanks", "pt": "Obrigado" }
   },
   "help": {
     "help_title":                          { "en": "Help", "pt": "Ajuda" },
