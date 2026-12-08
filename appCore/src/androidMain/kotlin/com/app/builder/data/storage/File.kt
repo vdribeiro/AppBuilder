@@ -39,6 +39,15 @@ actual suspend fun deleteFile(path: String): Boolean = withContext(context = Dis
     }.getOrDefault(defaultValue = false)
 }
 
+actual suspend fun deleteCacheFile(path: String): Boolean = withContext(context = Dispatcher.IO) {
+    runCatching {
+        val file = File(path).canonicalFile
+        file.startsWith(other = File(appCachePath).canonicalFile) && (!file.exists() || file.delete())
+    }.onFailure {
+        Telemetry.error(tag = TAG, message = "Unable to delete cache file $path", throwable = it)
+    }.getOrDefault(defaultValue = false)
+}
+
 actual suspend fun clearCache(): Boolean = withContext(context = Dispatcher.IO) {
     runCatching {
         File(appCachePath).listFiles()?.forEach { it.deleteRecursively() }

@@ -71,6 +71,16 @@ actual suspend fun deleteFile(path: String): Boolean = withContext(context = Dis
     }.getOrDefault(defaultValue = false)
 }
 
+actual suspend fun deleteCacheFile(path: String): Boolean = withContext(context = Dispatcher.IO) {
+    runCatching {
+        val fileManager = NSFileManager.defaultManager
+        path.startsWith(prefix = "$appCachePath/") && !path.contains(other = "/../") &&
+            (!fileManager.fileExistsAtPath(path = path) || fileManager.removeItemAtPath(path = path, error = null))
+    }.onFailure {
+        Telemetry.error(tag = TAG, message = "Unable to delete cache file $path", throwable = it)
+    }.getOrDefault(defaultValue = false)
+}
+
 actual suspend fun clearCache(): Boolean = withContext(context = Dispatcher.IO) {
     runCatching {
         val fileManager = NSFileManager.defaultManager

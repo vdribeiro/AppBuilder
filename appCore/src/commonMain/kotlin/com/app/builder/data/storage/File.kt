@@ -26,6 +26,14 @@ expect suspend fun loadFile(path: String): String?
 expect suspend fun deleteFile(path: String): Boolean
 
 /**
+ * Permanently removes a file from the application's cache directory.
+ *
+ * @param path The absolute path of the file, or its storage key on platforms without a file system, as reported by [listFiles] for the cache directory.
+ * @return `true` if the file was successfully deleted or did not exist, `false` if it is outside the cache directory or the operation fails due to system errors.
+ */
+expect suspend fun deleteCacheFile(path: String): Boolean
+
+/**
  * Deletes every file in the application's cache directory.
  *
  * @return `true` if the operation completes successfully, `false` if an I/O error occurs or permissions are denied.
