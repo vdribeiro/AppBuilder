@@ -231,7 +231,7 @@ class UserProfileScreenTest: TestCase() {
             .userGraph
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
-        ClientFlags.set { it.copy(nfc = true, camera = true, music = true, locationCapture = true) }
+        ClientFlags.set { it.copy(nfc = true, camera = true, audio = true, locationCapture = true) }
 
         val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
 

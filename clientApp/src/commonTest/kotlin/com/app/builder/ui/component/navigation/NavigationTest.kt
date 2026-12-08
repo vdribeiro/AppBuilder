@@ -33,7 +33,7 @@ class NavigationTest: TestCase() {
                 notifications = true,
                 nfc = true,
                 camera = true,
-                music = true,
+                audio = true,
                 deviceFiles = true,
                 design = true,
             )

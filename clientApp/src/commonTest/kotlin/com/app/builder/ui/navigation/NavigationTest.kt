@@ -53,7 +53,7 @@ class NavigationTest: TestCase() {
                 nfc = true,
                 camera = true,
                 deviceFiles = true,
-                music = true,
+                audio = true,
                 notifications = true,
                 registries = true,
                 tasks = true,

@@ -76,7 +76,7 @@ fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<Naviga
         if (flags.notifications && permissions[EntityType.NOTIFICATION] != null) add(NavigationRoute.NOTIFICATION)
         if (flags.nfc && permissions[EntityType.NFC] != null) add(NavigationRoute.NFC)
         if (flags.camera) add(NavigationRoute.CAMERA)
-        if (flags.music) add(NavigationRoute.AUDIO)
+        if (flags.audio) add(NavigationRoute.AUDIO)
         if (flags.deviceFiles) add(NavigationRoute.DEVICE_FILE)
 
         if (flags.design) addAll(

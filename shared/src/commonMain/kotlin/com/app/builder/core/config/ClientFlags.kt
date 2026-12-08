@@ -12,8 +12,8 @@ data class ClientFlags(
     val http: Boolean,
     /** Toggles the offline scheduler's background processing loop. When false, jobs are no longer queued for later, they execute immediately instead, so sync work still happens, just synchronously rather than as durable background jobs. */
     val scheduler: Boolean,
-    /** Toggles background and ambient playback within the audio player. When false, playback actions are ignored and any active playback is force-stopped. */
-    val music: Boolean,
+    /** Toggles the music player and the sound effects. When false, playback actions are ignored and any active music playback is force-stopped. */
+    val audio: Boolean,
     /** Toggles the camera capture feature. When false, any in-progress recording/preview is stopped and reset, and further capture actions are dropped. */
     val camera: Boolean,
     /** Toggles the NFC feature. When false, any in-progress scan/write session is stopped and reset, and further scan/write actions are dropped. */
@@ -79,7 +79,7 @@ data class ClientFlags(
             console = true,
             http = true,
             scheduler = true,
-            music = true,
+            audio = true,
             camera = true,
             nfc = true,
             broadcastStream = true,
@@ -121,7 +121,7 @@ data class ClientFlags(
                 console = false,
                 http = false,
                 scheduler = false,
-                music = false,
+                audio = false,
                 camera = false,
                 nfc = false,
                 broadcastStream = false,

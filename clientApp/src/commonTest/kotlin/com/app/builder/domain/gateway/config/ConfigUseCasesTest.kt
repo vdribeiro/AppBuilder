@@ -26,7 +26,7 @@ class ConfigUseCasesTest: TestCase() {
             .useCases
             .configUseCases
 
-        val flags = ClientFlags.value.copy(music = !ClientFlags.value.music)
+        val flags = ClientFlags.value.copy(audio = !ClientFlags.value.audio)
 
         assertEquals(expected = flags, actual = configUseCases.updateFeatureFlags(flags = flags))
     }
