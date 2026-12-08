@@ -371,7 +371,6 @@
     "camera_finish":            { "en": "Finish", "pt": "Terminar" },
     "camera_recording":         { "en": "Recording", "pt": "A gravar" },
     "camera_photo_saved":       { "en": "Photo saved", "pt": "Foto guardada" },
-    "camera_photo_failed":      { "en": "Unable to take the photo", "pt": "Não foi possível tirar a foto" },
     "camera_video_saved":       { "en": "Video saved", "pt": "Vídeo guardado" }
   },
   "device_file": {

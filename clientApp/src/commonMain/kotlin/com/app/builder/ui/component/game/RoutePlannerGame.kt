@@ -115,7 +115,7 @@ fun RoutePlannerGame(
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "route_planner_music", track = AudioResource.Calm.path, playing = playing)
+    LoopingTrack(musicPlayer = musicPlayer, key = "route_planner_music", track = AudioResource.Stroll.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

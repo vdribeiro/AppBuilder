@@ -28,12 +28,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
+import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.media.LoopingTrack
 import com.app.builder.ui.media.rememberSound
 
 /** The number of digits of the first reading, each reading after it being one digit longer. */
@@ -68,6 +70,7 @@ fun MeterReadingGame(
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
+    val musicPlayer = LocalMusicPlayer.current
     val typography = LocalTypography.current
     val soundEffects = LocalSoundEffects.current
     val playKey = rememberSound(soundEffects = soundEffects, sound = AudioResource.Click.path)
@@ -86,6 +89,8 @@ fun MeterReadingGame(
         delay(timeMillis = 1000L + 350L * reading.length)
         showing = false
     }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "meter_reading_music", track = AudioResource.Dial.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

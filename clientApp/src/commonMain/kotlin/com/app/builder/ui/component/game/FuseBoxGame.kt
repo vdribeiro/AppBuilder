@@ -87,7 +87,7 @@ fun FuseBoxGame(
     var over by remember { mutableStateOf(value = false) }
     val score = if (playing || over) max(a = 0, b = FULL_SCORE - flips * FLIP_PENALTY) else 0
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "fuse_box_music", track = AudioResource.Calm.path, playing = playing)
+    LoopingTrack(musicPlayer = musicPlayer, key = "fuse_box_music", track = AudioResource.Fuse.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

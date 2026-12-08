@@ -129,7 +129,7 @@ fun CameraScreen(
                 enabled = state == Camera.State.Previewing,
                 content = { Icon(imageVector = Icons.Default.PhotoCamera, contentDescription = getTranslation(key = "camera_photo")) },
             ) {
-                camera.capturePhoto { path -> snackbarMessage = if (path == null) "camera_photo_failed" else "camera_photo_saved" }
+                camera.capturePhoto { path -> if (path != null) snackbarMessage = "camera_photo_saved" }
             }
             Button(
                 style = ButtonStyle.FILLED,
