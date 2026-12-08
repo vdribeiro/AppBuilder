@@ -96,7 +96,7 @@ fun SlidingTilesGame(
     var over by remember { mutableStateOf(value = false) }
     val score = if (playing || over) max(a = 0, b = FULL_SCORE - moves) else 0
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "sliding_tiles_music", track = AudioResource.Calm.path, playing = playing)
+    LoopingTrack(musicPlayer = musicPlayer, key = "sliding_tiles_music", track = AudioResource.Shuffle.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),

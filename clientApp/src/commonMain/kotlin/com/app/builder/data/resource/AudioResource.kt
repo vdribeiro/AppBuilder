@@ -31,6 +31,8 @@ sealed class AudioResource(val path: String) {
     data object Fuse: AudioResource(path = "tracks/fuse.mp3")
     /** A loop of a walking bass under a whistled tune, in a major key. */
     data object Stroll: AudioResource(path = "tracks/stroll.mp3")
+    /** A laid-back loop in a major key with rim clicks on a syncopated beat. */
+    data object Shuffle: AudioResource(path = "tracks/shuffle.mp3")
     /** A short click. */
     data object Click: AudioResource(path = "tracks/click.wav")
     /** A short rising tone. */
@@ -64,7 +66,7 @@ sealed class AudioResource(val path: String) {
 
     companion object {
         /** The tracks to play with the music player. */
-        internal val music: List<AudioResource> by lazy { listOf(Rush, Groove, Calm, Sprint, Mayhem, Hunt, Circuit, Tower, Dial, Shelves, Fuse, Stroll) }
+        internal val music: List<AudioResource> by lazy { listOf(Rush, Groove, Calm, Sprint, Mayhem, Hunt, Circuit, Tower, Dial, Shelves, Fuse, Stroll, Shuffle) }
         /** The sounds to play with the sound effects. */
         internal val sounds: List<AudioResource> by lazy {
             listOf(Click, Catch, Miss, RoundOver, NewBest, Alarm, Note0, Note1, Note2, Note3, Note4, Note5, Note6, Note7, Note8)
