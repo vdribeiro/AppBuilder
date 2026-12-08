@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
@@ -14,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.ui.Preview
+import com.app.builder.ui.core.button.Button
+import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.getDateTime
@@ -24,12 +27,14 @@ import com.app.builder.ui.getDateTime
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param items An [ImmutableList] of [DeviceFileItem]s.
  * @param onClick A callback invoked when an item is selected by the user.
+ * @param onDelete A callback invoked when the delete button of an item is clicked, or `null` for a list without delete buttons.
  */
 @Composable
 fun DeviceFileList(
     modifier: Modifier = Modifier,
     items: ImmutableList<DeviceFileItem> = persistentListOf(),
-    onClick: (DeviceFileItem) -> Unit = {}
+    onClick: (DeviceFileItem) -> Unit = {},
+    onDelete: ((DeviceFileItem) -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = modifier
@@ -45,7 +50,18 @@ fun DeviceFileList(
                 headline = item.name,
                 supporting = item.size,
                 metadata = listOf(item.modifiedAt?.let { getDateTime(utc = it) }),
-                leadingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.InsertDriveFile) }
+                leadingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.InsertDriveFile) },
+                trailingContent = onDelete?.let {
+                    {
+                        Button(
+                            modifier = Modifier.testTag(tag = "file_delete_$index"),
+                            style = ButtonStyle.TEXT,
+                            content = { Icon(imageVector = Icons.Outlined.Delete, contentDescription = "delete") }
+                        ) {
+                            onDelete(item)
+                        }
+                    }
+                }
             )
         }
     }

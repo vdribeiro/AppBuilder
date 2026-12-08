@@ -16,7 +16,7 @@ import com.app.builder.ui.getDateTime
 
 /**
  * A compact list row with a leading visual, its headline and supporting text and optional bookkeeping in a small line above the headline.
- * A selected row is tinted, a deleted row is faded with a trash icon at its end, and a checkable row shows a checkbox at its end in place of the trash icon.
+ * A selected row is tinted, a deleted row is faded with a trash icon at its end, and a checkable row shows a checkbox at its end in place of the trash icon. A row that is neither shows its trailing content.
  *
  * @param modifier The [Modifier] to be applied to the row's layout.
  * @param selected Whether the row is selected.
@@ -26,6 +26,7 @@ import com.app.builder.ui.getDateTime
  * @param metadata Bookkeeping texts, shown as given, joined into the line above the headline, which is hidden when all are `null`.
  * @param leadingContent An optional composable slot rendered at the start of the row, typically an icon or avatar.
  * @param checked Whether the row's checkbox is ticked, or `null` for a row without a checkbox.
+ * @param trailingContent An optional composable slot rendered at the end of a row that is not deleted and has no checkbox.
  */
 @Composable
 fun EntityRow(
@@ -37,6 +38,7 @@ fun EntityRow(
     metadata: List<String?> = emptyList(),
     leadingContent: (@Composable () -> Unit)? = null,
     checked: Boolean? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
         modifier = modifier.alpha(alpha = if (deleted) DELETED_ALPHA else 1f),
@@ -54,7 +56,7 @@ fun EntityRow(
                 { Icon(imageVector = Icons.Outlined.Delete, contentDescription = "deleted") }
             }
 
-            else -> null
+            else -> trailingContent
         }
     )
 }

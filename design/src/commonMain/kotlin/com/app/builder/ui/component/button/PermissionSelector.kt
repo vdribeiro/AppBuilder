@@ -137,8 +137,8 @@ private fun PermissionSelectorPreview() = Preview {
     )
     PermissionSelector(
         permissions = persistentListOf(
-            PermissionItem(id = "CLIENT_FLAG", name = "Client Flag", read = true, write = true),
-            PermissionItem(id = "CLIENT_CONFIG", name = "Client Config", read = true),
+            PermissionItem(id = "CONFIG", name = "Configurations", read = true, write = true),
+            PermissionItem(id = "TASK", name = "Task", read = true),
             PermissionItem(id = "USER", name = "User")
         )
     )
