@@ -52,6 +52,16 @@ class RouterTest: TestCase() {
         assertEquals(expected = listOf(FakeScreen.List), actual = router.backStack.toList())
     }
 
+    /** Verifies that [Router.set] replaces the whole back stack with the given screens. */
+    @Test
+    fun set() = runUnitTest {
+        router.navigate(screen = FakeScreen.Main)
+        router.navigate(screen = FakeScreen.List)
+
+        router.set(screens = listOf(FakeScreen.List, FakeScreen.Detail(uuid = "1")))
+        assertEquals(expected = listOf(FakeScreen.List, FakeScreen.Detail(uuid = "1")), actual = router.backStack.toList())
+    }
+
     /** Verifies that [Router.NavOption.REPLACE_FIRST] removes the first occurrence of the screen and everything above it before pushing the new instance. */
     @Test
     fun replaceFirst() = runUnitTest {
@@ -135,6 +145,8 @@ class RouterTest: TestCase() {
         noOpRouter.navigate(screen = FakeScreen.Main)
         assertTrue(actual = noOpRouter.backStack.isEmpty())
         noOpRouter.back()
+        assertTrue(actual = noOpRouter.backStack.isEmpty())
+        noOpRouter.set(screens = listOf(FakeScreen.Main))
         assertTrue(actual = noOpRouter.backStack.isEmpty())
     }
 
