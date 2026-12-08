@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -92,51 +93,51 @@ class CameraScreenTest: TestCase() {
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
 
         // Idle: only Start is offered.
-        onNodeWithText(text = "camera_start").assertIsEnabled()
-        onNodeWithText(text = "camera_front").assertIsNotEnabled()
-        onNodeWithText(text = "camera_photo").assertIsNotEnabled()
-        onNodeWithText(text = "camera_record").assertIsNotEnabled()
+        onNodeWithContentDescription(label = "camera_start").assertIsEnabled()
+        onNodeWithContentDescription(label = "camera_front").assertIsNotEnabled()
+        onNodeWithContentDescription(label = "camera_photo").assertIsNotEnabled()
+        onNodeWithContentDescription(label = "camera_record").assertIsNotEnabled()
 
         // Previewing: the preview can be stopped, flipped, photographed or recorded.
-        onNodeWithText(text = "camera_start").performClick()
+        onNodeWithContentDescription(label = "camera_start").performClick()
         waitUntil { camera.state.value == Camera.State.Previewing }
 
-        onNodeWithText(text = "camera_stop").assertIsEnabled()
-        onNodeWithText(text = "camera_photo").assertIsEnabled()
-        onNodeWithText(text = "camera_record").assertIsEnabled()
+        onNodeWithContentDescription(label = "camera_stop").assertIsEnabled()
+        onNodeWithContentDescription(label = "camera_photo").assertIsEnabled()
+        onNodeWithContentDescription(label = "camera_record").assertIsEnabled()
         onNodeWithText(text = "camera_recording").assertDoesNotExist()
 
         // Toggling the lens relabels the button with the other lens.
-        onNodeWithText(text = "camera_front").performClick()
+        onNodeWithContentDescription(label = "camera_front").performClick()
         waitUntil { camera.facing.value == Camera.Facing.FRONT }
-        onNodeWithText(text = "camera_back").assertIsEnabled()
+        onNodeWithContentDescription(label = "camera_back").assertIsEnabled()
 
         // A captured photo is reported in the snackbar.
-        onNodeWithText(text = "camera_photo").performClick()
+        onNodeWithContentDescription(label = "camera_photo").performClick()
         onNodeWithText(text = "camera_photo_saved").assertIsDisplayed()
 
         // The snackbar overlaps the controls from here on, so they are clicked through their semantics instead of a pointer tap.
         // Recording: the record button finishes the recording and the recording marker shows.
-        onNodeWithText(text = "camera_record").performSemanticsAction(key = SemanticsActions.OnClick)
+        onNodeWithContentDescription(label = "camera_record").performSemanticsAction(key = SemanticsActions.OnClick)
         waitUntil { camera.state.value == Camera.State.Recording }
 
         onNodeWithText(text = "camera_recording").assertIsDisplayed()
-        onNodeWithText(text = "camera_photo").assertIsNotEnabled()
-        onNodeWithText(text = "camera_back").assertIsNotEnabled()
-        onNodeWithText(text = "camera_finish").assertIsEnabled()
+        onNodeWithContentDescription(label = "camera_photo").assertIsNotEnabled()
+        onNodeWithContentDescription(label = "camera_back").assertIsNotEnabled()
+        onNodeWithContentDescription(label = "camera_finish").assertIsEnabled()
 
         // Finishing the recording reports the video and returns to the preview.
-        onNodeWithText(text = "camera_finish").performSemanticsAction(key = SemanticsActions.OnClick)
+        onNodeWithContentDescription(label = "camera_finish").performSemanticsAction(key = SemanticsActions.OnClick)
         waitUntil { camera.state.value == Camera.State.Previewing }
         onNodeWithText(text = "camera_video_saved").assertIsDisplayed()
-        onNodeWithText(text = "camera_record").assertIsEnabled()
+        onNodeWithContentDescription(label = "camera_record").assertIsEnabled()
 
         // Stopped: back to the idle controls.
-        onNodeWithText(text = "camera_stop").performSemanticsAction(key = SemanticsActions.OnClick)
+        onNodeWithContentDescription(label = "camera_stop").performSemanticsAction(key = SemanticsActions.OnClick)
         waitUntil { camera.state.value == Camera.State.Idle }
 
-        onNodeWithText(text = "camera_start").assertIsEnabled()
-        onNodeWithText(text = "camera_record").assertIsNotEnabled()
+        onNodeWithContentDescription(label = "camera_start").assertIsEnabled()
+        onNodeWithContentDescription(label = "camera_record").assertIsNotEnabled()
     }
 
     /** Verifies that a camera that is not available shows only the not supported label. */
@@ -145,7 +146,7 @@ class CameraScreenTest: TestCase() {
         setCameraScreen(camera = Camera(), permissionManager = GrantingPermissionManager())
 
         onNodeWithText(text = "camera_not_supported").assertIsDisplayed()
-        onNodeWithText(text = "camera_start").assertDoesNotExist()
+        onNodeWithContentDescription(label = "camera_start").assertDoesNotExist()
     }
 
     /** Verifies that a refused camera permission shows the permission denied label and leaves the camera idle. */
@@ -156,10 +157,10 @@ class CameraScreenTest: TestCase() {
 
         onNodeWithText(text = "camera_permission_denied").assertDoesNotExist()
 
-        onNodeWithText(text = "camera_start").performClick()
+        onNodeWithContentDescription(label = "camera_start").performClick()
         waitUntil { onAllNodesWithText(text = "camera_permission_denied").fetchSemanticsNodes().isNotEmpty() }
 
-        onNodeWithText(text = "camera_start").assertIsEnabled()
+        onNodeWithContentDescription(label = "camera_start").assertIsEnabled()
         assertEquals(expected = Camera.State.Idle, actual = camera.state.value)
     }
 }

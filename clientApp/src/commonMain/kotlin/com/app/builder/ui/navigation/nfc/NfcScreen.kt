@@ -232,18 +232,6 @@ fun NfcScreen(
 
                     NfcTab.WRITE -> item(key = "write") {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            Button(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                                    .testTag(tag = "nfc_write_tag"),
-                                style = ButtonStyle.FILLED,
-                                enabled = writing || (idle && state.writeReady),
-                                text = getTranslation(key = if (writing) "nfc_write_cancel" else "nfc_write_tag"),
-                                content = { Icon(imageVector = if (writing) Icons.Default.Close else Icons.AutoMirrored.Filled.Send) }
-                            ) {
-                                if (writing) nfc.stop() else nfc.write(records = listOf(state.record), onResult = onResult)
-                            }
                             ChoiceField(
                                 label = "nfc_write_mode",
                                 selected = state.mode.translationKey,
@@ -341,6 +329,18 @@ fun NfcScreen(
                                         }
                                     }
                                 }
+                            }
+                            Button(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .testTag(tag = "nfc_write_tag"),
+                                style = ButtonStyle.FILLED,
+                                enabled = writing || (idle && state.writeReady),
+                                text = getTranslation(key = if (writing) "nfc_write_cancel" else "nfc_write_tag"),
+                                content = { Icon(imageVector = if (writing) Icons.Default.Close else Icons.AutoMirrored.Filled.Send) }
+                            ) {
+                                if (writing) nfc.stop() else nfc.write(records = listOf(state.record), onResult = onResult)
                             }
                         }
                     }

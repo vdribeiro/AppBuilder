@@ -5,6 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.media.Camera
 import com.app.builder.ui.LocalCamera
@@ -25,6 +31,7 @@ import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.button.ButtonStyle
+import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.overlay.Badge
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.text.Text
@@ -88,12 +95,16 @@ fun CameraScreen(
             modifier = Modifier
                 .align(alignment = Alignment.BottomCenter)
                 .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
+            horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             Button(
-                modifier = Modifier.weight(weight = 1f),
                 style = ButtonStyle.FILLED,
-                text = getTranslation(key = if (state == Camera.State.Idle) "camera_start" else "camera_stop"),
+                content = {
+                    Icon(
+                        imageVector = if (state == Camera.State.Idle) Icons.Default.Videocam else Icons.Default.VideocamOff,
+                        contentDescription = getTranslation(key = if (state == Camera.State.Idle) "camera_start" else "camera_stop")
+                    )
+                },
             ) {
                 if (state != Camera.State.Idle) return@Button camera.stopPreview()
                 coroutineScope.launch {
@@ -102,26 +113,33 @@ fun CameraScreen(
                 }
             }
             Button(
-                modifier = Modifier.weight(weight = 1f),
                 style = ButtonStyle.FILLED,
-                text = getTranslation(key = if (facing == Camera.Facing.BACK) "camera_front" else "camera_back"),
                 enabled = state == Camera.State.Previewing,
+                content = {
+                    Icon(
+                        imageVector = Icons.Default.Cameraswitch,
+                        contentDescription = getTranslation(key = if (facing == Camera.Facing.BACK) "camera_front" else "camera_back")
+                    )
+                },
             ) {
                 camera.toggleFacing()
             }
             Button(
-                modifier = Modifier.weight(weight = 1f),
                 style = ButtonStyle.FILLED,
-                text = getTranslation(key = "camera_photo"),
                 enabled = state == Camera.State.Previewing,
+                content = { Icon(imageVector = Icons.Default.PhotoCamera, contentDescription = getTranslation(key = "camera_photo")) },
             ) {
                 camera.capturePhoto { path -> snackbarMessage = if (path == null) "camera_photo_failed" else "camera_photo_saved" }
             }
             Button(
-                modifier = Modifier.weight(weight = 1f),
                 style = ButtonStyle.FILLED,
-                text = getTranslation(key = if (state == Camera.State.Recording) "camera_finish" else "camera_record"),
                 enabled = state != Camera.State.Idle,
+                content = {
+                    Icon(
+                        imageVector = if (state == Camera.State.Recording) Icons.Default.Stop else Icons.Default.FiberManualRecord,
+                        contentDescription = getTranslation(key = if (state == Camera.State.Recording) "camera_finish" else "camera_record")
+                    )
+                },
             ) {
                 if (state == Camera.State.Recording) camera.stopRecording() else camera.startRecording { snackbarMessage = "camera_video_saved" }
             }
