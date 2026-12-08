@@ -601,7 +601,7 @@ Adding something is a compile-time change in one known place, and removing it br
 
 | Type        | Drop the file in                                     | Register it in                | Read it with                             |
 |-------------|------------------------------------------------------|-------------------------------|------------------------------------------|
-| Audio track | `clientApp/src/commonMain/resources/tracks`          | `data/resource/AudioResource` | `AudioPlayer`                            |
+| Audio track | `clientApp/src/commonMain/resources/tracks`          | `data/resource/AudioResource` | `MusicPlayer`, `SoundEffects`            |
 | Image       | `clientApp/src/commonMain/composeResources/drawable` | `data/resource/ImageResource` | `ImageResource.X.drawable`               |
 | JSON file   | `clientApp/src/commonMain/composeResources/files`    | `data/resource/JsonResource`  | `loadResource<T>(json = JsonResource.X)` |
 
@@ -1143,7 +1143,7 @@ They follow the [platform convention](#platform-specific-code), which is why the
 | [Test harness](#testing)                          | `sharedTest/.../test/SharedTestCase.kt`                             | Unit, Compose UI and Ktor server tests from `commonTest`.                      |
 | [LazyData](#lazydata)                             | `shared/.../core/flow/LazyData.kt`                                  | A suspending `lazy {}`.                                                        |
 | [Mock HTTP engine](#mock-http-engine)             | `sharedTest/.../data/http/MockHttp.kt`                              | A `MockEngine` that supports WebSocket, SSE and timeouts.                      |
-| [Audio player](#audio-player)                     | `appCore/.../core/media/AudioPlayer.kt`                             | Playlist playback with loop and shuffle, paused with the app.                  |
+| [Audio](#audio)                                   | `appCore/.../core/media/MusicPlayer.kt` · `SoundEffects.kt`         | Playlist playback paused with the app, and short sounds played from memory.    |
 | [Camera](#camera)                                 | `appCore/.../core/media/Camera.kt`                                  | Preview, photo and video capture, with per-call results.                       |
 | [NFC](#nfc)                                       | `appCore/.../core/nfc/NfcController.kt`                             | NDEF read and write, including tags delivered while backgrounded.              |
 | [Device location](#device-location)               | `appCore/.../core/devicelocation/`                                  | Location fixes answered instantly from a warm cache.                           |
@@ -1174,15 +1174,32 @@ The entire push stack, reconnection loops included, is tested with no server and
 Every entry point checks a feature flag and an `available` hardware flag (plus a runtime permission where relevant), and wraps the platform call so a failure is reported to `Telemetry` instead of thrown.
 Construction falls back to the inert base class if the platform factory throws, and a single composable creates the instance and registers its foreground/background lifecycle.
 
-### Audio Player
+### Audio
 
-`appCore/.../core/media/AudioPlayer.kt` · `ui/media/AudioPlayer.kt`
+`appCore/.../core/media/MusicPlayer.kt` · `SoundEffects.kt` · `ui/media/MusicPlayer.kt` · `SoundEffects.kt`
 
-An `Idle`/`Playing`/`Paused` state machine driven by `setPlaylist(playlist, loop, shuffle)`, `play()`, `pause()`, `stop()` and `dispose()`, gated by the `music` flag.
+Two classes gated by the `audio` flag: `MusicPlayer` streams tracks of any length, `SoundEffects` plays short sounds from memory.
+A device without a usable audio stack degrades to silence.
+
+**Music player**: an `Idle`/`Playing`/`Paused` state machine driven by `setPlaylist(playlist, loop, shuffle)`, `play()`, `pause()`, `stop()` and `dispose()`.
 Setting a playlist always stops and reloads, so set it once rather than on every recomposition.
-`rememberAudioPlayer()` pauses playback on background and resumes it on foreground, and a device without a usable audio stack degrades to silence instead of taking down the composition.
+`rememberMusicPlayer()` pauses playback on background and resumes it on foreground.
 
-**Platforms**: ExoPlayer on Android, `AVPlayer` on Apple, JavaFX `MediaPlayer` on Desktop, `HTMLAudioElement` on Web.
+**Sound effects**: sounds decoded into memory by `load(sound)`, played by `play(sound)` and released by `unload(sound)`.
+It holds no state: a sound plays over whatever is already playing, including itself, and is never paused or resumed.
+A sound loaded by several callers stays loaded until each of them unloads it.
+
+> [!NOTE]
+> WAV files is right now the only format every platform decodes. Keep them a few seconds long at most.
+
+**Platforms**:
+
+| Platform | Music player         | Sound effects    |
+|----------|----------------------|------------------|
+| Android  | `ExoPlayer`          | `SoundPool`      |
+| Apple    | `AVPlayer`           | `AVAudioPlayer`  |
+| Desktop  | `JavaFX MediaPlayer` | `SourceDataLine` |
+| Web      | `HTMLAudioElement`   | `Web Audio`      |
 
 ### Camera
 
@@ -1350,7 +1367,8 @@ Declarations that resolve to a distinct implementation per source set:
 | `Development`              | Debug mode flag                                                       |
 | `Cryptography`             | Encrypt, decrypt, hash and key derivation                             |
 | `PlatformLogger`           | `TelemetryEngine` writing to the native console                       |
-| `AudioPlayer`              | Platform audio player                                                 |
+| `MusicPlayer`              | Platform music player                                                 |
+| `SoundEffects`             | Platform player of short in-memory sounds                             |
 | `Camera` / `CameraPreview` | Platform camera controller and preview surface                        |
 | `NfcController`            | Platform NFC reader/writer and its lifecycle                          |
 | `DeviceLocationProvider`   | Platform location capture                                             |
@@ -1535,7 +1553,7 @@ Declarations that resolve to a distinct implementation per source set:
 
 **core**
 
-* **media**: `AudioPlayer`, `Camera`.
+* **media**: `Camera`, `MusicPlayer`, `SoundEffects`.
 * **devicelocation**: `DeviceLocationProvider`, `DeviceLocation`.
 * **nfc**: `NfcController`, `NfcTag`, `TagProvider`.
 * **locale**
@@ -1616,7 +1634,7 @@ Declarations that resolve to a distinct implementation per source set:
 
 **ui**
 
-* `App`: Top-level composable. Provides `LocalApplicationState`, `LocalRouter`, `LocalPermissionManager`, `LocalAudioPlayer`, `LocalCamera` and `LocalNfcController`.
+* `App`: Top-level composable. Provides `LocalApplicationState`, `LocalRouter`, `LocalPermissionManager`, `LocalMusicPlayer`, `LocalSoundEffects`, `LocalCamera` and `LocalNfcController`.
 * **navigation**: The `Screen` sealed interface, the `Navigation` graph, and one sub-package per feature with its screens, their stores and its entry provider.
 * **component**: Pieces shared between screens, each a sub-package and one per feature for its list filters and link picker.
 
