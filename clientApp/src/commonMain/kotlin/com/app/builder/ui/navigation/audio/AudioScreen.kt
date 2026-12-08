@@ -51,7 +51,8 @@ fun AudioScreen(
     val audioPlayer = LocalAudioPlayer.current
     val router = LocalRouter.current
 
-    val state by audioPlayer.state.collectAsStateWithLifecycle()
+    val playlists by audioPlayer.playlists.collectAsStateWithLifecycle()
+    val state = playlists[PLAYLIST]?.state ?: AudioPlayer.State.Idle
 
     var selected by remember { mutableStateOf(value = setOf<AudioResource>(Ping)) }
     var loop by remember { mutableStateOf(value = true) }
@@ -112,9 +113,8 @@ fun AudioScreen(
                     enabled = selected.isNotEmpty(),
                 ) {
                     audioPlayer.setPlaylist(
+                        key = PLAYLIST,
                         playlist = entries.filter { it in selected }.map { it.path },
-                        loop = loop,
-                        shuffle = shuffle
                     )
                 }
 
@@ -128,7 +128,7 @@ fun AudioScreen(
                         text = "Play",
                         enabled = state != AudioPlayer.State.Playing,
                     ) {
-                        audioPlayer.play()
+                        audioPlayer.play(key = PLAYLIST, loop = loop, shuffle = shuffle)
                     }
                     Button(
                         modifier = Modifier.weight(weight = 1f),
@@ -136,7 +136,7 @@ fun AudioScreen(
                         text = "Pause",
                         enabled = state == AudioPlayer.State.Playing,
                     ) {
-                        audioPlayer.pause()
+                        audioPlayer.pause(key = PLAYLIST)
                     }
                     Button(
                         modifier = Modifier.weight(weight = 1f),
@@ -144,13 +144,16 @@ fun AudioScreen(
                         text = "Stop",
                         enabled = state != AudioPlayer.State.Idle,
                     ) {
-                        audioPlayer.stop()
+                        audioPlayer.stop(key = PLAYLIST)
                     }
                 }
             }
         }
     }
 }
+
+/** The key of the playlist the Audio Screen sets in the audio player. */
+private const val PLAYLIST = "audio_screen"
 
 @PreviewLightDark
 @Composable

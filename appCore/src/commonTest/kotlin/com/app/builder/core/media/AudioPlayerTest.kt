@@ -308,7 +308,7 @@ class AudioPlayerTest: TestCase() {
         audioPlayer.play(key = "music")
         audioPlayer.pause(key = "music")
 
-        assertEquals(expected = AudioPlayer.State.Idle, actual = audioPlayer.stateOf(key = "music"))
+        assertTrue(actual = audioPlayer.playlists.value.isEmpty())
     }
 
     /** Verifies that [AudioPlayer.isPlaying] defaults to false. */

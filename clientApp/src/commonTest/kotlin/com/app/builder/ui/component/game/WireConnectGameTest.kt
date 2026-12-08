@@ -74,7 +74,7 @@ class WireConnectGameTest: TestCase() {
         setUI { WireConnectGame() }
 
         startRound()
-        val wires = readWires() ?: return@runUITest
+        val wires = readWires() ?: error("board not read")
 
         assertTrue(actual = wires.all { it != 0 })
         assertFalse(actual = SINK in wires.powered())
@@ -87,7 +87,7 @@ class WireConnectGameTest: TestCase() {
         setUI { WireConnectGame() }
 
         startRound()
-        val wires = readWires() ?: return@runUITest
+        val wires = readWires() ?: error("board not read")
         val cell = wires.indices.first { cell -> SINK !in wires.mapIndexed { index, piece -> if (index == cell) piece.turned() else piece }.powered() }
         onNodeWithTag(testTag = "wire_connect_cell_$cell").performClick()
         mainClock.advanceTimeByFrame()
@@ -103,7 +103,7 @@ class WireConnectGameTest: TestCase() {
         setUI { WireConnectGame() }
 
         startRound()
-        val wires = readWires() ?: return@runUITest
+        val wires = readWires() ?: error("board not read")
         connect(wires = wires)
 
         onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 1")
