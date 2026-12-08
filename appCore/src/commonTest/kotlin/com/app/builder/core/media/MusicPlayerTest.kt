@@ -64,6 +64,14 @@ class MusicPlayerTest: TestCase() {
          * @param key The key of the playlist.
          */
         fun callOnPlaylistEnded(key: String) = onPlaylistEnded(key = key)
+
+        /**
+         * Exposes the protected [onTrackChanged] for assertions.
+         *
+         * @param key The key of the playlist.
+         * @param index The index of the track in the playback order.
+         */
+        fun callOnTrackChanged(key: String, index: Int) = onTrackChanged(key = key, index = index)
     }
 
     /**
@@ -200,18 +208,47 @@ class MusicPlayerTest: TestCase() {
         assertEquals(expected = MusicPlayer.State.Playing, actual = musicPlayer.stateOf(key = "effect"))
     }
 
-    /** Verifies that shuffling keeps every resource of the playlist and leaves the set playlist in its order. */
+    /** Verifies that shuffling keeps every resource of the playlist and that the playlist is played in its shuffled order. */
     @Test
-    fun playShufflesThePlaybackOrderOnly() = runUnitTest {
+    fun setPlaylistShufflesThePlaybackOrder() = runUnitTest {
         val musicPlayer = RecordingMusicPlayer()
         val playlist = listOf("a", "b", "c", "d")
-        musicPlayer.setPlaylist(key = "music", playlist = playlist)
 
-        musicPlayer.play(key = "music", shuffle = true)
+        musicPlayer.setPlaylist(key = "music", playlist = playlist, shuffle = true)
+        val tracks = musicPlayer.playlists.value["music"]?.tracks
+        assertEquals(expected = playlist, actual = tracks?.sorted())
 
-        assertEquals(expected = playlist, actual = musicPlayer.played?.first?.sorted())
-        assertEquals(expected = false, actual = musicPlayer.played?.second)
-        assertEquals(expected = playlist, actual = musicPlayer.playlists.value["music"]?.tracks)
+        musicPlayer.play(key = "music")
+
+        assertEquals(expected = tracks to false, actual = musicPlayer.played)
+    }
+
+    /** Verifies that the index follows the track playing or paused, and that it is cleared once the playlist is idle. */
+    @Test
+    fun indexFollowsTheCurrentTrack() = runUnitTest {
+        val musicPlayer = RecordingMusicPlayer()
+        musicPlayer.setPlaylist(key = "music", playlist = listOf("a", "b"))
+        assertNull(actual = musicPlayer.playlists.value["music"]?.index)
+
+        musicPlayer.play(key = "music")
+        assertEquals(expected = 0, actual = musicPlayer.playlists.value["music"]?.index)
+
+        musicPlayer.callOnTrackChanged(key = "music", index = 1)
+        musicPlayer.pause(key = "music")
+        assertEquals(expected = 1, actual = musicPlayer.playlists.value["music"]?.index)
+
+        musicPlayer.play(key = "music")
+        assertEquals(expected = 1, actual = musicPlayer.playlists.value["music"]?.index)
+
+        musicPlayer.stop(key = "music")
+        assertNull(actual = musicPlayer.playlists.value["music"]?.index)
+
+        musicPlayer.callOnTrackChanged(key = "music", index = 1)
+        assertNull(actual = musicPlayer.playlists.value["music"]?.index)
+
+        musicPlayer.play(key = "music")
+        musicPlayer.callOnPlaylistEnded(key = "music")
+        assertNull(actual = musicPlayer.playlists.value["music"]?.index)
     }
 
     /** Verifies that stopping a playlist transitions it back to idle and keeps it set. */

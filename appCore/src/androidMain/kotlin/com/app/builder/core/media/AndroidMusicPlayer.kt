@@ -100,6 +100,10 @@ internal class AndroidMusicPlayer: MusicPlayer() {
                     seekTo(0, 0L)
                     onPlaylistEnded(key = key)
                 }
+
+                override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                    onTrackChanged(key = key, index = currentMediaItemIndex)
+                }
             })
             prepare()
         }

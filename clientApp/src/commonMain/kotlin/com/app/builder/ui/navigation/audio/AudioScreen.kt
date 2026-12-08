@@ -1,6 +1,7 @@
 package com.app.builder.ui.navigation.audio
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,7 +56,9 @@ fun AudioScreen(
     val router = LocalRouter.current
 
     val playlists by musicPlayer.playlists.collectAsStateWithLifecycle()
-    val state = playlists[PLAYLIST]?.state ?: MusicPlayer.State.Idle
+    val playlist = playlists[PLAYLIST]
+    val state = playlist?.state ?: MusicPlayer.State.Idle
+    val loaded = playlist?.tracks.orEmpty().mapNotNull { path -> AudioResource.music.find { it.path == path } }
 
     var selected by remember { mutableStateOf(value = setOf<AudioResource>(AudioResource.Rush)) }
     var loop by remember { mutableStateOf(value = true) }
@@ -75,29 +81,56 @@ fun AudioScreen(
         ) {
             if (musicPlayer.available) {
                 item { Text(text = getTranslation(key = "audio_music")) }
-                item { Text(text = state.toString()) }
 
-                AudioResource.music.forEach { track ->
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(space = 8.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(weight = 1f)) {
+                            Text(text = getTranslation(key = "audio_tracks"))
+                            AudioResource.music.forEach { track ->
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = track in selected,
+                                        onCheckedChange = { checked -> selected = if (checked) selected + track else selected - track }
+                                    )
+                                    Text(text = track.label())
+                                }
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(weight = 1f),
+                            verticalArrangement = Arrangement.spacedBy(space = 8.dp)
                         ) {
-                            Checkbox(
-                                checked = track in selected,
-                                onCheckedChange = { checked -> selected = if (checked) selected + track else selected - track }
-                            )
-                            Text(text = track.label())
+                            Text(text = getTranslation(key = "audio_playlist"))
+                            if (loaded.isEmpty()) Text(text = getTranslation(key = "audio_playlist_empty"))
+                            loaded.forEachIndexed { index, track ->
+                                val current = index == playlist?.index
+                                Text(
+                                    modifier = Modifier.semantics { this.selected = current },
+                                    text = track.label(),
+                                    fontWeight = if (current) FontWeight.Bold else null
+                                )
+                            }
                         }
                     }
                 }
 
                 item {
-                    Text(text = getTranslation(key = "audio_loop"))
-                    Switch(checked = loop, onCheckedChange = { loop = it })
-                    Text(text = getTranslation(key = "audio_shuffle"))
-                    Switch(checked = shuffle, onCheckedChange = { shuffle = it })
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = getTranslation(key = "audio_loop"))
+                        Switch(checked = loop, onCheckedChange = { loop = it })
+                        Text(text = getTranslation(key = "audio_shuffle"))
+                        Switch(checked = shuffle, onCheckedChange = { shuffle = it })
+                    }
                 }
 
                 item {
@@ -110,6 +143,7 @@ fun AudioScreen(
                         musicPlayer.setPlaylist(
                             key = PLAYLIST,
                             playlist = AudioResource.music.filter { it in selected }.map { it.path },
+                            shuffle = shuffle,
                         )
                     }
 
@@ -123,7 +157,7 @@ fun AudioScreen(
                             text = "Play",
                             enabled = state != MusicPlayer.State.Playing,
                         ) {
-                            musicPlayer.play(key = PLAYLIST, loop = loop, shuffle = shuffle)
+                            musicPlayer.play(key = PLAYLIST, loop = loop)
                         }
                         Button(
                             modifier = Modifier.weight(weight = 1f),

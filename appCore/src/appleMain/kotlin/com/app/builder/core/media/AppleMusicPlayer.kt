@@ -120,6 +120,7 @@ internal class AppleMusicPlayer: MusicPlayer() {
                 onPlaylistEnded(key = key)
             } else {
                 start(key = key, playback = playback, index = nextIndex % playback.tracks.size)
+                onTrackChanged(key = key, index = playback.index)
             }
         }
         playback.track = trackPath

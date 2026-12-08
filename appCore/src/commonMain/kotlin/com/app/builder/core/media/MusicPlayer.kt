@@ -31,12 +31,14 @@ open class MusicPlayer {
     /**
      * A playlist set in the [MusicPlayer].
      *
-     * @property tracks The resources to play.
+     * @property tracks The resources to play, in playback order.
      * @property state The state of its playback.
+     * @property index The index in [tracks] of the track playing or paused, or `null` when idle.
      */
     data class Playlist(
         val tracks: List<String>,
-        val state: State = State.Idle
+        val state: State = State.Idle,
+        val index: Int? = null,
     )
 
     /** If the music player is available on this device. */
@@ -65,12 +67,14 @@ open class MusicPlayer {
      *
      * @param key The key of the playlist.
      * @param playlist The resources to play, or `null` to remove the playlist of the key.
+     * @param shuffle If true, randomizes the playback order.
      */
-    fun setPlaylist(key: String, playlist: List<String>?) {
+    fun setPlaylist(key: String, playlist: List<String>?, shuffle: Boolean = false) {
         runCatching {
             if (!available) return
-            _playlists.update { if (playlist == null) it - key else it + (key to Playlist(tracks = playlist)) }
-            platformSetPlaylist(key = key, tracks = playlist)
+            val tracks = if (shuffle) playlist?.shuffled() else playlist
+            _playlists.update { if (tracks == null) it - key else it + (key to Playlist(tracks = tracks)) }
+            platformSetPlaylist(key = key, tracks = tracks)
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to set playlist $key", throwable = it)
         }
@@ -81,18 +85,22 @@ open class MusicPlayer {
      *
      * @param key The key of the playlist.
      * @param loop If true, repeats the playlist indefinitely. Not applied when resuming.
-     * @param shuffle If true, randomizes the playback order. Not applied when resuming.
      */
-    fun play(key: String, loop: Boolean = false, shuffle: Boolean = false) {
+    fun play(key: String, loop: Boolean = false) {
         runCatching {
             if (!ClientFlags.value.audio || !available) return@runCatching stop()
             val playlist = playlists.value[key]?.takeIf { it.tracks.isNotEmpty() } ?: return
             when (playlist.state) {
-                State.Paused -> platformResume(key = key)
+                State.Paused -> {
+                    platformResume(key = key)
+                    update(key = key) { it.copy(state = State.Playing) }
+                }
                 State.Idle,
-                State.Playing -> platformPlay(key = key, tracks = if (shuffle) playlist.tracks.shuffled() else playlist.tracks, loop = loop)
+                State.Playing -> {
+                    platformPlay(key = key, tracks = playlist.tracks, loop = loop)
+                    update(key = key) { it.copy(state = State.Playing, index = 0) }
+                }
             }
-            setState(key = key, state = State.Playing)
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Error starting playback of $key", throwable = it)
             stop(key = key)
@@ -109,7 +117,7 @@ open class MusicPlayer {
             if (!ClientFlags.value.audio || !available) return@runCatching stop()
             if (playlists.value[key]?.state != State.Playing) return
             platformPause(key = key)
-            setState(key = key, state = State.Paused)
+            update(key = key) { it.copy(state = State.Paused) }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Error pausing playback of $key", throwable = it)
             stop(key = key)
@@ -128,7 +136,7 @@ open class MusicPlayer {
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Error stopping playback of $key", throwable = it)
         }
-        setState(key = key, state = State.Idle)
+        update(key = key) { it.copy(state = State.Idle, index = null) }
     }
 
     /** Stops every playlist, keeping them set. */
@@ -154,17 +162,27 @@ open class MusicPlayer {
      * @param key The key of the playlist.
      */
     protected fun onPlaylistEnded(key: String) {
-        setState(key = key, state = State.Idle)
+        update(key = key) { it.copy(state = State.Idle, index = null) }
     }
 
     /**
-     * Sets the state of the playlist of a key, if the key has one.
+     * Sets the track the playlist of a key moved to, unless the playlist is idle.
      *
      * @param key The key of the playlist.
-     * @param state The new state.
+     * @param index The index of the track in the playback order.
      */
-    private fun setState(key: String, state: State) {
-        _playlists.update { playlists -> playlists[key]?.let { playlists + (key to it.copy(state = state)) } ?: playlists }
+    protected fun onTrackChanged(key: String, index: Int) {
+        update(key = key) { if (it.state == State.Idle) it else it.copy(index = index) }
+    }
+
+    /**
+     * Replaces the playlist of a key, if the key has one.
+     *
+     * @param key The key of the playlist.
+     * @param transform Makes the new playlist out of the current one.
+     */
+    private fun update(key: String, transform: (Playlist) -> Playlist) {
+        _playlists.update { playlists -> playlists[key]?.let { playlists + (key to transform(it)) } ?: playlists }
     }
 
     /**

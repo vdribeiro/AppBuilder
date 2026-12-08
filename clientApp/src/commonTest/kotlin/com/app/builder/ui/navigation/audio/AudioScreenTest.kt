@@ -3,12 +3,15 @@ package com.app.builder.ui.navigation.audio
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -48,7 +51,7 @@ class AudioScreenTest: TestCase() {
         ClientFlags.set { it.copy(http = true, audio = true) }
     }
 
-    /** Verifies that the audio screen renders its bars and track list, that its transport controls follow the player's state, and that a sound button plays its sound. */
+    /** Verifies that the audio screen renders its bars, track list and loaded playlist, that its current track and transport controls follow the player's state, and that a sound button plays its sound. */
     @Test
     fun audioScreen() = runUITest {
         val authenticatedUseCases = dependency.get()
@@ -69,6 +72,7 @@ class AudioScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
         onNodeWithText(text = "Rush").assertIsDisplayed()
+        onNodeWithText(text = "audio_playlist_empty").assertIsDisplayed()
 
         // Idle: nothing is playing yet, so only Play is offered.
         onNodeWithText(text = "Play").assertIsEnabled()
@@ -79,6 +83,9 @@ class AudioScreenTest: TestCase() {
         onNodeWithText(text = "Set playlist").performClick()
         waitForIdle()
 
+        onAllNodesWithText(text = "Rush").assertCountEquals(expectedSize = 2)
+        onNodeWithText(text = "audio_playlist_empty").assertDoesNotExist()
+        onNode(matcher = hasText(text = "Rush") and isSelected()).assertDoesNotExist()
         onNodeWithText(text = "Play").assertIsEnabled()
         onNodeWithText(text = "Pause").assertIsNotEnabled()
         onNodeWithText(text = "Stop").assertIsNotEnabled()
@@ -87,6 +94,7 @@ class AudioScreenTest: TestCase() {
         onNodeWithText(text = "Play").performClick()
         waitUntil { musicPlayer.playlists.value.values.single().state == MusicPlayer.State.Playing }
 
+        onNode(matcher = hasText(text = "Rush") and isSelected()).assertIsDisplayed()
         onNodeWithText(text = "Play").assertIsNotEnabled()
         onNodeWithText(text = "Pause").assertIsEnabled()
         onNodeWithText(text = "Stop").assertIsEnabled()
@@ -95,6 +103,7 @@ class AudioScreenTest: TestCase() {
         onNodeWithText(text = "Pause").performClick()
         waitUntil { musicPlayer.playlists.value.values.single().state == MusicPlayer.State.Paused }
 
+        onNode(matcher = hasText(text = "Rush") and isSelected()).assertIsDisplayed()
         onNodeWithText(text = "Play").assertIsEnabled()
         onNodeWithText(text = "Pause").assertIsNotEnabled()
         onNodeWithText(text = "Stop").assertIsEnabled()
@@ -103,6 +112,7 @@ class AudioScreenTest: TestCase() {
         onNodeWithText(text = "Stop").performClick()
         waitUntil { musicPlayer.playlists.value.values.single().state == MusicPlayer.State.Idle }
 
+        onNode(matcher = hasText(text = "Rush") and isSelected()).assertDoesNotExist()
         onNodeWithText(text = "Play").assertIsEnabled()
         onNodeWithText(text = "Pause").assertIsNotEnabled()
         onNodeWithText(text = "Stop").assertIsNotEnabled()

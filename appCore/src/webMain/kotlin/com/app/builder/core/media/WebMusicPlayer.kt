@@ -89,6 +89,7 @@ internal class WebMusicPlayer: MusicPlayer() {
                 onPlaylistEnded(key = key)
             } else {
                 start(playback = playback, index = nextIndex % playback.tracks.size)
+                onTrackChanged(key = key, index = playback.index)
             }
         }
     }

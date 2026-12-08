@@ -114,8 +114,12 @@ internal class DesktopMusicPlayer: MusicPlayer() {
                         // Stopping rewinds the player, so the same track can be played again.
                         stop()
                         val nextIndex = playback.index + 1
-                        if (!playback.loop && nextIndex >= playback.tracks.size) onPlaylistEnded(key = key)
-                        else start(key = key, playback = playback, index = nextIndex % playback.tracks.size)
+                        if (!playback.loop && nextIndex >= playback.tracks.size) {
+                            onPlaylistEnded(key = key)
+                        } else {
+                            start(key = key, playback = playback, index = nextIndex % playback.tracks.size)
+                            onTrackChanged(key = key, index = playback.index)
+                        }
                     }.onFailure {
                         Telemetry.error(tag = TAG, message = "Unable to advance to the next track", throwable = it)
                     }
