@@ -268,10 +268,10 @@
     "permission_equipment_user":     { "en": "Equipments Users Link", "pt": "Link Equipamentos Utilizadores" }
   },
   "config": {
-    "config_client_flag":   { "en": "Client Features", "pt": "Features do Cliente" },
-    "config_client_config": { "en": "Client Configurations", "pt": "Configurações do Cliente" },
-    "config_server_flag":   { "en": "Server Features", "pt": "Features do Servidor" },
-    "config_server_config": { "en": "Server Configurations", "pt": "Configurações do Servidor" }
+    "config_client":  { "en": "Client", "pt": "Cliente" },
+    "config_server":  { "en": "Server", "pt": "Servidor" },
+    "config_flags":   { "en": "Features", "pt": "Funcionalidades" },
+    "config_configs": { "en": "Configs", "pt": "Configurações" }
   },
   "translation": {
     "translation_language_en": { "en": "English", "pt": "English" },

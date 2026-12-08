@@ -8,12 +8,15 @@ import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertAll
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
@@ -52,10 +55,11 @@ class ConfigsScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
         onNode(matcher = isSelected() and hasText(text = "navigation_config")).assertIsDisplayed()
-        onNodeWithTag(testTag = "config_navigation_rail").assertIsDisplayed()
-        onNodeWithTag(testTag = "config_sections").assertIsDisplayed()
+        onNodeWithTag(testTag = "config_server_tabs").assertIsDisplayed()
+        onNodeWithTag(testTag = "config_flag_tabs").assertIsDisplayed()
 
         waitUntil { configScreenStore.state.sections.size == ConfigType.entries.size }
+        onNodeWithTag(testTag = "config_sections").assertIsDisplayed()
 
         return configScreenStore
     }
@@ -77,6 +81,28 @@ class ConfigsScreenTest: TestCase() {
 
         assertEquals(expected = ConfigType.entries.toList(), actual = configScreenStore.state.sections.map { it.configType })
         assertTrue(actual = configScreenStore.state.sections.all { it.items.isNotEmpty() })
+    }
+
+    /** Verifies that the client flags open first, that the side tabs keep the selected kind and that the kind tabs keep the selected side. */
+    @Test
+    fun tabsSelectTheSection() = runUITest {
+        val configScreenStore = setUpScreen()
+        assertEquals(expected = ConfigType.CLIENT_FLAG, actual = configScreenStore.state.selected)
+        onNodeWithText(text = "config_client").assertIsSelected()
+        onNodeWithText(text = "config_flags").assertIsSelected()
+
+        onNodeWithText(text = "config_server").performClick()
+        waitUntil { configScreenStore.state.selected == ConfigType.SERVER_FLAG }
+        onNodeWithText(text = "config_server").assertIsSelected()
+
+        onNodeWithText(text = "config_configs").performClick()
+        waitUntil { configScreenStore.state.selected == ConfigType.SERVER_CONFIG }
+        onNodeWithText(text = "config_configs").assertIsSelected()
+
+        onNodeWithText(text = "config_client").performClick()
+        waitUntil { configScreenStore.state.selected == ConfigType.CLIENT_CONFIG }
+        onNodeWithText(text = "config_client").assertIsSelected()
+        onNodeWithText(text = "config_configs").assertIsSelected()
     }
 
     /** Verifies that the client flags section reflects a toggled value update without disturbing the other sections. */
@@ -185,6 +211,10 @@ class ConfigsScreenTest: TestCase() {
 
         assertEquals(expected = listOf(ConfigType.CLIENT_FLAG, ConfigType.CLIENT_CONFIG), actual = configScreenStore.state.sections.map { it.configType })
         assertTrue(actual = configScreenStore.state.sections.none { it.editable })
+        onNodeWithText(text = "config_server").assertIsNotEnabled()
+        configScreenStore.send(action = ConfigScreenAction.SelectKind(kind = true))
+        waitForIdle()
+        assertEquals(expected = ConfigType.CLIENT_FLAG, actual = configScreenStore.state.selected)
         onAllNodes(matcher = isToggleable()).assertAll(matcher = isNotEnabled())
 
         val item = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = "http")

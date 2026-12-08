@@ -44,6 +44,8 @@ class ConfigScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is ConfigScreenAction.UpdateValue -> updateValue(state = state, action = action)
+            is ConfigScreenAction.SelectKind -> selectKind(state = state, action = action)
+            is ConfigScreenAction.SelectFlag -> selectFlag(state = state, action = action)
         }
     }
 
@@ -69,7 +71,10 @@ class ConfigScreenStore(
                     )
                 }
                 .toPersistentList()
-            updateState { it.copy(sections = sections) }
+            updateState { state ->
+                val selected = state.selected.takeIf { selected -> sections.any { it.configType == selected } } ?: sections.firstOrNull()?.configType
+                state.copy(sections = sections, selected = selected ?: state.selected)
+            }
 
             Telemetry.info(tag = TAG, message = "Loaded ${sections.size} sections")
         }
@@ -85,6 +90,33 @@ class ConfigScreenStore(
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
+    }
+
+    /**
+     * Selects the section of the chosen side, keeping the selected kind when the current user may read it, and the other kind otherwise.
+     *
+     * @param state State holding the sections and the selected config type.
+     * @param action Action holding the chosen side.
+     * @return The [Job] representing this execution.
+     */
+    private fun selectKind(state: ConfigScreenState, action: ConfigScreenAction.SelectKind): Job = launch(id = "selectServer") {
+        val flag = listOf(state.selected.flag, !state.selected.flag).firstOrNull { state.has(server = action.kind, flag = it) }
+            ?: return@launch Telemetry.info(tag = TAG, message = "No readable section on the ${if (action.kind) "server" else "client"} side")
+        updateState { it.copy(selected = ConfigType.of(server = action.kind, flag = flag)) }
+    }
+
+    /**
+     * Selects the section of the chosen kind on the selected side, when the current user may read it.
+     *
+     * @param state State holding the sections and the selected config type.
+     * @param action Action holding the chosen kind.
+     * @return The [Job] representing this execution.
+     */
+    private fun selectFlag(state: ConfigScreenState, action: ConfigScreenAction.SelectFlag): Job = launch(id = "selectFlag") {
+        if (!state.has(server = state.selected.server, flag = action.flag)) {
+            return@launch Telemetry.info(tag = TAG, message = "No readable ${if (action.flag) "flags" else "configs"} section")
+        }
+        updateState { it.copy(selected = ConfigType.of(server = state.selected.server, flag = action.flag)) }
     }
 
     /**

@@ -2,13 +2,7 @@ package com.app.builder.ui.navigation.configs
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Stable
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.app.builder.domain.EntityType
 import com.app.builder.ui.component.list.ConfigItem
 import com.app.builder.ui.component.list.ConfigValue
@@ -27,16 +21,44 @@ sealed interface ConfigScreenAction {
         val item: ConfigItem,
         val value: ConfigValue
     ): ConfigScreenAction
+
+    /**
+     * Shows the client or the server section of the selected kind, or of the other kind when the current user may not read that one.
+     *
+     * @param kind true for the server sections, false for the client ones.
+     */
+    data class SelectKind(val kind: Boolean): ConfigScreenAction
+
+    /**
+     * Shows the flags or the configs section of the selected side, when the current user may read it.
+     *
+     * @param flag Whether the flags section is shown instead of the configs one.
+     */
+    data class SelectFlag(val flag: Boolean): ConfigScreenAction
 }
 
 /**
- * State for the config screen, holding every section the current user may read, stacked as one scrollable page.
+ * State for the config screen, holding every section the current user may read and the one shown.
  *
- * @property sections Config sections currently displayed, in [ConfigType] order.
+ * @property sections Config sections the current user may read, in [ConfigType] order.
+ * @property selected The config type whose section is shown.
  */
 data class ConfigScreenState(
-    val sections: ImmutableList<ConfigSection> = persistentListOf()
-)
+    val sections: ImmutableList<ConfigSection> = persistentListOf(),
+    val selected: ConfigType = ConfigType.CLIENT_FLAG,
+) {
+    /** The section of [selected], or `null` when the current user may not read it. */
+    val section: ConfigSection? get() = sections.firstOrNull { it.configType == selected }
+
+    /**
+     * Whether the current user may read the section of the given side and kind.
+     *
+     * @param server Whether the section holds server entries.
+     * @param flag Whether the section holds flags.
+     * @return `true` if such a section is listed.
+     */
+    fun has(server: Boolean, flag: Boolean): Boolean = sections.any { it.configType.server == server && it.configType.flag == flag }
+}
 
 /**
  * One section of the config screen, holding the entries of a single [ConfigType].
@@ -55,21 +77,32 @@ data class ConfigSection(
 /**
  * Identifies one set of client or server flags/configs, rendered as its own section of the config screen.
  *
- * @property text The navigation rail label for this config type.
- * @property icon The navigation rail icon for this config type.
+ * @property server Whether the entries belong to the server instead of the client.
+ * @property flag Whether the entries are feature flags instead of configs.
  * @property entityType The [EntityType] whose permission grants access to this config type.
  */
 enum class ConfigType(
-    val text: String,
-    val icon: ImageVector,
+    val server: Boolean,
+    val flag: Boolean,
     val entityType: EntityType
 ) {
     /** Client feature flags. */
-    CLIENT_FLAG(text = "config_client_flag", icon = Icons.Filled.Flag, entityType = EntityType.CLIENT_FLAG),
+    CLIENT_FLAG(server = false, flag = true, entityType = EntityType.CLIENT_FLAG),
     /** Client configs. */
-    CLIENT_CONFIG(text = "config_client_config", icon = Icons.Filled.Settings, entityType = EntityType.CLIENT_CONFIG),
+    CLIENT_CONFIG(server = false, flag = false, entityType = EntityType.CLIENT_CONFIG),
     /** Server feature flags. */
-    SERVER_FLAG(text = "config_server_flag", icon = Icons.Outlined.Flag, entityType = EntityType.SERVER_FLAG),
+    SERVER_FLAG(server = true, flag = true, entityType = EntityType.SERVER_FLAG),
     /** Server configs. */
-    SERVER_CONFIG(text = "config_server_config", icon = Icons.Outlined.Settings, entityType = EntityType.SERVER_CONFIG)
+    SERVER_CONFIG(server = true, flag = false, entityType = EntityType.SERVER_CONFIG);
+
+    companion object {
+        /**
+         * Gets the config type of the given side and kind.
+         *
+         * @param server Whether the entries belong to the server.
+         * @param flag Whether the entries are feature flags.
+         * @return The matching [ConfigType].
+         */
+        fun of(server: Boolean, flag: Boolean): ConfigType = entries.first { it.server == server && it.flag == flag }
+    }
 }
