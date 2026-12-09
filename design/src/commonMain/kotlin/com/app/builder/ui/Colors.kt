@@ -406,6 +406,9 @@ enum class ColorRole(val text: String) {
     }
 }
 
+/** The opacity of a deleted row. */
+internal const val DELETED_ALPHA = 0.6f
+
 /**
  * Copies a color scheme with every given role's color replaced, ignoring names matching no role and malformed colors.
  *

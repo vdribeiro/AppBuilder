@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.app.builder.ui.DELETED_ALPHA
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Checkbox
 import com.app.builder.ui.core.image.Icon
@@ -60,9 +61,6 @@ fun EntityRow(
         }
     )
 }
-
-/** The opacity of a deleted row. */
-private const val DELETED_ALPHA = 0.6f
 
 @PreviewLightDark
 @Composable

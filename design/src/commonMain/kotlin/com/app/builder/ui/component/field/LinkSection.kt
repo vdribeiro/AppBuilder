@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.core.security.uuid
+import com.app.builder.ui.DELETED_ALPHA
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
@@ -148,9 +149,6 @@ fun LinkSection(
         )
     }
 }
-
-/** The opacity of a deleted row. */
-private const val DELETED_ALPHA = 0.6f
 
 @PreviewLightDark
 @Composable
