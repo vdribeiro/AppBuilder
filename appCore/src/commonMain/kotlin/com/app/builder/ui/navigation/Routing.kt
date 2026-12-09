@@ -7,8 +7,10 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -110,23 +112,33 @@ inline fun <reified T: NavKey> rememberRouter(initialStack: List<T>): Router {
 
 /**
  * Builds the entry provider of the navigation graph, resolving an unregistered screen to an entry showing the content of [fallbackScreen].
- * The unregistered screen stays in the backstack, and shows its own content again once it is registered.
+ * Each entry draws the content its screen resolves to in the latest [entryProviderScope], so a shown screen that stops being registered shows the fallback screen in its place,
+ * and its own content again once it is registered, while the backstack stays as it is.
+ * The content key and metadata of an entry are those its screen resolved to when the entry was created.
  *
  * @param fallbackScreen The screen whose content is shown in place of an unregistered screen. When null, or when it is unregistered itself, an unregistered screen throws.
  * @param entryProviderScope The [EntryProviderScope] for the navigation graph.
  * @return The entry provider.
  */
+@Composable
 private fun fallbackEntryProvider(
     fallbackScreen: NavKey?,
     entryProviderScope: EntryProviderScope<NavKey>.() -> Unit
 ): (NavKey) -> NavEntry<NavKey> {
     val registered = entryProvider { entryProviderScope() }
-    return entryProvider(fallback = { key ->
+    val provider = entryProvider(fallback = { key ->
         if (fallbackScreen == null) throw IllegalStateException("Unknown screen $key")
         val fallback = registered(fallbackScreen)
         NavEntry(key = key, contentKey = "$FALLBACK_CONTENT_KEY:$key", metadata = fallback.metadata) { fallback.Content() }
     }) {
         entryProviderScope()
+    }
+    val latestProvider by rememberUpdatedState(newValue = provider)
+    return remember {
+        { key ->
+            val entry = latestProvider(key)
+            NavEntry(key = key, contentKey = entry.contentKey, metadata = entry.metadata) { latestProvider(key).Content() }
+        }
     }
 }
 

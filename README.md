@@ -416,6 +416,16 @@ And because the payload is only a *signal* to re-fetch, never the data itself, a
 
 The follow-up fetch is gated by the `pushSync` flag, separately from the push channel flags, so notifications can stay visible without the background re-fetch.
 
+### Push-Requested Full Sync
+
+A `PushPayload.Sync`, sent from the Notifications screen, asks a device to sync everything rather than one entity. It shows no notification.
+
+1. The client queues the `GET` jobs for the feature flags, the remote configs and the translations. These are fetched as the guest, so they run even with nobody logged in.
+2. It then queues the collection sync of the users and of every entity whose client flag is on, as a delta from each watermark.
+3. The data synced is that of the user the payload targets, if their account is stored on the device, or of the logged-in user for a broadcast. With no such user, step 2 is skipped.
+
+Unlike the entity fetch above, this sync ignores the `pushSync` flag: it is sent on purpose by an administrator.
+
 ## Turning the Engine Off
 
 * **`scheduler` flag disabled**: `queue(job)` stops queueing and runs the job immediately on a background coroutine. Everything still executes, but eagerly, once, with no persistence, retries, ordering or gating. Work issued offline simply fails. Useful for debugging a misbehaving queue, or for a build with no offline requirement.
@@ -548,7 +558,7 @@ Gate every new feature behind a flag, and give it the flag before its first scre
 2. **Screen**: `ui/navigation/{feature}` with `{Feature}Screen`, `{Feature}ScreenStateAction`, `{Feature}ScreenStore` and the feature's `{Feature}EntryProvider`.
 3. **Gateway**: `domain/gateway/{feature}` with a `{Feature}Gateway` implementing `{Feature}UseCases` and/or `{Feature}Repository`, mappers between the domain model and the SQLDelight schema, and the `.sq` files under `sqldelight`. Register it in `Gateways`, and its interfaces in `UseCases` and/or `Repositories`.
 4. **Scheduler**: handle the entity in `domain/scheduler/JobProvider`, which switches on `EntityType` and `Job.Type` and delegates to the feature's **`Repository`**.
-5. **Navigation**: add the screen to `Screen`, its route to the feature's entry provider, and link it in `Navigation`, gated by the flag. For a navigation bar item, add a `NavigationRoute` in its `NavigationSection` and resolve it in `permittedRoutes`.
+5. **Navigation**: add the screen to `Screen`, its route to the feature's entry provider, and link it in `AuthenticatedNavigation`, gated by the flag. For a navigation bar item, add a `NavigationRoute` with its `NavigationSection`, label, icon, screen, flag and permission type, and gate the entry provider by the route's `permits` instead.
 
 **Server**
 
@@ -659,12 +669,20 @@ Screens use a custom **MVI Store**: each has a `{Screen}Store` and a `{Screen}Sc
 | `POP`                            | Pop back to the last instance of that class, discarding the one passed in.       |
 | `IGNORE`                         | Push only if that class isn't already on top.                                    |
 
-`Navigation` (in `Routing.kt`) hosts the display, wires the system back gesture and mouse-back button, and falls back to a recovery destination when a restored backstack names a screen that no longer exists.
+`Router.set(screens)` replaces the whole backstack, as a deep link does. The backstack is changed only through `back`, `navigate` and `set`.
+`Navigator`, the `Router` implementation, runs one call at a time and reads the backstack from a read-only snapshot, so stores can navigate from any thread.
+
+`Navigation` (in `Routing.kt`) hosts the display and wires the system back gesture and mouse-back button.
+A screen without a registered entry, whether restored from a saved backstack or no longer registered because a flag or permission changed while it is shown, shows the fallback screen's content in its place.
+The backstack is left as it is, so the screen shows its own content again once it is registered.
 
 **Scene strategies** decide how backstack entries become what's on screen. `SplitSceneStrategy` groups the top two entries into a side-by-side `SplitScene` when both carry the split metadata and `LocalSplitScreen` says the window is wide enough.
 The same navigation code produces a stacked flow on a phone and a list-detail layout on a tablet or desktop.
 
 `App` picks between `LoadingNavigation`, `UnauthenticatedNavigation` and `AuthenticatedNavigation` based on app state. The `splash`, `home` and `error` screens are thin placeholders, so replacing one means editing its composable, not wiring a new destination.
+
+* Each of the three gets its own router, starting on its start screen, so logging in or out starts a new backstack. The authenticated router is also tied to the user, so another user never inherits it, while a rebuild of the same user's graph keeps it.
+* `AuthenticatedNavigation` registers each screen by its client flag, and a screen whose `NavigationRoute` needs a permission only when `permits` grants it. The user screens are the exception, registered by their flag alone, since every user gets their own user without a permission. The navigation bar shows the same routes.
 
 ### Host Stores
 
