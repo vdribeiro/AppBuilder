@@ -2,6 +2,8 @@ package com.app.builder.ui.navigation.push
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.ui.Preview
@@ -11,6 +13,8 @@ import com.app.builder.ui.component.container.PushForm
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.core.overlay.Dialog
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -20,8 +24,9 @@ import com.app.builder.ui.store.previewStore
 
 /**
  * Renders a form for composing and sending a push payload:
- * a type selector, a broadcast toggle, notification title/description fields (when the type is [PushPayloadType.NOTIFICATION]),
- * a user multi-selector (when not broadcasting), and a send button.
+ * a type selector, a broadcast toggle, a description of the selected type, notification title/description fields (when the type is [PushPayloadType.NOTIFICATION]),
+ * a send button, and a user multi-selector (when not broadcasting).
+ * Sending a [PushPayloadType.RESET] asks for confirmation in a dialog.
  *
  * @param sessionStore The session store shared by every screen.
  * @param store Provides the push form state and receives its actions.
@@ -55,6 +60,18 @@ fun PushScreen(
             sending = state.sending,
             onSendClick = { store.send(action = PushScreenAction.Send) },
             sent = state.sent
+        )
+    }
+
+    if (state.confirmingReset) {
+        Dialog(
+            modifier = Modifier.testTag(tag = "push_reset_dialog"),
+            title = getTranslation(key = "push_reset_dialog_title"),
+            text = getTranslation(key = "push_reset_dialog_text"),
+            confirmText = getTranslation(key = "push_reset_dialog_confirm"),
+            dismissText = getTranslation(key = "push_reset_dialog_cancel"),
+            onConfirm = { store.send(action = PushScreenAction.ConfirmReset) },
+            onDismiss = { store.send(action = PushScreenAction.DismissReset) },
         )
     }
 }

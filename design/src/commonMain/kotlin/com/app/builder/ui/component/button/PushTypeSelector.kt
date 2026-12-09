@@ -22,9 +22,7 @@ import com.app.builder.ui.core.image.Icon
 /** The kind of push being composed. */
 enum class PushPayloadType {
     NOTIFICATION,
-    FLAGS,
-    CONFIGS,
-    TRANSLATIONS,
+    SYNC,
     RESET;
 }
 

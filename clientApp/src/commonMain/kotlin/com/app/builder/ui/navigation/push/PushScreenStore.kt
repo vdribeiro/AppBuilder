@@ -37,7 +37,9 @@ class PushScreenStore(
             is PushScreenAction.ToggleUser -> toggleUser(state = state, action = action)
             is PushScreenAction.UpdateTitle -> updateState { it.copy(notificationTitle = action.value) }
             is PushScreenAction.UpdateDescription -> updateState { it.copy(notificationDescription = action.value) }
-            PushScreenAction.Send -> send(state = state)
+            PushScreenAction.Send -> if (state.type == PushPayloadType.RESET) updateState { it.copy(confirmingReset = true) } else send(state = state)
+            PushScreenAction.ConfirmReset -> send(state = state)
+            PushScreenAction.DismissReset -> updateState { it.copy(confirmingReset = false) }
         }
     }
 
@@ -82,7 +84,7 @@ class PushScreenStore(
 
         val payloads = state.toPushPayloads()
 
-        updateState { it.copy(sending = true, sent = null) }
+        updateState { it.copy(confirmingReset = false, sending = true, sent = null) }
 
         var count = 0
         payloads.forEach { if (pushUseCases.push(pushPayload = it)) count++ }
@@ -92,28 +94,27 @@ class PushScreenStore(
     }
 
     /**
-     * Converts this state into one [PushPayload] per targeted recipient:
-     * a single broadcast payload when [broadcast] is set, or one payload per selected user otherwise.
+     * Converts this state into the [PushPayload]s of each targeted recipient:
+     * the broadcast payloads when [broadcast] is set, or the payloads of each selected user otherwise.
      *
      * @return The list of payloads to send.
      */
     private fun PushScreenState.toPushPayloads(): List<PushPayload> =
-        if (broadcast) listOfNotNull(element = toPushPayload(userUuid = null)) else {
-            selectedUsers.mapNotNull { user -> toPushPayload(userUuid = user.uuid.toUuid()) }
+        if (broadcast) toPushPayloads(userUuid = null) else {
+            selectedUsers.flatMap { user -> toPushPayloads(userUuid = user.uuid.toUuid()) }
         }
 
     /**
-     * Maps this state's selected [type] to the matching [PushPayload] for the given [userUuid].
+     * Maps this state's selected [type] to the matching [PushPayload]s for the given [userUuid].
+     * [PushPayloadType.SYNC] gives a flags, a configs and a translations payload.
      *
      * @param userUuid The recipient's UUID, or `null` to target all users.
-     * @return The built [PushPayload], or `null` if it could not be built.
+     * @return The built [PushPayload]s.
      */
-    private fun PushScreenState.toPushPayload(userUuid: Uuid?): PushPayload? = when (type) {
-        PushPayloadType.NOTIFICATION -> PushPayload.Notification(userUuid = userUuid, title = notificationTitle, description = notificationDescription)
-        PushPayloadType.FLAGS -> PushPayload.Flags(userUuid = userUuid)
-        PushPayloadType.CONFIGS -> PushPayload.Configs(userUuid = userUuid)
-        PushPayloadType.TRANSLATIONS -> PushPayload.Translations(userUuid = userUuid)
-        PushPayloadType.RESET -> PushPayload.Reset(userUuid = userUuid)
+    private fun PushScreenState.toPushPayloads(userUuid: Uuid?): List<PushPayload> = when (type) {
+        PushPayloadType.NOTIFICATION -> listOf(PushPayload.Notification(userUuid = userUuid, title = notificationTitle, description = notificationDescription))
+        PushPayloadType.SYNC -> listOf(PushPayload.Flags(userUuid = userUuid), PushPayload.Configs(userUuid = userUuid), PushPayload.Translations(userUuid = userUuid))
+        PushPayloadType.RESET -> listOf(PushPayload.Reset(userUuid = userUuid))
     }
 
     /**

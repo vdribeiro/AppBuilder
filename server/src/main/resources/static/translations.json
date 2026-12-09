@@ -279,13 +279,20 @@
     "translation_value":       { "en": "Value", "pt": "Valor" }
   },
   "push": {
-    "push_field_type":        { "en": "Type", "pt": "Tipo" },
-    "push_field_broadcast":   { "en": "Broadcast", "pt": "Broadcast" },
-    "push_field_title":       { "en": "Title", "pt": "Título" },
-    "push_field_description": { "en": "Description", "pt": "Descrição" },
-    "push_users":             { "en": "%1$s Users", "pt": "%1$s Utilizadores" },
-    "push_send":              { "en": "Send", "pt": "Enviar" },
-    "push_sent":              { "en": "Sent %1$s", "pt": "Enviados: %1$s" }
+    "push_field_type":                    { "en": "Type", "pt": "Tipo" },
+    "push_field_broadcast":               { "en": "Broadcast", "pt": "Broadcast" },
+    "push_field_title":                   { "en": "Title", "pt": "Título" },
+    "push_field_description":             { "en": "Description", "pt": "Descrição" },
+    "push_users":                         { "en": "%1$s Users", "pt": "%1$s Utilizadores" },
+    "push_send":                          { "en": "Send", "pt": "Enviar" },
+    "push_sent":                          { "en": "Sent %1$s", "pt": "Enviados: %1$s" },
+    "push_type_notification_description": { "en": "Shows a notification with the title and description below on the recipients' devices.", "pt": "Mostra uma notificação com o título e a descrição abaixo nos dispositivos dos destinatários." },
+    "push_type_sync_description":         { "en": "Makes the recipients' devices fetch the latest flags, configs and translations from the server.", "pt": "Faz os dispositivos dos destinatários obter as flags, configurações e traduções mais recentes do servidor." },
+    "push_type_reset_description":        { "en": "Clears the local data and restarts the app on the recipients' devices.", "pt": "Apaga os dados locais e reinicia a aplicação nos dispositivos dos destinatários." },
+    "push_reset_dialog_title":            { "en": "Send reset?", "pt": "Enviar reposição?" },
+    "push_reset_dialog_text":             { "en": "The local data will be cleared and the app restarted on the recipients' devices.", "pt": "Os dados locais serão apagados e a aplicação reiniciada nos dispositivos dos destinatários." },
+    "push_reset_dialog_confirm":          { "en": "Send", "pt": "Enviar" },
+    "push_reset_dialog_cancel":           { "en": "Cancel", "pt": "Cancelar" }
   },
   "audio": {
     "audio_not_supported":  { "en": "Not supported", "pt": "Não suportado" },

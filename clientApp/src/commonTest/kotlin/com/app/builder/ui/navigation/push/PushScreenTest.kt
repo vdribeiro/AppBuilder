@@ -3,6 +3,7 @@ package com.app.builder.ui.navigation.push
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -23,7 +24,7 @@ class PushScreenTest: TestCase() {
         ClientFlags.set { it.copy(http = true, scheduler = true) }
     }
 
-    /** Verifies sending push notifications as a broadcast, to a selected user, and for flags/configs/reset payload types. */
+    /** Verifies sending push notifications as a broadcast, to a selected user, and for the sync and reset payload types, the reset one after its confirmation dialog. */
     @Test
     fun pushScreen() = runUITest {
         ClientFlags.set { it.copy(notifications = true) }
@@ -42,6 +43,7 @@ class PushScreenTest: TestCase() {
         onNode(matcher = isSelected() and hasText(text = "navigation_push")).assertIsDisplayed()
         onNodeWithText(text = "push_field_type").assertIsDisplayed()
         onNodeWithText(text = "push_field_broadcast").assertIsDisplayed()
+        onNodeWithText(text = "push_type_notification_description").assertIsDisplayed()
         onNodeWithText(text = "push_field_title").assertIsDisplayed()
         onNodeWithText(text = "push_field_description").assertIsDisplayed()
         onNodeWithText(text = "push_send").assertIsDisplayed()
@@ -69,25 +71,31 @@ class PushScreenTest: TestCase() {
         waitUntil { pushScreenStore.state.sent != null }
         assertEquals(expected = 1, actual = pushScreenStore.state.sent)
 
-        pushScreenStore.send(action = PushScreenAction.SelectType(type = PushPayloadType.FLAGS))
+        pushScreenStore.send(action = PushScreenAction.SelectType(type = PushPayloadType.SYNC))
         pushScreenStore.send(action = PushScreenAction.ToggleBroadcast(value = true))
+        waitForIdle()
+        onNodeWithText(text = "push_type_sync_description").assertIsDisplayed()
         pushScreenStore.send(action = PushScreenAction.Send)
         waitUntil { pushScreenStore.state.sent != null }
-        assertEquals(expected = 1, actual = pushScreenStore.state.sent)
-
-        pushScreenStore.send(action = PushScreenAction.SelectType(type = PushPayloadType.CONFIGS))
-        pushScreenStore.send(action = PushScreenAction.Send)
-        waitUntil { pushScreenStore.state.sent != null }
-        assertEquals(expected = 1, actual = pushScreenStore.state.sent)
-
-        pushScreenStore.send(action = PushScreenAction.SelectType(type = PushPayloadType.TRANSLATIONS))
-        pushScreenStore.send(action = PushScreenAction.Send)
-        waitUntil { pushScreenStore.state.sent != null }
-        assertEquals(expected = 1, actual = pushScreenStore.state.sent)
+        assertEquals(expected = 3, actual = pushScreenStore.state.sent)
 
         pushScreenStore.send(action = PushScreenAction.SelectType(type = PushPayloadType.RESET))
+        waitForIdle()
+        onNodeWithText(text = "push_type_reset_description").assertIsDisplayed()
         pushScreenStore.send(action = PushScreenAction.Send)
+        waitForIdle()
+        onNodeWithTag(testTag = "push_reset_dialog").assertIsDisplayed()
+        assertNull(actual = pushScreenStore.state.sent)
+
+        pushScreenStore.send(action = PushScreenAction.DismissReset)
+        waitForIdle()
+        onNodeWithTag(testTag = "push_reset_dialog").assertDoesNotExist()
+        assertNull(actual = pushScreenStore.state.sent)
+
+        pushScreenStore.send(action = PushScreenAction.Send)
+        pushScreenStore.send(action = PushScreenAction.ConfirmReset)
         waitUntil { pushScreenStore.state.sent != null }
+        onNodeWithTag(testTag = "push_reset_dialog").assertDoesNotExist()
         assertEquals(expected = 1, actual = pushScreenStore.state.sent)
     }
 }

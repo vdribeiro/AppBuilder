@@ -14,6 +14,7 @@ import com.app.builder.ui.component.button.UserItem
  * @property selectedUsers Users currently selected as recipients, when not broadcasting.
  * @property notificationTitle Notification title.
  * @property notificationDescription Notification description.
+ * @property confirmingReset Whether the reset confirmation dialog is shown.
  * @property sending Whether a send request is currently in flight.
  * @property sent Number of pushes successfully sent, or `null` if none have been sent yet.
  */
@@ -24,6 +25,7 @@ data class PushScreenState(
     val selectedUsers: ImmutableList<UserItem> = persistentListOf(),
     val notificationTitle: String = "",
     val notificationDescription: String = "",
+    val confirmingReset: Boolean = false,
     val sending: Boolean = false,
     val sent: Int? = null,
 )
@@ -60,6 +62,10 @@ sealed interface PushScreenAction {
      * @param value New description value.
      */
     data class UpdateDescription(val value: String): PushScreenAction
-    /** Triggers sending the composed push payload(s). */
+    /** Sends the composed push payload(s), or shows the reset confirmation dialog when the type is [PushPayloadType.RESET]. */
     data object Send: PushScreenAction
+    /** Sends the reset push payload(s) and hides the reset confirmation dialog. */
+    data object ConfirmReset: PushScreenAction
+    /** Hides the reset confirmation dialog without sending. */
+    data object DismissReset: PushScreenAction
 }

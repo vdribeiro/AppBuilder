@@ -28,7 +28,7 @@ import com.app.builder.ui.getTranslation
 
 /**
  * Renders a form for composing and sending a push payload:
- * a type selector, a broadcast toggle, notification title/description fields, and a user multi-selector (when not broadcasting), and a send button.
+ * a type selector, a broadcast toggle, a description of the selected type, notification title/description fields, a send button, and a user multi-selector (when not broadcasting).
  *
  * @param modifier Modifier applied to the root layout.
  * @param type Currently selected push payload type.
@@ -99,6 +99,8 @@ fun PushForm(
             }
         }
 
+        Text(text = getTranslation(key = type.descriptionKey()), style = typography.bodyMedium)
+
         if (type == PushPayloadType.NOTIFICATION) {
             Divider()
 
@@ -123,14 +125,6 @@ fun PushForm(
             }
         }
 
-        if (!broadcast) {
-            UserMultiSelector(
-                users = users,
-                selectedUsers = selectedUsers,
-                onUserToggled = onUserToggled
-            )
-        }
-
         Button(
             modifier = Modifier.fillMaxWidth(),
             loading = sending,
@@ -139,7 +133,26 @@ fun PushForm(
         )
 
         sent?.let { Text(text = getTranslation(key = "push_sent", args = arrayOf(it.toString())), style = typography.bodyMedium) }
+
+        if (!broadcast) {
+            UserMultiSelector(
+                users = users,
+                selectedUsers = selectedUsers,
+                onUserToggled = onUserToggled
+            )
+        }
     }
+}
+
+/**
+ * Returns the translation key of the text describing this push payload type.
+ *
+ * @return The translation key.
+ */
+private fun PushPayloadType.descriptionKey(): String = when (this) {
+    PushPayloadType.NOTIFICATION -> "push_type_notification_description"
+    PushPayloadType.SYNC -> "push_type_sync_description"
+    PushPayloadType.RESET -> "push_type_reset_description"
 }
 
 @PreviewLightDark
