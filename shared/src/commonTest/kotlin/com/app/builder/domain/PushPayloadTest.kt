@@ -19,9 +19,8 @@ class PushPayloadTest: TestCase() {
     private val payloads: List<Pair<PushPayload, String>> = listOf(
         FakeData.notification to "notification",
         FakeData.entityNotification to "entity_notification",
-        PushPayload.Flags() to "flags",
-        PushPayload.Configs() to "configs",
         PushPayload.Translations() to "translations",
+        PushPayload.Sync() to "sync",
         PushPayload.Reset() to "reset",
     )
 
@@ -65,11 +64,10 @@ class PushPayloadTest: TestCase() {
     /** Verifies the signal payloads default their titles to their own type names and their descriptions to empty. */
     @Test
     fun signalPayloadDefaults() = runUnitTest {
-        assertEquals(expected = "flags", actual = PushPayload.Flags().title)
-        assertEquals(expected = "configs", actual = PushPayload.Configs().title)
         assertEquals(expected = "translations", actual = PushPayload.Translations().title)
+        assertEquals(expected = "sync", actual = PushPayload.Sync().title)
         assertEquals(expected = "reset", actual = PushPayload.Reset().title)
-        listOf(PushPayload.Flags(), PushPayload.Configs(), PushPayload.Translations(), PushPayload.Reset()).forEach { payload ->
+        listOf(PushPayload.Translations(), PushPayload.Sync(), PushPayload.Reset()).forEach { payload ->
             assertEquals(expected = "", actual = payload.description)
             assertNull(actual = payload.userUuid)
         }

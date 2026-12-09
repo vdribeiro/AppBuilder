@@ -77,7 +77,7 @@ class PushScreenTest: TestCase() {
         onNodeWithText(text = "push_type_sync_description").assertIsDisplayed()
         pushScreenStore.send(action = PushScreenAction.Send)
         waitUntil { pushScreenStore.state.sent != null }
-        assertEquals(expected = 3, actual = pushScreenStore.state.sent)
+        assertEquals(expected = 1, actual = pushScreenStore.state.sent)
 
         pushScreenStore.send(action = PushScreenAction.SelectType(type = PushPayloadType.RESET))
         waitForIdle()

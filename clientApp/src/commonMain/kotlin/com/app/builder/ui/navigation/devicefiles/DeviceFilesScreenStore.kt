@@ -16,7 +16,7 @@ import com.app.builder.ui.component.list.DeviceFileItem
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the device files screen, listing the application's own files, handing them over to the platform when opened and deleting the ones of the cache directory.
+ * Store backing the device files screen, listing the application's own files, handing them over to the platform when opened and deleting the ones it saved for the user in the cache directory.
  *
  * @param state The initial [DeviceFilesScreenState].
  */
@@ -40,15 +40,16 @@ class DeviceFilesScreenStore(
     }
 
     /**
-     * Lists the files held in the application's cache directory and the ones held in its data directory, each newest first.
+     * Lists the files the application saved for the user in its cache directory, and the other files of that directory together with the ones of its data directory, each newest first.
      *
      * @return The [Job] representing this execution.
      */
     private fun setup(): Job = launch(id = "setup", context = Dispatcher.IO) {
         Telemetry.info(tag = TAG, message = "Setup")
 
-        val files = listFiles(path = appCachePath).toDeviceFileItems()
-        val systemFiles = listFiles(path = appDataPath).toDeviceFileItems()
+        val [userFiles, libraryFiles] = listFiles(path = appCachePath).partition { it.isUserFile() }
+        val files = userFiles.toDeviceFileItems()
+        val systemFiles = (libraryFiles + listFiles(path = appDataPath)).toDeviceFileItems()
 
         updateState { it.copy(files = files, systemFiles = systemFiles) }
     }
@@ -65,7 +66,7 @@ class DeviceFilesScreenStore(
         Telemetry.info(tag = TAG, message = "Delete file ${file.name}")
 
         val deleted = deleteCacheFile(path = file.path)
-        val files = listFiles(path = appCachePath).toDeviceFileItems()
+        val files = listFiles(path = appCachePath).filter { it.isUserFile() }.toDeviceFileItems()
 
         updateState { it.copy(files = files, message = if (deleted) null else "device_file_unable_to_delete") }
     }

@@ -30,7 +30,7 @@ class BroadcastServiceTest: TestCase() {
     }
 
     /** The broadcast payload fixture, addressed to no particular user. */
-    private val broadcast = PushPayload.Flags()
+    private val broadcast = PushPayload.Sync()
 
     /** Number of broadcast stream connections received by the mock server. */
     private val broadcastConnections = MutableStateFlow(value = 0)

@@ -2,6 +2,7 @@ package com.app.builder.ui.navigation.devicefiles
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.DeviceFile
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.session.SessionState
@@ -151,5 +153,15 @@ class DeviceFilesScreenTest: TestCase() {
         store.send(action = DeviceFilesScreenAction.Refresh)
         waitForIdle()
         assertTrue(actual = store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path })
+    }
+
+    /** Verifies that only the photos and videos of the camera count as files saved for the user, and that what libraries keep in the cache directory does not. */
+    @Test
+    fun onlyCameraFilesAreUserFiles() = runUnitTest {
+        val userFiles = listOf("photo_1700000000000.jpg", "video_1700000000000.mp4", "video_1700000000000.mov")
+        val libraryFiles = listOf("app.db.lck", "journal", "0a1b2c3d4e5f67890a1b2c3d4e5f6789.0", "my_photo_.jpg")
+
+        userFiles.forEach { assertTrue(actual = DeviceFile(path = "/cache/$it", name = it, size = 1L, modifiedAt = null).isUserFile(), message = it) }
+        libraryFiles.forEach { assertFalse(actual = DeviceFile(path = "/cache/$it", name = it, size = 1L, modifiedAt = null).isUserFile(), message = it) }
     }
 }

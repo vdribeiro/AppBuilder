@@ -2,6 +2,7 @@ package com.app.builder.ui.navigation.devicefiles
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import com.app.builder.data.storage.DeviceFile
 import com.app.builder.ui.component.list.DeviceFileItem
 
 /** Actions that can be dispatched to a device files store. */
@@ -38,18 +39,31 @@ sealed interface DeviceFilesScreenAction {
  * @property translationKey The translation key of the tab's label.
  */
 enum class DeviceFilesTab(val translationKey: String) {
-    /** The files of the cache directory, which can be deleted. */
+    /** The files the application saved for the user in the cache directory, which can be deleted. */
     FILES(translationKey = "device_file_tab_files"),
-    /** The files of the data directory, which cannot be deleted. */
+    /** The other files of the cache directory and the files of the data directory, which cannot be deleted. */
     SYSTEM(translationKey = "device_file_tab_system")
 }
+
+/** The prefixes of the names of the files the application saves for the user in the cache directory. */
+private val userFilePrefixes = listOf(
+    "photo_",
+    "video_"
+)
+
+/**
+ * Checks if a file of the cache directory was saved by the application for the user, as opposed to one a library keeps there for itself.
+ *
+ * @return `true` for a user file, `false` otherwise.
+ */
+internal fun DeviceFile.isUserFile(): Boolean = userFilePrefixes.any { name.startsWith(prefix = it) }
 
 /**
  * State of the device files screen, holding the files found in the application's directories.
  *
  * @property tab The tab shown.
- * @property files Files of the cache directory, newest first.
- * @property systemFiles Files of the data directory, newest first.
+ * @property files Files the application saved for the user in the cache directory, newest first.
+ * @property systemFiles The other files of the cache directory and the files of the data directory, newest first.
  * @property deleting The file waiting for the user to confirm its deletion, or null when none is.
  * @property message Message shown to the user, or null when there is nothing to report.
  */

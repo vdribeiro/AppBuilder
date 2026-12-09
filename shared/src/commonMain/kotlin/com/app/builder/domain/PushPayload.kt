@@ -62,40 +62,6 @@ sealed interface PushPayload {
     ): PushPayload
 
     /**
-     * Indicative of a flags update.
-     *
-     * @property uuid The unique identifier for this notification.
-     * @property userUuid The unique identifier for the user associated with this notification.
-     * @property title The title of the notification.
-     * @property description The description of the notification.
-     */
-    @Serializable
-    @SerialName(value = "flags")
-    data class Flags(
-        override val uuid: Uuid = uuid(),
-        override val userUuid: Uuid? = null,
-        override val title: String = "flags",
-        override val description: String = "",
-    ): PushPayload
-
-    /**
-     * Indicative of a configs update.
-     *
-     * @property uuid The unique identifier for this notification.
-     * @property userUuid The unique identifier for the user associated with this notification.
-     * @property title The title of the notification.
-     * @property description The description of the notification.
-     */
-    @Serializable
-    @SerialName(value = "configs")
-    data class Configs(
-        override val uuid: Uuid = uuid(),
-        override val userUuid: Uuid? = null,
-        override val title: String = "configs",
-        override val description: String = "",
-    ): PushPayload
-
-    /**
      * Indicative of a translations update.
      *
      * @property uuid The unique identifier for this notification.
@@ -109,6 +75,23 @@ sealed interface PushPayload {
         override val uuid: Uuid = uuid(),
         override val userUuid: Uuid? = null,
         override val title: String = "translations",
+        override val description: String = "",
+    ): PushPayload
+
+    /**
+     * Request a sync.
+     *
+     * @property uuid The unique identifier for this notification.
+     * @property userUuid The unique identifier for the user associated with this notification.
+     * @property title The title of the notification.
+     * @property description The description of the notification.
+     */
+    @Serializable
+    @SerialName(value = "sync")
+    data class Sync(
+        override val uuid: Uuid = uuid(),
+        override val userUuid: Uuid? = null,
+        override val title: String = "sync",
         override val description: String = "",
     ): PushPayload
 

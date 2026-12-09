@@ -29,7 +29,7 @@ class BroadcastTest: TestCase() {
         installRouting()
 
         val client = createClient(token = null)
-        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Broadcast), body = PushPayload.Flags()).status)
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Broadcast), body = PushPayload.Sync()).status)
 
         val authenticatedClient = createClient(token = adminBearerToken.accessToken)
         assertEquals(
@@ -43,7 +43,7 @@ class BroadcastTest: TestCase() {
             expected = HttpStatusCode.OK,
             actual = authenticatedClient.post(
                 request = HttpRequest(url = URL.Broadcast),
-                body = PushPayload.Flags() as PushPayload
+                body = PushPayload.Sync() as PushPayload
             ).status
         )
 
@@ -54,7 +54,7 @@ class BroadcastTest: TestCase() {
                 launch {
                     authenticatedClient.post(
                         request = HttpRequest(url = URL.Broadcast),
-                        body = PushPayload.Flags() as PushPayload
+                        body = PushPayload.Sync() as PushPayload
                     )
                 }
             }
@@ -87,7 +87,7 @@ class BroadcastTest: TestCase() {
 
         val client = createClient(token = adminBearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.BroadcastSubscribe), body = DeviceToken(deviceUuid = null, token = "fcmToken")).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Broadcast), body = PushPayload.Flags() as PushPayload).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Broadcast), body = PushPayload.Sync() as PushPayload).status)
     }
 
     /** Verifies that, while only the broadcast stream flag is on, the subscribe route is not found and the publish route still answers. */
@@ -98,7 +98,7 @@ class BroadcastTest: TestCase() {
 
         val client = createClient(token = adminBearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.NotFound, actual = client.post(request = HttpRequest(url = URL.BroadcastSubscribe), body = DeviceToken(deviceUuid = null, token = "fcmToken")).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Broadcast), body = PushPayload.Flags() as PushPayload).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Broadcast), body = PushPayload.Sync() as PushPayload).status)
     }
 
     /** Verifies that subscribing a device token to the broadcast topic succeeds without authentication and rejects an invalid body. */
@@ -120,6 +120,6 @@ class BroadcastTest: TestCase() {
 
         // FakeData.user has no permission at all for the notification entity type.
         val client = createClient(token = bearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = HttpRequest(url = URL.Broadcast), body = PushPayload.Flags() as PushPayload).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = HttpRequest(url = URL.Broadcast), body = PushPayload.Sync() as PushPayload).status)
     }
 }

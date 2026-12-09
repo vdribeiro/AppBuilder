@@ -3,6 +3,7 @@ package com.app.builder.domain.push
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.uuid.Uuid
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
@@ -29,28 +30,6 @@ class PayloadManagerTest: TestCase() {
     private suspend fun handlePushPayload(payload: PushPayload) =
         (dependency.get().payloadService as PayloadManager).handlePushPayload(payload = payload)
 
-    /** Verifies that handling a [PushPayload.Flags] payload queues a GET job for client feature flags. */
-    @Test
-    fun handleFlagsPayload() = runUnitTest {
-        val jobDao = dependency.get().database.jobQueries
-
-        handlePushPayload(payload = PushPayload.Flags())
-        val jobs = jobDao.getJobsByState(states = Job.State.entries).awaitAsList()
-
-        assertNotNull(actual = jobs.find { it.entityType == EntityType.CLIENT_FLAG && it.type == Job.Type.GET })
-    }
-
-    /** Verifies that handling a [PushPayload.Configs] payload queues a GET job for client remote configs. */
-    @Test
-    fun handleConfigsPayload() = runUnitTest {
-        val jobDao = dependency.get().database.jobQueries
-
-        handlePushPayload(payload = PushPayload.Configs())
-        val jobs = jobDao.getJobsByState(states = Job.State.entries).awaitAsList()
-
-        assertNotNull(actual = jobs.find { it.entityType == EntityType.CLIENT_CONFIG && it.type == Job.Type.GET })
-    }
-
     /** Verifies that handling a [PushPayload.Translations] payload queues a GET job for translations. */
     @Test
     fun handleTranslationsPayload() = runUnitTest {
@@ -60,6 +39,22 @@ class PayloadManagerTest: TestCase() {
         val jobs = jobDao.getJobsByState(states = Job.State.entries).awaitAsList()
 
         assertNotNull(actual = jobs.find { it.entityType == EntityType.TRANSLATION && it.type == Job.Type.GET })
+    }
+
+    /** Verifies that handling a [PushPayload.Sync] payload queues GET jobs for the flags, the configs, the translations, the users and the entities whose flag is on, and none for an entity whose flag is off. */
+    @Test
+    fun handleSyncPayload() = runUnitTest {
+        ClientFlags.set { it.copy(tasks = true) }
+        val jobDao = dependency.get().database.jobQueries
+        loginAdmin()
+
+        handlePushPayload(payload = PushPayload.Sync(userUuid = FakeData.adminUser.uuid))
+        val jobs = jobDao.getJobsByState(states = Job.State.entries).awaitAsList().filter { it.type == Job.Type.GET }
+
+        listOf(EntityType.CLIENT_FLAG, EntityType.CLIENT_CONFIG, EntityType.TRANSLATION, EntityType.USER, EntityType.TASK).forEach { entityType ->
+            assertNotNull(actual = jobs.find { it.entityType == entityType }, message = entityType.name)
+        }
+        assertNull(actual = jobs.find { it.entityType == EntityType.TIME_PUNCH })
     }
 
     /** The entity types whose entity notifications sync the notified entity. */

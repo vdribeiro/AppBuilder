@@ -106,14 +106,13 @@ class PushScreenStore(
 
     /**
      * Maps this state's selected [type] to the matching [PushPayload]s for the given [userUuid].
-     * [PushPayloadType.SYNC] gives a flags, a configs and a translations payload.
      *
      * @param userUuid The recipient's UUID, or `null` to target all users.
      * @return The built [PushPayload]s.
      */
     private fun PushScreenState.toPushPayloads(userUuid: Uuid?): List<PushPayload> = when (type) {
         PushPayloadType.NOTIFICATION -> listOf(PushPayload.Notification(userUuid = userUuid, title = notificationTitle, description = notificationDescription))
-        PushPayloadType.SYNC -> listOf(PushPayload.Flags(userUuid = userUuid), PushPayload.Configs(userUuid = userUuid), PushPayload.Translations(userUuid = userUuid))
+        PushPayloadType.SYNC -> listOf(PushPayload.Sync(userUuid = userUuid))
         PushPayloadType.RESET -> listOf(PushPayload.Reset(userUuid = userUuid))
     }
 
