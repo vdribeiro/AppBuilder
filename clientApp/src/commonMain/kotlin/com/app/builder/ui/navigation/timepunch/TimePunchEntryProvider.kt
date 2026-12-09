@@ -11,7 +11,8 @@ import com.app.builder.ui.component.user.userLinkPickerStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.detail
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.list
 
 /**
  * The time punch routes.
@@ -19,7 +20,7 @@ import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
  * @param useCases The use cases.
  */
 fun EntryProviderScope<NavKey>.timePunchProvider(useCases: UseCases) {
-    entry<Screen.TimePunchList>(metadata = split()) {
+    entry<Screen.TimePunchList>(metadata = list(group = "time_punch")) {
         val router = LocalRouter.current
         TimePunchListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
@@ -36,7 +37,7 @@ fun EntryProviderScope<NavKey>.timePunchProvider(useCases: UseCases) {
             }
         )
     }
-    entry<Screen.TimePunchDetail>(metadata = split()) {
+    entry<Screen.TimePunchDetail>(metadata = detail(group = "time_punch")) {
         val router = LocalRouter.current
         TimePunchDetailScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },

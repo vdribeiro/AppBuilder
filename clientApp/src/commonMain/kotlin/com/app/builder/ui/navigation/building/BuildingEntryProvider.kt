@@ -15,7 +15,8 @@ import com.app.builder.ui.component.user.userLinkPickerStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.detail
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.list
 
 /**
  * The building routes.
@@ -23,7 +24,7 @@ import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
  * @param useCases The use cases.
  */
 fun EntryProviderScope<NavKey>.buildingProvider(useCases: UseCases) {
-    entry<Screen.BuildingList>(metadata = split()) {
+    entry<Screen.BuildingList>(metadata = list(group = "building")) {
         val router = LocalRouter.current
         BuildingListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
@@ -31,7 +32,7 @@ fun EntryProviderScope<NavKey>.buildingProvider(useCases: UseCases) {
             store = viewModel { BuildingListScreenStore(router = router, state = BuildingListScreenState(), buildingUseCases = useCases.buildingUseCases) }
         )
     }
-    entry<Screen.BuildingDetail>(metadata = split()) {
+    entry<Screen.BuildingDetail>(metadata = detail(group = "building")) {
         val router = LocalRouter.current
         BuildingDetailScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },

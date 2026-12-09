@@ -422,7 +422,7 @@ class NavigationTest: TestCase() {
         waitUntil { runCatching { onNodeWithTag(testTag = "registry_list").count(count = 1) }.isSuccess }
     }
 
-    /** Verifies that the design routes navigate between their sections and back to the app's authenticated landing screen. */
+    /** Verifies that the design routes navigate between their sections and back to the app's authenticated landing screen, each on top of the back stack. */
     @Test
     fun designRoutesNavigate() = runUITest {
         val authenticatedUseCases = dependency.get()
@@ -436,25 +436,79 @@ class NavigationTest: TestCase() {
         }
         waitForIdle()
 
-        onNodeWithText(text = "navigation_design_colors").performClick()
-        waitForIdle()
-        assertEquals(expected = listOf(Screen.DesignColors), actual = router.backStack.toList())
+        val opened = mutableListOf<Any>(Screen.DesignComponents)
+        mapOf(
+            "navigation_design_colors" to Screen.DesignColors,
+            "navigation_design_shapes" to Screen.DesignShapes,
+            "navigation_design_typography" to Screen.DesignTypography,
+            "navigation_design_components" to Screen.DesignComponents,
+            "navigation_app" to authenticatedScreen,
+        ).forEach { (text, screen) ->
+            onNodeWithText(text = text).performClick()
+            waitForIdle()
+            opened.add(element = screen)
 
-        onNodeWithText(text = "navigation_design_shapes").performClick()
-        waitForIdle()
-        assertEquals(expected = listOf(Screen.DesignShapes), actual = router.backStack.toList())
+            assertEquals(expected = opened, actual = router.backStack.toList<Any>(), message = text)
+        }
+    }
 
-        onNodeWithText(text = "navigation_design_typography").performClick()
-        waitForIdle()
-        assertEquals(expected = listOf(Screen.DesignTypography), actual = router.backStack.toList())
+    /** Verifies that going back or to the landing screen pops the top screen when there is one below it, and opens the authenticated landing screen in place of a lone screen, which is the user profile while the home flag is off. */
+    @Test
+    fun backOrLandingFallsBackToTheLandingScreen() = runUITest {
+        router.navigate(screen = Screen.TaskList)
+        router.navigate(screen = Screen.UserList)
 
-        onNodeWithText(text = "navigation_design_components").performClick()
-        waitForIdle()
-        assertEquals(expected = listOf(Screen.DesignComponents), actual = router.backStack.toList())
+        router.backOrLanding()
+        assertEquals(expected = listOf<Any>(Screen.TaskList), actual = router.backStack.toList<Any>())
 
-        onNodeWithText(text = "navigation_app").performClick()
+        router.backOrLanding()
+        assertEquals(expected = listOf<Any>(authenticatedScreen), actual = router.backStack.toList<Any>())
+
+        ClientFlags.set { it.copy(home = false, userProfile = true) }
+        router.navigate(screen = Screen.TaskList, option = Router.NavOption.CLEAR)
+        router.backOrLanding()
+        assertEquals(expected = listOf<Any>(Screen.UserProfile), actual = router.backStack.toList<Any>())
+    }
+
+    /** Verifies that going back to a list is rendered when the same list is lower in the back stack beside one of its details, in a narrow and in a wide window. */
+    @Test
+    fun backToAListShownBesideADetailBelowIsRendered() = runUITest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        authenticatedUseCases.taskUseCases.upsertTask(task = FakeData.task)
+        var splitScreen by mutableStateOf(value = false)
+        router.navigate(screen = Screen.Home)
+
+        setUI {
+            CompositionLocalProvider(LocalSplitScreen provides splitScreen) {
+                AuthenticatedNavigation(useCases = authenticatedUseCases, account = FakeData.adminAccount)
+            }
+        }
         waitForIdle()
-        assertEquals(expected = listOf(authenticatedScreen), actual = router.backStack.toList())
+
+        listOf(false, true).forEach { split ->
+            splitScreen = split
+            router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR)
+            waitForIdle()
+
+            router.navigate(screen = Screen.TaskList)
+            waitForIdle()
+            router.navigate(screen = Screen.TaskDetail(uuid = FakeData.task.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
+            waitForIdle()
+            router.navigate(screen = Screen.TaskList)
+            waitForIdle()
+            router.navigate(screen = Screen.Configs)
+            waitForIdle()
+            router.back()
+            waitForIdle()
+
+            assertEquals(expected = Screen.TaskList, actual = router.backStack.lastOrNull(), message = "split=$split")
+            onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
+            onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
+            onNodeWithTag(testTag = "task_list").assertIsDisplayed()
+        }
     }
 
     /** Verifies that a back stack holding duplicate and circular screens renders and pops back without crashing. */

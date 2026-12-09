@@ -38,8 +38,8 @@ import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.media.CameraPreview
 import com.app.builder.ui.navigation.LocalRouter
-import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
+import com.app.builder.ui.navigation.backOrLanding
 import com.app.builder.ui.permission.LocalPermissionManager
 import com.app.builder.ui.permission.Permission
 import com.app.builder.ui.screen.Screen
@@ -67,7 +67,7 @@ fun CameraScreen(
     var permissionDenied by remember { mutableStateOf(value = false) }
 
     Screen(
-        onBackClick = { router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR) },
+        onBackClick = { router.backOrLanding() },
         topBar = { ActionBar(sessionStore = sessionStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.CAMERA) },
         snackbarHost = {

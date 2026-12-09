@@ -16,7 +16,8 @@ import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.navigation.account.AccountDetailScreen
 import com.app.builder.ui.navigation.account.AccountDetailScreenState
 import com.app.builder.ui.navigation.account.AccountDetailScreenStore
-import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.detail
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.list
 
 /**
  * The user routes.
@@ -24,7 +25,7 @@ import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
  * @param useCases The use cases.
  */
 fun EntryProviderScope<NavKey>.userProvider(useCases: UseCases) {
-    entry<Screen.UserList>(metadata = split()) {
+    entry<Screen.UserList>(metadata = list(group = "user")) {
         val router = LocalRouter.current
         UserListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
@@ -32,7 +33,7 @@ fun EntryProviderScope<NavKey>.userProvider(useCases: UseCases) {
             store = viewModel { UserListScreenStore(router = router, state = UserListScreenState(), userUseCases = useCases.userUseCases) }
         )
     }
-    entry<Screen.UserDetail>(metadata = split()) {
+    entry<Screen.UserDetail>(metadata = detail(group = "user")) {
         val router = LocalRouter.current
         UserDetailScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
@@ -56,7 +57,7 @@ fun EntryProviderScope<NavKey>.userProvider(useCases: UseCases) {
             }
         )
     }
-    entry<Screen.AccountDetail>(metadata = split()) {
+    entry<Screen.AccountDetail>(metadata = detail(group = "user")) {
         val router = LocalRouter.current
         AccountDetailScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },

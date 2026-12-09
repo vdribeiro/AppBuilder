@@ -2,13 +2,15 @@ package com.app.builder.ui.navigation
 
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -28,10 +30,16 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.app.builder.ui.modifier.MouseClick
 import com.app.builder.ui.modifier.onMouseClick
-import com.app.builder.ui.navigation.scene.SplitSceneStrategy
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy
 
 /** CompositionLocal providing the current [Router]. */
 val LocalRouter: ProvidableCompositionLocal<Router> = staticCompositionLocalOf { NoOpRouter() }
+
+/**
+ * The transition between scenes: a fade lasting one millisecond, which is not noticeable.
+ * [NavDisplay] forgets the scenes it has rendered only when a transition finishes, and a transition of no duration never does, leaving a scene that is no longer shown to keep an entry from being rendered where it is shown.
+ */
+private val shortestTransition: ContentTransform = fadeIn(animationSpec = tween(durationMillis = 1)) togetherWith fadeOut(animationSpec = tween(durationMillis = 1))
 
 /**
  * Hosts the application navigation stack and renders the active screen.
@@ -47,7 +55,7 @@ fun Navigation(
     entryProviderScope: EntryProviderScope<NavKey>.() -> Unit
 ) {
     val router = LocalRouter.current
-    val splitSceneStrategy = remember { SplitSceneStrategy<NavKey>() }
+    val listDetailSceneStrategy = remember { ListDetailSceneStrategy<NavKey>() }
     val entryProvider = fallbackEntryProvider(fallbackScreen = fallbackScreen, entryProviderScope = entryProviderScope)
     NavDisplay(
         modifier = modifier
@@ -55,11 +63,11 @@ fun Navigation(
             .imePadding(),
         onBack = { router.back() },
         backStack = router.backStack,
-        transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-        popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-        predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+        transitionSpec = { shortestTransition },
+        popTransitionSpec = { shortestTransition },
+        predictivePopTransitionSpec = { shortestTransition },
         sceneStrategies = listOf(
-            splitSceneStrategy,
+            listDetailSceneStrategy,
         ),
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),

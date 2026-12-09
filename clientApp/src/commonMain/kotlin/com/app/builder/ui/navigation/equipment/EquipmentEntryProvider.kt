@@ -13,7 +13,8 @@ import com.app.builder.ui.component.user.userLinkPickerStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.detail
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.list
 
 /**
  * The equipment routes.
@@ -21,7 +22,7 @@ import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
  * @param useCases The use cases.
  */
 fun EntryProviderScope<NavKey>.equipmentProvider(useCases: UseCases) {
-    entry<Screen.EquipmentList>(metadata = split()) {
+    entry<Screen.EquipmentList>(metadata = list(group = "equipment")) {
         val router = LocalRouter.current
         EquipmentListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
@@ -29,7 +30,7 @@ fun EntryProviderScope<NavKey>.equipmentProvider(useCases: UseCases) {
             store = viewModel { EquipmentListScreenStore(router = router, state = EquipmentListScreenState(), equipmentUseCases = useCases.equipmentUseCases) }
         )
     }
-    entry<Screen.EquipmentDetail>(metadata = split()) {
+    entry<Screen.EquipmentDetail>(metadata = detail(group = "equipment")) {
         val router = LocalRouter.current
         EquipmentDetailScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },

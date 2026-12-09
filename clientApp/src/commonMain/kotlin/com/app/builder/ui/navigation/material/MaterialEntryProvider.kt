@@ -11,7 +11,8 @@ import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.detail
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.list
 
 /**
  * The material routes.
@@ -19,7 +20,7 @@ import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
  * @param useCases The use cases.
  */
 fun EntryProviderScope<NavKey>.materialProvider(useCases: UseCases) {
-    entry<Screen.MaterialList>(metadata = split()) {
+    entry<Screen.MaterialList>(metadata = list(group = "material")) {
         val router = LocalRouter.current
         MaterialListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
@@ -27,7 +28,7 @@ fun EntryProviderScope<NavKey>.materialProvider(useCases: UseCases) {
             store = viewModel { MaterialListScreenStore(router = router, state = MaterialListScreenState(), materialUseCases = useCases.materialUseCases) }
         )
     }
-    entry<Screen.MaterialDetail>(metadata = split()) {
+    entry<Screen.MaterialDetail>(metadata = detail(group = "material")) {
         val router = LocalRouter.current
         MaterialDetailScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },

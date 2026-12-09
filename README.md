@@ -676,7 +676,7 @@ Screens use a custom **MVI Store**: each has a `{Screen}Store` and a `{Screen}Sc
 A screen without a registered entry, whether restored from a saved backstack or no longer registered because a flag or permission changed while it is shown, shows the fallback screen's content in its place.
 The backstack is left as it is, so the screen shows its own content again once it is registered.
 
-**Scene strategies** decide how backstack entries become what's on screen. `SplitSceneStrategy` groups the top two entries into a side-by-side `SplitScene` when both carry the split metadata and `LocalSplitScreen` says the window is wide enough.
+**Scene strategies** decide how backstack entries become what's on screen. `ListDetailSceneStrategy` shows a detail entry beside the list entry of its group in a side-by-side `ListDetailScene`, when the top entry is marked as a detail, the list of the same group is below it with only details of that group in between, and `LocalSplitScreen` says the window is wide enough.
 The same navigation code produces a stacked flow on a phone and a list-detail layout on a tablet or desktop.
 
 `App` picks between `LoadingNavigation`, `UnauthenticatedNavigation` and `AuthenticatedNavigation` based on app state. The `splash`, `home` and `error` screens are thin placeholders, so replacing one means editing its composable, not wiring a new destination.
@@ -1617,7 +1617,7 @@ Declarations that resolve to a distinct implementation per source set:
 * **devicelocation**, **media**, **nfc**: Composable providers with registered lifecycles, plus `CameraPreview`.
 * **lifecycle** `Lifecycle`: Foreground/background callbacks with an optional recomposition key.
 * **modifier**: `PointerListener` (taps and clicks), `KeyListener` (keys and key sequences).
-* **navigation**: `Router`, `Navigator`, `NoOpRouter`, `Routing` (provides `LocalRouter`), and **scene** strategies like `SplitScene`.
+* **navigation**: `Router`, `Navigator`, `NoOpRouter`, `Routing` (provides `LocalRouter`), and **scene** strategies like `ListDetailScene`.
 * **push** `Push`: Lifecycle registers for the push and broadcast managers.
 * **permission** `PermissionManager`: Checks and requests `Permission`s. Provides `LocalPermissionManager`.
 * **screen** `Screen`: Foundational wrapper. Provides `LocalScaffold`.

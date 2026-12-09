@@ -37,8 +37,7 @@ import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.media.rememberSound
 import com.app.builder.ui.navigation.LocalRouter
-import com.app.builder.ui.navigation.Router
-import com.app.builder.ui.navigation.Screen
+import com.app.builder.ui.navigation.backOrLanding
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
@@ -67,7 +66,7 @@ fun AudioScreen(
     val playSounds = AudioResource.sounds.map { rememberSound(soundEffects = soundEffects, sound = it.path) }
 
     Screen(
-        onBackClick = { router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR) },
+        onBackClick = { router.backOrLanding() },
         topBar = { ActionBar(sessionStore = sessionStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.AUDIO) },
     ) {

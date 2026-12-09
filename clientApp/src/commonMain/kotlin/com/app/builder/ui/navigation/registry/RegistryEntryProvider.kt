@@ -13,7 +13,8 @@ import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.detail
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.list
 
 /**
  * The registry routes, which have no add or edit actions since registries are read-only.
@@ -21,7 +22,7 @@ import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
  * @param useCases The use cases.
  */
 fun EntryProviderScope<NavKey>.registryProvider(useCases: UseCases) {
-    entry<Screen.RegistryList>(metadata = split()) {
+    entry<Screen.RegistryList>(metadata = list(group = "registry")) {
         val router = LocalRouter.current
         RegistryListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
@@ -29,7 +30,7 @@ fun EntryProviderScope<NavKey>.registryProvider(useCases: UseCases) {
             store = viewModel { RegistryListScreenStore(router = router, state = RegistryListScreenState(), registryUseCases = useCases.registryUseCases) }
         )
     }
-    entry<Screen.RegistryDetail>(metadata = split()) {
+    entry<Screen.RegistryDetail>(metadata = detail(group = "registry")) {
         RegistryDetailScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = filtersStore(),

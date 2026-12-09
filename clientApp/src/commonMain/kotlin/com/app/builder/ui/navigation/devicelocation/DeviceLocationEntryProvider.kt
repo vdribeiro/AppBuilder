@@ -9,7 +9,8 @@ import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.detail
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.list
 
 /**
  * The device location routes.
@@ -17,7 +18,7 @@ import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
  * @param useCases The use cases.
  */
 fun EntryProviderScope<NavKey>.deviceLocationProvider(useCases: UseCases) {
-    entry<Screen.DeviceLocationList>(metadata = split()) {
+    entry<Screen.DeviceLocationList>(metadata = list(group = "device_location")) {
         val router = LocalRouter.current
         DeviceLocationListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
@@ -33,7 +34,7 @@ fun EntryProviderScope<NavKey>.deviceLocationProvider(useCases: UseCases) {
             }
         )
     }
-    entry<Screen.DeviceLocationDetail>(metadata = split()) {
+    entry<Screen.DeviceLocationDetail>(metadata = detail(group = "device_location")) {
         val router = LocalRouter.current
         DeviceLocationDetailScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },

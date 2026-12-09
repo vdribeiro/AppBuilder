@@ -9,7 +9,8 @@ import com.app.builder.ui.component.task.taskFiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.detail
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.list
 
 /**
  * The task routes.
@@ -17,7 +18,7 @@ import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
  * @param useCases The use cases.
  */
 fun EntryProviderScope<NavKey>.taskProvider(useCases: UseCases) {
-    entry<Screen.TaskList>(metadata = split()) {
+    entry<Screen.TaskList>(metadata = list(group = "task")) {
         val router = LocalRouter.current
         TaskListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
@@ -25,7 +26,7 @@ fun EntryProviderScope<NavKey>.taskProvider(useCases: UseCases) {
             store = viewModel { TaskListScreenStore(router = router, state = TaskListScreenState(), taskUseCases = useCases.taskUseCases) }
         )
     }
-    entry<Screen.TaskDetail>(metadata = split()) {
+    entry<Screen.TaskDetail>(metadata = detail(group = "task")) {
         val router = LocalRouter.current
         TaskDetailScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },

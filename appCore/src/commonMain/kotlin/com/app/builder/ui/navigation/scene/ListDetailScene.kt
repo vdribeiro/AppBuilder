@@ -30,67 +30,91 @@ import com.app.builder.ui.screen.LocalScaffold
 import com.app.builder.ui.screen.ScaffoldState
 import com.app.builder.ui.screen.Skeleton
 
-/** A [SceneStrategy] that returns a [SplitScene]. */
-class SplitSceneStrategy<T: Any>: SceneStrategy<T> {
+/**
+ * A [SceneStrategy] that returns a [ListDetailScene], showing a list beside one of its details.
+ * The last entry has to be a detail, and its list is the nearest list of the same group below it, reached through details of that group only.
+ * Any other back stack gets no such scene, such as one ending in a list, or in a detail opened from another group.
+ */
+class ListDetailSceneStrategy<T: Any>: SceneStrategy<T> {
 
     override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T>? {
-        val startEntry = entries.getOrNull(index = entries.lastIndex - 1) ?: return null
-        val endEntry = entries.getOrNull(index = entries.lastIndex) ?: return null
-        startEntry.metadata[SplitKey] ?: return null
-        endEntry.metadata[SplitKey] ?: return null
+        val detailEntry = entries.lastOrNull() ?: return null
+        val detail = detailEntry.metadata[PaneKey] ?: return null
+        if (detail.list) return null
+        val listEntry = entries.dropLast(n = 1)
+            .takeLastWhile { it.metadata[PaneKey]?.group == detail.group }
+            .lastOrNull { it.metadata[PaneKey]?.list == true }
+            ?: return null
 
-        return SplitScene(
-            key = startEntry.contentKey,
+        return ListDetailScene(
+            key = listEntry.contentKey,
             previousEntries = entries.dropLast(n = 1),
-            startEntry = startEntry,
-            endEntry = endEntry,
+            listEntry = listEntry,
+            detailEntry = detailEntry,
         )
     }
 
-    /** A [Scene] that displays 2 panes side-by-side. */
-    private data class SplitScene<T: Any>(
+    /** A [Scene] that displays a list and one of its details side-by-side. */
+    private data class ListDetailScene<T: Any>(
         override val key: Any,
         override val previousEntries: List<NavEntry<T>>,
-        private val startEntry: NavEntry<T>,
-        private val endEntry: NavEntry<T>,
+        private val listEntry: NavEntry<T>,
+        private val detailEntry: NavEntry<T>,
     ): Scene<T> {
-        override val entries: List<NavEntry<T>> = listOf(startEntry, endEntry)
+        override val entries: List<NavEntry<T>> = listOf(listEntry, detailEntry)
         override val content: @Composable (() -> Unit) = {
-            SplitContent(
-                startContent = { startEntry.Content() },
-                endContent = { endEntry.Content() },
+            ListDetailContent(
+                listContent = { listEntry.Content() },
+                detailContent = { detailEntry.Content() },
             )
         }
     }
 
+    /**
+     * What an entry is in a [ListDetailScene].
+     *
+     * @property group The name shared by a list and its details.
+     * @property list Whether the entry is the list of the group, as opposed to one of its details.
+     */
+    private data class Pane(val group: String, val list: Boolean)
+
     companion object {
         /**
-         * Mark this entry as something that should be displayed in a split pane.
+         * Mark this entry as the list of a group, displayed beside a detail of the group.
          *
+         * @param group The name shared by the list and its details.
          * @return The metadata map to attach to the entry.
          */
-        fun split(): Map<String, Any> = metadata { put(key = SplitKey, value = true) }
+        fun list(group: String): Map<String, Any> = metadata { put(key = PaneKey, value = Pane(group = group, list = true)) }
+
+        /**
+         * Mark this entry as a detail of a group, displayed beside the list of the group.
+         *
+         * @param group The name shared by the list and its details.
+         * @return The metadata map to attach to the entry.
+         */
+        fun detail(group: String): Map<String, Any> = metadata { put(key = PaneKey, value = Pane(group = group, list = false)) }
     }
 
-    /** Metadata key used to flag a [NavEntry] as the split pane. */
-    private object SplitKey: NavMetadataKey<Boolean>
+    /** Metadata key holding what a [NavEntry] is in a [ListDetailScene]. */
+    private object PaneKey: NavMetadataKey<Pane>
 }
 
 /**
  * Renders a responsive layout that toggles between a split-screen view and a single view based on the [LocalSplitScreen] state.
  * In split-screen mode, both entries are displayed side-by-side in a [Row], sharing the available space according to the defined ratio in [ClientConfigs.splitPaneRatio].
- * In single-screen mode, only the [endContent] is displayed.
+ * In single-screen mode, only the [detailContent] is displayed.
  *
- * @param startContent The composable content for the start side pane.
- * @param endContent The composable content for the end pane.
+ * @param listContent The composable content of the list, shown at the start.
+ * @param detailContent The composable content of the detail, shown at the end.
  */
 @Composable
-private fun SplitContent(
-    startContent: @Composable () -> Unit,
-    endContent: @Composable () -> Unit,
+private fun ListDetailContent(
+    listContent: @Composable () -> Unit,
+    detailContent: @Composable () -> Unit,
 ) {
     if (!LocalSplitScreen.current) {
-        endContent()
+        detailContent()
         return
     }
 
@@ -106,12 +130,12 @@ private fun SplitContent(
         Row(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(weight = 1f - safeRatio)) {
                 CompositionLocalProvider(value = LocalScaffold provides {}) {
-                    startContent()
+                    listContent()
                 }
             }
             Box(modifier = Modifier.weight(weight = safeRatio)) {
                 CompositionLocalProvider(value = LocalScaffold provides { scaffoldState = it }) {
-                    endContent()
+                    detailContent()
                 }
             }
         }
@@ -120,23 +144,23 @@ private fun SplitContent(
 
 @PreviewLightDark
 @Composable
-private fun SplitContentSplitPreview() = Preview {
+private fun ListDetailContentBothPreview() = Preview {
     CompositionLocalProvider(value = LocalSplitScreen provides true) {
-        SplitContent(
-            startContent = {
+        ListDetailContent(
+            listContent = {
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color.LightGray),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "Pane 1")
+                    Text(text = "List")
                 }
             },
-            endContent = {
+            detailContent = {
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color.Gray),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "Pane 2")
+                    Text(text = "Detail")
                 }
             }
         )
@@ -145,23 +169,23 @@ private fun SplitContentSplitPreview() = Preview {
 
 @PreviewLightDark
 @Composable
-private fun SplitContentPreview() = Preview {
+private fun ListDetailContentDetailOnlyPreview() = Preview {
     CompositionLocalProvider(value = LocalSplitScreen provides false) {
-        SplitContent(
-            startContent = {
+        ListDetailContent(
+            listContent = {
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color.LightGray),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "Pane 1")
+                    Text(text = "List")
                 }
             },
-            endContent = {
+            detailContent = {
                 Box(
                     modifier = Modifier.fillMaxSize().background(Color.Gray),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "Pane 2")
+                    Text(text = "Detail")
                 }
             }
         )

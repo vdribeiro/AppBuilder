@@ -30,8 +30,7 @@ import com.app.builder.ui.core.overlay.Tooltip
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
-import com.app.builder.ui.navigation.Router
-import com.app.builder.ui.navigation.Screen
+import com.app.builder.ui.navigation.backOrLanding
 import com.app.builder.ui.permission.LocalPermissionManager
 import com.app.builder.ui.permission.Permission
 import com.app.builder.ui.screen.Screen
@@ -61,7 +60,7 @@ fun DeviceLocationListScreen(
     val recordable = state.userUuid != null && deviceLocationProvider.available
 
     Screen(
-        onBackClick = { router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR) },
+        onBackClick = { router.backOrLanding() },
         topBar = { ActionBar(sessionStore = sessionStore, filtersStore = filtersStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.DEVICE_LOCATION) },
         floatingActionButton = if (recordable) {

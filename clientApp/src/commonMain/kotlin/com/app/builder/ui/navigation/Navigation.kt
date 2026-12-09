@@ -56,6 +56,11 @@ val authenticatedScreen: Screen
         else -> Screen.Error(error = true)
     }
 
+/** Pops the top screen off the back stack, or opens [authenticatedScreen] in its place when it is the only screen. */
+internal fun Router.backOrLanding() {
+    if (backStack.size > 1) back() else navigate(screen = authenticatedScreen, option = Router.NavOption.CLEAR)
+}
+
 /**
  * The navigation host shown while the use cases are loading.
  *

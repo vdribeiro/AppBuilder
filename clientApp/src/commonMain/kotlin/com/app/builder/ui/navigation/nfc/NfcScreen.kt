@@ -68,18 +68,18 @@ import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.button.Chip
 import com.app.builder.ui.core.button.FloatingActionButtonPadding
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
 import com.app.builder.ui.core.navigation.Tab
 import com.app.builder.ui.core.navigation.Tabs
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
-import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
+import com.app.builder.ui.navigation.backOrLanding
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
-import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
 
 /**
  * The user-facing NFC Screen. Without NFC on the device it only shows a not supported label. A user that can write tags gets a read tab and a write tab, any other user only the read content.
@@ -149,7 +149,7 @@ fun NfcScreen(
     val onPicked: (List<Link>) -> Unit = { store.send(action = NfcScreenAction.ChangeEntity(entity = it.firstOrNull())) }
 
     Screen(
-        onBackClick = { router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR) },
+        onBackClick = { router.backOrLanding() },
         topBar = { ActionBar(sessionStore = sessionStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.NFC) },
         snackbarHost = {
