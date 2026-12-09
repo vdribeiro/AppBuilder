@@ -4,22 +4,33 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.uuid.Uuid
 import io.ktor.client.call.body
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import io.ktor.websocket.readText
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.http.HttpRequest
+import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
+import com.app.builder.data.http.webSocket
+import com.app.builder.data.serializer.decode
 import com.app.builder.domain.Account
 import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.PushPayload
 import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -31,7 +42,7 @@ class AccountTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ServerFlags.set { it.copy(users = true) }
+        ServerFlags.set { it.copy(users = true, accounts = true) }
     }
 
     /** Verifies fetching a single account by user UUID: requires authentication, returns the account without its password hash, 404s when missing, and 400s on a malformed UUID. */
@@ -50,6 +61,49 @@ class AccountTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
         assertFalse(actual = response.bodyAsText().contains(other = "password", ignoreCase = true))
         assertEquals(expected = FakeData.adminAccount, actual = response.body<Account>().unstamped())
+    }
+
+    /** Verifies that fetching accounts requires authentication and the account read permission, returns the accounts without their password hashes, and supports pagination. */
+    @Test
+    fun getAccounts() = runServerTest {
+        installRouting()
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).get(request = HttpRequest(url = URL.Accounts)).status)
+
+        val noAccountAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_account_permission", permissions = mapOf(PermissionType.USER to Permission.WRITE)))
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = noAccountAuth.bearer.accessToken).get(request = HttpRequest(url = URL.Accounts)).status)
+
+        // FakeData.account only has ACCOUNT -> READ.
+        val client = createClient(token = bearerToken.accessToken)
+        val response = client.get(request = HttpRequest(url = URL.Accounts, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z")))
+        assertEquals(expected = HttpStatusCode.OK, actual = response.status)
+        assertFalse(actual = response.bodyAsText().contains(other = "password", ignoreCase = true))
+        val allAccounts = response.body<List<Account>>()
+        assertEquals(expected = 3, actual = allAccounts.size)
+        assertTrue(actual = allAccounts.unstamped().containsAll(elements = listOf(FakeData.adminAccount, FakeData.account)))
+
+        val firstPage = client.get(request = HttpRequest(url = URL.Accounts, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z", Query.PageSize to "1"))).body<List<Account>>()
+        assertEquals(expected = listOf(allAccounts.first()), actual = firstPage)
+
+        val secondPageRequest = HttpRequest(
+            url = URL.Accounts,
+            queryMap = mapOf(
+                Query.LastSyncUtc to "1970-01-01T00:00:00Z",
+                Query.PageSize to "1",
+                Query.CursorUtc to firstPage.last().receivedAt.toString(),
+                Query.CursorUuid to firstPage.last().userUuid.toString()
+            )
+        )
+        assertEquals(expected = listOf(allAccounts[1]), actual = client.get(request = secondPageRequest).body<List<Account>>())
+    }
+
+    /** Verifies that fetching accounts with a watermark older than the tombstone retention is refused with 410, so the client runs a full sync. */
+    @Test
+    fun getAccountsWithExpiredWatermarkIsGone() = runServerTest {
+        installRouting()
+        val client = createClient(token = bearerToken.accessToken)
+        val expired = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes
+
+        assertEquals(expected = HttpStatusCode.Gone, actual = client.get(request = HttpRequest(url = URL.Accounts, queryMap = mapOf(Query.LastSyncUtc to expired.toString()))).status)
     }
 
     /** Verifies that a user without any account permission can read its own account but not another user's. */
@@ -119,6 +173,33 @@ class AccountTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = revoked).status)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = adminUserUrl).status)
+    }
+
+    /** Verifies that changing an account sends a sync push to the user it belongs to. */
+    @Test
+    fun upsertAccountPushesASync() = runServerTest {
+        ServerFlags.set { it.copy(pushSocket = true) }
+        installRouting()
+        val ticketUuid = createClient(token = bearerToken.accessToken).post<Unit>(request = HttpRequest(url = URL.Tickets)).body<Uuid>()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val updated = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE))
+
+        var pushPayload: PushPayload? = null
+        createClient(token = null).webSocket<Frame.Text>(
+            request = HttpRequest(
+                url = URL.Push,
+                queryMap = mapOf(Query.TicketUuid to ticketUuid.toString(), Query.DeviceUuid to uuid().toString())
+            ),
+            onConnected = {
+                awaitUntil { dependency.get().useCases.connectionUseCases.getConnectedDeviceUuids(userUuid = FakeData.user.uuid).isNotEmpty() }
+                assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = updated).status)
+            }
+        ) { frame ->
+            pushPayload = decode<PushPayload>(value = frame.readText())
+            close()
+        }
+
+        assertEquals(expected = FakeData.user.uuid, actual = (pushPayload as? PushPayload.Sync)?.userUuid)
     }
 
     /** Verifies that disabling an account purges its user's device tokens and refuses its session further reads. */

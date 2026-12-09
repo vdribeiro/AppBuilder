@@ -58,7 +58,8 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
 
             HttpMethod.Get -> when {
                 request.isExpiredSync() -> respondMock(status = HttpStatusCode.Gone)
-                path.isItemOf(url = URL.Accounts) -> respondItem(request = request, rows = mockServer.accounts) { it.userUuid }
+                path.isItemOf(url = URL.Accounts) -> respondItem(request = request, rows = mockServer.accounts.map { it.copy(receivedAt = now()) }) { it.userUuid }
+                path == URL.Accounts.path -> respondMock(content = encode(value = mockServer.accounts.map { it.copy(receivedAt = now()) }))
                 path == URL.Broadcast.path -> mockServer.notification?.let { respondSse(pushPayload = it) } ?: notFound(request = request)
                 path == URL.ClientFlags.path -> respondMock(content = encode(value = ClientFlags.value))
                 path == URL.ClientConfigs.path -> respondMock(content = encode(value = ClientConfigs.value))

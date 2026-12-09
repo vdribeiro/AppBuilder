@@ -2,6 +2,7 @@ package com.app.builder.domain.gateway.account
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
@@ -10,6 +11,7 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
+import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordFailure
@@ -118,14 +120,70 @@ class AccountGatewayTest: TestCase() {
         assertNull(actual = userDependency.useCases.accountUseCases.observeAccount(userUuid = userUuid).firstOrNull())
     }
 
-    /** Verifies that observing an account queues a job fetching it. */
+    /** Verifies that observing the accounts queues a job syncing them. */
     @Test
-    fun observeAccountQueuesFetch() = runUnitTest {
+    fun observeAccountsQueuesSync() = runUnitTest {
         val userDependency = dependency.get().getUserDependency(account = readOnlyAccount)
 
-        userDependency.useCases.accountUseCases.observeAccount(userUuid = FakeData.user.uuid).firstOrNull()
+        userDependency.useCases.accountUseCases.observeAccounts().firstOrNull()
 
         val jobs = dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList()
-        assertTrue(actual = jobs.any { it.entityType == EntityType.ACCOUNT && it.type == Job.Type.GET && it.entityUuid == FakeData.user.uuid })
+        assertTrue(actual = jobs.any { it.entityType == EntityType.ACCOUNT && it.type == Job.Type.GET && it.entityUuid == null })
+    }
+
+    /** Verifies that observing the accounts gives every stored account with the read permission, and only the current user's own account without it. */
+    @Test
+    fun observeAccounts() = runUnitTest {
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.ACCOUNT, type = Job.Type.GET)
+        val readDependency = dependency.get().getUserDependency(account = readOnlyAccount)
+        assertTrue(actual = readDependency.repositories.accountRepository.executeSyncAccounts(job = job) is JobResult.Success)
+
+        assertEquals(
+            expected = setOf(FakeData.adminUser.uuid, FakeData.user.uuid),
+            actual = readDependency.useCases.accountUseCases.observeAccounts().firstOrNull()?.map { it.userUuid }?.toSet()
+        )
+
+        val ownDependency = dependency.get().getUserDependency(account = FakeData.account.copy(permissions = emptyMap()))
+        assertEquals(expected = listOf(FakeData.user.uuid), actual = ownDependency.useCases.accountUseCases.observeAccounts().firstOrNull()?.map { it.userUuid })
+    }
+
+    /** Verifies that syncing the accounts queues a job fetching them. */
+    @Test
+    fun syncAccountsQueuesGetJob() = runUnitTest {
+        val userDependency = dependency.get().getUserDependency(account = readOnlyAccount)
+
+        userDependency.repositories.accountRepository.syncAccounts()
+
+        val jobs = dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList()
+        assertTrue(actual = jobs.any { it.entityType == EntityType.ACCOUNT && it.type == Job.Type.GET && it.entityUuid == null })
+    }
+
+    /** Verifies that executing the accounts sync job stores every account and saves the watermark, while an account without read permission stores only its own. */
+    @Test
+    fun executeSyncAccounts() = runUnitTest {
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.ACCOUNT, type = Job.Type.GET)
+        val accountDao = dependency.get().database.accountQueries
+
+        val ownDependency = dependency.get().getUserDependency(account = FakeData.account.copy(permissions = emptyMap()))
+        assertTrue(actual = ownDependency.repositories.accountRepository.executeSyncAccounts(job = job) is JobResult.Success)
+        assertEquals(expected = listOf(FakeData.user.uuid), actual = accountDao.getAccountUserUuids().awaitAsList())
+        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.ACCOUNTS_LAST_SYNC_UTC))
+
+        val readDependency = dependency.get().getUserDependency(account = readOnlyAccount)
+        assertTrue(actual = readDependency.repositories.accountRepository.executeSyncAccounts(job = job) is JobResult.Success)
+        assertEquals(expected = setOf(FakeData.adminUser.uuid, FakeData.user.uuid), actual = accountDao.getAccountUserUuids().awaitAsList().toSet())
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.ACCOUNTS_LAST_SYNC_UTC))
+    }
+
+    /** Verifies that syncing an account queues a job fetching it for the current user's own account, and none for another user's account without the read permission. */
+    @Test
+    fun syncAccount() = runUnitTest {
+        val userDependency = dependency.get().getUserDependency(account = FakeData.account.copy(permissions = emptyMap()))
+
+        userDependency.repositories.accountRepository.syncAccount(userUuid = FakeData.user.uuid)
+        userDependency.repositories.accountRepository.syncAccount(userUuid = FakeData.adminUser.uuid)
+
+        val jobs = dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList().filter { it.entityType == EntityType.ACCOUNT && it.type == Job.Type.GET }
+        assertEquals(expected = listOf(FakeData.user.uuid), actual = jobs.map { it.entityUuid })
     }
 }

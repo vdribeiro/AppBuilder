@@ -12,7 +12,24 @@ CREATE TABLE IF NOT EXISTS Account (
 upsertAccount:
 INSERT OR REPLACE INTO Account VALUES ?;
 
+getAccounts:
+SELECT Account.*
+FROM Account;
+
 getAccount:
 SELECT Account.*
 FROM Account
 WHERE Account.userUuid = :userUuid;
+
+getAccountsByUserUuids:
+SELECT Account.*
+FROM Account
+WHERE Account.userUuid IN :userUuids;
+
+getAccountUserUuids:
+SELECT userUuid
+FROM Account;
+
+deleteAccountsByUserUuids:
+DELETE FROM Account
+WHERE userUuid IN :userUuids;

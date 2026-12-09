@@ -35,7 +35,7 @@ class AuthenticationTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ServerFlags.set { it.copy(authentication = true, users = true) }
+        ServerFlags.set { it.copy(authentication = true, users = true, accounts = true) }
     }
 
     /** Verifies that registering with a valid form responds with the created account and no session tokens, and rejects malformed requests. */

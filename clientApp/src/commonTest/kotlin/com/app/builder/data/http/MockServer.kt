@@ -22,7 +22,7 @@ import com.app.builder.domain.UserCredentials
  * The data the mock server answers with.
  *
  * @property logins The authentication each pair of credentials logs in to. Refresh tokens and password changes are answered from it too.
- * @property accounts The accounts of [URL.Accounts], looked up by the UUID of their user.
+ * @property accounts The rows of [URL.Accounts].
  * @property translations The rows of [URL.Translations].
  * @property notification The payload [URL.Push] and [URL.Broadcast] send.
  * @property registries The rows of [URL.Registries].

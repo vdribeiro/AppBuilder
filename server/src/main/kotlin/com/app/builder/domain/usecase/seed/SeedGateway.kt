@@ -340,6 +340,7 @@ class SeedGateway(
         UserAccountTable.batchInsert(data = missing, shouldReturnGeneratedValues = false) { account ->
             this[UserAccountTable.userUuid] = account.userUuid
             this[UserAccountTable.modifiedAt] = account.modifiedAt
+            this[UserAccountTable.receivedAt] = now()
             this[UserAccountTable.deletedAt] = account.deletedAt
             this[UserAccountTable.username] = account.username
             this[UserAccountTable.passwordHash] = passwordHashes.getValue(key = account.userUuid)

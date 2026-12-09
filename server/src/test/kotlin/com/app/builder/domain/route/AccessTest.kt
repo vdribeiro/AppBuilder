@@ -131,7 +131,7 @@ class AccessTest: TestCase() {
     /** Verifies that a permission downgrade still applies to the account's existing access token after the permission cache is lost. */
     @Test
     fun validatePermissionKeepsDowngradeAfterCacheLoss() = runServerTest {
-        ServerFlags.set { it.copy(users = true) }
+        ServerFlags.set { it.copy(users = true, accounts = true) }
         installRouting()
         val permissionService = dependency.get().permissionService
         val adminUserUrl = "${URL.Users.path}/${FakeData.adminUser.uuid}"

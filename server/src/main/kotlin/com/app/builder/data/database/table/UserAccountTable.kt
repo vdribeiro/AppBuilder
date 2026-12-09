@@ -1,10 +1,11 @@
 package com.app.builder.data.database.table
 
-import org.jetbrains.exposed.v1.core.Table
+import kotlin.uuid.Uuid
+import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.datetime.timestamp
 
 /** Table for storing user accounts, holding the login credentials and permissions of a user. */
-object UserAccountTable: Table(name = "user_account") {
+object UserAccountTable: PagedTable(name = "user_account") {
     /** The unique identifier of the user the account belongs to, which also identifies the account. */
     val userUuid = reference(name = "user_uuid", refColumn = UserTable.uuid)
     /** The timestamp indicating when this account was last updated. */
@@ -18,5 +19,11 @@ object UserAccountTable: Table(name = "user_account") {
     /** The permissions granted to this account, stored as JSON-encoded text and keyed by entity type. */
     val permissions = text(name = "permissions")
 
+    override val key: Column<Uuid> get() = userUuid
+
     override val primaryKey = PrimaryKey(firstColumn = userUuid)
+
+    init {
+        index(isUnique = false, receivedAt, userUuid)
+    }
 }

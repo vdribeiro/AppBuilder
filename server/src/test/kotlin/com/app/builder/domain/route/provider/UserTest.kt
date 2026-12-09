@@ -30,7 +30,7 @@ class UserTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ServerFlags.set { it.copy(users = true) }
+        ServerFlags.set { it.copy(users = true, accounts = true) }
     }
 
     /** Verifies that fetching users requires authentication and supports pagination. */

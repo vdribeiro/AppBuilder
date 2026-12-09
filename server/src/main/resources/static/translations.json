@@ -7,6 +7,7 @@
     "navigation_material":          { "en": "Materials", "pt": "Materiais" },
     "navigation_building":          { "en": "Buildings", "pt": "Edifícios" },
     "navigation_user":              { "en": "Users", "pt": "Utilizadores" },
+    "navigation_account":           { "en": "Accounts", "pt": "Contas" },
     "navigation_system":            { "en": "System", "pt": "Sistema" },
     "navigation_app":               { "en": "App", "pt": "App" },
     "navigation_registry":          { "en": "Registry", "pt": "Registos" },
