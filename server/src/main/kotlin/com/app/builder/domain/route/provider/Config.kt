@@ -22,6 +22,7 @@ import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
+import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.config.ConfigUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
@@ -51,6 +52,7 @@ fun Route.configRoutes(
     authenticate {
         post(path = URL.ClientFlags.path) {
             if (!call.validateRegistryHeaders()) return@post
+            if (!call.validateTime()) return@post
             if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)) return@post
             val flags = call.receive<ClientFlags>() ?: return@post
             call.getOrRespond(outcome = configUseCases.updateClientFeatureFlags(flags = flags), error = "Unable to update client flags") ?: return@post
@@ -62,6 +64,7 @@ fun Route.configRoutes(
 
         post(path = URL.ClientConfigs.path) {
             if (!call.validateRegistryHeaders()) return@post
+            if (!call.validateTime()) return@post
             if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)) return@post
             val configs = call.receive<ClientConfigs>() ?: return@post
             call.getOrRespond(outcome = configUseCases.updateClientConfigs(configs = configs), error = "Unable to update client configs") ?: return@post
@@ -85,6 +88,7 @@ fun Route.configRoutes(
 
         post(path = URL.ServerFlags.path) {
             if (!call.validateRegistryHeaders()) return@post
+            if (!call.validateTime()) return@post
             if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)) return@post
             val flags = call.receive<ServerFlags>() ?: return@post
             call.getOrRespond(outcome = configUseCases.updateServerFeatureFlags(flags = flags), error = "Unable to update server flags") ?: return@post
@@ -96,6 +100,7 @@ fun Route.configRoutes(
 
         post(path = URL.ServerConfigs.path) {
             if (!call.validateRegistryHeaders()) return@post
+            if (!call.validateTime()) return@post
             if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)) return@post
             val configs = call.receive<ServerConfigs>() ?: return@post
             call.getOrRespond(outcome = configUseCases.updateServerConfigs(configs = configs), error = "Unable to update server configs") ?: return@post

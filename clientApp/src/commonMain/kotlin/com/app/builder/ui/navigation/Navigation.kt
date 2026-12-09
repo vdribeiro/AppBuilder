@@ -13,6 +13,7 @@ import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.lifecycle.HostViewModelStoreOwner
+import com.app.builder.ui.navigation.account.accountProvider
 import com.app.builder.ui.navigation.audio.audioProvider
 import com.app.builder.ui.navigation.building.buildingProvider
 import com.app.builder.ui.navigation.camera.cameraProvider
@@ -131,7 +132,8 @@ fun AuthenticatedNavigation(
                 if (flags.easterEggs) easterEggProvider()
                 if (flags.help) helpProvider()
                 if (flags.design) designProvider(useCases = useCases)
-                if (flags.users) userProvider(useCases = useCases)
+                if (NavigationRoute.USER.permits(account = account, flags = flags)) userProvider(useCases = useCases)
+                if (NavigationRoute.ACCOUNT.permits(account = account, flags = flags)) accountProvider(useCases = useCases)
                 if (NavigationRoute.CONFIG.permits(account = account, flags = flags)) configsProvider(useCases = useCases)
                 if (NavigationRoute.TRANSLATION.permits(account = account, flags = flags)) translationsProvider(useCases = useCases)
                 if (NavigationRoute.DEVICE_LOCATION.permits(account = account, flags = flags)) deviceLocationProvider(useCases = useCases)
@@ -189,7 +191,7 @@ private fun setBackStack(
         EntityType.REGISTRY -> buildList<Screen> { add(Screen.RegistryList); entityUuid?.let { add(Screen.RegistryDetail(uuid = it.toString())) } }
         EntityType.NOTIFICATION -> listOf(Screen.Push)
         EntityType.TRANSLATION -> listOf(Screen.Translations)
-        EntityType.ACCOUNT -> listOf(Screen.Login)
+        EntityType.ACCOUNT -> buildList<Screen> { add(Screen.AccountList); entityUuid?.let { add(Screen.AccountDetail(uuid = it.toString())) } }
         EntityType.USER -> buildList<Screen> { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())) } }
         EntityType.DEVICE_LOCATION -> buildList<Screen> { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
         EntityType.TIME_PUNCH -> buildList<Screen> { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }
