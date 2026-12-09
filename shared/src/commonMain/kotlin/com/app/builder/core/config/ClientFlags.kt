@@ -52,6 +52,8 @@ data class ClientFlags(
     val easterEggs: Boolean,
     /** Toggles the user screens. When false, falls back to the error screen. */
     val users: Boolean,
+    /** Toggles the account screens and whether account entities are queued for background sync. When false, account screens fall back to the error screen, their navigation item and their button on the user screen are hidden, a user can't be deleted from the user screen, and account data is excluded from sync even if the user has permission to read it. */
+    val accounts: Boolean,
     /** Toggles the registry screens and whether registry entities are queued for background sync. When false, registry screens fall back to the error screen, their navigation item is hidden, and registry data is excluded from sync even if the user has permission to read it. */
     val registries: Boolean,
     /** Toggles the task screens and whether task entities are queued for background sync. When false, task screens fall back to the error screen and task data is excluded from sync even if the user has permission to read it. */
@@ -101,6 +103,7 @@ data class ClientFlags(
             help = true,
             easterEggs = true,
             users = true,
+            accounts = true,
             registries = true,
             tasks = true,
             timePunches = true,
@@ -144,6 +147,7 @@ data class ClientFlags(
                 help = false,
                 easterEggs = false,
                 users = false,
+                accounts = false,
                 registries = false,
                 tasks = false,
                 timePunches = false,

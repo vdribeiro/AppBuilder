@@ -22,6 +22,8 @@ data class ServerFlags(
     val pushFirebase: Boolean,
     /** Toggles user CRUD routes. When false, they return 404. */
     val users: Boolean,
+    /** Toggles the account routes. When false, they return 404. */
+    val accounts: Boolean,
     /** Toggles the device location ingestion route. When false, it returns 404. */
     val deviceLocations: Boolean,
     /** Toggles task CRUD routes. When false, they return 404. */
@@ -56,6 +58,7 @@ data class ServerFlags(
             pushSocket = true,
             pushFirebase = true,
             users = true,
+            accounts = true,
             deviceLocations = true,
             tasks = true,
             timePunches = true,
@@ -84,6 +87,7 @@ data class ServerFlags(
                 pushSocket = false,
                 pushFirebase = false,
                 users = false,
+                accounts = false,
                 deviceLocations = false,
                 tasks = false,
                 timePunches = false,

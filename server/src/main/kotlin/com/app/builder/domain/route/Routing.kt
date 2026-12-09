@@ -57,7 +57,7 @@ fun Application.installRouting(dependency: Dependency) {
         flag(enabled = { it.pushSocket }) { pushSocketRoutes(permissionService = permissionService, pushService = dependency.pushService) }
         flag(enabled = { it.pushFirebase }) { pushFirebaseRoutes(permissionService = permissionService, deviceTokenUseCases = useCases.deviceTokenUseCases) }
         flag(enabled = { it.users }) { userRoutes(permissionService = permissionService, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, registryUseCases = useCases.registryUseCases) }
-        flag(enabled = { it.users }) { accountRoutes(permissionService = permissionService, accountUseCases = useCases.accountUseCases, registryUseCases = useCases.registryUseCases) }
+        flag(enabled = { it.accounts }) { accountRoutes(permissionService = permissionService, pushService = dependency.pushService, accountUseCases = useCases.accountUseCases, registryUseCases = useCases.registryUseCases) }
         flag(enabled = { it.deviceLocations }) { deviceLocationRoutes(permissionService = permissionService, deviceLocationUseCases = useCases.deviceLocationUseCases, registryUseCases = useCases.registryUseCases) }
         flag(enabled = { it.tasks }) { taskRoutes(permissionService = permissionService, taskUseCases = useCases.taskUseCases, registryUseCases = useCases.registryUseCases) }
         flag(enabled = { it.timePunches }) { timePunchRoutes(permissionService = permissionService, timePunchUseCases = useCases.timePunchUseCases, registryUseCases = useCases.registryUseCases) }
