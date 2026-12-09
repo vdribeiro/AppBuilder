@@ -13,6 +13,9 @@ import com.app.builder.ui.component.user.userFiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
+import com.app.builder.ui.navigation.account.AccountDetailScreen
+import com.app.builder.ui.navigation.account.AccountDetailScreenState
+import com.app.builder.ui.navigation.account.AccountDetailScreenStore
 import com.app.builder.ui.navigation.scene.SplitSceneStrategy.Companion.split
 
 /**
@@ -46,6 +49,23 @@ fun EntryProviderScope<NavKey>.userProvider(useCases: UseCases) {
                     accountUseCases = useCases.accountUseCases,
                     buildingUserUseCases = useCases.buildingUserUseCases,
                     equipmentUserUseCases = useCases.equipmentUserUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases,
+                    userUuid = it.uuid,
+                    new = it.new
+                )
+            }
+        )
+    }
+    entry<Screen.AccountDetail>(metadata = split()) {
+        val router = LocalRouter.current
+        AccountDetailScreen(
+            sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
+            store = viewModel {
+                AccountDetailScreenStore(
+                    state = AccountDetailScreenState(),
+                    router = router,
+                    userUseCases = useCases.userUseCases,
+                    accountUseCases = useCases.accountUseCases,
                     authenticationUseCases = useCases.authenticationUseCases,
                     userUuid = it.uuid,
                     new = it.new

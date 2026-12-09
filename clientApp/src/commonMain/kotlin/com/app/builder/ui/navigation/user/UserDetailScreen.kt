@@ -7,7 +7,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +23,7 @@ import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.building.BuildingLinkPicker
 import com.app.builder.ui.component.card.UserCard
 import com.app.builder.ui.component.equipment.EquipmentLinkPicker
+import com.app.builder.ui.component.field.LinkItem
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
@@ -36,7 +36,6 @@ import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.image.Image
-import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
@@ -69,10 +68,9 @@ fun UserDetailScreen(
     val state by store.stateFlow.collectAsStateWithLifecycle()
     val user = state.user
     val account = state.account
-    val savedAccount = state.savedAccount
     val deleted = user?.deletedAt != null
-    val deletable = state.accountReadable && (savedAccount == null || savedAccount.deletedAt != null)
-    val permissions = remember(key1 = account?.permissions) { account?.toPermissionItems() }
+    val deletable = state.accountReadable && (account == null || account.deletedAt != null)
+    val accountInactive = getTranslation(key = "user_account_inactive")
 
     val router = LocalRouter.current
     val splitScreen = LocalSplitScreen.current
@@ -84,7 +82,7 @@ fun UserDetailScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore.takeIf { splitScreen },
                 entityType = EntityType.USER,
-                editEntityTypes = setOfNotNull(EntityType.ACCOUNT, EntityType.BUILDING_USER.takeIf { state.buildingLinks.canEdit }, EntityType.EQUIPMENT_USER.takeIf { state.equipmentLinks.canEdit }),
+                editEntityTypes = setOfNotNull(EntityType.BUILDING_USER.takeIf { state.buildingLinks.canEdit }, EntityType.EQUIPMENT_USER.takeIf { state.equipmentLinks.canEdit }),
                 deleted = deleted,
                 onAddClick = if (splitScreen && !state.editing) {
                     { router.navigate(screen = Screen.UserDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST) }
@@ -104,14 +102,6 @@ fun UserDetailScreen(
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.USER) },
-        snackbarHost = {
-            state.message?.let {
-                Snackbar(
-                    message = getTranslation(key = it, args = state.messageArgs.toTypedArray()),
-                    onDismiss = { store.send(action = UserDetailScreenAction.DismissMessage) }
-                )
-            }
-        },
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             UserCard(
@@ -122,16 +112,17 @@ fun UserDetailScreen(
                 name = user?.name,
                 onNameChange = { store.send(action = UserDetailScreenAction.ChangeName(name = it)) },
                 avatar = user?.avatar?.let { Image(url = it) },
-                accountEnabled = state.editing && state.accountWritable,
-                username = account?.username,
-                onUsernameChange = { store.send(action = UserDetailScreenAction.ChangeUsername(username = it)) },
-                password = state.password.takeIf { account != null && savedAccount == null },
-                onPasswordChange = { store.send(action = UserDetailScreenAction.ChangePassword(password = it)) },
-                accountActive = account?.let { it.deletedAt == null }?.takeIf { savedAccount != null },
-                onAccountActiveChange = { store.send(action = UserDetailScreenAction.ChangeAccountActive(active = it)) },
-                permissions = permissions,
-                onPermissionToggled = { store.send(action = UserDetailScreenAction.TogglePermission(permission = it)) },
                 links = {
+                    if (user != null && !state.new && state.accountReadable && (account != null || state.accountWritable)) LinkSection(
+                        label = "user_account",
+                        items = listOfNotNull(
+                            account?.let { LinkItem(uuid = it.userUuid.toString(), name = if (it.deletedAt == null) it.username else "${it.username} ($accountInactive)") }
+                        ).toImmutableList(),
+                        editing = account == null && !state.editing,
+                        linkLabel = "user_create_account",
+                        onLinkClick = { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = true), option = Router.NavOption.ADD) },
+                        onClick = { item -> router.navigate(screen = Screen.AccountDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
+                    )
                     if (user != null && state.buildingLinks.canRead) LinkSection(
                         label = "user_buildings",
                         items = state.buildings.map { it.toLinkItem() }.toImmutableList(),

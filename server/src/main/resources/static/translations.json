@@ -405,15 +405,22 @@
     "user_deleted_at":            { "en": "Deleted At", "pt": "Eliminado em" },
     "user_uuid":                  { "en": "UUID", "pt": "UUID" },
     "user_account":               { "en": "Account", "pt": "Conta" },
-    "user_account_active":        { "en": "Active", "pt": "Ativa" },
-    "user_account_username":      { "en": "Username", "pt": "Nome de utilizador" },
-    "user_account_password":      { "en": "Password", "pt": "Palavra-passe" },
+    "user_account_inactive":      { "en": "inactive", "pt": "inativa" },
+    "user_create_account":        { "en": "Create account", "pt": "Criar conta" },
     "user_buildings":             { "en": "Buildings", "pt": "Edifícios" },
     "user_link_buildings":        { "en": "Link buildings", "pt": "Associar edifícios" },
     "user_link_buildings_title":  { "en": "Link buildings", "pt": "Associar edifícios" },
     "user_equipments":            { "en": "Equipment", "pt": "Equipamentos" },
     "user_link_equipments":       { "en": "Link equipments", "pt": "Associar equipamentos" },
     "user_link_equipments_title": { "en": "Link equipments", "pt": "Associar equipamentos" }
+  },
+  "account": {
+    "account_username":       { "en": "Username", "pt": "Nome de utilizador" },
+    "account_password":       { "en": "Password", "pt": "Palavra-passe" },
+    "account_user_uuid":      { "en": "User UUID", "pt": "UUID do utilizador" },
+    "account_modified_at":    { "en": "Modified At", "pt": "Modificado em" },
+    "account_deleted_at":     { "en": "Disabled At", "pt": "Desativada em" },
+    "account_unable_to_save": { "en": "The account could not be saved. Check the connection and try again.", "pt": "Não foi possível guardar a conta. Verifique a ligação e tente novamente." }
   },
   "task": {
     "task_title":          { "en": "Title", "pt": "Título" },

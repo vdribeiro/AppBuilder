@@ -1,8 +1,6 @@
 package com.app.builder.ui.navigation.user
 
 import kotlin.time.Instant
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -13,19 +11,14 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.Account
 import com.app.builder.domain.BuildingUser
 import com.app.builder.domain.EquipmentUser
-import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
-import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.User
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
-import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
-import com.app.builder.toEnumOrNull
-import com.app.builder.ui.component.button.PermissionItem
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
@@ -33,12 +26,12 @@ import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the User Detail Screen, observing the user, its account and its linked buildings and equipments while viewing them, and applying, saving and discarding edits while editing them.
+ * Store backing the User Detail Screen, observing the user, its account and its linked buildings and equipments while viewing them, and applying, saving and discarding the edits to the user and its links while editing them.
  *
  * @param state Initial User Detail Screen state.
  * @property router The router used for navigation.
  * @property userUseCases Use cases used to observe and save the user.
- * @property accountUseCases Use cases used to observe, create and update the user's account.
+ * @property accountUseCases Use cases used to observe the user's account.
  * @property buildingUserUseCases Use cases used to observe and save the building users of the user.
  * @property equipmentUserUseCases Use cases used to observe and save the equipment users of the user.
  * @property authenticationUseCases Use cases used to observe the current user's account permissions.
@@ -61,7 +54,7 @@ class UserDetailScreenStore(
     }
 
     /**
-     * Starts a [new] user in edit mode, then observes whether the current user can read accounts and edit users and accounts and what it can do with the user's links, and the user with [userUuid], its account and its linked buildings and equipments, ignoring their changes while they're being edited.
+     * Starts a [new] user in edit mode, then observes whether the current user can read and create accounts and edit users and what it can do with the user's links, and the user with [userUuid], its account and its linked buildings and equipments, ignoring the changes to the user and its links while they're being edited.
      *
      * @return The [Job] representing this execution.
      */
@@ -94,7 +87,7 @@ class UserDetailScreenStore(
                     accountWritable = accountWritable,
                     buildingLinks = buildingLinks,
                     equipmentLinks = equipmentLinks
-                ).withDraftAccount()
+                )
             }
         }
 
@@ -103,7 +96,7 @@ class UserDetailScreenStore(
         }
 
         accountUseCases.observeAccount(userUuid = uuid).observe(id = "account") { account ->
-            updateState { if (it.editing) it.copy(savedAccount = account) else it.copy(account = account, savedAccount = account) }
+            updateState { it.copy(account = account) }
         }
 
         buildingUserUseCases.observeBuildingsOfUser(userUuid = uuid).observe(id = "buildings") { buildings ->
@@ -123,10 +116,6 @@ class UserDetailScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is UserDetailScreenAction.ChangeName -> updateState { it.copy(user = it.user?.copy(name = action.name)) }
-            is UserDetailScreenAction.ChangeUsername -> updateState { it.copy(account = it.account?.copy(username = action.username)) }
-            is UserDetailScreenAction.ChangePassword -> updateState { it.copy(password = action.password) }
-            is UserDetailScreenAction.ChangeAccountActive -> updateState { it.copy(account = it.account?.copy(deletedAt = if (action.active) null else now())) }
-            is UserDetailScreenAction.TogglePermission -> updateState { it.copy(account = it.account?.withPermission(permission = action.permission)) }
             is UserDetailScreenAction.SetBuildings -> updateState { it.copy(buildings = action.buildings) }
             is UserDetailScreenAction.RemoveBuilding -> updateState { current ->
                 current.copy(buildings = current.buildings.filter { it.uuid != action.buildingUuid }.toImmutableList())
@@ -137,18 +126,16 @@ class UserDetailScreenStore(
                 current.copy(equipments = current.equipments.filter { it.uuid != action.equipmentUuid }.toImmutableList())
             }
 
-            UserDetailScreenAction.Edit -> updateState { it.copy(editing = true).withDraftAccount() }
+            UserDetailScreenAction.Edit -> updateState { it.copy(editing = true) }
             UserDetailScreenAction.Save -> save(state = state)
             UserDetailScreenAction.Cancel -> cancel(state = state)
             UserDetailScreenAction.Delete -> delete(state = state)
             UserDetailScreenAction.Restore -> restore(state = state)
-            UserDetailScreenAction.DismissMessage -> updateState { it.copy(message = null, messageArgs = persistentListOf()) }
         }
     }
 
     /**
-     * Saves the edited user when it changed and the current user can edit users, then saves its building users and equipment users, then creates its account when a username was given for a user without one, or updates its changed account, and stops editing.
-     * Creating and updating an account need a connection, so the screen stays in edit mode when either fails, with a message when the server refuses the password.
+     * Saves the edited user when it changed and the current user can edit users, then saves its building users and equipment users, and stops editing.
      *
      * @param state User Detail Screen state at the time the save was requested.
      * @return The [Job] representing this execution.
@@ -163,30 +150,7 @@ class UserDetailScreenStore(
         saveBuildings(state = state, modifiedAt = modifiedAt)
         saveEquipments(state = state, modifiedAt = modifiedAt)
 
-        val account = state.account
-        val savedAccount = when {
-            account == null || !state.accountWritable -> state.savedAccount
-            state.savedAccount == null && account.username.isBlank() -> null
-            state.savedAccount == null -> {
-                val registrationForm = RegistrationForm(user = user, account = account.copy(modifiedAt = now()), password = state.password)
-                when (val result = accountUseCases.createAccount(registrationForm = registrationForm)) {
-                    is PasswordResult.Success -> result.data
-                    else -> {
-                        val message = result.toMessage()
-                        updateState { it.copy(user = user, savedUser = user, new = false, message = message?.first, messageArgs = message?.second ?: persistentListOf()) }
-                        return@launch
-                    }
-                }
-            }
-
-            account != state.savedAccount -> accountUseCases.updateAccount(account = account.copy(modifiedAt = now())) ?: run {
-                updateState { it.copy(user = user, savedUser = user, new = false) }
-                return@launch
-            }
-
-            else -> state.savedAccount
-        }
-        updateState { it.copy(user = user, savedUser = user, account = savedAccount, savedAccount = savedAccount, editing = false, new = false, password = "") }
+        updateState { it.copy(user = user, savedUser = user, editing = false, new = false) }
     }
 
     /**
@@ -232,7 +196,7 @@ class UserDetailScreenStore(
     }
 
     /**
-     * Discards the edits, then reloads the stored user and account and its stored linked buildings and equipments and stops editing them, or leaves the screen when the user is new.
+     * Discards the edits, then reloads the stored user and its stored linked buildings and equipments and stops editing them, or leaves the screen when the user is new.
      *
      * @param state User Detail Screen state at the time the cancel was requested.
      * @return The [Job] representing this execution.
@@ -242,7 +206,7 @@ class UserDetailScreenStore(
             router.back()
             return@launch
         }
-        updateState { it.copy(user = state.savedUser, account = state.savedAccount, editing = false, password = "", buildings = it.savedBuildings, equipments = it.savedEquipments) }
+        updateState { it.copy(user = state.savedUser, editing = false, buildings = it.savedBuildings, equipments = it.savedEquipments) }
     }
 
     /**
@@ -270,53 +234,7 @@ class UserDetailScreenStore(
         updateState { it.copy(user = user) }
     }
 
-    /**
-     * Starts a draft account to create while editing a user without one, when the current user can create accounts.
-     *
-     * @return This state with a draft account, or unchanged if it isn't editing, already has an account, or can't create one.
-     */
-    private fun UserDetailScreenState.withDraftAccount(): UserDetailScreenState {
-        val user = user ?: return this
-        if (!editing || account != null || savedAccount != null || !accountWritable) return this
-        return copy(account = Account(userUuid = user.uuid))
-    }
-
-    /**
-     * Applies the toggled [permission] item to this account's permissions, removing the permission type when it has neither read nor write access.
-     *
-     * @param permission The toggled permission item, identified by its [PermissionType] name.
-     * @return This account with the updated permissions, or unchanged if the item doesn't match a known [PermissionType].
-     */
-    private fun Account.withPermission(permission: PermissionItem): Account {
-        val permissionType = permission.id.toEnumOrNull<PermissionType>() ?: return this
-        val permissions = when {
-            permission.write -> permissions + (permissionType to Permission.WRITE)
-            permission.read -> permissions + (permissionType to Permission.READ)
-            else -> permissions - permissionType
-        }
-        return copy(permissions = permissions)
-    }
-
     companion object {
         private const val TAG = "UserDetailScreenStore"
-    }
-}
-
-/**
- * Maps an account creation result to the translation key of the message telling the user why the password was refused, and the arguments it is formatted with.
- *
- * @receiver The result of the account creation.
- * @return The translation key and its arguments, or `null` when the password wasn't the problem.
- */
-private fun PasswordResult<Account>.toMessage(): Pair<String, ImmutableList<String>>? = when (this) {
-    is PasswordResult.Success, PasswordResult.Failed -> null
-    PasswordResult.SessionEnded -> "password_session_ended" to persistentListOf()
-    is PasswordResult.Refused -> when (val failure = failure) {
-        is PasswordFailure.TooShort -> "password_too_short" to persistentListOf(failure.minLength.toString())
-        PasswordFailure.TooLong -> "password_too_long" to persistentListOf()
-        is PasswordFailure.WrongPassword -> when (failure.remainingAttempts) {
-            1 -> "password_wrong_last" to persistentListOf()
-            else -> "password_wrong" to persistentListOf(failure.remainingAttempts.toString())
-        }
     }
 }

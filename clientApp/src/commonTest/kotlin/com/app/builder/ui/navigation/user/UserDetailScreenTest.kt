@@ -6,22 +6,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,14 +26,11 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.Building
 import com.app.builder.domain.Equipment
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.building.buildingLinkPickerStore
-import com.app.builder.ui.component.button.PermissionItem
 import com.app.builder.ui.component.equipment.equipmentLinkPickerStore
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
@@ -155,22 +145,18 @@ class UserDetailScreenTest: TestCase() {
         return UserStores(store = store, sessionStore = sessionStore, buildingPickerStore = buildingPickerStore, equipmentPickerStore = equipmentPickerStore)
     }
 
-    /** Verifies that a user with an active account is shown read only with its account, and can be edited but not deleted. */
+    /** Verifies that a user with an active account is shown read only with a link to its account, and can be edited but not deleted. */
     @Test
     fun viewUser() = runUITest {
         val [store, _] = setUserDetailScreen(useCases = storedUserUseCases())
 
-        waitUntil { store.state.user != null && store.state.savedAccount != null && store.state.accountWritable }
+        waitUntil { store.state.user != null && store.state.account != null && store.state.accountWritable }
         assertFalse(actual = store.state.editing)
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
         onNodeWithText(text = FakeData.user.name).assert(matcher = !hasSetTextAction())
-        onNodeWithText(text = "user_account_username").assertIsDisplayed()
-        onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.account.username)).assertDoesNotExist()
-        onNodeWithText(text = "user_account_password").assertDoesNotExist()
-        onNodeWithTag(testTag = "account_active").assertIsOn().assertIsNotEnabled()
-        onNodeWithTag(testTag = "${PermissionType.TASK.name}_read").assertIsOn().assertIsNotEnabled()
-        onNodeWithTag(testTag = "${PermissionType.TASK.name}_write").assertIsOff()
+        onNodeWithTag(testTag = "user_account_${FakeData.user.uuid}").assertExists()
+        onNodeWithTag(testTag = "user_account_link").assertDoesNotExist()
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
     }
@@ -207,124 +193,95 @@ class UserDetailScreenTest: TestCase() {
         assertEquals(expected = "Remote name", actual = store.state.user?.name)
     }
 
-    /** Verifies that saving persists the edited user and account, including a toggled permission, and goes back to viewing them. */
+    /** Verifies that saving persists the edited user, leaves its account as stored, and goes back to viewing it. */
     @Test
     fun saveUser() = runUITest {
         val useCases = storedUserUseCases()
         val [store, _] = setUserDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
+        waitUntil { store.state.account != null && store.state.userWritable }
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
         onNodeWithText(text = FakeData.user.name).assertIsEnabled().performTextReplacement(text = "New name")
-        onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.account.username)).assertIsEnabled().performTextReplacement(text = "newuser")
-        onNodeWithTag(testTag = "${PermissionType.TASK.name}_write").assertIsEnabled()
-        store.send(action = UserDetailScreenAction.TogglePermission(permission = PermissionItem(id = PermissionType.TASK.name, read = true, write = true)))
-        waitUntil { store.state.account?.permissions?.get(PermissionType.TASK) == Permission.WRITE }
-        store.send(action = UserDetailScreenAction.TogglePermission(permission = PermissionItem(id = PermissionType.ACCOUNT.name, read = false, write = false)))
-        waitUntil { store.state.account?.permissions?.containsKey(PermissionType.ACCOUNT) == false }
         onNodeWithTag(testTag = "action_save").performClick()
         waitUntil { !store.state.editing }
 
         val savedUser = useCases.userUseCases.observeUser(uuid = FakeData.user.uuid).first { it?.name == "New name" }
         assertTrue(actual = savedUser!!.modifiedAt > FakeData.user.modifiedAt)
-        val savedAccount = useCases.accountUseCases.observeAccount(userUuid = FakeData.user.uuid).first { it?.username == "newuser" }
-        assertEquals(expected = Permission.WRITE, actual = savedAccount?.permissions?.get(PermissionType.TASK))
-        assertNull(actual = savedAccount?.permissions?.get(PermissionType.ACCOUNT))
-        assertEquals(expected = savedAccount, actual = store.state.savedAccount)
+        assertEquals(expected = FakeData.account.username, actual = useCases.accountUseCases.observeAccount(userUuid = FakeData.user.uuid).first { it != null }?.username)
         onNodeWithText(text = "New name").assert(matcher = !hasSetTextAction())
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
     }
 
-    /** Verifies that disabling the account saves it disabled, which then allows deleting the user. */
+    /** Verifies that a user whose account is disabled shows it as inactive and can be deleted. */
     @Test
-    fun disableAccount() = runUITest {
+    fun userWithDisabledAccountCanBeDeleted() = runUITest {
         val useCases = storedUserUseCases()
+        assertNotNull(actual = useCases.accountUseCases.updateAccount(account = FakeData.account.copy(deletedAt = now(), modifiedAt = now())))
         val [store, _] = setUserDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
-        onNodeWithTag(testTag = "action_edit").performClick()
-        waitUntil { store.state.editing }
-        onNodeWithTag(testTag = "account_active").assertIsEnabled().performClick()
-        waitUntil { store.state.account?.deletedAt != null }
-        onNodeWithTag(testTag = "action_save").performClick()
-        waitUntil { !store.state.editing }
+        waitUntil { store.state.user != null && store.state.account?.deletedAt != null && store.state.accountReadable }
 
-        assertNotNull(actual = useCases.accountUseCases.observeAccount(userUuid = FakeData.user.uuid).first { it?.deletedAt != null })
-        onNodeWithTag(testTag = "account_active").assertIsOff()
+        onNodeWithText(text = "${FakeData.account.username} (user_account_inactive)").assertExists()
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed()
     }
 
-    /** Verifies that a failed account update keeps editing, with the save and cancel buttons, while the user edits are still saved. */
+    /** Verifies that the account row opens the account of the user. */
     @Test
-    fun saveUserOffline() = runUITest {
-        val useCases = storedUserUseCases()
-        val [store, _] = setUserDetailScreen(useCases = useCases)
+    fun accountRowOpensTheAccount() = runUITest {
+        val [store, _] = setUserDetailScreen(useCases = storedUserUseCases())
 
-        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
-        onNodeWithTag(testTag = "action_edit").performClick()
-        waitUntil { store.state.editing }
-        onNodeWithText(text = FakeData.user.name).performTextReplacement(text = "New name")
-        onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.account.username)).performTextReplacement(text = "newuser")
-        ClientFlags.set { it.copy(http = false) }
-        onNodeWithTag(testTag = "action_save").performClick()
-        waitUntil { store.state.savedUser?.name == "New name" }
+        waitUntil { store.state.user != null && store.state.account != null && store.state.accountReadable }
+        onNodeWithTag(testTag = "user_account_${FakeData.user.uuid}").performScrollTo().performClick()
 
-        assertTrue(actual = store.state.editing)
-        assertEquals(expected = FakeData.account.username, actual = useCases.accountUseCases.observeAccount(userUuid = FakeData.user.uuid).firstOrNull()?.username)
-        onNodeWithTag(testTag = "action_save").assertIsDisplayed()
-        onNodeWithTag(testTag = "action_cancel").assertIsDisplayed()
-        onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
+        waitUntil { router.backStack.lastOrNull() == Screen.AccountDetail(uuid = FakeData.user.uuid.toString()) }
     }
 
-    /** Verifies that cancel discards the user and account edits and goes back to viewing the stored ones. */
+    /** Verifies that cancel discards the user edits and goes back to viewing the stored user. */
     @Test
     fun cancelEdit() = runUITest {
         val useCases = storedUserUseCases()
         val [store, _] = setUserDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
+        waitUntil { store.state.user != null && store.state.userWritable }
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
         onNodeWithText(text = FakeData.user.name).performTextReplacement(text = "New name")
-        onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.account.username)).performTextReplacement(text = "newuser")
         onNodeWithTag(testTag = "action_cancel").performClick()
         waitUntil { !store.state.editing }
 
         assertEquals(expected = FakeData.user.name, actual = store.state.user?.name)
-        assertEquals(expected = FakeData.account.username, actual = store.state.account?.username)
         onNodeWithText(text = FakeData.user.name).assert(matcher = !hasSetTextAction())
         assertEquals(expected = FakeData.user.name, actual = useCases.userUseCases.observeUser(uuid = FakeData.user.uuid).first()?.name)
     }
 
-    /** Verifies that a new user opens in edit mode with a draft account and a password field, and is not stored yet. */
+    /** Verifies that a new user opens in edit mode without an account section, and is not stored yet. */
     @Test
     fun newUser() = runUITest {
         val useCases = storedUserUseCases()
         val userUuid = uuid()
         val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
 
-        waitUntil { store.state.account != null }
+        waitUntil { store.state.user != null && store.state.accountWritable }
         assertTrue(actual = store.state.editing)
         assertTrue(actual = store.state.new)
         assertEquals(expected = userUuid, actual = store.state.user?.uuid)
-        assertEquals(expected = userUuid, actual = store.state.account?.userUuid)
-        onNodeWithText(text = "user_account_password").assertIsDisplayed()
-        onNodeWithTag(testTag = "account_active").assertDoesNotExist()
+        assertNull(actual = store.state.account)
+        onNodeWithTag(testTag = "user_account").assertDoesNotExist()
         onNodeWithTag(testTag = "action_save").assertIsDisplayed()
         onNodeWithTag(testTag = "action_cancel").assertIsDisplayed()
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
         assertNull(actual = useCases.userUseCases.observeUser(uuid = userUuid).first())
     }
 
-    /** Verifies that saving a new user without a username stores the user without creating an account. */
+    /** Verifies that saving a new user stores it without an account, and then offers to create one. */
     @Test
-    fun saveNewUserWithoutAccount() = runUITest {
+    fun saveNewUser() = runUITest {
         val useCases = storedUserUseCases()
         val userUuid = uuid()
         val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
 
-        waitUntil { store.state.account != null }
+        waitUntil { store.state.user != null && store.state.userWritable && store.state.accountWritable }
         store.send(action = UserDetailScreenAction.ChangeName(name = "New user"))
         onNodeWithTag(testTag = "action_save").performClick()
         waitUntil { !store.state.editing }
@@ -333,68 +290,7 @@ class UserDetailScreenTest: TestCase() {
         assertNull(actual = store.state.account)
         assertEquals(expected = "New user", actual = useCases.userUseCases.observeUser(uuid = userUuid).first { it != null }?.name)
         assertNull(actual = useCases.accountUseCases.observeAccount(userUuid = userUuid).firstOrNull())
-    }
-
-    /** Verifies that saving a new user with a username and password creates its account and clears the password. */
-    @Test
-    fun saveNewUserWithAccount() = runUITest {
-        val useCases = storedUserUseCases()
-        val userUuid = uuid()
-        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
-
-        waitUntil { store.state.account != null }
-        store.send(action = UserDetailScreenAction.ChangeName(name = "New user"))
-        store.send(action = UserDetailScreenAction.ChangeUsername(username = "newuser"))
-        store.send(action = UserDetailScreenAction.ChangePassword(password = "secret_password"))
-        waitUntil { store.state.password == "secret_password" }
-        onNodeWithTag(testTag = "action_save").performClick()
-        waitUntil { !store.state.editing }
-
-        assertEquals(expected = "", actual = store.state.password)
-        assertEquals(expected = "newuser", actual = store.state.savedAccount?.username)
-        assertEquals(expected = "newuser", actual = useCases.accountUseCases.observeAccount(userUuid = userUuid).first { it != null }?.username)
-        onNodeWithText(text = "user_account_password").assertDoesNotExist()
-    }
-
-    /** Verifies that saving a new user with a password the server refuses keeps editing and shows why in a snackbar, in a message that can be dismissed. */
-    @Test
-    fun saveNewUserWithRefusedPassword() = runUITest {
-        val useCases = storedUserUseCases()
-        val userUuid = uuid()
-        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
-
-        waitUntil { store.state.account != null }
-        store.send(action = UserDetailScreenAction.ChangeName(name = "New user"))
-        store.send(action = UserDetailScreenAction.ChangeUsername(username = "newuser"))
-        store.send(action = UserDetailScreenAction.ChangePassword(password = "short"))
-        waitUntil { store.state.password == "short" }
-        onNodeWithTag(testTag = "action_save").performClick()
-
-        waitUntil(timeoutMillis = 10_000) { store.state.message == "password_too_short" && store.state.messageArgs == persistentListOf("10") }
-        waitUntil { onAllNodes(matcher = hasText(text = "password_too_short", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        assertTrue(actual = store.state.editing)
-        assertNull(actual = store.state.savedAccount)
-
-        store.send(action = UserDetailScreenAction.DismissMessage)
-        waitUntil { store.state.message == null }
-    }
-
-    /** Verifies that failing to create the account of a new user keeps editing, while the user is no longer new. */
-    @Test
-    fun saveNewUserOffline() = runUITest {
-        val useCases = storedUserUseCases()
-        val userUuid = uuid()
-        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
-
-        waitUntil { store.state.account != null }
-        store.send(action = UserDetailScreenAction.ChangeUsername(username = "newuser"))
-        waitUntil { store.state.account?.username == "newuser" }
-        ClientFlags.set { it.copy(http = false) }
-        onNodeWithTag(testTag = "action_save").performClick()
-        waitUntil { !store.state.new }
-
-        assertTrue(actual = store.state.editing)
-        assertNull(actual = store.state.savedAccount)
+        onNodeWithTag(testTag = "user_account_link").assertExists()
     }
 
     /** Verifies that canceling a new user leaves the screen without storing it. */
@@ -456,22 +352,25 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
     }
 
-    /** Verifies that editing a user without an account starts a draft account, when the current user can create accounts. */
+    /** Verifies that a user without an account offers to create one to who can create accounts, opening the new account, but not while the user is being edited. */
     @Test
-    fun editUserWithoutAccount() = runUITest {
+    fun userWithoutAccountOffersToCreateOne() = runUITest {
         val useCases = storedUserUseCases()
         val user = FakeData.user.copy(uuid = uuid())
         useCases.userUseCases.upsertUser(user = user)
         val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = user.uuid.toString())
 
-        waitUntil { store.state.user != null && store.state.accountWritable }
+        waitUntil { store.state.user != null && store.state.accountReadable && store.state.accountWritable }
         assertNull(actual = store.state.account)
+
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "user_account_link").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_cancel").performClick()
+        waitUntil { !store.state.editing }
 
-        assertEquals(expected = user.uuid, actual = store.state.account?.userUuid)
-        assertEquals(expected = "", actual = store.state.account?.username)
-        onNodeWithText(text = "user_account_password").assertIsDisplayed()
+        onNodeWithTag(testTag = "user_account_link").performScrollTo().performClick()
+        waitUntil { router.backStack.lastOrNull() == Screen.AccountDetail(uuid = user.uuid.toString(), new = true) }
     }
 
     /** Verifies that an invalid user UUID loads nothing. */
@@ -484,18 +383,6 @@ class UserDetailScreenTest: TestCase() {
         assertEquals(expected = UserDetailScreenState(), actual = store.state)
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
-    }
-
-    /** Verifies that toggling a permission for an unknown entity type leaves the account unchanged. */
-    @Test
-    fun toggleUnknownPermission() = runUITest {
-        val [store, _] = setUserDetailScreen(useCases = storedUserUseCases())
-
-        waitUntil { store.state.account != null }
-        val account = store.state.account
-        store.send(action = UserDetailScreenAction.TogglePermission(permission = PermissionItem(id = "UNKNOWN", name = "unknown", read = true, write = true)))
-        waitForIdle()
-        assertEquals(expected = account, actual = store.state.account)
     }
 
     /** Verifies that the linked buildings and equipments are listed, and selecting one opens it. */
@@ -526,7 +413,7 @@ class UserDetailScreenTest: TestCase() {
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
         val [store, _, buildingPickerStore] = setUserDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.savedAccount != null && buildingPickerStore.state.candidates.isNotEmpty() && store.state.buildingLinks.canEdit }
+        waitUntil { store.state.account != null && buildingPickerStore.state.candidates.isNotEmpty() && store.state.buildingLinks.canEdit }
         onNodeWithTag(testTag = "user_buildings_link").assertDoesNotExist()
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
@@ -550,7 +437,7 @@ class UserDetailScreenTest: TestCase() {
         useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
         val [store, _, _, equipmentPickerStore] = setUserDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.savedAccount != null && equipmentPickerStore.state.candidates.isNotEmpty() && store.state.equipmentLinks.canEdit }
+        waitUntil { store.state.account != null && equipmentPickerStore.state.candidates.isNotEmpty() && store.state.equipmentLinks.canEdit }
         onNodeWithTag(testTag = "user_equipments_link").assertDoesNotExist()
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
