@@ -77,6 +77,18 @@ class ErrorScreenTest: TestCase() {
         assertEquals(expected = listOf(Screen.Home), actual = navigateBack(error = true, appState = Application.State.AUTHENTICATED))
     }
 
+    /** Verifies that an error offers no way back when the start screen of the application state is the error screen itself. */
+    @Test
+    fun noBackFromErrorWithoutStartScreen() = runUITest {
+        ClientFlags.set { it.copy(home = false, userProfile = false) }
+        router.navigate(screen = Screen.Error(error = true))
+
+        setUI(compositionValues = listOf(LocalApplicationState provides Application.State.AUTHENTICATED)) { ErrorScreen(store = store { ErrorScreenStore(state = ErrorScreenState(error = true)) }) }
+
+        onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
+        onNodeWithTag(testTag = "action_back").assertDoesNotExist()
+    }
+
     /** Verifies that the console logs show while the console client flag is on and disappear when it turns off. */
     @Test
     fun logsFollowTheConsoleFlag() = runUITest {

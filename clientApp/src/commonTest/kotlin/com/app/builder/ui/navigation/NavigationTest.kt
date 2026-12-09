@@ -24,6 +24,7 @@ import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.registry.toRegistrySchema
 import com.app.builder.test.FakeData
@@ -532,6 +533,41 @@ class NavigationTest: TestCase() {
 
         assertEquals(expected = listOf<Screen>(Screen.TaskList), actual = router.backStack.toList())
         onNodeWithText(text = "feedback_title").assertExists()
+    }
+
+    /** Verifies that the task screens show the error screen in their place for an account without the task permission. */
+    @Test
+    fun taskScreensNeedTheTaskPermission() = runUITest {
+        val account = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions - PermissionType.TASK)
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = account)
+            .useCases
+        router.navigate(screen = Screen.TaskList)
+
+        setUI {
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = account)
+        }
+        waitForIdle()
+
+        assertEquals(expected = listOf<Screen>(Screen.TaskList), actual = router.backStack.toList())
+        onNodeWithText(text = "feedback_title").assertExists()
+    }
+
+    /** Verifies that the user screens open for an account without the user permission, which still gets its own user. */
+    @Test
+    fun userScreensNeedNoUserPermission() = runUITest {
+        val account = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions - PermissionType.USER)
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = account)
+            .useCases
+        router.navigate(screen = Screen.UserDetail(uuid = account.userUuid.toString()))
+
+        setUI {
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = account)
+        }
+        waitForIdle()
+
+        onNodeWithText(text = "feedback_title").assertDoesNotExist()
     }
 
     /** Verifies that each deep link replaces the back stack with the screens leading to its entity. */
