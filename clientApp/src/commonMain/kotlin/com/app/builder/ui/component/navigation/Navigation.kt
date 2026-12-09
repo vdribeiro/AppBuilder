@@ -69,8 +69,8 @@ fun Navigation(
     val router = LocalRouter.current
     val flags by ClientFlags.flow.collectAsStateWithLifecycle()
     val routes = remember(key1 = session.account, key2 = flags) { permittedRoutes(account = session.account, flags = flags) }
-    val items = remember(key1 = routes, key2 = selected, key3 = router) {
-        navigationItems(routes = routes, selected = selected, router = router)
+    val items = remember(key1 = router, key2 = routes, key3 = selected) {
+        navigationItems(router = router, routes = routes, selected = selected)
     }
     if (items.isEmpty()) return
     NavigationBar(
@@ -85,15 +85,15 @@ fun Navigation(
 /**
  * Builds the items of the section the [selected] route belongs to.
  *
+ * @param router The router used for navigation.
  * @param routes The routes the current user can open.
  * @param selected The route of the screen showing the bar, or null if it has none.
- * @param router The router used for navigation.
  * @return The items to display, with their texts as translation keys.
  */
 private fun navigationItems(
+    router: Router,
     routes: List<NavigationRoute>,
     selected: NavigationRoute?,
-    router: Router,
 ): ImmutableList<NavigationItem> {
     if (routes.isEmpty()) return persistentListOf()
     val section = selected?.section ?: NavigationSection.MAIN
@@ -102,7 +102,7 @@ private fun navigationItems(
         selected = this == selected,
         text = text,
         icon = icon,
-        onClick = { router.navigate(screen = screen, option = Router.NavOption.CLEAR) },
+        onClick = { router. navigate(screen = screen, option = Router.NavOption.CLEAR) },
     )
 
     /** An item entering the given section through its first route, if the user can open any. */
