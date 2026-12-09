@@ -36,6 +36,7 @@ import com.app.builder.ui.store.previewStore
 
 /**
  * Renders a [TopActionBar] showing the current session, the screen's entity buttons and, when given, the list filters.
+ * The status icons are shown only while a user is signed in.
  * The add and delete buttons need write permission on [entityType], the edit and save buttons need it on [entityType] or any of [editEntityTypes].
  *
  * @param sessionStore Store holding the current user, their account and the application status.
@@ -87,7 +88,7 @@ fun ActionBar(
                 },
                 onClick = { router.navigate(screen = Screen.UserProfile) }
             )
-            StatusIcons(synced = session.synced, clockTrusted = session.clockTrusted, sessionExpired = session.sessionExpired)
+            if (user != null) StatusIcons(synced = session.synced, clockTrusted = session.clockTrusted, sessionExpired = session.sessionExpired)
         },
         actions = {
             if (onAccountClick != null) AccountButton(onClick = onAccountClick)

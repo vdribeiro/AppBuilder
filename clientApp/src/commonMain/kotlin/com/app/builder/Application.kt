@@ -394,7 +394,7 @@ object Application {
      * Requests the sync of each entity whose client feature flag turned on.
      *
      * @param flags The current client feature flags.
-     * @param previous The client feature flags of the last request, or `null` on the first one, which also syncs the users.
+     * @param previous The client feature flags of the last request, or `null` on the first one.
      */
     internal suspend fun Dependency.UserGraph.sync(flags: ClientFlags = ClientFlags.value, previous: ClientFlags? = null) {
         Telemetry.info(tag = TAG, message = "Requesting sync for user ${account.userUuid}")

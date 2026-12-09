@@ -41,10 +41,10 @@ class PayloadManagerTest: TestCase() {
         assertNotNull(actual = jobs.find { it.entityType == EntityType.TRANSLATION && it.type == Job.Type.GET })
     }
 
-    /** Verifies that handling a [PushPayload.Sync] payload queues GET jobs for the flags, the configs, the translations, the users and the entities whose flag is on, and none for an entity whose flag is off. */
+    /** Verifies that handling a [PushPayload.Sync] payload queues GET jobs for the flags, the configs, the translations and the entities whose flag is on, and none for an entity whose flag is off. */
     @Test
     fun handleSyncPayload() = runUnitTest {
-        ClientFlags.set { it.copy(tasks = true) }
+        ClientFlags.set { it.copy(users = true, tasks = true) }
         val jobDao = dependency.get().database.jobQueries
         loginAdmin()
 
