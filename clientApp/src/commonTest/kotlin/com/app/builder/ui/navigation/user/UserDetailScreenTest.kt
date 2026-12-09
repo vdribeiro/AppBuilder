@@ -389,6 +389,33 @@ class UserDetailScreenTest: TestCase() {
         assertEquals(expected = mapOf(PermissionType.TASK to Permission.READ), actual = account?.permissions)
     }
 
+    /** Verifies that saving a new user with an account the server refuses stores neither the user nor the account, keeps editing, and says why in a message that can be dismissed. */
+    @Test
+    fun refusedAccountSavesNothing() = runUITest {
+        val useCases = storedUserUseCases()
+        val userUuid = uuid()
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = userUuid.toString(), new = true)
+
+        waitUntil { store.state.user != null && store.state.userWritable && store.state.accountWritable }
+        store.send(action = UserDetailScreenAction.ChangeName(name = "New user"))
+        store.send(action = UserDetailScreenAction.OpenAccountDialog)
+        store.send(action = UserDetailScreenAction.ChangeAccountUsername(username = "refused"))
+        store.send(action = UserDetailScreenAction.ChangeAccountPassword(password = "short"))
+        store.send(action = UserDetailScreenAction.ConfirmAccountDialog)
+        waitUntil { store.state.accountForm != null }
+
+        store.send(action = UserDetailScreenAction.Save)
+        waitUntil(timeoutMillis = 10_000) { store.state.message == "password_too_short" }
+
+        assertTrue(actual = store.state.editing)
+        assertTrue(actual = store.state.new)
+        assertNull(actual = useCases.userUseCases.observeUser(uuid = userUuid).first())
+        assertNull(actual = useCases.accountUseCases.observeAccount(userUuid = userUuid).firstOrNull())
+
+        store.send(action = UserDetailScreenAction.DismissMessage)
+        waitUntil { store.state.message == null }
+    }
+
     /** Verifies that removing the account filled in the dialog, or canceling the edit, gives the user no account. */
     @Test
     fun removeAccountFromTheDialog() = runUITest {

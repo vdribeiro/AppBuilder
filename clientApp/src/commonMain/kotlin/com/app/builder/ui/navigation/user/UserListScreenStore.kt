@@ -5,13 +5,18 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.component.user.filtered
 import com.app.builder.ui.component.user.toUserItem
@@ -25,11 +30,13 @@ import com.app.builder.ui.store.Store
  * @param state Initial user list state.
  * @property router The router used for navigation.
  * @property userUseCases Use cases used to observe users.
+ * @property accountUseCases Use cases used to observe the accounts of the users.
  */
 class UserListScreenStore(
     state: UserListScreenState,
     private val router: Router,
-    private val userUseCases: UserUseCases
+    private val userUseCases: UserUseCases,
+    private val accountUseCases: AccountUseCases
 ): Store<UserListScreenState, UserListScreenAction>(initialState = state) {
     init {
         setup()
@@ -43,7 +50,7 @@ class UserListScreenStore(
     }
 
     /**
-     * Observes users and keeps the displayed list in sync.
+     * Observes users, and their accounts while the accounts client feature flag is on, and keeps the displayed list in sync.
      *
      * @return The [Job] representing this execution.
      */
@@ -51,6 +58,11 @@ class UserListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val usersFlow = userUseCases.observeUsers().toStateFlow(initialValue = emptyList())
+        val accountsFlow = ClientFlags.flow
+            .map { it.accounts }
+            .distinctUntilChanged()
+            .flatMapLatest { enabled -> if (enabled) accountUseCases.observeAccounts() else flowOf(value = emptyList()) }
+            .map { accounts -> accounts.associateBy { it.userUuid } }
         val actionBarDataFlow = AppFile.UserPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
@@ -62,19 +74,20 @@ class UserListScreenStore(
 
         val usersActionBarFlow = combine(
             flow = usersFlow,
-            flow2 = actionBarDataFlow,
-        ) { users, actionBarData ->
-            users to actionBarData
-        }.mapLatest { [users, actionBarData] ->
-            users.filtered(actionBarData = actionBarData) to actionBarData
+            flow2 = accountsFlow,
+            flow3 = actionBarDataFlow,
+        ) { users, accounts, actionBarData ->
+            Triple(first = users, second = accounts, third = actionBarData)
+        }.mapLatest { [users, accounts, actionBarData] ->
+            Triple(first = users.filtered(actionBarData = actionBarData, accounts = accounts), second = accounts, third = actionBarData)
         }
 
         combine(
             flow = usersActionBarFlow,
             flow2 = selectedUuidFlow
-        ) { [users, actionBar], selectedUuid ->
+        ) { [users, accounts, actionBar], selectedUuid ->
             users
-                .map { it.toUserItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
+                .map { it.toUserItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid, account = accounts[it.uuid]) }
                 .toPersistentList()
         }
             .flowOn(context = Dispatcher.Default)

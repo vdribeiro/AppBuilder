@@ -36,13 +36,13 @@ class NavigationRouteTest: TestCase() {
         assertTrue(actual = NavigationRoute.TRANSLATION.permits(account = account, flags = ClientFlags.value))
     }
 
-    /** Verifies that an account without any permission still opens the home, time punch, user and registry routes. */
+    /** Verifies that an account without any permission still opens the home, time punch and registry routes. */
     @Test
     fun timePunchNeedsNoPermission() = runUnitTest {
         val account = FakeData.account.copy(permissions = emptyMap())
 
         assertEquals(
-            expected = listOf(NavigationRoute.HOME, NavigationRoute.TIME_PUNCH, NavigationRoute.USER, NavigationRoute.REGISTRY),
+            expected = listOf(NavigationRoute.HOME, NavigationRoute.TIME_PUNCH, NavigationRoute.REGISTRY),
             actual = NavigationRoute.entries.filter { it.section == NavigationSection.MAIN && it.permits(account = account, flags = ClientFlags.value) }
         )
     }

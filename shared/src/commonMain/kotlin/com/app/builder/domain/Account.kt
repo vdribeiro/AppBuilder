@@ -34,17 +34,4 @@ data class Account(
      */
     fun hasPermission(permissionType: PermissionType, permission: Permission): Boolean =
         permissions.grants(permissionType = permissionType, permission = permission)
-
-    /**
-     * Enumerates the [Account] fields that map to a localized display label.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
-    @Serializable
-    enum class Property(val translationKey: String) {
-        USER_UUID(translationKey = "account_user_uuid"),
-        MODIFIED_AT(translationKey = "account_modified_at"),
-        DELETED_AT(translationKey = "account_deleted_at"),
-        USERNAME(translationKey = "account_username")
-    }
 }

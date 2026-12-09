@@ -6,6 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.KeyOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
@@ -15,9 +18,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.core.security.uuid
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.image.Avatar
+import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.image.Image
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.getDateTime
+import com.app.builder.ui.getTranslation
 
 /**
  * User list.
@@ -58,7 +63,16 @@ fun UserList(
                     item.modifiedAt?.let { getDateTime(utc = it) },
                     item.deletedAt?.let { getDateTime(utc = it) },
                 ),
-                leadingContent = { Avatar(name = item.name, image = item.avatar, contentDescription = item.name) }
+                leadingContent = { Avatar(name = item.name, image = item.avatar, contentDescription = item.name) },
+                trailingContent = item.account?.let { active ->
+                    {
+                        Icon(
+                            modifier = Modifier.testTag(tag = "user_account_$index"),
+                            imageVector = if (active) Icons.Filled.Key else Icons.Filled.KeyOff,
+                            contentDescription = getTranslation(key = if (active) "user_account" else "user_account_inactive")
+                        )
+                    }
+                }
             )
         }
     }
@@ -75,6 +89,7 @@ fun UserList(
  * @property modifiedAt The timestamp indicating when this user was last updated, as a UTC ISO-8601 string shown as a localized date-time.
  * @property deletedAt The timestamp indicating when this user was last deleted, as a UTC ISO-8601 string shown as a localized date-time.
  * @property name The name of the user. Defaults to `null`.
+ * @property account Whether the account of the user is active, shown as a key at the end of the row, or `null` to show none, as when the user has no account.
  * @property avatar The avatar image of the user. Defaults to `null`.
  */
 @Stable
@@ -87,6 +102,7 @@ data class UserItem(
     val modifiedAt: String? = null,
     val deletedAt: String? = null,
     val name: String? = null,
+    val account: Boolean? = null,
     val avatar: Image? = null
 )
 
@@ -96,7 +112,8 @@ private fun UserListPreview() = Preview {
     UserList(
         items = persistentListOf(
             UserItem(
-                name = "Vitor Ribeiro"
+                name = "Vitor Ribeiro",
+                account = true
             ),
             UserItem(
                 name = "Jane Doe",

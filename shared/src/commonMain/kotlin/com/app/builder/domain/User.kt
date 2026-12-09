@@ -35,6 +35,7 @@ data class User(
         UUID(translationKey = "user_uuid"),
         MODIFIED_AT(translationKey = "user_modified_at"),
         DELETED_AT(translationKey = "user_deleted_at"),
-        NAME(translationKey = "user_name")
+        NAME(translationKey = "user_name"),
+        ACCOUNT(translationKey = "user_account")
     }
 }
