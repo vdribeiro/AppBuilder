@@ -5,29 +5,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.AppRegistration
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Camera
-import androidx.compose.material.icons.filled.Colorize
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FontDownload
-import androidx.compose.material.icons.filled.FormatShapes
-import androidx.compose.material.icons.filled.GpsFixed
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Nfc
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SettingsInputComponent
-import androidx.compose.material.icons.filled.Task
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,7 +27,6 @@ import com.app.builder.ui.core.navigation.NavigationItem
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
-import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
@@ -104,7 +83,7 @@ private fun navigationItems(
         selected = this == selected,
         text = text,
         icon = icon,
-        onClick = { router. navigate(screen = screen, option = Router.NavOption.CLEAR) },
+        onClick = { router.navigate(screen = screen, option = Router.NavOption.CLEAR) },
     )
 
     /** An item entering the given section through its first route, if the user can open any. */
@@ -141,81 +120,6 @@ private fun navigationItems(
         }
     }.toPersistentList()
 }
-
-/** The translation key of the label shown for this route. */
-private val NavigationRoute.text: String
-    get() = when (this) {
-        NavigationRoute.HOME -> "navigation_home"
-        NavigationRoute.TASK -> "navigation_task"
-        NavigationRoute.TIME_PUNCH -> "navigation_time_punch"
-        NavigationRoute.EQUIPMENT -> "navigation_equipment"
-        NavigationRoute.MATERIAL -> "navigation_material"
-        NavigationRoute.BUILDING -> "navigation_building"
-        NavigationRoute.USER -> "navigation_user"
-        NavigationRoute.REGISTRY -> "navigation_registry"
-        NavigationRoute.DEVICE_LOCATION -> "navigation_device_location"
-        NavigationRoute.NFC -> "navigation_nfc"
-        NavigationRoute.CAMERA -> "navigation_camera"
-        NavigationRoute.DEVICE_FILE -> "navigation_device_file"
-        NavigationRoute.AUDIO -> "navigation_audio"
-        NavigationRoute.NOTIFICATION -> "navigation_push"
-        NavigationRoute.CONFIG -> "navigation_config"
-        NavigationRoute.TRANSLATION -> "navigation_translation"
-        NavigationRoute.DESIGN_COMPONENTS -> "navigation_design_components"
-        NavigationRoute.DESIGN_COLORS -> "navigation_design_colors"
-        NavigationRoute.DESIGN_SHAPES -> "navigation_design_shapes"
-        NavigationRoute.DESIGN_TYPOGRAPHY -> "navigation_design_typography"
-    }
-
-/** The icon shown for this route. */
-private val NavigationRoute.icon: ImageVector
-    get() = when (this) {
-        NavigationRoute.HOME -> Icons.Filled.Home
-        NavigationRoute.TASK -> Icons.Filled.Task
-        NavigationRoute.TIME_PUNCH -> Icons.Filled.Timer
-        NavigationRoute.EQUIPMENT -> Icons.Filled.Build
-        NavigationRoute.MATERIAL -> Icons.Filled.Inventory2
-        NavigationRoute.BUILDING -> Icons.Filled.Apartment
-        NavigationRoute.USER -> Icons.Filled.AccountCircle
-        NavigationRoute.REGISTRY -> Icons.Filled.AppRegistration
-        NavigationRoute.DEVICE_LOCATION -> Icons.Filled.GpsFixed
-        NavigationRoute.NFC -> Icons.Filled.Nfc
-        NavigationRoute.CAMERA -> Icons.Filled.Camera
-        NavigationRoute.DEVICE_FILE -> Icons.Filled.Folder
-        NavigationRoute.AUDIO -> Icons.Filled.MusicNote
-        NavigationRoute.NOTIFICATION -> Icons.Filled.Notifications
-        NavigationRoute.CONFIG -> Icons.Filled.Settings
-        NavigationRoute.TRANSLATION -> Icons.Outlined.Translate
-        NavigationRoute.DESIGN_COMPONENTS -> Icons.Filled.SettingsInputComponent
-        NavigationRoute.DESIGN_COLORS -> Icons.Filled.Colorize
-        NavigationRoute.DESIGN_SHAPES -> Icons.Filled.FormatShapes
-        NavigationRoute.DESIGN_TYPOGRAPHY -> Icons.Filled.FontDownload
-    }
-
-/** The screen this route opens. */
-private val NavigationRoute.screen: Screen
-    get() = when (this) {
-        NavigationRoute.HOME -> Screen.Home
-        NavigationRoute.TASK -> Screen.TaskList
-        NavigationRoute.TIME_PUNCH -> Screen.TimePunchList
-        NavigationRoute.EQUIPMENT -> Screen.EquipmentList
-        NavigationRoute.MATERIAL -> Screen.MaterialList
-        NavigationRoute.BUILDING -> Screen.BuildingList
-        NavigationRoute.USER -> Screen.UserList
-        NavigationRoute.REGISTRY -> Screen.RegistryList
-        NavigationRoute.DEVICE_LOCATION -> Screen.DeviceLocationList
-        NavigationRoute.NFC -> Screen.NFC
-        NavigationRoute.CAMERA -> Screen.Camera
-        NavigationRoute.DEVICE_FILE -> Screen.DeviceFiles
-        NavigationRoute.AUDIO -> Screen.Audio
-        NavigationRoute.NOTIFICATION -> Screen.Push
-        NavigationRoute.CONFIG -> Screen.Configs
-        NavigationRoute.TRANSLATION -> Screen.Translations
-        NavigationRoute.DESIGN_COMPONENTS -> Screen.DesignComponents
-        NavigationRoute.DESIGN_COLORS -> Screen.DesignColors
-        NavigationRoute.DESIGN_SHAPES -> Screen.DesignShapes
-        NavigationRoute.DESIGN_TYPOGRAPHY -> Screen.DesignTypography
-    }
 
 @PreviewLightDark
 @Composable
