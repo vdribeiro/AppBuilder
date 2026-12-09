@@ -99,7 +99,7 @@ fun PushForm(
             }
         }
 
-        Text(text = getTranslation(key = type.descriptionKey()), style = typography.bodyMedium)
+        Text(text = getTranslation(key = type.descriptionKey), style = typography.bodyMedium)
 
         if (type == PushPayloadType.NOTIFICATION) {
             Divider()
@@ -142,17 +142,6 @@ fun PushForm(
             )
         }
     }
-}
-
-/**
- * Returns the translation key of the text describing this push payload type.
- *
- * @return The translation key.
- */
-private fun PushPayloadType.descriptionKey(): String = when (this) {
-    PushPayloadType.NOTIFICATION -> "push_type_notification_description"
-    PushPayloadType.SYNC -> "push_type_sync_description"
-    PushPayloadType.RESET -> "push_type_reset_description"
 }
 
 @PreviewLightDark

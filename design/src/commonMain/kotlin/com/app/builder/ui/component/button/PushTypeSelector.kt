@@ -18,12 +18,18 @@ import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.button.Dropdown
 import com.app.builder.ui.core.button.DropdownItem
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.getTranslation
 
-/** The kind of push being composed. */
-enum class PushPayloadType {
-    NOTIFICATION,
-    SYNC,
-    RESET;
+/**
+ * The kind of push being composed.
+ *
+ * @property nameKey The translation key of the name of the type.
+ * @property descriptionKey The translation key of the text describing the type.
+ */
+enum class PushPayloadType(val nameKey: String, val descriptionKey: String) {
+    NOTIFICATION(nameKey = "push_type_notification", descriptionKey = "push_type_notification_description"),
+    SYNC(nameKey = "push_type_sync", descriptionKey = "push_type_sync_description"),
+    RESET(nameKey = "push_type_reset", descriptionKey = "push_type_reset_description");
 }
 
 /**
@@ -44,7 +50,7 @@ fun PushTypeSelector(
     Column(modifier = modifier) {
         Button(
             modifier = Modifier.defaultMinSize(minWidth = 160.dp),
-            text = type.name,
+            text = getTranslation(key = type.nameKey),
             onClick = { expanded = true },
         )
         Dropdown(
@@ -52,7 +58,7 @@ fun PushTypeSelector(
             onDismissRequest = { expanded = false },
             items = PushPayloadType.entries.map { candidate ->
                 DropdownItem(
-                    text = candidate.name,
+                    text = getTranslation(key = candidate.nameKey),
                     onClick = {
                         expanded = false
                         onTypeSelected(candidate)
