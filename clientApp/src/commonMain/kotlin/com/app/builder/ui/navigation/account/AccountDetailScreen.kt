@@ -1,5 +1,6 @@
 package com.app.builder.ui.navigation.account
 
+import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -18,15 +19,17 @@ import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.card.AccountCard
+import com.app.builder.ui.component.field.LinkItem
+import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
-import com.app.builder.ui.core.image.Image
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
+import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
@@ -90,14 +93,19 @@ fun AccountDetailScreen(
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             AccountCard(
                 enabled = state.editing && state.accountWritable,
-                name = user?.name,
-                avatar = user?.avatar?.let { Image(url = it) },
                 username = account?.username,
                 onUsernameChange = { store.send(action = AccountDetailScreenAction.ChangeUsername(username = it)) },
                 password = state.password.takeIf { account != null && !stored },
                 onPasswordChange = { store.send(action = AccountDetailScreenAction.ChangePassword(password = it)) },
                 permissions = permissions,
                 onPermissionToggled = { store.send(action = AccountDetailScreenAction.TogglePermission(permission = it)) },
+                links = {
+                    if (user != null && state.userReadable) LinkSection(
+                        label = "account_user",
+                        items = persistentListOf(LinkItem(uuid = user.uuid.toString(), name = user.name, deleted = user.deletedAt != null)),
+                        onClick = { item -> router.navigate(screen = Screen.UserDetail(uuid = item.uuid)) }
+                    )
+                },
                 userUuid = account?.userUuid?.toString(),
                 modifiedAt = account?.modifiedAt?.toString(),
                 deletedAt = account?.deletedAt?.toString(),
@@ -111,7 +119,6 @@ fun AccountDetailScreen(
 private fun AccountDetailScreenPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
-            "user_name" to "Name",
             "account_username" to "Username",
         )
     )

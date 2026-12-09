@@ -50,6 +50,7 @@ sealed interface AccountDetailScreenAction {
  * @property account The account being viewed or edited, a draft while creating one, or `null` while it's still loading or when the user has none.
  * @property savedAccount The stored account, or `null` while it's still loading or when the account is new.
  * @property accountWritable Whether the current user can create and edit accounts.
+ * @property userReadable Whether the users client feature flag is on and the current user can read users, which shows the link to the user.
  * @property editing Whether the account is being edited, which stops it from following the stored account.
  * @property new Whether the account is new and not stored yet.
  * @property password Password a new account is created with.
@@ -61,6 +62,7 @@ data class AccountDetailScreenState(
     val account: Account? = null,
     val savedAccount: Account? = null,
     val accountWritable: Boolean = false,
+    val userReadable: Boolean = false,
     val editing: Boolean = false,
     val new: Boolean = false,
     val password: String = "",

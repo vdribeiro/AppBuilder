@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
@@ -103,7 +104,22 @@ class AccountDetailScreenTest: TestCase() {
         return store to sessionStore
     }
 
-    /** Verifies that an active account is shown read only under its user's name, without a password, and can be edited and disabled. */
+    /** Verifies that the user link opens the user the account belongs to, and is hidden while the users client feature flag is off. */
+    @Test
+    fun userLinkOpensTheUser() = runUITest {
+        val [store, _] = setAccountDetailScreen(useCases = storedUserUseCases())
+
+        waitUntil { store.state.user != null && store.state.savedAccount != null && store.state.accountWritable }
+        onNodeWithTag(testTag = "account_user").assertDoesNotExist()
+
+        ClientFlags.set { it.copy(users = true) }
+        waitUntil { store.state.userReadable }
+        onNodeWithTag(testTag = "account_user_${FakeData.user.uuid}").performScrollTo().performClick()
+
+        waitUntil { router.backStack.lastOrNull() == Screen.UserDetail(uuid = FakeData.user.uuid.toString()) }
+    }
+
+    /** Verifies that an active account is shown read only, without a password, and can be edited and disabled. */
     @Test
     fun viewAccount() = runUITest {
         val [store, _] = setAccountDetailScreen(useCases = storedUserUseCases())
@@ -112,7 +128,6 @@ class AccountDetailScreenTest: TestCase() {
         assertFalse(actual = store.state.editing)
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
-        onNodeWithText(text = FakeData.user.name).assertIsDisplayed()
         onNodeWithText(text = "account_username").assertIsDisplayed()
         onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.account.username)).assertDoesNotExist()
         onNodeWithText(text = "account_password").assertDoesNotExist()

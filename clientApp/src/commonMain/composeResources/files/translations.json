@@ -417,6 +417,7 @@
   "account": {
     "account_username":       { "en": "Username", "pt": "Nome de utilizador" },
     "account_password":       { "en": "Password", "pt": "Palavra-passe" },
+    "account_user":           { "en": "User", "pt": "Utilizador" },
     "account_user_uuid":      { "en": "User UUID", "pt": "UUID do utilizador" },
     "account_modified_at":    { "en": "Modified At", "pt": "Modificado em" },
     "account_deleted_at":     { "en": "Disabled At", "pt": "Desativada em" },

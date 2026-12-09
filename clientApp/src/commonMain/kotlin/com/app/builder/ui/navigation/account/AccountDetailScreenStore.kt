@@ -3,6 +3,8 @@ package com.app.builder.ui.navigation.account
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
@@ -45,7 +47,7 @@ class AccountDetailScreenStore(
     }
 
     /**
-     * Starts a [new] account as a draft in edit mode, then observes whether the current user can edit accounts, the user with [userUuid] and its account, ignoring the changes to the account while it's being edited.
+     * Starts a [new] account as a draft in edit mode, then observes whether the current user can edit accounts and read users, the user with [userUuid] and its account, ignoring the changes to the account while it's being edited.
      *
      * @return The [Job] representing this execution.
      */
@@ -59,9 +61,13 @@ class AccountDetailScreenStore(
 
         if (new) updateState { it.copy(account = Account(userUuid = uuid), editing = true, new = true) }
 
-        authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
+        combine(
+            flow = authenticationUseCases.observeCurrentAccount(),
+            flow2 = ClientFlags.flow
+        ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
             val accountWritable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) ?: false
-            updateState { it.copy(accountWritable = accountWritable) }
+            val userReadable = flags.users && account?.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ) ?: false
+            updateState { it.copy(accountWritable = accountWritable, userReadable = userReadable) }
         }
 
         userUseCases.observeUser(uuid = uuid).observe(id = "user") { user ->

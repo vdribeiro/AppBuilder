@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -50,12 +51,14 @@ sealed interface LinkExtra {
  *
  * @property uuid A unique identifier of the linked entity. Defaults to a random UUID.
  * @property name The name of the linked entity, shown as given.
+ * @property deleted Whether the linked entity is deleted, which dims its row.
  * @property extra The value the link carries, or `null` when it carries none.
  */
 @Stable
 data class LinkItem(
     val uuid: String = uuid().toString(),
     val name: String = "",
+    val deleted: Boolean = false,
     val extra: LinkExtra? = null,
 )
 
@@ -94,6 +97,7 @@ fun LinkSection(
             Row(
                 modifier = Modifier
                     .testTag(tag = "${label}_${item.uuid}")
+                    .alpha(alpha = if (item.deleted) DELETED_ALPHA else 1f)
                     .fillMaxWidth()
                     .then(if (!editing && onClick != null) Modifier.clickable { onClick(item) } else Modifier)
                     .padding(start = 16.dp, end = 4.dp),
@@ -144,6 +148,9 @@ fun LinkSection(
         )
     }
 }
+
+/** The opacity of a deleted row. */
+private const val DELETED_ALPHA = 0.6f
 
 @PreviewLightDark
 @Composable

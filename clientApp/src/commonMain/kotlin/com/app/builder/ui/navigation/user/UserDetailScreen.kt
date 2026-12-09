@@ -113,7 +113,7 @@ fun UserDetailScreen(
                 links = {
                     if (user != null && !state.new && state.accountReadable) LinkSection(
                         label = "user_account",
-                        items = listOfNotNull(account?.let { LinkItem(uuid = it.userUuid.toString(), name = it.username) }).toImmutableList(),
+                        items = listOfNotNull(account?.let { LinkItem(uuid = it.userUuid.toString(), name = it.username, deleted = it.deletedAt != null) }).toImmutableList(),
                         editing = state.editing && state.accountWritable && account == null,
                         linkLabel = "user_link_account",
                         onLinkClick = { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = true)) },
