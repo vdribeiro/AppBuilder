@@ -12,11 +12,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -147,7 +146,7 @@ class UserDetailScreenTest: TestCase() {
         return UserStores(store = store, sessionStore = sessionStore, buildingPickerStore = buildingPickerStore, equipmentPickerStore = equipmentPickerStore)
     }
 
-    /** Verifies that a user with an active account is shown read only with an account button marked active, and can be edited but not deleted. */
+    /** Verifies that a user with an active account is shown read only with an account button and nothing said about the account, and can be edited but not deleted. */
     @Test
     fun viewUser() = runUITest {
         val [store, _] = setUserDetailScreen(useCases = storedUserUseCases())
@@ -157,9 +156,8 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
         onNodeWithText(text = FakeData.user.name).assert(matcher = !hasSetTextAction())
-        onNodeWithTag(testTag = "user_account").assertExists()
-        onNodeWithContentDescription(label = "user_account_active").assertExists()
-        onNodeWithTag(testTag = "user_account_create").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_account").assertIsDisplayed()
+        onNodeWithTag(testTag = "user_account_state").assertDoesNotExist()
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
     }
@@ -216,7 +214,7 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
     }
 
-    /** Verifies that a user whose account is disabled shows it as inactive and can be deleted. */
+    /** Verifies that a user whose account is disabled says the account is inactive and can be deleted. */
     @Test
     fun userWithDisabledAccountCanBeDeleted() = runUITest {
         val useCases = storedUserUseCases()
@@ -225,7 +223,7 @@ class UserDetailScreenTest: TestCase() {
 
         waitUntil { store.state.user != null && store.state.account?.deletedAt != null && store.state.accountReadable }
 
-        onNodeWithContentDescription(label = "user_account_inactive").assertExists()
+        onNodeWithTag(testTag = "user_account_state").assertTextEquals("user_account_inactive")
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed()
     }
 
@@ -235,7 +233,7 @@ class UserDetailScreenTest: TestCase() {
         val [store, _] = setUserDetailScreen(useCases = storedUserUseCases())
 
         waitUntil { store.state.user != null && store.state.account != null && store.state.accountReadable }
-        onNodeWithTag(testTag = "user_account").performClick()
+        onNodeWithTag(testTag = "action_account").performClick()
 
         waitUntil { router.backStack.lastOrNull() == Screen.AccountDetail(uuid = FakeData.user.uuid.toString()) }
     }
@@ -270,14 +268,15 @@ class UserDetailScreenTest: TestCase() {
         assertTrue(actual = store.state.new)
         assertEquals(expected = userUuid, actual = store.state.user?.uuid)
         assertNull(actual = store.state.account)
-        onNodeWithTag(testTag = "user_account").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_account").assertDoesNotExist()
+        onNodeWithTag(testTag = "user_account_state").assertDoesNotExist()
         onNodeWithTag(testTag = "action_save").assertIsDisplayed()
         onNodeWithTag(testTag = "action_cancel").assertIsDisplayed()
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
         assertNull(actual = useCases.userUseCases.observeUser(uuid = userUuid).first())
     }
 
-    /** Verifies that saving a new user stores it without an account, and then offers to create one. */
+    /** Verifies that saving a new user stores it without an account, and then says it has none and shows the account button. */
     @Test
     fun saveNewUser() = runUITest {
         val useCases = storedUserUseCases()
@@ -293,7 +292,8 @@ class UserDetailScreenTest: TestCase() {
         assertNull(actual = store.state.account)
         assertEquals(expected = "New user", actual = useCases.userUseCases.observeUser(uuid = userUuid).first { it != null }?.name)
         assertNull(actual = useCases.accountUseCases.observeAccount(userUuid = userUuid).firstOrNull())
-        onNodeWithTag(testTag = "user_account_create").assertIsEnabled()
+        onNodeWithTag(testTag = "user_account_state").assertTextEquals("user_account_none")
+        onNodeWithTag(testTag = "action_account").assertIsDisplayed()
     }
 
     /** Verifies that canceling a new user leaves the screen without storing it. */
@@ -355,7 +355,7 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
     }
 
-    /** Verifies that a user without an account offers to create one to who can create accounts, opening the new account, but not while the user is being edited. */
+    /** Verifies that the account button of a user without an account opens a new account for who can create accounts, and that it is hidden while the user is being edited. */
     @Test
     fun userWithoutAccountOffersToCreateOne() = runUITest {
         val useCases = storedUserUseCases()
@@ -368,11 +368,11 @@ class UserDetailScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
-        onNodeWithTag(testTag = "user_account_create").assertIsNotEnabled()
+        onNodeWithTag(testTag = "action_account").assertDoesNotExist()
         onNodeWithTag(testTag = "action_cancel").performClick()
         waitUntil { !store.state.editing }
 
-        onNodeWithTag(testTag = "user_account_create").performClick()
+        onNodeWithTag(testTag = "action_account").performClick()
         waitUntil { router.backStack.lastOrNull() == Screen.AccountDetail(uuid = user.uuid.toString(), new = true) }
     }
 

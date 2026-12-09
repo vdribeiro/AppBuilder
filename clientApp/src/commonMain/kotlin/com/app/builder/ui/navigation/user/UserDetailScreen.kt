@@ -22,7 +22,6 @@ import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.building.BuildingLinkPicker
-import com.app.builder.ui.component.button.AccountButton
 import com.app.builder.ui.component.card.UserCard
 import com.app.builder.ui.component.equipment.EquipmentLinkPicker
 import com.app.builder.ui.component.field.LinkSection
@@ -98,15 +97,9 @@ fun UserDetailScreen(
                 onDeleteClick = if (user != null && !state.editing && (deletable || deleted)) {
                     { store.send(action = if (it) UserDetailScreenAction.Delete else UserDetailScreenAction.Restore) }
                 } else null,
-                extraActions = {
-                    if (user != null && !state.new && state.accountReadable) AccountButton(
-                        active = account?.let { it.deletedAt == null },
-                        onClick = { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString()), option = Router.NavOption.ADD) },
-                        onCreateClick = if (state.accountWritable && !state.editing) {
-                            { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = true), option = Router.NavOption.ADD) }
-                        } else null,
-                    )
-                },
+                onAccountClick = if (user != null && !state.editing && state.accountReadable && (account != null || state.accountWritable)) {
+                    { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = account == null), option = Router.NavOption.ADD) }
+                } else null,
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.USER) },
@@ -120,6 +113,12 @@ fun UserDetailScreen(
                 name = user?.name,
                 onNameChange = { store.send(action = UserDetailScreenAction.ChangeName(name = it)) },
                 avatar = user?.avatar?.let { Image(url = it) },
+                accountState = when {
+                    user == null || state.new || !state.accountReadable -> null
+                    account == null -> "user_account_none"
+                    account.deletedAt != null -> "user_account_inactive"
+                    else -> null
+                },
                 links = {
                     if (user != null && state.buildingLinks.canRead) LinkSection(
                         label = "user_buildings",

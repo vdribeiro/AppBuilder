@@ -21,6 +21,7 @@ import com.app.builder.ui.component.bar.EntityActions
 import com.app.builder.ui.component.bar.LoginButton
 import com.app.builder.ui.component.bar.StatusIcons
 import com.app.builder.ui.component.bar.TopActionBar
+import com.app.builder.ui.component.button.AccountButton
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.StoreFilters
@@ -47,7 +48,7 @@ import com.app.builder.ui.store.previewStore
  * @param onSaveClick Called when the save button is clicked, or `null` to hide it.
  * @param onCancelClick Called when the cancel button is clicked, or `null` to hide it.
  * @param onDeleteClick Called with `true` to delete and `false` to restore when the delete toggle is clicked, or `null` to hide it.
- * @param extraActions Buttons of the screen shown before the entity buttons.
+ * @param onAccountClick Called when the account button is clicked, or `null` to hide it.
  */
 @Composable
 fun ActionBar(
@@ -61,7 +62,7 @@ fun ActionBar(
     onSaveClick: (() -> Unit)? = null,
     onCancelClick: (() -> Unit)? = null,
     onDeleteClick: ((Boolean) -> Unit)? = null,
-    extraActions: @Composable () -> Unit = {},
+    onAccountClick: (() -> Unit)? = null,
 ) {
     val router = LocalRouter.current
     val session by sessionStore.stateFlow.collectAsStateWithLifecycle()
@@ -89,7 +90,7 @@ fun ActionBar(
             StatusIcons(synced = session.synced, clockTrusted = session.clockTrusted, sessionExpired = session.sessionExpired)
         },
         actions = {
-            extraActions()
+            if (onAccountClick != null) AccountButton(onClick = onAccountClick)
             EntityActions(
                 onAddClick = onAddClick?.takeIf { writable },
                 onEditClick = onEditClick?.takeIf { editable },
