@@ -13,9 +13,15 @@ class Navigator(override val backStack: NavBackStack<NavKey>): Router {
     /** Guards navigation calls, which come from any thread. */
     private val lock = SynchronizedObject()
 
-    override fun back() = synchronized(lock = lock) {
+    override fun back(fallback: NavKey?) = synchronized(lock = lock) {
         Telemetry.info(tag = TAG, message = "Navigating back")
-        if (read { backStack.size } > 1) backStack.removeLastOrNull()
+        when {
+            read { backStack.size } > 1 -> backStack.removeLastOrNull()
+            fallback != null -> {
+                backStack.clear()
+                backStack.add(element = fallback)
+            }
+        }
         Telemetry.info(tag = TAG, message = "Navigation stack: ${read { backStack.joinToString(separator = " -> ") }}")
     }
 

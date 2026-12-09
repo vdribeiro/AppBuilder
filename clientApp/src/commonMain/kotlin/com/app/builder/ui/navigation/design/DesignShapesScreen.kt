@@ -9,7 +9,7 @@ import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.navigation.LocalRouter
-import com.app.builder.ui.navigation.backOrLanding
+import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.showcase.ShapesShowcase
 import com.app.builder.ui.store.Store
@@ -32,7 +32,7 @@ fun DesignShapesScreen(
 
     Screen(
         modifier = modifier,
-        onBackClick = { router.backOrLanding() },
+        onBackClick = { router.back(fallback = authenticatedScreen) },
         topBar = { ActionBar(sessionStore = sessionStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.DESIGN_SHAPES) },
     ) {

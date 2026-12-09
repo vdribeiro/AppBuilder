@@ -9,8 +9,12 @@ interface Router {
     /** The backstack. */
     val backStack: NavBackStack<NavKey>
 
-    /** Pops the top screen off the stack. Does nothing if only one screen remains. */
-    fun back()
+    /**
+     * Pops the top screen off the stack. If only one screen remains, it is replaced by [fallback], or left as it is when there is none.
+     *
+     * @param fallback The screen to open in place of the only screen remaining, or `null` to do nothing then.
+     */
+    fun back(fallback: NavKey? = null)
 
     /**
      * Navigates to a new screen.

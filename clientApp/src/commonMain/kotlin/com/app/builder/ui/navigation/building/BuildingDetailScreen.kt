@@ -160,7 +160,7 @@ fun BuildingDetailScreen(
                         linkLabel = "building_link_equipments",
                         onLinkClick = { equipmentPickerStore.send(action = LinkPickerAction.Open(picked = state.equipments.map { it.uuid }.toSet())) },
                         onRemove = { item -> item.uuid.toUuid()?.let { store.send(action = BuildingDetailScreenAction.RemoveEquipment(equipmentUuid = it)) } },
-                        onClick = { item -> router.navigate(screen = Screen.EquipmentDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
+                        onClick = { item -> router.navigate(screen = Screen.EquipmentDetail(uuid = item.uuid)) }
                     )
                     if (building != null && state.materialLinks.canRead) LinkSection(
                         label = "building_materials",
@@ -174,7 +174,7 @@ fun BuildingDetailScreen(
                                 is LinkExtra.Number -> item.uuid.toUuid()?.let { store.send(action = BuildingDetailScreenAction.ChangeMaterialQuantity(materialUuid = it, quantity = extra.value)) }
                             }
                         },
-                        onClick = { item -> router.navigate(screen = Screen.MaterialDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
+                        onClick = { item -> router.navigate(screen = Screen.MaterialDetail(uuid = item.uuid)) }
                     )
                     if (building != null && state.userLinks.canRead) LinkSection(
                         label = "building_users",
@@ -183,7 +183,7 @@ fun BuildingDetailScreen(
                         linkLabel = "building_link_users",
                         onLinkClick = { userPickerStore.send(action = LinkPickerAction.Open(picked = state.users.map { it.uuid }.toSet())) },
                         onRemove = { item -> item.uuid.toUuid()?.let { store.send(action = BuildingDetailScreenAction.RemoveUser(userUuid = it)) } },
-                        onClick = { item -> router.navigate(screen = Screen.UserDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
+                        onClick = { item -> router.navigate(screen = Screen.UserDetail(uuid = item.uuid)) }
                     )
                 },
             )

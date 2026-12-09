@@ -452,24 +452,6 @@ class NavigationTest: TestCase() {
         }
     }
 
-    /** Verifies that going back or to the landing screen pops the top screen when there is one below it, and opens the authenticated landing screen in place of a lone screen, which is the user profile while the home flag is off. */
-    @Test
-    fun backOrLandingFallsBackToTheLandingScreen() = runUITest {
-        router.navigate(screen = Screen.TaskList)
-        router.navigate(screen = Screen.UserList)
-
-        router.backOrLanding()
-        assertEquals(expected = listOf<Any>(Screen.TaskList), actual = router.backStack.toList<Any>())
-
-        router.backOrLanding()
-        assertEquals(expected = listOf<Any>(authenticatedScreen), actual = router.backStack.toList<Any>())
-
-        ClientFlags.set { it.copy(home = false, userProfile = true) }
-        router.navigate(screen = Screen.TaskList, option = Router.NavOption.CLEAR)
-        router.backOrLanding()
-        assertEquals(expected = listOf<Any>(Screen.UserProfile), actual = router.backStack.toList<Any>())
-    }
-
     /** Verifies that going back to a list is rendered when the same list is lower in the back stack beside one of its details, in a narrow and in a wide window. */
     @Test
     fun backToAListShownBesideADetailBelowIsRendered() = runUITest {

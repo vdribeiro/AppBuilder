@@ -76,7 +76,7 @@ import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.backOrLanding
+import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
@@ -149,7 +149,7 @@ fun NfcScreen(
     val onPicked: (List<Link>) -> Unit = { store.send(action = NfcScreenAction.ChangeEntity(entity = it.firstOrNull())) }
 
     Screen(
-        onBackClick = { router.backOrLanding() },
+        onBackClick = { router.back(fallback = authenticatedScreen) },
         topBar = { ActionBar(sessionStore = sessionStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.NFC) },
         snackbarHost = {

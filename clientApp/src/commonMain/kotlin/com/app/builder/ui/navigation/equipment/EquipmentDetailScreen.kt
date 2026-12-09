@@ -118,7 +118,7 @@ fun EquipmentDetailScreen(
                         linkLabel = "equipment_link_buildings",
                         onLinkClick = { buildingPickerStore.send(action = LinkPickerAction.Open(picked = state.buildings.map { it.uuid }.toSet())) },
                         onRemove = { item -> item.uuid.toUuid()?.let { store.send(action = EquipmentDetailScreenAction.RemoveBuilding(buildingUuid = it)) } },
-                        onClick = { item -> router.navigate(screen = Screen.BuildingDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
+                        onClick = { item -> router.navigate(screen = Screen.BuildingDetail(uuid = item.uuid)) }
                     )
                     if (equipment != null && state.userLinks.canRead) LinkSection(
                         label = "equipment_users",
@@ -127,7 +127,7 @@ fun EquipmentDetailScreen(
                         linkLabel = "equipment_link_users",
                         onLinkClick = { userPickerStore.send(action = LinkPickerAction.Open(picked = state.users.map { it.uuid }.toSet())) },
                         onRemove = { item -> item.uuid.toUuid()?.let { store.send(action = EquipmentDetailScreenAction.RemoveUser(userUuid = it)) } },
-                        onClick = { item -> router.navigate(screen = Screen.UserDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
+                        onClick = { item -> router.navigate(screen = Screen.UserDetail(uuid = item.uuid)) }
                     )
                 },
             )

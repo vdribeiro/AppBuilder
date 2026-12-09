@@ -114,7 +114,7 @@ fun MaterialDetailScreen(
                                 is LinkExtra.Number -> item.uuid.toUuid()?.let { store.send(action = MaterialDetailScreenAction.ChangeBuildingQuantity(buildingUuid = it, quantity = extra.value)) }
                             }
                         },
-                        onClick = { item -> router.navigate(screen = Screen.BuildingDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
+                        onClick = { item -> router.navigate(screen = Screen.BuildingDetail(uuid = item.uuid)) }
                     )
                 },
             )

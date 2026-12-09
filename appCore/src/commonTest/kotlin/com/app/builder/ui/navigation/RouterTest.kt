@@ -27,6 +27,22 @@ class RouterTest: TestCase() {
         assertEquals(expected = listOf(FakeScreen.Main), actual = router.backStack.toList())
     }
 
+    /** Verifies that navigating back with a fallback pops the top screen while there is one below it, and replaces the only screen remaining with the fallback. */
+    @Test
+    fun backWithFallback() = runUnitTest {
+        router.navigate(screen = FakeScreen.List)
+        router.navigate(screen = FakeScreen.Main)
+
+        router.back(fallback = FakeScreen.Main)
+        assertEquals(expected = listOf(FakeScreen.List), actual = router.backStack.toList())
+
+        router.back(fallback = FakeScreen.Main)
+        assertEquals(expected = listOf(FakeScreen.Main), actual = router.backStack.toList())
+
+        router.back(fallback = FakeScreen.Main)
+        assertEquals(expected = listOf(FakeScreen.Main), actual = router.backStack.toList())
+    }
+
     /** Verifies that [Router.NavOption.ADD] appends the screen to the back stack. */
     @Test
     fun add() = runUnitTest {

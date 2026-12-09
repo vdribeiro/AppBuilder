@@ -98,7 +98,7 @@ fun UserDetailScreen(
                     { store.send(action = if (it) UserDetailScreenAction.Delete else UserDetailScreenAction.Restore) }
                 } else null,
                 onAccountClick = if (user != null && !state.editing && state.accountReadable && (account != null || state.accountWritable)) {
-                    { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = account == null), option = Router.NavOption.ADD) }
+                    { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = account == null)) }
                 } else null,
             )
         },
@@ -127,7 +127,7 @@ fun UserDetailScreen(
                         linkLabel = "user_link_buildings",
                         onLinkClick = { buildingPickerStore.send(action = LinkPickerAction.Open(picked = state.buildings.map { it.uuid }.toSet())) },
                         onRemove = { item -> item.uuid.toUuid()?.let { store.send(action = UserDetailScreenAction.RemoveBuilding(buildingUuid = it)) } },
-                        onClick = { item -> router.navigate(screen = Screen.BuildingDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
+                        onClick = { item -> router.navigate(screen = Screen.BuildingDetail(uuid = item.uuid)) }
                     )
                     if (user != null && state.equipmentLinks.canRead) LinkSection(
                         label = "user_equipments",
@@ -136,7 +136,7 @@ fun UserDetailScreen(
                         linkLabel = "user_link_equipments",
                         onLinkClick = { equipmentPickerStore.send(action = LinkPickerAction.Open(picked = state.equipments.map { it.uuid }.toSet())) },
                         onRemove = { item -> item.uuid.toUuid()?.let { store.send(action = UserDetailScreenAction.RemoveEquipment(equipmentUuid = it)) } },
-                        onClick = { item -> router.navigate(screen = Screen.EquipmentDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
+                        onClick = { item -> router.navigate(screen = Screen.EquipmentDetail(uuid = item.uuid)) }
                     )
                 },
             )

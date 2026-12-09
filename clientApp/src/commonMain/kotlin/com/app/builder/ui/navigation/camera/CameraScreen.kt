@@ -39,7 +39,7 @@ import com.app.builder.ui.getTranslation
 import com.app.builder.ui.media.CameraPreview
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
-import com.app.builder.ui.navigation.backOrLanding
+import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.permission.LocalPermissionManager
 import com.app.builder.ui.permission.Permission
 import com.app.builder.ui.screen.Screen
@@ -67,7 +67,7 @@ fun CameraScreen(
     var permissionDenied by remember { mutableStateOf(value = false) }
 
     Screen(
-        onBackClick = { router.backOrLanding() },
+        onBackClick = { router.back(fallback = authenticatedScreen) },
         topBar = { ActionBar(sessionStore = sessionStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.CAMERA) },
         snackbarHost = {
