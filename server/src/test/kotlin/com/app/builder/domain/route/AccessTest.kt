@@ -20,7 +20,6 @@ import io.ktor.server.routing.routing
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.platform.Env
-import com.app.builder.core.security.uuid
 import com.app.builder.data.http.Header
 import com.app.builder.data.http.URL
 import com.app.builder.domain.Permission

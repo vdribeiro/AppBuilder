@@ -84,6 +84,7 @@ class PermissionManager(
             val access = UserAccess(permissions = outcome.data.permissions, deletedAt = outcome.data.deletedAt)
             Outcome.Success(data = cache.putIfAbsent(userUuid, access) ?: access)
         }
+
         Outcome.NotFound -> Outcome.Rejected
         else -> Outcome.Error
     }
