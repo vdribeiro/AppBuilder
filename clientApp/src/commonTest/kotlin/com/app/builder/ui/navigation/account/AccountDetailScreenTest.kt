@@ -32,6 +32,8 @@ import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.button.PermissionItem
+import com.app.builder.ui.component.filters.FiltersState
+import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.navigation.Router
@@ -94,8 +96,9 @@ class AccountDetailScreenTest: TestCase() {
             )
         }
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
 
-        setUI { AccountDetailScreen(sessionStore = sessionStore, store = store) }
+        setUI { AccountDetailScreen(sessionStore = sessionStore, filtersStore = filtersStore, store = store) }
 
         return store to sessionStore
     }

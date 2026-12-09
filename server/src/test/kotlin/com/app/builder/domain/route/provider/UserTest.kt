@@ -152,7 +152,7 @@ class UserTest: TestCase() {
         assertNotNull(actual = fetched.body<User>().deletedAt)
     }
 
-    /** Verifies that fetching a single user requires authentication, that a user without the user read permission can list no users and get only itself, and that a user without the user write permission can change itself but not others. */
+    /** Verifies that fetching a single user requires authentication, that a user without the user read permission lists and gets only itself, and that a user without the user write permission can change itself but not others. */
     @Test
     fun userRoutesRequireAuthenticationAndPermission() = runServerTest {
         installRouting()
@@ -162,7 +162,7 @@ class UserTest: TestCase() {
 
         val noUserPermissionAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_user_permission", permissions = mapOf(PermissionType.TASK to Permission.READ)))
         val noUserPermissionClient = createClient(token = noUserPermissionAuth.bearer.accessToken)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = noUserPermissionClient.get(request = HttpRequest(url = URL.Users)).status)
+        assertEquals(expected = listOf(noUserPermissionAuth.user.uuid), actual = noUserPermissionClient.get(request = HttpRequest(url = URL.Users)).body<List<User>>().map { it.uuid })
         assertEquals(expected = HttpStatusCode.OK, actual = noUserPermissionClient.ktorGet(urlString = "${URL.Users.path}/${noUserPermissionAuth.user.uuid}").status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = noUserPermissionClient.ktorGet(urlString = "${URL.Users.path}/${FakeData.user.uuid}").status)
         assertEquals(expected = HttpStatusCode.OK, actual = noUserPermissionClient.post(request = HttpRequest(url = URL.Users), body = noUserPermissionAuth.user.copy(name = "Renamed")).status)

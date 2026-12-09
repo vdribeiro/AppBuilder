@@ -31,7 +31,7 @@ class HelpScreenTest: TestCase() {
 
         onNodeWithText(text = "help_buttons").performScrollTo().assertIsDisplayed()
         listOf(
-            "help_back", "help_login", "help_add", "help_edit", "help_save", "help_cancel", "help_delete", "help_restore", "help_account", "help_filters", "help_search",
+            "help_back", "help_login", "help_add", "help_edit", "help_save", "help_cancel", "help_delete", "help_restore", "help_filters", "help_search",
             "help_search_properties", "help_sort_direction", "help_sort_property", "help_visible_properties", "help_show_deleted"
         ).forEach { tag ->
             onNodeWithTag(testTag = tag).performScrollTo().assertIsDisplayed()

@@ -57,10 +57,14 @@ object AppFile {
             REGISTRIES_LAST_SYNC_UTC,
             /** The delta sync watermark of the registries of one user alone: the latest server receipt time received, less the sync overlap. */
             OWN_REGISTRIES_LAST_SYNC_UTC,
-            /** The delta sync watermark of users: the latest server receipt time received, less the sync overlap. */
+            /** The delta sync watermark of every user: the latest server receipt time received, less the sync overlap. */
             USERS_LAST_SYNC_UTC,
-            /** The delta sync watermark of tasks: the latest server receipt time received, less the sync overlap. */
-            TASKS_LAST_SYNC_UTC,
+            /** The delta sync watermark of one user alone: the latest server receipt time received, less the sync overlap. */
+            OWN_USERS_LAST_SYNC_UTC,
+            /** The delta sync watermark of the accounts of every user: the latest server receipt time received, less the sync overlap. */
+            ACCOUNTS_LAST_SYNC_UTC,
+            /** The delta sync watermark of the account of one user alone: the latest server receipt time received, less the sync overlap. */
+            OWN_ACCOUNTS_LAST_SYNC_UTC,
             /** The delta sync watermark of the time punches of every user: the latest server receipt time received, less the sync overlap. */
             TIME_PUNCHES_LAST_SYNC_UTC,
             /** The delta sync watermark of the time punches of one user alone: the latest server receipt time received, less the sync overlap. */
@@ -69,6 +73,8 @@ object AppFile {
             DEVICE_LOCATIONS_LAST_SYNC_UTC,
             /** The delta sync watermark of the device locations of one user alone: the latest server receipt time received, less the sync overlap. */
             OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC,
+            /** The delta sync watermark of tasks: the latest server receipt time received, less the sync overlap. */
+            TASKS_LAST_SYNC_UTC,
             /** The delta sync watermark of buildings: the latest server receipt time received, less the sync overlap. */
             BUILDINGS_LAST_SYNC_UTC,
             /** The delta sync watermark of equipments: the latest server receipt time received, less the sync overlap. */
@@ -275,14 +281,17 @@ object AppFile {
     /** User preferences. */
     data object UserPreferences: ActionBarFile(path = "user_preferences")
 
-    /** Task preferences. */
-    data object TaskPreferences: ActionBarFile(path = "task_preferences")
+    /** Account preferences. */
+    data object AccountPreferences: ActionBarFile(path = "account_preferences")
 
     /** Time punch preferences. */
     data object TimePunchPreferences: ActionBarFile(path = "time_punch_preferences")
 
     /** Device location preferences. */
     data object DeviceLocationPreferences: ActionBarFile(path = "device_location_preferences")
+
+    /** Task preferences. */
+    data object TaskPreferences: ActionBarFile(path = "task_preferences")
 
     /** Building preferences. */
     data object BuildingPreferences: ActionBarFile(path = "building_preferences")
@@ -298,9 +307,10 @@ object AppFile {
         TranslationPreferences,
         RegistryPreferences,
         UserPreferences,
-        TaskPreferences,
+        AccountPreferences,
         TimePunchPreferences,
         DeviceLocationPreferences,
+        TaskPreferences,
         BuildingPreferences,
         EquipmentPreferences,
         MaterialPreferences,

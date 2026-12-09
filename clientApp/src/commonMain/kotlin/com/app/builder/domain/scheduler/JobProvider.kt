@@ -67,6 +67,7 @@ class JobProvider(
             EntityType.TRANSLATION -> translationRepository.executeSyncTranslations(job = job)
             EntityType.DEVICE_LOCATION -> deviceLocationRepository.executeSyncDeviceLocations(job = job)
             EntityType.USER -> userRepository.executeSyncUsers(job = job)
+            EntityType.ACCOUNT -> accountRepository.executeSyncAccounts(job = job)
             EntityType.TASK -> taskRepository.executeSyncTasks(job = job)
             EntityType.TIME_PUNCH -> timePunchRepository.executeSyncTimePunches(job = job)
             EntityType.EQUIPMENT -> equipmentRepository.executeSyncEquipments(job = job)

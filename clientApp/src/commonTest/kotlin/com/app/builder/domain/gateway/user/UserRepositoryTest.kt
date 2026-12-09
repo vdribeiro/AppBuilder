@@ -163,7 +163,7 @@ class UserRepositoryTest: TestCase() {
         assertEquals(expected = setOf(null, FakeData.adminUser.uuid), actual = jobs.map { it.entityUuid }.toSet())
     }
 
-    /** Verifies that a user without read permission syncs only itself without any watermark, observes only itself, and can neither sync nor observe another user. */
+    /** Verifies that a user without read permission syncs under its own watermark, observes only itself, and can neither sync nor observe another user. */
     @Test
     fun withoutReadPermission() = runUnitTest {
         val userDependency = dependency.get().getUserDependency(account = unauthorizedAccount)
@@ -171,6 +171,7 @@ class UserRepositoryTest: TestCase() {
         val userRepository = userDependency.repositories.userRepository
 
         assertTrue(actual = userRepository.executeSyncUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.GET)) is JobResult.Success)
+        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.OWN_USERS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
         assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC))
 
         assertEquals(expected = listOf(element = FakeData.user.uuid), actual = userUseCases.observeUsers().firstOrNull().orEmpty().map { it.uuid })

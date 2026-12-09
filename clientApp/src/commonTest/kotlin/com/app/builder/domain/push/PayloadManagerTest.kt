@@ -60,6 +60,7 @@ class PayloadManagerTest: TestCase() {
     /** The entity types whose entity notifications sync the notified entity. */
     private val syncedEntityTypes = listOf(
         EntityType.USER,
+        EntityType.ACCOUNT,
         EntityType.TASK,
         EntityType.TIME_PUNCH,
         EntityType.DEVICE_LOCATION,
