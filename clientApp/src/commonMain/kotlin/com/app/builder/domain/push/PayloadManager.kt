@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import androidx.annotation.VisibleForTesting
 import com.app.builder.Application
+import com.app.builder.Application.sync
 import com.app.builder.Dependency
 import com.app.builder.Dependency.getUserGraph
 import com.app.builder.core.config.ClientFlags
@@ -75,9 +76,8 @@ class PayloadManager(
             when (payload) {
                 is PushPayload.Notification -> NotificationProvider.showNotification(notification = payload)
                 is PushPayload.EntityNotification -> NotificationProvider.showNotification(notification = payload).also { sync(payload = payload) }
-                is PushPayload.Flags -> appGraph.getRepositories(payload = payload).configRepository.syncFeatureFlags()
-                is PushPayload.Configs -> appGraph.getRepositories(payload = payload).configRepository.syncConfigs()
                 is PushPayload.Translations -> appGraph.getRepositories(payload = payload).translationRepository.syncTranslations()
+                is PushPayload.Sync -> sync(payload = payload)
                 is PushPayload.Reset -> Application.reset()
             }
         }.onFailure {
@@ -105,9 +105,22 @@ class PayloadManager(
             EntityType.BUILDING_MATERIAL -> appGraph.getRepositories(payload = payload).buildingMaterialRepository.syncBuildingMaterial(uuid = entityUuid)
             EntityType.BUILDING_USER -> appGraph.getRepositories(payload = payload).buildingUserRepository.syncBuildingUser(uuid = entityUuid)
             EntityType.EQUIPMENT_USER -> appGraph.getRepositories(payload = payload).equipmentUserRepository.syncEquipmentUser(uuid = entityUuid)
-
             else -> Unit
         }
+    }
+
+    /**
+     * Requests a total sync.
+     *
+     * @param payload The push payload to process.
+     */
+    private suspend fun sync(payload: PushPayload.Sync) {
+        val repositories = appGraph.getRepositories(payload = payload)
+        repositories.configRepository.syncFeatureFlags()
+        repositories.configRepository.syncConfigs()
+        repositories.translationRepository.syncTranslations()
+        val userGraph = if (payload.userUuid == null) Application.userDependency.value else appGraph.getUserGraph(userUuid = payload.userUuid)
+        if (userGraph != null && userGraph !== appGraph.userGraph) userGraph.sync()
     }
 
     /**
