@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
@@ -58,7 +57,6 @@ private val buttons: ImmutableList<Pair<String, ImageVector>> = persistentListOf
     "help_cancel" to Icons.Default.Close,
     "help_delete" to Icons.Default.Delete,
     "help_restore" to Icons.Default.Restore,
-    "help_account" to Icons.Default.ManageAccounts,
     "help_filters" to Icons.Default.FilterAlt,
     "help_search" to Icons.Default.Search,
     "help_search_properties" to Icons.AutoMirrored.Filled.ManageSearch,

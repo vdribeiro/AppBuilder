@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.InjectTranslations
-import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.field.MetadataSection
@@ -21,9 +19,7 @@ import com.app.builder.ui.component.field.TextField
 import com.app.builder.ui.component.image.Avatar
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Image
-import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getDateTime
-import com.app.builder.ui.getTranslation
 
 /**
  * A user card, with the user's avatar and name on top, followed by a line about their account when there is something to say about it, and their links. Only the properties that are not `null` are shown.
@@ -36,7 +32,6 @@ import com.app.builder.ui.getTranslation
  * @param name The name of the user.
  * @param onNameChange Callback for when the name changes.
  * @param avatar The avatar image of the user, falling back to the initials of [name].
- * @param accountState The translation key of what to say about the user's account, such as that it is inactive, or `null` to say nothing.
  * @param links A slot rendered below the name, typically a [LinkSection].
  */
 @Composable
@@ -49,10 +44,8 @@ fun UserCard(
     name: String? = null,
     onNameChange: (String) -> Unit = {},
     avatar: Image? = null,
-    accountState: String? = null,
     links: @Composable () -> Unit = {},
 ) {
-    val typography = LocalTypography.current
 
     Card(
         modifier = modifier
@@ -79,15 +72,6 @@ fun UserCard(
                     )
                 }
             }
-            accountState?.let {
-                Text(
-                    modifier = Modifier
-                        .testTag(tag = "user_account_state")
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    text = getTranslation(key = it),
-                    style = typography.bodyMedium,
-                )
-            }
             links()
             MetadataSection(
                 entries = persistentListOf(
@@ -107,7 +91,6 @@ private fun UserCardPreview() = Preview {
         translations = mapOf(
             "user_name" to "Name",
             "user_modified_at" to "Modified At",
-            "user_account_inactive" to "Account inactive",
         )
     )
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
@@ -119,7 +102,6 @@ private fun UserCardPreview() = Preview {
         UserCard(
             enabled = true,
             name = "Vitor Ribeiro",
-            accountState = "user_account_inactive",
         )
     }
 }
