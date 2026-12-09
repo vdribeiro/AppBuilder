@@ -26,10 +26,10 @@
     "navigation_design_typography": { "en": "Typography", "pt": "Tipografia" }
   },
   "login": {
-    "login_app_name": { "en": "App Builder", "pt": "App Builder" },
-    "login_username": { "en": "Username", "pt": "Utilizador" },
-    "login_password": { "en": "Password", "pt": "Palavra-passe" },
-    "login_submit":   { "en": "Login", "pt": "Iniciar sessão" },
+    "login_app_name":          { "en": "App Builder", "pt": "App Builder" },
+    "login_username":          { "en": "Username", "pt": "Utilizador" },
+    "login_password":          { "en": "Password", "pt": "Palavra-passe" },
+    "login_submit":            { "en": "Login", "pt": "Iniciar sessão" },
     "login_wrong_credentials": { "en": "Wrong username or password", "pt": "Utilizador ou palavra-passe errados" },
     "login_account_disabled":  { "en": "This account is disabled", "pt": "Esta conta está desativada" },
     "login_too_many_attempts": { "en": "Too many attempts, try again later", "pt": "Demasiadas tentativas, tente mais tarde" },
@@ -415,13 +415,14 @@
     "user_link_equipments_title": { "en": "Link equipments", "pt": "Associar equipamentos" }
   },
   "account": {
-    "account_username":       { "en": "Username", "pt": "Nome de utilizador" },
-    "account_password":       { "en": "Password", "pt": "Palavra-passe" },
-    "account_user":           { "en": "User", "pt": "Utilizador" },
-    "account_user_uuid":      { "en": "User UUID", "pt": "UUID do utilizador" },
-    "account_modified_at":    { "en": "Modified At", "pt": "Modificado em" },
-    "account_deleted_at":     { "en": "Disabled At", "pt": "Desativada em" },
-    "account_unable_to_save": { "en": "The account could not be saved. Check the connection and try again.", "pt": "Não foi possível guardar a conta. Verifique a ligação e tente novamente." }
+    "account_username":        { "en": "Username", "pt": "Nome de utilizador" },
+    "account_password":        { "en": "Password", "pt": "Palavra-passe" },
+    "account_user":            { "en": "User", "pt": "Utilizador" },
+    "account_pick_user_title": { "en": "Pick the user", "pt": "Escolher o utilizador" },
+    "account_user_uuid":       { "en": "User UUID", "pt": "UUID do utilizador" },
+    "account_modified_at":     { "en": "Modified At", "pt": "Modificado em" },
+    "account_deleted_at":      { "en": "Disabled At", "pt": "Desativada em" },
+    "account_unable_to_save":  { "en": "The account could not be saved. Check the connection and try again.", "pt": "Não foi possível guardar a conta. Verifique a ligação e tente novamente." }
   },
   "task": {
     "task_title":          { "en": "Title", "pt": "Título" },

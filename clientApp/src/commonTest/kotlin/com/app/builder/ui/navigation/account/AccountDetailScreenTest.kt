@@ -37,6 +37,7 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.component.user.userLinkPickerStore
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 
@@ -99,7 +100,9 @@ class AccountDetailScreenTest: TestCase() {
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
 
-        setUI { AccountDetailScreen(sessionStore = sessionStore, filtersStore = filtersStore, store = store) }
+        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
+
+        setUI { AccountDetailScreen(sessionStore = sessionStore, filtersStore = filtersStore, userFiltersStore = filtersStore, userPickerStore = userPickerStore, store = store) }
 
         return store to sessionStore
     }

@@ -22,7 +22,7 @@ import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.getDateTime
 
 /**
- * An account card, with the account's username, password, permissions and links. Only the properties that are not `null` are shown.
+ * An account card, with the account's links on top, followed by its username, password and permissions. Only the properties that are not `null` are shown.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param enabled Whether the account's properties can be edited.
@@ -32,7 +32,7 @@ import com.app.builder.ui.getDateTime
  * @param onPasswordChange Callback for when the password changes.
  * @param permissions The permissions of the account, or `null` to hide them.
  * @param onPermissionToggled Callback for when a permission is toggled.
- * @param links A slot rendered below the permissions, typically a [LinkSection].
+ * @param links A slot rendered above the username, typically a [LinkSection].
  * @param userUuid The UUID of the user the account belongs to.
  * @param modifiedAt The modification timestamp of the account, as a UTC ISO-8601 string shown as a localized date-time.
  * @param deletedAt The timestamp the account was disabled at, as a UTC ISO-8601 string shown as a localized date-time.
@@ -62,6 +62,7 @@ fun AccountCard(
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
         ) {
+            links()
             username?.let {
                 TextField(
                     label = "account_username",
@@ -89,7 +90,6 @@ fun AccountCard(
                     onPermissionToggled = onPermissionToggled
                 )
             }
-            links()
             MetadataSection(
                 entries = persistentListOf(
                     "account_user_uuid" to userUuid,

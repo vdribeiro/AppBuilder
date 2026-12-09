@@ -1,10 +1,14 @@
 package com.app.builder.ui.component.user
 
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -28,15 +32,20 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * Creates the store of a user picker, picking from every user that is not deleted, with the user list filters.
+ * Creates the store of a user picker, picking from every user that is not deleted nor [excluded], with the user list filters.
  *
  * @param userUseCases Use cases used to observe every user.
  * @param single Whether at most one user is ticked.
+ * @param excluded The unique identifiers of the users left out of the picker.
  * @return The user picker store.
  */
-internal fun userLinkPickerStore(userUseCases: UserUseCases, single: Boolean = false): LinkPickerStore<User, UserItem> = LinkPickerStore(
+internal fun userLinkPickerStore(
+    userUseCases: UserUseCases,
+    single: Boolean = false,
+    excluded: Flow<Set<Uuid>> = flowOf(value = emptySet())
+): LinkPickerStore<User, UserItem> = LinkPickerStore(
     state = LinkPickerState(filters = userFilterDefaults),
-    candidates = userUseCases.observeUsers().map { users -> users.filter { it.deletedAt == null } },
+    candidates = combine(flow = userUseCases.observeUsers(), flow2 = excluded) { users, excludedUuids -> users.filter { it.deletedAt == null && it.uuid !in excludedUuids } },
     filters = flow { emitAll(flow = AppFile.UserPreferences.cache().map { it ?: userFilterDefaults }) },
     uuid = { it.uuid },
     single = single,

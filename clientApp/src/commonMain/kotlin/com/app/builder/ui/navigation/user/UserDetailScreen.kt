@@ -117,7 +117,7 @@ fun UserDetailScreen(
                         editing = state.editing && state.accountWritable && account == null,
                         linkLabel = "user_link_account",
                         onLinkClick = { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = true)) },
-                        onClick = { item -> router.navigate(screen = Screen.AccountDetail(uuid = item.uuid)) }
+                        onClick = if (state.editing) null else { item -> router.navigate(screen = Screen.AccountDetail(uuid = item.uuid)) }
                     )
                     if (user != null && state.buildingLinks.canRead) LinkSection(
                         label = "user_buildings",
