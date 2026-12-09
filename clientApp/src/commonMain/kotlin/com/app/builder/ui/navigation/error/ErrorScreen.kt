@@ -41,9 +41,14 @@ fun ErrorScreen(store: Store<ErrorScreenState, Unit>) {
         }
     }
     val onBackClick: (() -> Unit)? = when {
-        !state.error -> { { router.back() } }
+        !state.error -> {
+            { router.back() }
+        }
+
         startScreen is Screen.Error -> null
-        else -> { { router.navigate(screen = startScreen, option = Router.NavOption.CLEAR) } }
+        else -> {
+            { router.navigate(screen = startScreen, option = Router.NavOption.CLEAR) }
+        }
     }
 
     Screen(

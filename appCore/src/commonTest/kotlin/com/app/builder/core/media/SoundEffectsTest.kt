@@ -110,9 +110,11 @@ class SoundEffectsTest: TestCase() {
             override fun platformLoad(sound: String) {
                 events.add(element = "load $sound")
             }
+
             override fun platformPlay(sound: String) {
                 events.add(element = "play $sound")
             }
+
             override fun platformUnload(sound: String) {
                 events.add(element = "unload $sound")
             }

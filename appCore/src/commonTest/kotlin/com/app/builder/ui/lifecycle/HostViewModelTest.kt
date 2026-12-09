@@ -59,7 +59,7 @@ class HostViewModelTest: TestCase() {
         show = false
         waitForIdle()
 
-        assertTrue(actual = viewModel?.cleared ?: false)
+        assertTrue(actual = viewModel.cleared)
     }
 
     /** Verifies that changing the key of [HostViewModelStoreOwner] clears the stores and creates them anew. */

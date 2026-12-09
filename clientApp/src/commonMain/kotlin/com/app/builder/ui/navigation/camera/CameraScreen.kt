@@ -38,7 +38,6 @@ import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.media.CameraPreview
 import com.app.builder.ui.navigation.LocalRouter
-import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.permission.LocalPermissionManager
 import com.app.builder.ui.permission.Permission

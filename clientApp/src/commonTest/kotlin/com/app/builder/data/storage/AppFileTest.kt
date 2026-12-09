@@ -86,6 +86,7 @@ class AppFileTest: TestCase() {
             if (userUuid == null) preferences.orEmpty() - AppFile.Preferences.Key.CURRENT_USER
             else preferences.orEmpty() + (AppFile.Preferences.Key.CURRENT_USER to userUuid)
         }
+
         val file = AppFile.TaskPreferences
 
         login(userUuid = FakeData.user.uuid.toString())
@@ -125,6 +126,7 @@ class AppFileTest: TestCase() {
             if (userUuid == null) preferences.orEmpty() - AppFile.Preferences.Key.CURRENT_USER
             else preferences.orEmpty() + (AppFile.Preferences.Key.CURRENT_USER to userUuid)
         }
+
         val file = AppFile.HardwarePreferences
 
         login(userUuid = FakeData.user.uuid.toString())

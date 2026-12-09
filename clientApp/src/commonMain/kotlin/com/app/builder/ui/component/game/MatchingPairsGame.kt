@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocationOn
@@ -47,7 +47,7 @@ import com.app.builder.ui.media.rememberSound
 private val pairIcons = listOf(
     Icons.Default.Apartment,
     Icons.Default.Build,
-    Icons.Default.Assignment,
+    Icons.AutoMirrored.Filled.Assignment,
     Icons.Default.Nfc,
     Icons.Default.Person,
     Icons.Default.Inventory2,

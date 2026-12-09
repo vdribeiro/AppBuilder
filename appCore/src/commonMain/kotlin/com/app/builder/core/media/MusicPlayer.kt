@@ -95,6 +95,7 @@ open class MusicPlayer {
                     platformResume(key = key)
                     update(key = key) { it.copy(state = State.Playing) }
                 }
+
                 State.Idle,
                 State.Playing -> {
                     platformPlay(key = key, tracks = playlist.tracks, loop = loop)

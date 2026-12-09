@@ -27,10 +27,10 @@ import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.navigation.LocalRouter
-import com.app.builder.ui.uri.openMap
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
+import com.app.builder.ui.uri.openMap
 
 /**
  * The user-facing Device Location Detail Screen, showing a single device location, which can be deleted and restored.

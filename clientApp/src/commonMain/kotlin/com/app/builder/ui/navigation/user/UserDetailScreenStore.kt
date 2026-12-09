@@ -8,7 +8,6 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.Account
 import com.app.builder.domain.BuildingUser
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Permission

@@ -397,10 +397,9 @@ object Application {
      * @param previous The client feature flags of the last request, or `null` on the first one, which also syncs the users.
      */
     internal suspend fun Dependency.UserGraph.sync(flags: ClientFlags = ClientFlags.value, previous: ClientFlags? = null) {
-        if (previous == null) {
-            Telemetry.info(tag = TAG, message = "Requesting sync for user ${account.userUuid}")
-            repositories.userRepository.syncUsers()
-        }
+        Telemetry.info(tag = TAG, message = "Requesting sync for user ${account.userUuid}")
+        if (flags.users && previous?.users != true) repositories.userRepository.syncUsers()
+        //if (flags.accounts && previous?.accounts != true) repositories.accountRepository.syncAccounts()
         if (flags.registries && previous?.registries != true) repositories.registryRepository.syncRegistries()
         if (flags.tasks && previous?.tasks != true) repositories.taskRepository.syncTasks()
         if (flags.timePunches && previous?.timePunches != true) repositories.timePunchRepository.syncTimePunches()
