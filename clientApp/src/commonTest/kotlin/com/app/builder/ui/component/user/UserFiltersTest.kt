@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.Account
 import com.app.builder.domain.User
 import com.app.builder.domain.User.Property
 import com.app.builder.test.TestCase
@@ -27,12 +28,32 @@ class UserFiltersTest: TestCase() {
         name = "Bob",
     )
 
+    /** The accounts of [first] and [second], with different usernames. */
+    private val accounts = mapOf(
+        first.uuid to Account(userUuid = first.uuid, username = "alice.account"),
+        second.uuid to Account(userUuid = second.uuid, username = "bob.account"),
+    )
+
+    /** Verifies that a search in the account property keeps the users whose account username contains it, and that the account is shown on the row only while its property is visible. */
+    @Test
+    fun searchesAndShowsTheAccount() = runUnitTest {
+        val filtered = listOf(first, second).filtered(
+            actionBarData = AppFile.ActionBarData(search = "BOB.ACC", searchableProperties = listOf(Property.ACCOUNT.name), showDeleted = true),
+            accounts = accounts
+        )
+
+        assertEquals(expected = listOf(second), actual = filtered)
+        assertEquals(expected = true, actual = second.toUserItem(visibilityProperties = listOf(Property.ACCOUNT.name), selectedUuid = null, account = accounts[second.uuid]).account)
+        assertEquals(expected = null, actual = second.toUserItem(visibilityProperties = listOf(Property.NAME.name), selectedUuid = null, account = accounts[second.uuid]).account)
+        assertEquals(expected = null, actual = second.toUserItem(visibilityProperties = listOf(Property.ACCOUNT.name), selectedUuid = null, account = null).account)
+    }
+
     /** Verifies that sorting by each property in descending order gives the reverse of sorting by it in ascending order. */
     @Test
     fun sortsByEveryProperty() = runUnitTest {
         Property.entries.forEach { property ->
-            val ascending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true))
-            val descending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true))
+            val ascending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true), accounts = accounts)
+            val descending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true), accounts = accounts)
 
             assertEquals(expected = ascending.reversed(), actual = descending, message = property.name)
         }

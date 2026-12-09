@@ -32,7 +32,6 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "material_preferences", actual = AppFile.MaterialPreferences.path)
         assertEquals(expected = "building_preferences", actual = AppFile.BuildingPreferences.path)
         assertEquals(expected = "user_preferences", actual = AppFile.UserPreferences.path)
-        assertEquals(expected = "account_preferences", actual = AppFile.AccountPreferences.path)
         assertEquals(expected = "translation_preferences", actual = AppFile.TranslationPreferences.path)
         assertEquals(expected = "theme", actual = AppFile.Theme.path)
         assertEquals(expected = "hardware_preferences", actual = AppFile.HardwarePreferences.path)

@@ -26,11 +26,14 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.Building
 import com.app.builder.domain.Equipment
+import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.building.buildingLinkPickerStore
+import com.app.builder.ui.component.button.PermissionItem
 import com.app.builder.ui.component.equipment.equipmentLinkPickerStore
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
@@ -233,7 +236,7 @@ class UserDetailScreenTest: TestCase() {
         waitUntil { store.state.user != null && store.state.account != null && store.state.accountReadable }
         onNodeWithTag(testTag = "user_account_${FakeData.user.uuid}").performScrollTo().performClick()
 
-        waitUntil { router.backStack.lastOrNull() == Screen.AccountDetail(uuid = FakeData.user.uuid.toString()) }
+        waitUntil { router.backStack.lastOrNull() == Screen.Account(uuid = FakeData.user.uuid.toString()) }
     }
 
     /** Verifies that cancel discards the user edits and goes back to viewing the stored user. */
@@ -254,7 +257,7 @@ class UserDetailScreenTest: TestCase() {
         assertEquals(expected = FakeData.user.name, actual = useCases.userUseCases.observeUser(uuid = FakeData.user.uuid).first()?.name)
     }
 
-    /** Verifies that a new user opens in edit mode without an account section, and is not stored yet. */
+    /** Verifies that a new user opens in edit mode, offering to create its account, and is not stored yet. */
     @Test
     fun newUser() = runUITest {
         val useCases = storedUserUseCases()
@@ -266,7 +269,7 @@ class UserDetailScreenTest: TestCase() {
         assertTrue(actual = store.state.new)
         assertEquals(expected = userUuid, actual = store.state.user?.uuid)
         assertNull(actual = store.state.account)
-        onNodeWithTag(testTag = "user_account").assertDoesNotExist()
+        onNodeWithTag(testTag = "user_account_link").assertExists()
         onNodeWithTag(testTag = "action_save").assertIsDisplayed()
         onNodeWithTag(testTag = "action_cancel").assertIsDisplayed()
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
@@ -352,9 +355,9 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
     }
 
-    /** Verifies that the account section of a user without an account offers to create one while the user is being edited, for who can create accounts, and opens a new account. */
+    /** Verifies that the account section offers to create an account only while the user is being edited, that the account dialog fills in the account the user is given, and that saving the user creates it. */
     @Test
-    fun userWithoutAccountOffersToCreateOne() = runUITest {
+    fun createAccountFromTheDialog() = runUITest {
         val useCases = storedUserUseCases()
         val user = FakeData.user.copy(uuid = uuid())
         useCases.userUseCases.upsertUser(user = user)
@@ -362,13 +365,56 @@ class UserDetailScreenTest: TestCase() {
 
         waitUntil { store.state.user != null && store.state.accountReadable && store.state.accountWritable }
         assertNull(actual = store.state.account)
-
         onNodeWithTag(testTag = "user_account_link").assertDoesNotExist()
+
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
-
         onNodeWithTag(testTag = "user_account_link").performScrollTo().performClick()
-        waitUntil { router.backStack.lastOrNull() == Screen.AccountDetail(uuid = user.uuid.toString(), new = true) }
+        waitUntil { store.state.accountDialog != null }
+        onNodeWithTag(testTag = "account_dialog").assertExists()
+
+        store.send(action = UserDetailScreenAction.ChangeAccountUsername(username = "created"))
+        store.send(action = UserDetailScreenAction.ChangeAccountPassword(password = FakeData.registrationForm.password))
+        store.send(action = UserDetailScreenAction.ToggleAccountPermission(permission = PermissionItem(id = PermissionType.TASK.name, read = true)))
+        store.send(action = UserDetailScreenAction.ConfirmAccountDialog)
+        waitUntil { store.state.accountDialog == null && store.state.accountForm != null }
+        onNodeWithTag(testTag = "user_account_${user.uuid}").assertExists()
+
+        store.send(action = UserDetailScreenAction.Save)
+        waitUntil(timeoutMillis = 10_000) { !store.state.editing && store.state.account != null }
+
+        assertNull(actual = store.state.accountForm)
+        val account = useCases.accountUseCases.observeAccount(userUuid = user.uuid).first { it != null }
+        assertEquals(expected = "created", actual = account?.username)
+        assertEquals(expected = mapOf(PermissionType.TASK to Permission.READ), actual = account?.permissions)
+    }
+
+    /** Verifies that removing the account filled in the dialog, or canceling the edit, gives the user no account. */
+    @Test
+    fun removeAccountFromTheDialog() = runUITest {
+        val useCases = storedUserUseCases()
+        val user = FakeData.user.copy(uuid = uuid())
+        useCases.userUseCases.upsertUser(user = user)
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = user.uuid.toString())
+
+        waitUntil { store.state.user != null && store.state.accountWritable }
+        store.send(action = UserDetailScreenAction.Edit)
+        store.send(action = UserDetailScreenAction.OpenAccountDialog)
+        store.send(action = UserDetailScreenAction.ChangeAccountUsername(username = "created"))
+        store.send(action = UserDetailScreenAction.ConfirmAccountDialog)
+        waitUntil { store.state.accountForm != null }
+
+        store.send(action = UserDetailScreenAction.RemoveAccount)
+        waitUntil { store.state.accountForm == null }
+
+        store.send(action = UserDetailScreenAction.OpenAccountDialog)
+        store.send(action = UserDetailScreenAction.ConfirmAccountDialog)
+        waitUntil { store.state.accountForm != null }
+        store.send(action = UserDetailScreenAction.Cancel)
+        waitUntil { !store.state.editing }
+
+        assertNull(actual = store.state.accountForm)
+        assertNull(actual = useCases.accountUseCases.observeAccount(userUuid = user.uuid).firstOrNull())
     }
 
     /** Verifies that an invalid user UUID loads nothing. */

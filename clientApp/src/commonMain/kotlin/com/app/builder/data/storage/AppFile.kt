@@ -281,9 +281,6 @@ object AppFile {
     /** User preferences. */
     data object UserPreferences: ActionBarFile(path = "user_preferences")
 
-    /** Account preferences. */
-    data object AccountPreferences: ActionBarFile(path = "account_preferences")
-
     /** Time punch preferences. */
     data object TimePunchPreferences: ActionBarFile(path = "time_punch_preferences")
 
@@ -307,7 +304,6 @@ object AppFile {
         TranslationPreferences,
         RegistryPreferences,
         UserPreferences,
-        AccountPreferences,
         TimePunchPreferences,
         DeviceLocationPreferences,
         TaskPreferences,

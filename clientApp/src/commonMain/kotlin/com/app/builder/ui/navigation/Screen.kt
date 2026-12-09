@@ -117,19 +117,14 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_user_detail")
     data class UserDetail(val uuid: String, val new: Boolean = false): Screen
-    /** The screen listing the login accounts. */
-    @Serializable
-    @SerialName(value = "screen_account_list")
-    data object AccountList: Screen
     /**
      * The screen showing the login account of a single user.
      *
      * @property uuid The unique identifier of the user the account belongs to.
-     * @property new Whether the account is new and not created yet, opening it in edit mode.
      */
     @Serializable
-    @SerialName(value = "screen_account_detail")
-    data class AccountDetail(val uuid: String, val new: Boolean = false): Screen
+    @SerialName(value = "screen_account")
+    data class Account(val uuid: String): Screen
     /** The screen listing the device locations. */
     @Serializable
     @SerialName(value = "screen_device_location_list")
