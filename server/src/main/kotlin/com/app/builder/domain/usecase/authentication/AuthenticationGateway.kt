@@ -39,6 +39,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
@@ -49,14 +50,17 @@ import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.createAccessToken
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.domain.usecase.notification.NotificationsUseCases
 
 /**
  * Gateway implementation for authentication use cases.
  *
  * @property database The database instance used to execute transactions.
+ * @property notificationsUseCases Used to save a notification for the owner of an account and the users that can read accounts whenever an account is registered.
  */
 class AuthenticationGateway(
-    private val database: R2dbcDatabase
+    private val database: R2dbcDatabase,
+    private val notificationsUseCases: NotificationsUseCases
 ): AuthenticationUseCases {
 
     override suspend fun register(registrationForm: RegistrationForm): RegisterOutcome = withContext(context = Dispatcher.IO) {
@@ -72,7 +76,7 @@ class AuthenticationGateway(
         }
         val password = hashPassword(password = registrationForm.password) ?: return@withContext RegisterOutcome.Error
 
-        database.safeTransaction {
+        val outcome = database.safeTransaction {
             val accountExists = UserAccountTable.selectAll()
                 .where { (UserAccountTable.userUuid eq user.uuid) or (UserAccountTable.username eq account.username) }
                 .firstOrNull() != null
@@ -98,6 +102,7 @@ class AuthenticationGateway(
             UserAccountTable.insert {
                 it[UserAccountTable.userUuid] = account.userUuid
                 it[UserAccountTable.modifiedAt] = account.modifiedAt
+                it[UserAccountTable.receivedAt] = now()
                 it[UserAccountTable.deletedAt] = account.deletedAt
                 it[UserAccountTable.username] = account.username
                 it[UserAccountTable.passwordHash] = password
@@ -107,6 +112,18 @@ class AuthenticationGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to register an account for user ${user.uuid}", throwable = it)
         }.getOrDefault(defaultValue = RegisterOutcome.Error)
+
+        if (outcome is RegisterOutcome.Success) {
+            notificationsUseCases.saveNotification(
+                title = "account",
+                description = "account_created",
+                entityType = EntityType.ACCOUNT,
+                entityUuid = account.userUuid,
+                ownerUuid = account.userUuid
+            )
+        }
+
+        return@withContext outcome
     }
 
     override suspend fun login(credentials: UserCredentials): LoginOutcome = withContext(context = Dispatcher.IO) {

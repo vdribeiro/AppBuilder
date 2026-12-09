@@ -14,6 +14,7 @@ import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.datetime.timestamp
+import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import com.app.builder.core.config.ServerConfigs
 
@@ -39,6 +40,7 @@ abstract class PagedTable(name: String): Table(name = name) {
  * @param cursorUuid The `key` of the last row of the previous page, or `null` for the first page.
  * @param pageSize The maximum number of rows, coerced between 1 and [ServerConfigs] `maxPageSize`.
  * @param where An additional condition the rows must meet, or `null` for none.
+ * @param columns The columns to select, or `null` for every column.
  * @return The selected rows.
  */
 suspend fun PagedTable.getPage(
@@ -46,8 +48,9 @@ suspend fun PagedTable.getPage(
     cursorUtc: Instant?,
     cursorUuid: Uuid?,
     pageSize: Int,
-    where: Op<Boolean>? = null
-): List<ResultRow> = selectAll()
+    where: Op<Boolean>? = null,
+    columns: List<Column<*>>? = null
+): List<ResultRow> = (if (columns == null) selectAll() else select(columns = columns))
     .where {
         val sinceLastSync = receivedAt greaterEq lastSyncUtc
         val page = when {

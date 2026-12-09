@@ -1,13 +1,18 @@
 package com.app.builder.domain.route.provider
 
+import kotlin.time.Instant
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.UNIX_EPOCH
+import com.app.builder.core.locale.toInstant
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
@@ -16,12 +21,16 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.UserAccess
+import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
+import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateActiveOrDraining
+import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
@@ -43,7 +52,35 @@ fun Route.accountRoutes(
 ) {
     authenticate {
         route(path = URL.Accounts.path) {
+            get {
+                if (!call.validateTime()) return@get
+                val userUuid = call.getUserUuid() ?: return@get
+                val access = call.getAccess(permissionService = permissionService) ?: return@get
+                if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
+
+                val queryMap = call.getQueryMap()
+                val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
+                if (!call.validateLastSync(lastSyncUtc = lastSyncUtc)) return@get
+                val cursorUtc = queryMap[Query.CursorUtc.parameter]?.toInstant()
+                val cursorUuid = queryMap[Query.CursorUuid.parameter]?.toUuid()
+                val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize
+
+                val accounts = call.getOrRespond(
+                    outcome = accountUseCases.getAccounts(
+                        userUuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.ACCOUNT),
+                        lastSyncUtc = lastSyncUtc,
+                        cursorUtc = cursorUtc,
+                        cursorUuid = cursorUuid,
+                        pageSize = pageSize
+                    ),
+                    error = "Error getting accounts"
+                ) ?: return@get
+                call.respondSafely(status = HttpStatusCode.OK, message = accounts)
+                Telemetry.info(tag = TAG, message = "Fetched ${accounts.size} accounts")
+            }
+
             get(path = "/{uuid}") {
+                if (!call.validateTime()) return@get
                 val userUuid = call.getUserUuid() ?: return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {

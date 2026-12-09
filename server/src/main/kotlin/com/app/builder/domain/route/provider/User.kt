@@ -24,12 +24,13 @@ import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validateOwnerOrPermission
-import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.Outcome
@@ -54,7 +55,10 @@ fun Route.userRoutes(
     authenticate {
         route(path = URL.Users.path) {
             get {
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.USER, permission = Permission.READ)) return@get
+                if (!call.validateTime()) return@get
+                val userUuid = call.getUserUuid() ?: return@get
+                val access = call.getAccess(permissionService = permissionService) ?: return@get
+                if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -64,7 +68,13 @@ fun Route.userRoutes(
                 val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize
 
                 val users = call.getOrRespond(
-                    outcome = userUseCases.getUsers(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
+                    outcome = userUseCases.getUsers(
+                        uuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.USER),
+                        lastSyncUtc = lastSyncUtc,
+                        cursorUtc = cursorUtc,
+                        cursorUuid = cursorUuid,
+                        pageSize = pageSize
+                    ),
                     error = "Error getting users"
                 ) ?: return@get
                 call.respondSafely(status = HttpStatusCode.OK, message = users)
@@ -72,6 +82,8 @@ fun Route.userRoutes(
             }
 
             get(path = "/{uuid}") {
+                if (!call.validateTime()) return@get
+
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid user uuid")
                     return@get

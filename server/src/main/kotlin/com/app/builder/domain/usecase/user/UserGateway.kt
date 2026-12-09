@@ -4,6 +4,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
@@ -26,6 +27,7 @@ class UserGateway(
 ): UserUseCases {
 
     override suspend fun getUsers(
+        uuid: Uuid?,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,
@@ -33,7 +35,7 @@ class UserGateway(
     ): Outcome<List<User>> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             UserTable
-                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize)
+                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize, where = uuid?.let { UserTable.uuid eq it })
                 .map { it.toUser() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
