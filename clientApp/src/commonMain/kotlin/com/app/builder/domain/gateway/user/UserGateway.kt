@@ -55,9 +55,12 @@ class UserGateway(
     /** Query interface for the users table. */
     private val userDao = database.userQueries
 
+    /** Whether the account can read every user, rather than only its own. */
+    private val canReadUsers get() = account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ)
+
     override fun observeUsers(): Flow<List<User>> {
         val query = when {
-            account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ) -> userDao.getUsers()
+            canReadUsers -> userDao.getUsers()
             else -> userDao.getUser(userUuid = account.userUuid)
         }
 
@@ -91,7 +94,6 @@ class UserGateway(
             upsertUserInDatabase(user = user)
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert user", throwable = it)
-            return@withContext
         }
         val job = Job(
             userUuid = account.userUuid,
@@ -114,17 +116,14 @@ class UserGateway(
     }
 
     override suspend fun executeSyncUsers(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        if (!account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ)) {
-            return@withContext executeSyncUser(job = job.copy(entityUuid = account.userUuid))
-        }
-
         httpClient.syncCollection<User>(
             tag = TAG,
             name = "users",
             job = job,
             database = database,
             url = URL.Users,
-            lastSyncKey = AppFile.Sync.Key.USERS_LAST_SYNC_UTC,
+            lastSyncKey = if (canReadUsers) AppFile.Sync.Key.USERS_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_USERS_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeUnless { canReadUsers },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncUsersInDatabase,
@@ -133,7 +132,7 @@ class UserGateway(
                     entityType = EntityType.USER,
                     receivedUuids = receivedUuids,
                     getDeleted = { userDao.getDeletedUsers().awaitAsList().map { it.uuid to it.deletedAt } },
-                    getUuids = { userDao.getUserUuids().awaitAsList() },
+                    getUuids = { if (canReadUsers) userDao.getUserUuids().awaitAsList() else listOf(account.userUuid) },
                     delete = { userDao.deleteUsersByUuids(userUuids = it) }
                 )
             }

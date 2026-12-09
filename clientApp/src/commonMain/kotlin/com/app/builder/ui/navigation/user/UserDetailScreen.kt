@@ -23,6 +23,7 @@ import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.building.BuildingLinkPicker
 import com.app.builder.ui.component.card.UserCard
 import com.app.builder.ui.component.equipment.EquipmentLinkPicker
+import com.app.builder.ui.component.field.LinkItem
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
@@ -96,9 +97,6 @@ fun UserDetailScreen(
                 onDeleteClick = if (user != null && !state.editing && (deletable || deleted)) {
                     { store.send(action = if (it) UserDetailScreenAction.Delete else UserDetailScreenAction.Restore) }
                 } else null,
-                onAccountClick = if (user != null && !state.editing && state.accountReadable && (account != null || state.accountWritable)) {
-                    { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = account == null)) }
-                } else null,
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.USER) },
@@ -112,13 +110,15 @@ fun UserDetailScreen(
                 name = user?.name,
                 onNameChange = { store.send(action = UserDetailScreenAction.ChangeName(name = it)) },
                 avatar = user?.avatar?.let { Image(url = it) },
-                accountState = when {
-                    user == null || state.new || !state.accountReadable -> null
-                    account == null -> "user_account_none"
-                    account.deletedAt != null -> "user_account_inactive"
-                    else -> null
-                },
                 links = {
+                    if (user != null && !state.new && state.accountReadable) LinkSection(
+                        label = "user_account",
+                        items = listOfNotNull(account?.let { LinkItem(uuid = it.userUuid.toString(), name = it.username) }).toImmutableList(),
+                        editing = state.editing && state.accountWritable && account == null,
+                        linkLabel = "user_link_account",
+                        onLinkClick = { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = true)) },
+                        onClick = { item -> router.navigate(screen = Screen.AccountDetail(uuid = item.uuid)) }
+                    )
                     if (user != null && state.buildingLinks.canRead) LinkSection(
                         label = "user_buildings",
                         items = state.buildings.map { it.toLinkItem() }.toImmutableList(),

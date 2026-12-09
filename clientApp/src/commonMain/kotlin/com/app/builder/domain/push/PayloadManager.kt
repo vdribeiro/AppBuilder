@@ -95,6 +95,7 @@ class PayloadManager(
         val entityUuid = payload.entityUuid ?: return
         when (payload.entityType) {
             EntityType.USER -> appGraph.getRepositories(payload = payload).userRepository.syncUser(uuid = entityUuid)
+            EntityType.ACCOUNT -> appGraph.getRepositories(payload = payload).accountRepository.syncAccount(userUuid = entityUuid)
             EntityType.TASK -> appGraph.getRepositories(payload = payload).taskRepository.syncTask(uuid = entityUuid)
             EntityType.TIME_PUNCH -> appGraph.getRepositories(payload = payload).timePunchRepository.syncTimePunch(uuid = entityUuid)
             EntityType.DEVICE_LOCATION -> appGraph.getRepositories(payload = payload).deviceLocationRepository.syncDeviceLocation(uuid = entityUuid)
@@ -105,7 +106,14 @@ class PayloadManager(
             EntityType.BUILDING_MATERIAL -> appGraph.getRepositories(payload = payload).buildingMaterialRepository.syncBuildingMaterial(uuid = entityUuid)
             EntityType.BUILDING_USER -> appGraph.getRepositories(payload = payload).buildingUserRepository.syncBuildingUser(uuid = entityUuid)
             EntityType.EQUIPMENT_USER -> appGraph.getRepositories(payload = payload).equipmentUserRepository.syncEquipmentUser(uuid = entityUuid)
-            else -> Unit
+            EntityType.CLIENT_FLAG,
+            EntityType.CLIENT_CONFIG,
+            EntityType.SERVER_FLAG,
+            EntityType.SERVER_CONFIG,
+            EntityType.REGISTRY,
+            EntityType.NOTIFICATION,
+            EntityType.TRANSLATION,
+            EntityType.FILE -> Unit
         }
     }
 

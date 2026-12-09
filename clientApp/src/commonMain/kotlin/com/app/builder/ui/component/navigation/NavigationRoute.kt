@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.FormatShapes
 import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Notifications
@@ -63,6 +64,7 @@ enum class NavigationRoute(
     EQUIPMENT(text = "navigation_equipment", icon = Icons.Filled.Build, screen = Screen.EquipmentList, section = NavigationSection.MAIN, permissionType = PermissionType.EQUIPMENT, enabled = { it.equipments }),
     BUILDING(text = "navigation_building", icon = Icons.Filled.Apartment, screen = Screen.BuildingList, section = NavigationSection.MAIN, permissionType = PermissionType.BUILDING, enabled = { it.buildings }),
     USER(text = "navigation_user", icon = Icons.Filled.AccountCircle, screen = Screen.UserList, section = NavigationSection.MAIN, permissionType = PermissionType.USER, enabled = { it.users }),
+    ACCOUNT(text = "navigation_account", icon = Icons.Filled.ManageAccounts, screen = Screen.AccountList, section = NavigationSection.MAIN, permissionType = PermissionType.ACCOUNT, enabled = { it.accounts }),
     TASK(text = "navigation_task", icon = Icons.Filled.Task, screen = Screen.TaskList, section = NavigationSection.MAIN, permissionType = PermissionType.TASK, enabled = { it.tasks }),
     DEVICE_LOCATION(text = "navigation_device_location", icon = Icons.Filled.GpsFixed, screen = Screen.DeviceLocationList, section = NavigationSection.MAIN, enabled = { it.deviceLocations }),
     REGISTRY(text = "navigation_registry", icon = Icons.Filled.AppRegistration, screen = Screen.RegistryList, section = NavigationSection.MAIN, enabled = { it.registries }),

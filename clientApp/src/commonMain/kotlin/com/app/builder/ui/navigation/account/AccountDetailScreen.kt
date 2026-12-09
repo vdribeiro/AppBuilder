@@ -14,9 +14,12 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
+import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.card.AccountCard
+import com.app.builder.ui.component.filters.FiltersAction
+import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
@@ -33,11 +36,13 @@ import com.app.builder.ui.store.previewStore
  * The delete toggle of the action bar disables the account and activates it again.
  *
  * @param sessionStore The session store shared by every screen.
+ * @param filtersStore The account filters shared by every account screen, shown when the account list is beside this screen.
  * @param store Provides the account detail state and receives its actions.
  */
 @Composable
 fun AccountDetailScreen(
     sessionStore: Store<SessionState, Unit>,
+    filtersStore: Store<FiltersState, FiltersAction>,
     store: Store<AccountDetailScreenState, AccountDetailScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
@@ -48,12 +53,14 @@ fun AccountDetailScreen(
     val permissions = remember(key1 = account?.permissions) { account?.toPermissionItems() }
 
     val router = LocalRouter.current
+    val splitScreen = LocalSplitScreen.current
 
     Screen(
         onBackClick = { router.back() },
         topBar = {
             ActionBar(
                 sessionStore = sessionStore,
+                filtersStore = filtersStore.takeIf { splitScreen },
                 entityType = EntityType.ACCOUNT,
                 deleted = disabled,
                 onEditClick = if (stored && !state.editing && !disabled) {
@@ -70,7 +77,7 @@ fun AccountDetailScreen(
                 } else null,
             )
         },
-        bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.USER) },
+        bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.ACCOUNT) },
         snackbarHost = {
             state.message?.let {
                 Snackbar(
@@ -112,6 +119,7 @@ private fun AccountDetailScreenPreview() = Preview {
     val account = Account(userUuid = user.uuid, username = "vribeiro")
     AccountDetailScreen(
         sessionStore = previewStore(initialState = SessionState()),
+        filtersStore = previewStore(initialState = FiltersState()),
         store = previewStore(initialState = AccountDetailScreenState(user = user, account = account, savedAccount = account))
     )
 }

@@ -10,7 +10,14 @@ import com.app.builder.domain.gateway.authentication.PasswordResult
 interface AccountUseCases {
 
     /**
-     * Observes the account of a specific user, fetching it from the server in the background.
+     * Observes the accounts the current user can read, syncing them with the server in the background: every account with the read permission, the current user's own account otherwise.
+     *
+     * @return [Flow] emitting the list of [Account] objects.
+     */
+    fun observeAccounts(): Flow<List<Account>>
+
+    /**
+     * Observes the account of a specific user.
      *
      * @param userUuid The unique identifier of the user whose account to observe.
      * @return [Flow] emitting the [Account] if found, or null if the user has no account.

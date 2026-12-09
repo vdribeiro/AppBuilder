@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
-import io.ktor.http.HttpStatusCode
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
@@ -21,9 +21,8 @@ import com.app.builder.data.http.Header
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
-import com.app.builder.data.http.get
-import com.app.builder.data.http.plugin.UnsuccessfulStatusException
 import com.app.builder.data.http.post
+import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
@@ -38,12 +37,16 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
-import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.scheduler.deleteStaleRows
+import com.app.builder.domain.scheduler.mergePage
+import com.app.builder.domain.scheduler.queueGet
+import com.app.builder.domain.scheduler.syncCollection
+import com.app.builder.domain.scheduler.syncItem
 import database.AppDatabase
 
 /**
  * Gateway implementation for Account Use Cases and Repository.
- * An account is fetched in the background when it is observed, so only the accounts that were viewed are stored, while creating and updating one is an online call, since creating one carries a password.
+ * The accounts are synced in the background, while creating and updating one is an online call, since creating one carries a password.
  *
  * @property account The account of the current user.
  * @property database The SQLite database instance for account data.
@@ -62,21 +65,31 @@ class AccountGateway(
     /** Query interface for the users table. */
     private val userDao = database.userQueries
 
+    /** Whether the account can read the accounts of every user, rather than only its own. */
+    private val canReadAccounts get() = account.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ)
+
+    override fun observeAccounts(): Flow<List<Account>> {
+        val query = when {
+            canReadAccounts -> accountDao.getAccounts()
+            else -> accountDao.getAccount(userUuid = account.userUuid)
+        }
+
+        return query
+            .asFlow { it.toAccount() }
+            .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT) }
+            .flowOn(context = Dispatcher.IO)
+            .catch {
+                Telemetry.error(tag = TAG, message = "Unable to observe accounts", throwable = it)
+                emit(value = emptyList())
+            }
+    }
+
     override fun observeAccount(userUuid: Uuid): Flow<Account?> {
         validateRead(userUuid = userUuid)?.let { return emptyFlow() }
 
         return accountDao.getAccount(userUuid = userUuid)
             .asFlow { it.toAccount() }
             .map { it.firstOrNull() }
-            .onStart {
-                val job = Job(
-                    userUuid = account.userUuid,
-                    entityUuid = userUuid,
-                    entityType = EntityType.ACCOUNT,
-                    type = Job.Type.GET,
-                )
-                scheduler.queue(job = job)
-            }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe account", throwable = it)
@@ -135,37 +148,51 @@ class AccountGateway(
         updated
     }
 
+    override suspend fun syncAccounts() = withContext(context = Dispatcher.IO) {
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT)
+    }
+
+    override suspend fun syncAccount(userUuid: Uuid) = withContext(context = Dispatcher.IO) {
+        validateRead(userUuid = userUuid)?.let { return@withContext }
+
+        scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT, entityUuid = userUuid)
+    }
+
+    override suspend fun executeSyncAccounts(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        httpClient.syncCollection<Account>(
+            tag = TAG,
+            name = "accounts",
+            job = job,
+            database = database,
+            url = URL.Accounts,
+            lastSyncKey = if (canReadAccounts) AppFile.Sync.Key.ACCOUNTS_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_ACCOUNTS_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeUnless { canReadAccounts },
+            uuidOf = { it.userUuid },
+            receivedAtOf = { it.receivedAt },
+            savePage = ::syncAccountsInDatabase,
+            deleteStale = { receivedUuids ->
+                scheduler.deleteStaleRows(
+                    entityType = EntityType.ACCOUNT,
+                    receivedUuids = receivedUuids,
+                    getDeleted = { emptyList() },
+                    getUuids = { if (canReadAccounts) accountDao.getAccountUserUuids().awaitAsList() else listOf(account.userUuid) },
+                    delete = { accountDao.deleteAccountsByUserUuids(userUuids = it) }
+                )
+            }
+        )
+    }
+
     override suspend fun executeSyncAccount(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        val entityUuid = job.entityUuid ?: return@withContext Throwable(message = "Missing entity uuid").toJobResult()
-        validateRead(userUuid = entityUuid)?.let { return@withContext it.toJobResult() }
+        job.entityUuid?.let { validateRead(userUuid = it) }?.let { return@withContext it.toJobResult() }
 
-        when (val result = httpClient.get<Account>(
-            request = HttpRequest(
-                url = URL.Accounts,
-                headerMap = job.toHeaderMap()
-            ),
-            uuid = entityUuid
-        )) {
-            is HttpResult.Error -> {
-                if ((result.error as? UnsuccessfulStatusException)?.status == HttpStatusCode.NotFound) {
-                    Telemetry.info(tag = TAG, message = "User $entityUuid has no account")
-                    return@withContext JobResult.Success
-                }
-                Telemetry.error(tag = TAG, message = "Unable to get the remote account of user $entityUuid", throwable = result.error)
-                result.error.toJobResult()
-            }
-
-            is HttpResult.Success -> {
-                database.safeTransaction {
-                    syncAccountInDatabase(account = result.data)
-                }.onFailure {
-                    Telemetry.error(tag = TAG, message = "Unable to sync the account of user $entityUuid", throwable = it)
-                    return@withContext it.toJobResult()
-                }
-                Telemetry.info(tag = TAG, message = "Successfully fetched the account of user $entityUuid")
-                JobResult.Success
-            }
-        }
+        httpClient.syncItem<Account>(
+            tag = TAG,
+            name = "account",
+            job = job,
+            database = database,
+            url = URL.Accounts,
+            save = { syncAccountsInDatabase(accounts = listOf(it)) }
+        )
     }
 
     /**
@@ -179,14 +206,17 @@ class AccountGateway(
     )
 
     /**
-     * Synchronizes a remote account with the local database, keeping the local account when it is newer.
+     * Saves the accounts that have no local row, or that are not older than it.
      *
-     * @param account The remote [Account] to synchronize locally.
+     * @param accounts The accounts to save.
      */
-    private suspend fun syncAccountInDatabase(account: Account) {
-        val localAccount = accountDao.getAccount(userUuid = account.userUuid).awaitAsOneOrNull()
-        if (localAccount == null || account.modifiedAt >= localAccount.modifiedAt) upsertAccountInDatabase(account = account)
-    }
+    private suspend fun syncAccountsInDatabase(accounts: List<Account>) = mergePage(
+        items = accounts,
+        uuidOf = { it.userUuid },
+        modifiedAtOf = { it.modifiedAt },
+        getLocal = { userUuids -> accountDao.getAccountsByUserUuids(userUuids = userUuids).awaitAsList().map { it.userUuid to it.modifiedAt } },
+        upsert = { upsertAccountInDatabase(account = it) }
+    )
 
     /**
      * Inserts or updates an account in the local database.

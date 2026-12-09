@@ -59,8 +59,8 @@ sealed interface UserDetailScreenAction {
  * @property savedUser The stored user, or `null` while it's still loading or when the user is new.
  * @property account The user's stored account, or `null` when it has none or accounts can't be read.
  * @property userWritable Whether the current user can create, edit and delete users.
- * @property accountReadable Whether the current user can read accounts, needed to know the user's account isn't active before deleting it.
- * @property accountWritable Whether the current user can create accounts.
+ * @property accountReadable Whether the accounts client feature flag is on and the current user can read accounts, needed to know the user's account isn't active before deleting it.
+ * @property accountWritable Whether the accounts client feature flag is on and the current user can create accounts.
  * @property editing Whether the user is being edited, which stops it from following the stored user.
  * @property new Whether the user is new and not stored yet.
  * @property buildings The buildings linked to the user, including the edits that are not saved yet.
