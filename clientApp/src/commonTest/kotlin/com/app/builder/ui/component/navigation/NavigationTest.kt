@@ -54,7 +54,7 @@ class NavigationTest: TestCase() {
         waitForIdle()
     }
 
-    /** Verifies that each main section item opens its screen, clearing the back stack. */
+    /** Verifies that each main section item opens its screen on top of the back stack. */
     @Test
     fun mainSectionItemsOpenTheirScreens() = runUITest {
         setUI { Navigation(sessionStore = sessionStore, selected = NavigationRoute.HOME) }
@@ -70,14 +70,16 @@ class NavigationTest: TestCase() {
             "navigation_device_location" to Screen.DeviceLocationList,
         )
 
+        val opened = mutableListOf<NavKey>()
         screens.forEach { (text, screen) ->
             clickItem(text = text)
+            opened.add(element = screen)
 
-            assertEquals(expected = listOf<NavKey>(screen), actual = router.backStack.toList(), message = text)
+            assertEquals(expected = opened, actual = router.backStack.toList(), message = text)
         }
     }
 
-    /** Verifies that the main section's system and design items open the first route of their sections. */
+    /** Verifies that the main section's system and design items open the first route of their sections on top of the back stack. */
     @Test
     fun sectionEntriesOpenTheirFirstRoutes() = runUITest {
         setUI { Navigation(sessionStore = sessionStore, selected = NavigationRoute.HOME) }
@@ -86,10 +88,10 @@ class NavigationTest: TestCase() {
         assertEquals(expected = listOf<NavKey>(Screen.Configs), actual = router.backStack.toList())
 
         clickItem(text = "navigation_design")
-        assertEquals(expected = listOf<NavKey>(Screen.DesignColors), actual = router.backStack.toList())
+        assertEquals(expected = listOf<NavKey>(Screen.Configs, Screen.DesignColors), actual = router.backStack.toList())
     }
 
-    /** Verifies that each system section item opens its screen, clearing the back stack. */
+    /** Verifies that each system section item opens its screen on top of the back stack. */
     @Test
     fun systemSectionItemsOpenTheirScreens() = runUITest {
         setUI { Navigation(sessionStore = sessionStore, selected = NavigationRoute.CONFIG) }
@@ -103,10 +105,12 @@ class NavigationTest: TestCase() {
             "navigation_translation" to Screen.Translations,
         )
 
+        val opened = mutableListOf<NavKey>()
         screens.forEach { (text, screen) ->
             clickItem(text = text)
+            opened.add(element = screen)
 
-            assertEquals(expected = listOf<NavKey>(screen), actual = router.backStack.toList(), message = text)
+            assertEquals(expected = opened, actual = router.backStack.toList(), message = text)
         }
     }
 }

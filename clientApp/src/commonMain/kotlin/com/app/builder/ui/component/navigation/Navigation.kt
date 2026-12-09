@@ -83,7 +83,7 @@ private fun navigationItems(
         selected = this == selected,
         text = text,
         icon = icon,
-        onClick = { router.navigate(screen = screen, option = Router.NavOption.CLEAR) },
+        onClick = { router.navigate(screen = screen) },
     )
 
     /** An item entering the given section through its first route, if the user can open any. */
@@ -93,7 +93,7 @@ private fun navigationItems(
             NavigationItem(
                 text = text,
                 icon = icon,
-                onClick = { router.navigate(screen = first.screen, option = Router.NavOption.CLEAR) },
+                onClick = { router.navigate(screen = first.screen) },
             )
         )
     }
@@ -112,7 +112,7 @@ private fun navigationItems(
                     NavigationItem(
                         text = "navigation_app",
                         icon = Icons.Filled.Apps,
-                        onClick = { router.navigate(screen = authenticatedScreen, option = Router.NavOption.CLEAR) },
+                        onClick = { router.navigate(screen = authenticatedScreen) },
                     )
                 )
                 routes.filter { it.section == section }.forEach { add(it.toItem()) }
