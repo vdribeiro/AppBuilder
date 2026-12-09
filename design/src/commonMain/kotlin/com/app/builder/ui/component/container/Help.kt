@@ -16,6 +16,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.KeyOff
+import androidx.compose.material.icons.filled.NoAccounts
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
@@ -66,8 +69,15 @@ private val buttons: ImmutableList<Pair<String, ImageVector>> = persistentListOf
     "help_show_deleted" to Icons.Outlined.Delete,
 )
 
+/** The states of the account button of a user, each a translation key paired with its icon. */
+private val accountStates: ImmutableList<Pair<String, ImageVector>> = persistentListOf(
+    "help_account_active" to Icons.Default.Key,
+    "help_account_inactive" to Icons.Default.KeyOff,
+    "help_account_none" to Icons.Default.NoAccounts,
+)
+
 /**
- * The application help, explaining each status icon and each button of the top action bar.
+ * The application help, explaining each status icon and each button of the top action bar, and each state of the account button shown there for a user.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  */
@@ -79,6 +89,7 @@ fun Help(modifier: Modifier = Modifier) {
     ) {
         item { HelpSection(title = "help_status_icons", entries = statusIcons) }
         item { HelpSection(title = "help_buttons", entries = buttons) }
+        item { HelpSection(title = "help_account", entries = accountStates) }
     }
 }
 

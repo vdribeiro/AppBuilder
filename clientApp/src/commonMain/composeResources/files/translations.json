@@ -185,7 +185,14 @@
     "help_visible_properties":             { "en": "Visible fields", "pt": "Campos visíveis" },
     "help_visible_properties_description": { "en": "Chooses which fields the list shows.", "pt": "Escolhe os campos que a lista mostra." },
     "help_show_deleted":                   { "en": "Show deleted", "pt": "Mostrar eliminados" },
-    "help_show_deleted_description":       { "en": "Shows or hides deleted items in the list.", "pt": "Mostra ou esconde os itens eliminados na lista." }
+    "help_show_deleted_description":       { "en": "Shows or hides deleted items in the list.", "pt": "Mostra ou esconde os itens eliminados na lista." },
+    "help_account":                        { "en": "User account", "pt": "Conta do utilizador" },
+    "help_account_active":                 { "en": "Active account", "pt": "Conta ativa" },
+    "help_account_active_description":     { "en": "The user has a login account and can log in. Opens the account.", "pt": "O utilizador tem uma conta e pode iniciar sessão. Abre a conta." },
+    "help_account_inactive":               { "en": "Inactive account", "pt": "Conta inativa" },
+    "help_account_inactive_description":   { "en": "The user has a login account that is disabled, so they cannot log in. Opens the account.", "pt": "O utilizador tem uma conta desativada e não pode iniciar sessão. Abre a conta." },
+    "help_account_none":                   { "en": "No account", "pt": "Sem conta" },
+    "help_account_none_description":       { "en": "The user has no login account. Creates one, if you are allowed to create accounts.", "pt": "O utilizador não tem conta. Cria uma, se tiver permissão para criar contas." }
   },
   "app_in_use": {
     "app_in_use_title":       { "en": "The app is already open on this device", "pt": "A aplicação já está aberta neste dispositivo" },
@@ -405,8 +412,9 @@
     "user_deleted_at":            { "en": "Deleted At", "pt": "Eliminado em" },
     "user_uuid":                  { "en": "UUID", "pt": "UUID" },
     "user_account":               { "en": "Account", "pt": "Conta" },
-    "user_account_inactive":      { "en": "inactive", "pt": "inativa" },
-    "user_create_account":        { "en": "Create account", "pt": "Criar conta" },
+    "user_account_active":        { "en": "Active", "pt": "Ativa" },
+    "user_account_inactive":      { "en": "Inactive", "pt": "Inativa" },
+    "user_account_none":          { "en": "No account", "pt": "Sem conta" },
     "user_buildings":             { "en": "Buildings", "pt": "Edifícios" },
     "user_link_buildings":        { "en": "Link buildings", "pt": "Associar edifícios" },
     "user_link_buildings_title":  { "en": "Link buildings", "pt": "Associar edifícios" },

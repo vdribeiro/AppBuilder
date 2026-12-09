@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
@@ -21,9 +22,9 @@ import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.building.BuildingLinkPicker
+import com.app.builder.ui.component.button.AccountButton
 import com.app.builder.ui.component.card.UserCard
 import com.app.builder.ui.component.equipment.EquipmentLinkPicker
-import com.app.builder.ui.component.field.LinkItem
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
@@ -36,7 +37,6 @@ import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.image.Image
-import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -70,7 +70,6 @@ fun UserDetailScreen(
     val account = state.account
     val deleted = user?.deletedAt != null
     val deletable = state.accountReadable && (account == null || account.deletedAt != null)
-    val accountInactive = getTranslation(key = "user_account_inactive")
 
     val router = LocalRouter.current
     val splitScreen = LocalSplitScreen.current
@@ -99,6 +98,15 @@ fun UserDetailScreen(
                 onDeleteClick = if (user != null && !state.editing && (deletable || deleted)) {
                     { store.send(action = if (it) UserDetailScreenAction.Delete else UserDetailScreenAction.Restore) }
                 } else null,
+                extraActions = {
+                    if (user != null && !state.new && state.accountReadable) AccountButton(
+                        active = account?.let { it.deletedAt == null },
+                        onClick = { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString()), option = Router.NavOption.ADD) },
+                        onCreateClick = if (state.accountWritable && !state.editing) {
+                            { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = true), option = Router.NavOption.ADD) }
+                        } else null,
+                    )
+                },
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.USER) },
@@ -113,16 +121,6 @@ fun UserDetailScreen(
                 onNameChange = { store.send(action = UserDetailScreenAction.ChangeName(name = it)) },
                 avatar = user?.avatar?.let { Image(url = it) },
                 links = {
-                    if (user != null && !state.new && state.accountReadable && (account != null || state.accountWritable)) LinkSection(
-                        label = "user_account",
-                        items = listOfNotNull(
-                            account?.let { LinkItem(uuid = it.userUuid.toString(), name = if (it.deletedAt == null) it.username else "${it.username} ($accountInactive)") }
-                        ).toImmutableList(),
-                        editing = account == null && !state.editing,
-                        linkLabel = "user_create_account",
-                        onLinkClick = { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = true), option = Router.NavOption.ADD) },
-                        onClick = { item -> router.navigate(screen = Screen.AccountDetail(uuid = item.uuid), option = Router.NavOption.ADD) }
-                    )
                     if (user != null && state.buildingLinks.canRead) LinkSection(
                         label = "user_buildings",
                         items = state.buildings.map { it.toLinkItem() }.toImmutableList(),
