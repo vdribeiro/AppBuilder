@@ -1,7 +1,5 @@
 package com.app.builder.ui.component.navigation
 
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toPersistentList
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.Account
 import com.app.builder.domain.PermissionType
@@ -61,13 +59,3 @@ enum class NavigationRoute(
     fun permits(account: Account?, flags: ClientFlags): Boolean =
         !(account == null || !enabled(flags)) && (permissionType == null || account.permissions[permissionType] != null)
 }
-
-/**
- * Resolves the routes the given account can open, as [NavigationRoute.permits] decides it.
- *
- * @param account The current user's account, or `null` when no user is signed in.
- * @param flags The client feature flags.
- * @return The routes the account can open, in display order, or none without an account.
- */
-fun permittedRoutes(account: Account?, flags: ClientFlags): ImmutableList<NavigationRoute> =
-    NavigationRoute.entries.filter { it.permits(account = account, flags = flags) }.toPersistentList()

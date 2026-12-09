@@ -68,7 +68,9 @@ fun Navigation(
     val session by sessionStore.stateFlow.collectAsStateWithLifecycle()
     val router = LocalRouter.current
     val flags by ClientFlags.flow.collectAsStateWithLifecycle()
-    val routes = remember(key1 = session.account, key2 = flags) { permittedRoutes(account = session.account, flags = flags) }
+    val routes = remember(key1 = session.account, key2 = flags) {
+        NavigationRoute.entries.filter { it.permits(account = session.account, flags = flags) }.toPersistentList()
+    }
     val items = remember(key1 = router, key2 = routes, key3 = selected) {
         navigationItems(router = router, routes = routes, selected = selected)
     }

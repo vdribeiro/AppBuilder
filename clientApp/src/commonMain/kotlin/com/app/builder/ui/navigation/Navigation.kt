@@ -4,7 +4,6 @@ import kotlin.uuid.Uuid
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.config.ClientFlags
@@ -13,7 +12,6 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.component.navigation.permittedRoutes
 import com.app.builder.ui.lifecycle.HostViewModelStoreOwner
 import com.app.builder.ui.navigation.audio.audioProvider
 import com.app.builder.ui.navigation.building.buildingProvider
@@ -121,7 +119,6 @@ fun AuthenticatedNavigation(
     account: Account?,
 ) {
     val flags by ClientFlags.flow.collectAsStateWithLifecycle()
-    val routes = remember(key1 = account, key2 = flags) { permittedRoutes(account = account, flags = flags) }
     HostViewModelStoreOwner(key = useCases) {
         Navigation(
             modifier = modifier,
@@ -129,26 +126,26 @@ fun AuthenticatedNavigation(
             entryProviderScope = {
                 errorProvider()
                 if (useCases == null) return@Navigation
-                if (NavigationRoute.CONFIG in routes) configsProvider(useCases = useCases)
                 if (flags.home) homeProvider(useCases = useCases)
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
                 if (flags.easterEggs) easterEggProvider()
                 if (flags.help) helpProvider()
                 if (flags.design) designProvider(useCases = useCases)
-                if (NavigationRoute.TRANSLATION in routes) translationsProvider(useCases = useCases)
                 if (flags.users) userProvider(useCases = useCases)
-                if (NavigationRoute.DEVICE_LOCATION in routes) deviceLocationProvider(useCases = useCases)
-                if (NavigationRoute.NFC in routes) nfcProvider(useCases = useCases)
-                if (NavigationRoute.CAMERA in routes) cameraProvider(useCases = useCases)
-                if (NavigationRoute.DEVICE_FILE in routes) deviceFilesProvider(useCases = useCases)
-                if (NavigationRoute.AUDIO in routes) audioProvider(useCases = useCases)
-                if (NavigationRoute.NOTIFICATION in routes) pushProvider(useCases = useCases)
-                if (NavigationRoute.REGISTRY in routes) registryProvider(useCases = useCases)
-                if (NavigationRoute.TASK in routes) taskProvider(useCases = useCases)
-                if (NavigationRoute.TIME_PUNCH in routes) timePunchProvider(useCases = useCases)
-                if (NavigationRoute.BUILDING in routes) buildingProvider(useCases = useCases)
-                if (NavigationRoute.EQUIPMENT in routes) equipmentProvider(useCases = useCases)
-                if (NavigationRoute.MATERIAL in routes) materialProvider(useCases = useCases)
+                if (NavigationRoute.CONFIG.permits(account = account, flags = flags)) configsProvider(useCases = useCases)
+                if (NavigationRoute.TRANSLATION.permits(account = account, flags = flags)) translationsProvider(useCases = useCases)
+                if (NavigationRoute.DEVICE_LOCATION.permits(account = account, flags = flags)) deviceLocationProvider(useCases = useCases)
+                if (NavigationRoute.NFC.permits(account = account, flags = flags)) nfcProvider(useCases = useCases)
+                if (NavigationRoute.CAMERA.permits(account = account, flags = flags)) cameraProvider(useCases = useCases)
+                if (NavigationRoute.DEVICE_FILE.permits(account = account, flags = flags)) deviceFilesProvider(useCases = useCases)
+                if (NavigationRoute.AUDIO.permits(account = account, flags = flags)) audioProvider(useCases = useCases)
+                if (NavigationRoute.NOTIFICATION.permits(account = account, flags = flags)) pushProvider(useCases = useCases)
+                if (NavigationRoute.REGISTRY.permits(account = account, flags = flags)) registryProvider(useCases = useCases)
+                if (NavigationRoute.TASK.permits(account = account, flags = flags)) taskProvider(useCases = useCases)
+                if (NavigationRoute.TIME_PUNCH.permits(account = account, flags = flags)) timePunchProvider(useCases = useCases)
+                if (NavigationRoute.BUILDING.permits(account = account, flags = flags)) buildingProvider(useCases = useCases)
+                if (NavigationRoute.EQUIPMENT.permits(account = account, flags = flags)) equipmentProvider(useCases = useCases)
+                if (NavigationRoute.MATERIAL.permits(account = account, flags = flags)) materialProvider(useCases = useCases)
             }
         )
     }
