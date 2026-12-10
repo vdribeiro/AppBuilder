@@ -1,5 +1,6 @@
 package com.app.builder.ui.navigation.user
 
+import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -11,6 +12,7 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
+import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.list.UserList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
@@ -65,12 +67,22 @@ fun UserListScreen(
 private fun UserListScreenPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
-            "user_name" to "Name"
+            "user_name" to "Name",
+            "user_account" to "Account",
+            "user_account_inactive" to "Account inactive",
         )
     )
     UserListScreen(
         sessionStore = previewStore(initialState = SessionState()),
         filtersStore = previewStore(initialState = FiltersState()),
-        store = previewStore(initialState = UserListScreenState())
+        store = previewStore(
+            initialState = UserListScreenState(
+                users = persistentListOf(
+                    UserItem(name = "Vitor Ribeiro", account = true),
+                    UserItem(name = "Jane Doe", account = false),
+                    UserItem(name = "John Roe"),
+                )
+            )
+        )
     )
 }

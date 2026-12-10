@@ -62,7 +62,7 @@ enum class NavigationRoute(
     MATERIAL(text = "navigation_material", icon = Icons.Filled.Inventory2, screen = Screen.MaterialList, section = NavigationSection.MAIN, permissionType = PermissionType.MATERIAL, enabled = { it.materials }),
     EQUIPMENT(text = "navigation_equipment", icon = Icons.Filled.Build, screen = Screen.EquipmentList, section = NavigationSection.MAIN, permissionType = PermissionType.EQUIPMENT, enabled = { it.equipments }),
     BUILDING(text = "navigation_building", icon = Icons.Filled.Apartment, screen = Screen.BuildingList, section = NavigationSection.MAIN, permissionType = PermissionType.BUILDING, enabled = { it.buildings }),
-    USER(text = "navigation_user", icon = Icons.Filled.AccountCircle, screen = Screen.UserList, section = NavigationSection.MAIN, enabled = { it.users }),
+    USER(text = "navigation_user", icon = Icons.Filled.AccountCircle, screen = Screen.UserList, section = NavigationSection.MAIN, permissionType = PermissionType.USER, enabled = { true }),
     TASK(text = "navigation_task", icon = Icons.Filled.Task, screen = Screen.TaskList, section = NavigationSection.MAIN, permissionType = PermissionType.TASK, enabled = { it.tasks }),
     DEVICE_LOCATION(text = "navigation_device_location", icon = Icons.Filled.GpsFixed, screen = Screen.DeviceLocationList, section = NavigationSection.MAIN, enabled = { it.deviceLocations }),
     REGISTRY(text = "navigation_registry", icon = Icons.Filled.AppRegistration, screen = Screen.RegistryList, section = NavigationSection.MAIN, enabled = { it.registries }),

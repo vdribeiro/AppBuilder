@@ -13,7 +13,6 @@ import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.lifecycle.HostViewModelStoreOwner
-import com.app.builder.ui.navigation.account.accountProvider
 import com.app.builder.ui.navigation.audio.audioProvider
 import com.app.builder.ui.navigation.building.buildingProvider
 import com.app.builder.ui.navigation.camera.cameraProvider
@@ -132,8 +131,7 @@ fun AuthenticatedNavigation(
                 if (flags.easterEggs) easterEggProvider()
                 if (flags.help) helpProvider()
                 if (flags.design) designProvider(useCases = useCases)
-                if (NavigationRoute.USER.permits(account = account, flags = flags)) userProvider(useCases = useCases)
-                if (NavigationRoute.ACCOUNT.permits(account = account, flags = flags)) accountProvider(useCases = useCases)
+                userProvider(useCases = useCases)
                 if (NavigationRoute.CONFIG.permits(account = account, flags = flags)) configsProvider(useCases = useCases)
                 if (NavigationRoute.TRANSLATION.permits(account = account, flags = flags)) translationsProvider(useCases = useCases)
                 if (NavigationRoute.DEVICE_LOCATION.permits(account = account, flags = flags)) deviceLocationProvider(useCases = useCases)
@@ -188,18 +186,18 @@ private fun setBackStack(
         EntityType.SERVER_FLAG,
         EntityType.SERVER_CONFIG -> listOf(Screen.Configs)
 
-        EntityType.REGISTRY -> buildList<Screen> { add(Screen.RegistryList); entityUuid?.let { add(Screen.RegistryDetail(uuid = it.toString())) } }
+        EntityType.REGISTRY -> buildList { add(Screen.RegistryList); entityUuid?.let { add(Screen.RegistryDetail(uuid = it.toString())) } }
         EntityType.NOTIFICATION -> listOf(Screen.Push)
         EntityType.TRANSLATION -> listOf(Screen.Translations)
-        EntityType.ACCOUNT -> buildList<Screen> { add(Screen.AccountList); entityUuid?.let { add(Screen.AccountDetail(uuid = it.toString())) } }
-        EntityType.USER -> buildList<Screen> { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())) } }
-        EntityType.DEVICE_LOCATION -> buildList<Screen> { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
-        EntityType.TIME_PUNCH -> buildList<Screen> { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }
-        EntityType.TASK -> buildList<Screen> { add(Screen.TaskList); entityUuid?.let { add(Screen.TaskDetail(uuid = it.toString())) } }
+        EntityType.ACCOUNT -> buildList { add(Screen.Login) }
+        EntityType.USER -> buildList { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())) } }
+        EntityType.DEVICE_LOCATION -> buildList { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
+        EntityType.TIME_PUNCH -> buildList { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }
+        EntityType.TASK -> buildList { add(Screen.TaskList); entityUuid?.let { add(Screen.TaskDetail(uuid = it.toString())) } }
         EntityType.FILE -> emptyList()
-        EntityType.BUILDING -> buildList<Screen> { add(Screen.BuildingList); entityUuid?.let { add(Screen.BuildingDetail(uuid = it.toString())) } }
-        EntityType.EQUIPMENT -> buildList<Screen> { add(Screen.EquipmentList); entityUuid?.let { add(Screen.EquipmentDetail(uuid = it.toString())) } }
-        EntityType.MATERIAL -> buildList<Screen> { add(Screen.MaterialList); entityUuid?.let { add(Screen.MaterialDetail(uuid = it.toString())) } }
+        EntityType.BUILDING -> buildList { add(Screen.BuildingList); entityUuid?.let { add(Screen.BuildingDetail(uuid = it.toString())) } }
+        EntityType.EQUIPMENT -> buildList { add(Screen.EquipmentList); entityUuid?.let { add(Screen.EquipmentDetail(uuid = it.toString())) } }
+        EntityType.MATERIAL -> buildList { add(Screen.MaterialList); entityUuid?.let { add(Screen.MaterialDetail(uuid = it.toString())) } }
         EntityType.BUILDING_EQUIPMENT -> listOf(Screen.BuildingList)
         EntityType.BUILDING_MATERIAL -> listOf(Screen.BuildingList)
         EntityType.BUILDING_USER -> listOf(Screen.BuildingList)

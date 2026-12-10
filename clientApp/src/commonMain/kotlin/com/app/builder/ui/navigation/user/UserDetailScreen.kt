@@ -7,18 +7,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
+import com.app.builder.domain.Account
 import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
+import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
+import com.app.builder.ui.component.account.AccountForm
+import com.app.builder.ui.component.account.toPermissionItems
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.building.BuildingLinkPicker
 import com.app.builder.ui.component.card.UserCard
@@ -34,8 +41,11 @@ import com.app.builder.ui.component.list.BuildingItem
 import com.app.builder.ui.component.list.EquipmentItem
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
+import com.app.builder.ui.component.overlay.AccountDialog
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.image.Image
+import com.app.builder.ui.core.overlay.Snackbar
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -100,6 +110,14 @@ fun UserDetailScreen(
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.USER) },
+        snackbarHost = {
+            state.message?.let {
+                Snackbar(
+                    message = getTranslation(key = it, args = state.messageArgs.toTypedArray()),
+                    onDismiss = { store.send(action = UserDetailScreenAction.DismissMessage) }
+                )
+            }
+        },
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             UserCard(
@@ -111,13 +129,17 @@ fun UserDetailScreen(
                 onNameChange = { store.send(action = UserDetailScreenAction.ChangeName(name = it)) },
                 avatar = user?.avatar?.let { Image(url = it) },
                 links = {
-                    if (user != null && !state.new && state.accountReadable) LinkSection(
+                    if (user != null && state.accountReadable) LinkSection(
                         label = "user_account",
-                        items = listOfNotNull(account?.let { LinkItem(uuid = it.userUuid.toString(), name = it.username, deleted = it.deletedAt != null) }).toImmutableList(),
+                        items = listOfNotNull(
+                            account?.let { LinkItem(uuid = it.userUuid.toString(), name = it.username, deleted = it.deletedAt != null) }
+                                ?: state.accountForm?.let { LinkItem(uuid = user.uuid.toString(), name = it.username) }
+                        ).toImmutableList(),
                         editing = state.editing && state.accountWritable && account == null,
                         linkLabel = "user_link_account",
-                        onLinkClick = { router.navigate(screen = Screen.AccountDetail(uuid = user.uuid.toString(), new = true)) },
-                        onClick = if (state.editing) null else { item -> router.navigate(screen = Screen.AccountDetail(uuid = item.uuid)) }
+                        onLinkClick = { store.send(action = UserDetailScreenAction.OpenAccountDialog) },
+                        onRemove = { store.send(action = UserDetailScreenAction.RemoveAccount) },
+                        onClick = if (state.editing || account == null) null else { item -> router.navigate(screen = Screen.Account(uuid = item.uuid)) }
                     )
                     if (user != null && state.buildingLinks.canRead) LinkSection(
                         label = "user_buildings",
@@ -142,6 +164,21 @@ fun UserDetailScreen(
         }
     }
 
+    state.accountDialog?.let { form ->
+        AccountDialog(
+            modifier = Modifier.testTag(tag = "account_dialog"),
+            title = "user_link_account_title",
+            username = form.username,
+            onUsernameChange = { store.send(action = UserDetailScreenAction.ChangeAccountUsername(username = it)) },
+            password = form.password,
+            onPasswordChange = { store.send(action = UserDetailScreenAction.ChangeAccountPassword(password = it)) },
+            permissions = remember(key1 = form.permissions) { form.permissions.toPermissionItems() },
+            onPermissionToggled = { store.send(action = UserDetailScreenAction.ToggleAccountPermission(permission = it)) },
+            onSave = { store.send(action = UserDetailScreenAction.ConfirmAccountDialog) },
+            onDismiss = { store.send(action = UserDetailScreenAction.CloseAccountDialog) }
+        )
+    }
+
     BuildingLinkPicker(
         store = buildingPickerStore,
         filtersStore = buildingFiltersStore,
@@ -162,7 +199,8 @@ fun UserDetailScreen(
 private fun UserDetailScreenPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
-            "user_name" to "Name"
+            "user_name" to "Name",
+            "user_account" to "Account",
         )
     )
     val user = User(name = "Vitor Ribeiro")
@@ -175,7 +213,71 @@ private fun UserDetailScreenPreview() = Preview {
         equipmentPickerStore = previewStore(initialState = LinkPickerState()),
         store = previewStore(
             initialState = UserDetailScreenState(
-                user = user
+                user = user,
+                account = Account(userUuid = user.uuid, username = "vribeiro"),
+                accountReadable = true
+            )
+        )
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun UserDetailScreenEditingPreview() = Preview {
+    InjectTranslations(
+        translations = mapOf(
+            "user_name" to "Name",
+            "user_account" to "Account",
+            "user_link_account" to "Create account",
+        )
+    )
+    UserDetailScreen(
+        sessionStore = previewStore(initialState = SessionState()),
+        filtersStore = previewStore(initialState = FiltersState()),
+        buildingFiltersStore = previewStore(initialState = FiltersState()),
+        buildingPickerStore = previewStore(initialState = LinkPickerState()),
+        equipmentFiltersStore = previewStore(initialState = FiltersState()),
+        equipmentPickerStore = previewStore(initialState = LinkPickerState()),
+        store = previewStore(
+            initialState = UserDetailScreenState(
+                user = User(name = "Vitor Ribeiro"),
+                userWritable = true,
+                accountReadable = true,
+                accountWritable = true,
+                accountForm = AccountForm(username = "vribeiro"),
+                editing = true
+            )
+        )
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun UserDetailScreenAccountDialogPreview() = Preview {
+    InjectTranslations(
+        translations = mapOf(
+            "user_link_account_title" to "Create account",
+            "account_username" to "Username",
+            "account_password" to "Password",
+            "permission_title" to "Permissions",
+            "permission_read" to "Read",
+            "permission_write" to "Write",
+        )
+    )
+    UserDetailScreen(
+        sessionStore = previewStore(initialState = SessionState()),
+        filtersStore = previewStore(initialState = FiltersState()),
+        buildingFiltersStore = previewStore(initialState = FiltersState()),
+        buildingPickerStore = previewStore(initialState = LinkPickerState()),
+        equipmentFiltersStore = previewStore(initialState = FiltersState()),
+        equipmentPickerStore = previewStore(initialState = LinkPickerState()),
+        store = previewStore(
+            initialState = UserDetailScreenState(
+                user = User(name = "Vitor Ribeiro"),
+                accountReadable = true,
+                accountWritable = true,
+                accountDialog = AccountForm(username = "vribeiro", permissions = mapOf(PermissionType.TASK to Permission.WRITE, PermissionType.USER to Permission.READ)),
+                editing = true
             )
         )
     )
