@@ -20,7 +20,7 @@ import com.app.builder.ui.component.button.UserItem
  */
 data class PushScreenState(
     val type: PushPayloadType = PushPayloadType.NOTIFICATION,
-    val broadcast: Boolean = true,
+    val broadcast: Boolean = false,
     val users: ImmutableList<UserItem> = persistentListOf(),
     val selectedUsers: ImmutableList<UserItem> = persistentListOf(),
     val notificationTitle: String = "",

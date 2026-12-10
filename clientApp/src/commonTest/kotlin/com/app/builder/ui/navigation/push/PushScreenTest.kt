@@ -48,7 +48,10 @@ class PushScreenTest: TestCase() {
         onNodeWithText(text = "push_field_description").assertIsDisplayed()
         onNodeWithText(text = "push_send").assertIsDisplayed()
         assertEquals(expected = listOf(FakeData.adminUser.name), actual = pushScreenStore.state.users.map { it.name })
+        assertFalse(actual = pushScreenStore.state.broadcast)
+        onNodeWithText(text = "push_users").assertIsDisplayed()
 
+        pushScreenStore.send(action = PushScreenAction.ToggleBroadcast(value = true))
         pushScreenStore.send(action = PushScreenAction.UpdateTitle(value = "Title"))
         pushScreenStore.send(action = PushScreenAction.UpdateDescription(value = "Description"))
         pushScreenStore.send(action = PushScreenAction.Send)
