@@ -60,7 +60,7 @@ fun AudioScreen(
     val state = playlist?.state ?: MusicPlayer.State.Idle
     val loaded = playlist?.tracks.orEmpty().mapNotNull { path -> AudioResource.music.find { it.path == path } }
 
-    var selected by remember { mutableStateOf(value = setOf<AudioResource>(AudioResource.Rush)) }
+    var selected by remember { mutableStateOf(value = emptySet<AudioResource>()) }
     var loop by remember { mutableStateOf(value = true) }
     var shuffle by remember { mutableStateOf(value = false) }
     val playSounds = AudioResource.sounds.map { rememberSound(soundEffects = soundEffects, sound = it.path) }

@@ -9,10 +9,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -98,8 +100,15 @@ class AudioScreenTest: TestCase() {
         onNodeWithText(text = "audio_pause").assertIsNotEnabled()
         onNodeWithText(text = "audio_stop").assertIsNotEnabled()
 
+        // No track is selected by default, so there is no playlist to set.
+        onNodeWithText(text = "audio_set_playlist").assertIsNotEnabled()
+
+        scrollTo(text = "Rush")
+        onNode(matcher = isToggleable() and hasAnySibling(matcher = hasText(text = "Rush"))).performClick()
+        scrollTo(text = "audio_play")
+
         // Setting a playlist leaves the player idle, so the controls do not move.
-        onNodeWithText(text = "audio_set_playlist").performClick()
+        onNodeWithText(text = "audio_set_playlist").assertIsEnabled().performClick()
         waitForIdle()
 
         scrollTo(text = "audio_playlist")
