@@ -71,6 +71,7 @@ fun ChoiceField(
             style = typography.labelMedium
         )
         if (options.size <= maxSegments) ButtonGroup(
+            modifier = Modifier.fillMaxWidth(),
             items = options.map { option ->
                 ButtonGroupItem(
                     selected = option == selected,

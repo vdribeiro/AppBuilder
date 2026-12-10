@@ -21,6 +21,17 @@ sealed interface DeepLink {
         val entityType: EntityType
     ): DeepLink
 
+    /**
+     * Logs in to the account of a user.
+     *
+     * @property userUuid The unique identifier of the user the account belongs to.
+     */
+    @Serializable
+    @SerialName(value = "login")
+    data class Login(
+        val userUuid: Uuid
+    ): DeepLink
+
     companion object {
         private const val TAG = "DeepLink"
 

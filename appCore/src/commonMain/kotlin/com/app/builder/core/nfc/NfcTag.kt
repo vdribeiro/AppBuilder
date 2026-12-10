@@ -164,6 +164,17 @@ sealed interface NfcRecord {
     ): NfcRecord
 
     /**
+     * Logs in to the account of a user.
+     *
+     * @property userUuid The unique identifier of the user the account belongs to.
+     */
+    @Serializable
+    @SerialName(value = "login")
+    data class Login(
+        val userUuid: Uuid
+    ): NfcRecord
+
+    /**
      * A record for any app, stored on the tag as the standard NDEF record of its [format]. Tapping the tag triggers nothing in this app.
      *
      * @property format The format of the record.

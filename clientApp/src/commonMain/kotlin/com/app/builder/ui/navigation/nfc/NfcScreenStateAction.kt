@@ -100,7 +100,9 @@ enum class NfcRecordKind(val translationKey: String) {
     /** Opens the list of an entity type, or one entity of it. */
     OPEN(translationKey = "nfc_record_open"),
     /** Creates a new entity of an entity type. */
-    UPSERT(translationKey = "nfc_record_upsert")
+    UPSERT(translationKey = "nfc_record_upsert"),
+    /** Logs in to an account. */
+    LOGIN(translationKey = "nfc_record_login")
 }
 
 /**
@@ -114,7 +116,7 @@ enum class NfcRecordKind(val translationKey: String) {
  * @property content The content of the custom record to write.
  * @property kind The kind of instruction to write.
  * @property entityType The type of entity the instruction acts on.
- * @property entity The entity an open instruction opens, or `null` to open the list of [entityType].
+ * @property entity The entity an open instruction opens, or `null` to open the list of [entityType]; the account a login instruction logs in to, required to write it.
  * @property tag The last tag read, or `null` before any is read.
  */
 data class NfcScreenState(
@@ -129,23 +131,28 @@ data class NfcScreenState(
     val entity: Link? = null,
     val tag: NfcTag? = null,
 ) {
-    /** The types of entity an instruction of [kind] can act on: those of every kind, and accounts for [NfcRecordKind.OPEN]. */
+    /** The types of entity an instruction of [kind] can act on: only accounts for [NfcRecordKind.LOGIN]. */
     val entityTypes: List<EntityType>
-        get() = if (kind == NfcRecordKind.OPEN) instructionEntityTypes + EntityType.ACCOUNT else instructionEntityTypes
+        get() = if (kind == NfcRecordKind.LOGIN) listOf(EntityType.ACCOUNT) else instructionEntityTypes
 
-    /** Whether [kind] is [NfcRecordKind.OPEN], the kind that takes an entity. */
+    /** Whether [kind] takes an entity: [NfcRecordKind.OPEN] and [NfcRecordKind.LOGIN]. */
     val entityPickable: Boolean
-        get() = kind == NfcRecordKind.OPEN
+        get() = kind == NfcRecordKind.OPEN || kind == NfcRecordKind.LOGIN
 
-    /** Whether [record] can be written: always for an instruction, only while valid for a custom record. */
+    /** Whether [record] can be written: an instruction once it has a record, a custom record only while valid. */
     val writeReady: Boolean
-        get() = (record as? NfcRecord.Raw)?.valid ?: true
+        get() = when (val record = record) {
+            null -> false
+            is NfcRecord.Raw -> record.valid
+            else -> true
+        }
 
     /**
      * The record to write.
-     * Custom, an open of [entityType] and [entity], or a create of [entityType].
+     * Custom, an open of [entityType] and [entity], a login to [entity], or a create of [entityType].
+     * `null` for a login without [entity].
      */
-    val record: NfcRecord
+    val record: NfcRecord?
         get() = when {
             mode == NfcWriteMode.CUSTOM && format == NfcRecord.Raw.Format.URI -> NfcRecord.Raw.uri(address = content)
             mode == NfcWriteMode.CUSTOM -> NfcRecord.Raw(
@@ -155,11 +162,12 @@ data class NfcScreenState(
             )
 
             kind == NfcRecordKind.OPEN -> NfcRecord.Open(entityType = entityType, entityUuid = entity?.uuid)
+            kind == NfcRecordKind.LOGIN -> entity?.let { NfcRecord.Login(userUuid = it.uuid) }
             else -> NfcRecord.Upsert(entityType = entityType)
         }
 
     companion object {
-        /** The types of entity an instruction of any kind can act on. */
+        /** The types of entity an open or a create instruction can act on. */
         private val instructionEntityTypes: List<EntityType> = listOf(
             EntityType.TASK,
             EntityType.TIME_PUNCH,
@@ -201,6 +209,7 @@ internal fun NfcTag.description(): String {
                 args = arrayOf(getTranslation(key = record.entityType.translationKey))
             )
 
+            is NfcRecord.Login -> getTranslation(key = "nfc_tag_action_login")
             is NfcRecord.Upsert -> getTranslation(key = "nfc_tag_action_upsert", args = arrayOf(getTranslation(key = record.entityType.translationKey)))
 
             is NfcRecord.Raw -> when (record.format) {

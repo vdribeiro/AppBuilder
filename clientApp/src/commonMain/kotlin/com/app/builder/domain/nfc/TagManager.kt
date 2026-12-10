@@ -92,6 +92,8 @@ class TagManager(
             tag.records.forEach { record ->
                 when (record) {
                     is NfcRecord.Open -> DeepLink.send(deepLink = DeepLink.Entity(entityUuid = record.entityUuid, entityType = record.entityType))
+                    // TODO: log in to the account of the record instead of sending a deep link that opens the login screen.
+                    is NfcRecord.Login -> DeepLink.send(deepLink = DeepLink.Login(userUuid = record.userUuid))
                     is NfcRecord.Upsert -> upsert(record = record)
                     is NfcRecord.Raw -> Unit
                 }

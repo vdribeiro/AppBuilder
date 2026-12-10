@@ -279,7 +279,7 @@ fun NfcScreen(
                                         editing = idle,
                                         onSelect = { key -> NfcRecordKind.entries.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeKind(kind = it)) } },
                                     )
-                                    ChoiceField(
+                                    if (state.kind != NfcRecordKind.LOGIN) ChoiceField(
                                         label = "nfc_entity_type",
                                         selected = state.entityType.translationKey,
                                         options = state.entityTypes.map { it.translationKey }.toImmutableList(),
@@ -304,7 +304,7 @@ fun NfcScreen(
                                             Chip(
                                                 modifier = Modifier.testTag(tag = "nfc_entity_pick"),
                                                 enabled = idle,
-                                                text = state.entity?.name ?: getTranslation(key = "nfc_entity_any"),
+                                                text = state.entity?.name ?: getTranslation(key = if (state.kind == NfcRecordKind.LOGIN) "nfc_entity_account" else "nfc_entity_any"),
                                                 onClick = {
                                                     val action = LinkPickerAction.Open(picked = picked)
                                                     when (state.entityType) {
@@ -342,7 +342,7 @@ fun NfcScreen(
                                 text = getTranslation(key = if (writing) "nfc_write_cancel" else "nfc_write_tag"),
                                 content = { Icon(imageVector = if (writing) Icons.Default.Close else Icons.AutoMirrored.Filled.Send) }
                             ) {
-                                if (writing) nfc.stop() else nfc.write(records = listOf(state.record), onResult = onResult)
+                                if (writing) nfc.stop() else state.record?.let { nfc.write(records = listOf(it), onResult = onResult) }
                             }
                         }
                     }

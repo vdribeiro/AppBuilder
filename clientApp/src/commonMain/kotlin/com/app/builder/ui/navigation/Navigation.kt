@@ -172,15 +172,17 @@ fun DeepLinks() {
                 DeepLink.consume(deepLink = deepLink)
                 val backStack = when (deepLink) {
                     is DeepLink.Entity -> toBackStack(entityType = deepLink.entityType, entityUuid = deepLink.entityUuid)
+                    is DeepLink.Login -> emptyList()
                 }
                 if (backStack.isNotEmpty()) router.set(screens = backStack)
             }
 
             Application.State.UNAUTHENTICATED -> {
-                val isAccount = when (deepLink) {
+                val consume = when (deepLink) {
                     is DeepLink.Entity -> deepLink.entityType == EntityType.ACCOUNT
+                    is DeepLink.Login -> true
                 }
-                if (isAccount) DeepLink.consume(deepLink = deepLink)
+                if (consume) DeepLink.consume(deepLink = deepLink)
                 if (ClientFlags.value.login) router.navigate(screen = Screen.Login, option = Router.NavOption.IGNORE)
             }
 
@@ -208,7 +210,7 @@ private fun toBackStack(
     EntityType.REGISTRY -> buildList { add(Screen.RegistryList); entityUuid?.let { add(Screen.RegistryDetail(uuid = it.toString())) } }
     EntityType.NOTIFICATION -> listOf(Screen.Push)
     EntityType.TRANSLATION -> listOf(Screen.Translations)
-    EntityType.ACCOUNT -> buildList { add(Screen.Login) }
+    EntityType.ACCOUNT -> buildList { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())); add(Screen.Account(uuid = it.toString())) } }
     EntityType.USER -> buildList { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())) } }
     EntityType.DEVICE_LOCATION -> buildList { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
     EntityType.TIME_PUNCH -> buildList { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }
