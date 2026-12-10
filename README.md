@@ -202,7 +202,8 @@ Dependencies are wired by hand. KMP support in popular DI frameworks adds comple
 
 * **Client**: `Dependency.AppGraph` holds everything that exists before login (`SqlDriver`, `HttpClient`, `Scheduler`, push and translation services, a default guest account).
 `Dependency.UserGraph` is built per authenticated user on top of it, cached by user uuid, so switching accounts swaps only the authenticated half.
-It is rebuilt when the account's permissions or disabled state change; screens opened from then on get the new graph, while screens already open keep the previous one until they're left.
+It holds the user's account as a live value: when the stored account changes, the same graph takes the new one, so its gateways apply the latest permissions on every call, the lists being observed are queried again, and a full sync is requested.
+Screens already open keep their stores.
 * **Server**: `Dependency` receives an already-built `R2dbcDatabase` and wires the `UseCases` through `Gateways`.
 
 # Offline Engine
@@ -681,7 +682,7 @@ The same navigation code produces a stacked flow on a phone and a list-detail la
 
 `App` picks between `LoadingNavigation`, `UnauthenticatedNavigation` and `AuthenticatedNavigation` based on app state. The `splash`, `home` and `error` screens are thin placeholders, so replacing one means editing its composable, not wiring a new destination.
 
-* Each of the three gets its own router, starting on its start screen, so logging in or out starts a new backstack. The authenticated router is also tied to the user, so another user never inherits it, while a rebuild of the same user's graph keeps it.
+* Each of the three gets its own router, starting on its start screen, so logging in or out starts a new backstack. The authenticated router is also tied to the user, so another user never inherits it.
 * `AuthenticatedNavigation` registers each screen by its client flag, and a screen whose `NavigationRoute` needs a permission only when `permits` grants it. The user screens are the exception, registered by their flag alone, since every user gets their own user without a permission. The navigation bar shows the same routes.
 
 ### Host Stores
