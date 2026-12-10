@@ -2,8 +2,9 @@ package com.app.builder.domain.gateway.buildingmaterial
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
@@ -21,6 +22,7 @@ import com.app.builder.domain.BuildingMaterial
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -37,25 +39,28 @@ import database.AppDatabase
 /**
  * Gateway implementation for Building Material Use Cases and Repository.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for building material data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background building materials.
  */
 class BuildingMaterialGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): BuildingMaterialUseCases, BuildingMaterialRepository {
 
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
+
     /** Query interface for the building materials table. */
     private val buildingMaterialDao = database.buildingMaterialQueries
 
-    override fun observeMaterialsInBuilding(buildingUuid: Uuid): Flow<List<MaterialInBuilding>> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeMaterialsInBuilding(buildingUuid: Uuid): Flow<List<MaterialInBuilding>> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
-        return buildingMaterialDao.getMaterialsInBuilding(buildingUuid = buildingUuid)
+        return@flatMapPermissions buildingMaterialDao.getMaterialsInBuilding(buildingUuid = buildingUuid)
             .asFlow { it.toMaterialInBuilding() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL) }
             .flowOn(context = Dispatcher.IO)
@@ -65,10 +70,10 @@ class BuildingMaterialGateway(
             }
     }
 
-    override fun observeBuildingsOfMaterial(materialUuid: Uuid): Flow<List<BuildingOfMaterial>> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeBuildingsOfMaterial(materialUuid: Uuid): Flow<List<BuildingOfMaterial>> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
-        return buildingMaterialDao.getBuildingsOfMaterial(materialUuid = materialUuid)
+        return@flatMapPermissions buildingMaterialDao.getBuildingsOfMaterial(materialUuid = materialUuid)
             .asFlow { it.toBuildingOfMaterial() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL) }
             .flowOn(context = Dispatcher.IO)

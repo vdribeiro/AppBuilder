@@ -2,6 +2,7 @@ package com.app.builder.domain.gateway.timepunch
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -23,6 +24,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.TimePunch
+import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -40,17 +42,20 @@ import database.AppDatabase
  * An account reads the time punches of every user with the [Permission.READ] permission and its own without it.
  * It writes any time punch with the [Permission.WRITE] permission and only creates its own without it.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for time punch data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background tasks.
  */
 class TimePunchGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): TimePunchUseCases, TimePunchRepository {
+
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
 
     /** Query interface for the time punches table. */
     private val timePunchDao = database.timePunchQueries
@@ -58,13 +63,13 @@ class TimePunchGateway(
     /** Whether the account can read the time punches of every user, rather than only its own. */
     private val canReadTimePunches get() = account.hasPermission(permissionType = PermissionType.TIME_PUNCH, permission = Permission.READ)
 
-    override fun observeTimePunches(): Flow<List<TimePunch>> {
+    override fun observeTimePunches(): Flow<List<TimePunch>> = currentAccount.flatMapPermissions {
         val query = when {
             canReadTimePunches -> timePunchDao.getTimePunches(mapper = ::TimePunchSchema)
             else -> timePunchDao.getTimePunchesOfUser(userUuid = account.userUuid, mapper = ::TimePunchSchema)
         }
 
-        return query
+        return@flatMapPermissions query
             .asFlow { it.toTimePunch() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TIME_PUNCH) }
             .flowOn(context = Dispatcher.IO)
@@ -74,7 +79,7 @@ class TimePunchGateway(
             }
     }
 
-    override fun observeTimePunch(uuid: Uuid): Flow<TimePunch?> =
+    override fun observeTimePunch(uuid: Uuid): Flow<TimePunch?> = currentAccount.flatMapPermissions {
         timePunchDao.getTimePunch(timePunchUuid = uuid)
             .asFlow { it.toTimePunch() }
             .map { timePunches -> timePunches.firstOrNull()?.takeIf { canReadTimePunches || it.userUuid == account.userUuid } }
@@ -83,6 +88,7 @@ class TimePunchGateway(
                 Telemetry.error(tag = TAG, message = "Unable to observe time punch", throwable = it)
                 emit(value = null)
             }
+    }
 
     override suspend fun upsertTimePunch(timePunch: TimePunch) = withContext(context = Dispatcher.IO) {
         val created = timePunch.userUuid == account.userUuid && timePunch.deletedAt == null && timePunchDao.getTimePunch(timePunchUuid = timePunch.uuid).awaitAsOneOrNull() == null

@@ -147,7 +147,7 @@ class BuildingRepositoryTest: TestCase() {
         val buildingUseCases = userDependency.useCases.buildingUseCases
         val buildingRepository = userDependency.repositories.buildingRepository
 
-        assertNull(actual = buildingUseCases.observeBuildings().firstOrNull())
+        assertEquals(expected = emptyList(), actual = buildingUseCases.observeBuildings().firstOrNull())
         assertNull(actual = buildingUseCases.observeBuilding(uuid = FakeData.building.uuid).firstOrNull())
 
         buildingRepository.syncBuildings()

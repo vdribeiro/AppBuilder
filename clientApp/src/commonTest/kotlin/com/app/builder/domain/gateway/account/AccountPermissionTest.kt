@@ -6,6 +6,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.core.telemetry.TelemetryEngine
 import com.app.builder.domain.Account
@@ -39,6 +42,24 @@ class AccountPermissionTest: TestCase() {
         val [message, reported] = errors.single()
         assertEquals(expected = "Invalid permissions", actual = message)
         assertSame(expected = throwable, actual = reported)
+    }
+
+    /** Verifies that the flow is built again when the permissions of the account change, and not when anything else of the account changes. */
+    @Test
+    fun flatMapPermissionsBuildsAgainWhenPermissionsChange() = runUnitTest { dispatcher ->
+        val account = MutableStateFlow(value = readOnlyAccount)
+        val built = mutableListOf<Map<PermissionType, Permission>>()
+        backgroundScope.launch(context = dispatcher) {
+            account.flatMapPermissions {
+                built.add(element = account.value.permissions)
+                emptyFlow<Unit>()
+            }.collect {}
+        }
+
+        account.value = readOnlyAccount.copy(username = "renamed")
+        account.value = readOnlyAccount.copy(permissions = emptyMap())
+
+        assertEquals(expected = listOf(readOnlyAccount.permissions, emptyMap()), actual = built)
     }
 
     /** Verifies an entity type missing from the account permissions is denied. */

@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway
 
+import kotlinx.coroutines.flow.StateFlow
 import io.ktor.client.HttpClient
 import com.app.builder.domain.Account
 import com.app.builder.domain.clock.ClockService
@@ -61,7 +62,7 @@ import database.AppDatabase
 /**
  * Gateways.
  *
- * @param account The account of the user tied with the gateways.
+ * @param currentAccount The account of the user tied with the gateways, holding its latest permissions.
  * @param database The SQLite database instance.
  * @param plainHttpClient The HTTP client without bearer token handling.
  * @param httpClient The HTTP client with bearer token handling.
@@ -69,7 +70,7 @@ import database.AppDatabase
  * @param clockService The service managing the device's clock.
  */
 class Gateways(
-    account: Account,
+    currentAccount: StateFlow<Account>,
     database: AppDatabase,
     plainHttpClient: HttpClient,
     httpClient: HttpClient,
@@ -78,7 +79,7 @@ class Gateways(
 ): UseCases, Repositories {
 
     private val translationGateway: TranslationGateway = TranslationGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -92,7 +93,7 @@ class Gateways(
     override val pushUseCases: PushUseCases = pushGateway
 
     private val deviceLocationGateway: DeviceLocationGateway = DeviceLocationGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -101,7 +102,7 @@ class Gateways(
     override val deviceLocationRepository: DeviceLocationRepository = deviceLocationGateway
 
     private val configGateway: ConfigGateway = ConfigGateway(
-        account = account,
+        currentAccount = currentAccount,
         httpClient = httpClient,
         scheduler = scheduler
     )
@@ -109,7 +110,7 @@ class Gateways(
     override val configRepository: ConfigRepository = configGateway
 
     private val registryGateway: RegistryGateway = RegistryGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -132,7 +133,7 @@ class Gateways(
     override val statusUseCases: StatusUseCases = statusGateway
 
     private val userGateway: UserGateway = UserGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -141,7 +142,7 @@ class Gateways(
     override val userRepository: UserRepository = userGateway
 
     private val accountGateway: AccountGateway = AccountGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -150,7 +151,7 @@ class Gateways(
     override val accountRepository: AccountRepository = accountGateway
 
     private val taskGateway: TaskGateway = TaskGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -159,7 +160,7 @@ class Gateways(
     override val taskRepository: TaskRepository = taskGateway
 
     private val timePunchGateway: TimePunchGateway = TimePunchGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -168,7 +169,7 @@ class Gateways(
     override val timePunchRepository: TimePunchRepository = timePunchGateway
 
     private val equipmentGateway: EquipmentGateway = EquipmentGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -177,7 +178,7 @@ class Gateways(
     override val equipmentRepository: EquipmentRepository = equipmentGateway
 
     private val buildingGateway: BuildingGateway = BuildingGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -186,7 +187,7 @@ class Gateways(
     override val buildingRepository: BuildingRepository = buildingGateway
 
     private val buildingEquipmentGateway: BuildingEquipmentGateway = BuildingEquipmentGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -195,7 +196,7 @@ class Gateways(
     override val buildingEquipmentRepository: BuildingEquipmentRepository = buildingEquipmentGateway
 
     private val materialGateway: MaterialGateway = MaterialGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -204,7 +205,7 @@ class Gateways(
     override val materialRepository: MaterialRepository = materialGateway
 
     private val buildingMaterialGateway: BuildingMaterialGateway = BuildingMaterialGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -213,7 +214,7 @@ class Gateways(
     override val buildingMaterialRepository: BuildingMaterialRepository = buildingMaterialGateway
 
     private val buildingUserGateway: BuildingUserGateway = BuildingUserGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler
@@ -222,7 +223,7 @@ class Gateways(
     override val buildingUserRepository: BuildingUserRepository = buildingUserGateway
 
     private val equipmentUserGateway: EquipmentUserGateway = EquipmentUserGateway(
-        account = account,
+        currentAccount = currentAccount,
         database = database,
         httpClient = httpClient,
         scheduler = scheduler

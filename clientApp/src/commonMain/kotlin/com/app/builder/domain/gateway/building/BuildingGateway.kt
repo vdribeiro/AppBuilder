@@ -2,8 +2,9 @@ package com.app.builder.domain.gateway.building
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -23,6 +24,7 @@ import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -39,25 +41,28 @@ import database.AppDatabase
 /**
  * Gateway implementation for Building Use Cases and Repository.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for building data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background buildings.
  */
 class BuildingGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): BuildingUseCases, BuildingRepository {
 
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
+
     /** Query interface for the buildings table. */
     private val buildingDao = database.buildingQueries
 
-    override fun observeBuildings(): Flow<List<Building>> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeBuildings(): Flow<List<Building>> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
-        return buildingDao.getBuildings(mapper = ::BuildingSchema)
+        return@flatMapPermissions buildingDao.getBuildings(mapper = ::BuildingSchema)
             .asFlow { it.toBuilding() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING) }
             .flowOn(context = Dispatcher.IO)
@@ -67,10 +72,10 @@ class BuildingGateway(
             }
     }
 
-    override fun observeBuilding(uuid: Uuid): Flow<Building?> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeBuilding(uuid: Uuid): Flow<Building?> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = null) }
 
-        return buildingDao.getBuilding(buildingUuid = uuid)
+        return@flatMapPermissions buildingDao.getBuilding(buildingUuid = uuid)
             .asFlow { it.toBuilding() }
             .map { it.firstOrNull() }
             .flowOn(context = Dispatcher.IO)

@@ -147,7 +147,7 @@ class MaterialRepositoryTest: TestCase() {
         val materialUseCases = userDependency.useCases.materialUseCases
         val materialRepository = userDependency.repositories.materialRepository
 
-        assertNull(actual = materialUseCases.observeMaterials().firstOrNull())
+        assertEquals(expected = emptyList(), actual = materialUseCases.observeMaterials().firstOrNull())
         assertNull(actual = materialUseCases.observeMaterial(uuid = FakeData.material.uuid).firstOrNull())
 
         materialRepository.syncMaterials()

@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.config
 
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import com.app.builder.core.config.ClientConfigs
@@ -28,15 +29,18 @@ import com.app.builder.domain.scheduler.toHeaderMap
 /**
  * Gateway implementation for Config Use Cases and Repository.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background tasks.
  */
 class ConfigGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): ConfigUseCases, ConfigRepository {
+
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
 
     override suspend fun getServerFeatureFlags(): ServerFlags? = withContext(context = Dispatcher.IO) {
         when (val result = httpClient.get<ServerFlags>(request = HttpRequest(url = URL.ServerFlags))) {

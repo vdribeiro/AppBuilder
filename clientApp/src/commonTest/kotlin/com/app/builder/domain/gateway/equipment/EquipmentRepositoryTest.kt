@@ -147,7 +147,7 @@ class EquipmentRepositoryTest: TestCase() {
         val equipmentUseCases = userDependency.useCases.equipmentUseCases
         val equipmentRepository = userDependency.repositories.equipmentRepository
 
-        assertNull(actual = equipmentUseCases.observeEquipments().firstOrNull())
+        assertEquals(expected = emptyList(), actual = equipmentUseCases.observeEquipments().firstOrNull())
         assertNull(actual = equipmentUseCases.observeEquipment(uuid = FakeData.equipment.uuid).firstOrNull())
 
         equipmentRepository.syncEquipments()

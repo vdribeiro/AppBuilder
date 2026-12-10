@@ -2,6 +2,7 @@ package com.app.builder.domain.gateway.devicelocation
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -23,6 +24,7 @@ import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -40,17 +42,20 @@ import database.AppDatabase
  * An account reads the device locations of every user with the [Permission.READ] permission and its own without it.
  * It writes any device location with the [Permission.WRITE] permission and only creates its own without it.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for device location data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background tasks.
  */
 class DeviceLocationGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): DeviceLocationUseCases, DeviceLocationRepository {
+
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
 
     /** Query interface for the device locations table. */
     private val deviceLocationDao = database.deviceLocationQueries
@@ -58,13 +63,13 @@ class DeviceLocationGateway(
     /** Whether the account can read the device locations of every user, rather than only its own. */
     private val canReadDeviceLocations get() = account.hasPermission(permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.READ)
 
-    override fun observeDeviceLocations(): Flow<List<DeviceLocation>> {
+    override fun observeDeviceLocations(): Flow<List<DeviceLocation>> = currentAccount.flatMapPermissions {
         val query = when {
             canReadDeviceLocations -> deviceLocationDao.getDeviceLocations(mapper = ::DeviceLocationSchema)
             else -> deviceLocationDao.getDeviceLocationsOfUser(userUuid = account.userUuid, mapper = ::DeviceLocationSchema)
         }
 
-        return query
+        return@flatMapPermissions query
             .asFlow { it.toDeviceLocation() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.DEVICE_LOCATION) }
             .flowOn(context = Dispatcher.IO)
@@ -74,7 +79,7 @@ class DeviceLocationGateway(
             }
     }
 
-    override fun observeDeviceLocation(uuid: Uuid): Flow<DeviceLocation?> =
+    override fun observeDeviceLocation(uuid: Uuid): Flow<DeviceLocation?> = currentAccount.flatMapPermissions {
         deviceLocationDao.getDeviceLocation(deviceLocationUuid = uuid)
             .asFlow { it.toDeviceLocation() }
             .map { deviceLocations -> deviceLocations.firstOrNull()?.takeIf { canReadDeviceLocations || it.userUuid == account.userUuid } }
@@ -83,6 +88,7 @@ class DeviceLocationGateway(
                 Telemetry.error(tag = TAG, message = "Unable to observe device location", throwable = it)
                 emit(value = null)
             }
+    }
 
     override suspend fun upsertDeviceLocation(deviceLocation: DeviceLocation) = withContext(context = Dispatcher.IO) {
         val created = deviceLocation.userUuid == account.userUuid && deviceLocation.deletedAt == null && deviceLocationDao.getDeviceLocation(deviceLocationUuid = deviceLocation.uuid).awaitAsOneOrNull() == null

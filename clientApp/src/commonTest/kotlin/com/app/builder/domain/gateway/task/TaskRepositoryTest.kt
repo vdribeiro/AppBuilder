@@ -220,7 +220,7 @@ class TaskRepositoryTest: TestCase() {
         val taskUseCases = userDependency.useCases.taskUseCases
         val taskRepository = userDependency.repositories.taskRepository
 
-        assertNull(actual = taskUseCases.observeTasks().firstOrNull())
+        assertEquals(expected = emptyList(), actual = taskUseCases.observeTasks().firstOrNull())
         assertNull(actual = taskUseCases.observeTask(uuid = FakeData.task.uuid).firstOrNull())
 
         taskRepository.syncTasks()

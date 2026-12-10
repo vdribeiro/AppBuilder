@@ -27,6 +27,8 @@ import com.app.builder.data.database.createMockSqlDriver
 import com.app.builder.data.http.NoOpHttpClientEngine
 import com.app.builder.data.http.createMockHttpEngine
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.PermissionType
+import com.app.builder.domain.gateway.authentication.toAccountSchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -146,9 +148,9 @@ class ApplicationTest: TestCase() {
         withApplication {
             login()
             val userGraph = Application.userDependency.filterNotNull().first()
-            assertEquals(expected = FakeData.adminUser.uuid, actual = userGraph.account.userUuid)
+            assertEquals(expected = FakeData.adminUser.uuid, actual = userGraph.userUuid)
 
-            userGraph.useCases.authenticationUseCases.logout(userUuid = userGraph.account.userUuid)
+            userGraph.useCases.authenticationUseCases.logout(userUuid = userGraph.userUuid)
             Application.userDependency.first { it == null }
         }
     }
@@ -170,6 +172,30 @@ class ApplicationTest: TestCase() {
                     jobs.first { jobs -> jobs.any { it.entityType == EntityType.TASK } }
                 }
             }
+        }
+    }
+
+    /** Verifies that the tasks sync is not requested for an account without the task permission, and is requested once the stored account is granted it, on the same user graph. */
+    @Test
+    fun entitySyncFollowsThePermissions() = runUnitTest {
+        withApplication {
+            ClientFlags.set { it.copy(tasks = true) }
+            mockServer.logins = mockServer.logins.mapValues { [_, authentication] ->
+                authentication.copy(account = authentication.account.copy(permissions = authentication.account.permissions - PermissionType.TASK))
+            }
+            login()
+            val userGraph = Application.userDependency.filterNotNull().first()
+            val jobs = dependency.get().scheduler.observeActiveJobs()
+            withContext(context = Dispatchers.Default) {
+                withTimeout(timeout = 10.seconds) {
+                    val synced = jobs.first { jobs -> jobs.any { it.entityType == EntityType.REGISTRY } }
+                    assertTrue(actual = synced.none { it.entityType == EntityType.TASK })
+
+                    dependency.get().database.accountQueries.upsertAccount(Account = FakeData.adminAccount.toAccountSchema())
+                    jobs.first { jobs -> jobs.any { it.entityType == EntityType.TASK } }
+                }
+            }
+            assertSame(expected = userGraph, actual = Application.userDependency.value)
         }
     }
 

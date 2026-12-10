@@ -2,6 +2,7 @@ package com.app.builder.domain.gateway.translation
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
@@ -41,17 +42,20 @@ import database.AppDatabase
 /**
  * Translation repository.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for translation data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background tasks.
  */
 class TranslationGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): TranslationRepository, TranslationUseCases {
+
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
 
     /** Query interface for the translations table. */
     private val translationDao = database.translationQueries

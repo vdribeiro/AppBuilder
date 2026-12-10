@@ -2,8 +2,9 @@ package com.app.builder.domain.gateway.task
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -23,6 +24,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.Task
+import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -39,25 +41,28 @@ import database.AppDatabase
 /**
  * Gateway implementation for Task Use Cases and Repository.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for task data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background tasks.
  */
 class TaskGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): TaskUseCases, TaskRepository {
 
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
+
     /** Query interface for the tasks table. */
     private val taskDao = database.taskQueries
 
-    override fun observeTasks(): Flow<List<Task>> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeTasks(): Flow<List<Task>> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
-        return taskDao.getTasks(mapper = ::TaskSchema)
+        return@flatMapPermissions taskDao.getTasks(mapper = ::TaskSchema)
             .asFlow { it.toTask() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TASK) }
             .flowOn(context = Dispatcher.IO)
@@ -67,10 +72,10 @@ class TaskGateway(
             }
     }
 
-    override fun observeTask(uuid: Uuid): Flow<Task?> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeTask(uuid: Uuid): Flow<Task?> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = null) }
 
-        return taskDao.getTask(taskUuid = uuid)
+        return@flatMapPermissions taskDao.getTask(taskUuid = uuid)
             .asFlow { it.toTask() }
             .map { it.firstOrNull() }
             .flowOn(context = Dispatcher.IO)

@@ -2,8 +2,9 @@ package com.app.builder.domain.gateway.buildingequipment
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
@@ -25,6 +26,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.gateway.building.toBuilding
 import com.app.builder.domain.gateway.equipment.toEquipment
@@ -43,25 +45,28 @@ import database.AppDatabase
 /**
  * Gateway implementation for Building Equipment Use Cases and Repository.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for building equipment data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background building equipments.
  */
 class BuildingEquipmentGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): BuildingEquipmentUseCases, BuildingEquipmentRepository {
 
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
+
     /** Query interface for the building equipments table. */
     private val buildingEquipmentDao = database.buildingEquipmentQueries
 
-    override fun observeEquipmentsInBuilding(buildingUuid: Uuid): Flow<List<Equipment>> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeEquipmentsInBuilding(buildingUuid: Uuid): Flow<List<Equipment>> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
-        return buildingEquipmentDao.getEquipmentsInBuilding(buildingUuid = buildingUuid, mapper = ::EquipmentSchema)
+        return@flatMapPermissions buildingEquipmentDao.getEquipmentsInBuilding(buildingUuid = buildingUuid, mapper = ::EquipmentSchema)
             .asFlow { it.toEquipment() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT) }
             .flowOn(context = Dispatcher.IO)
@@ -71,10 +76,10 @@ class BuildingEquipmentGateway(
             }
     }
 
-    override fun observeBuildingsOfEquipment(equipmentUuid: Uuid): Flow<List<Building>> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeBuildingsOfEquipment(equipmentUuid: Uuid): Flow<List<Building>> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
-        return buildingEquipmentDao.getBuildingsOfEquipment(equipmentUuid = equipmentUuid, mapper = ::BuildingSchema)
+        return@flatMapPermissions buildingEquipmentDao.getBuildingsOfEquipment(equipmentUuid = equipmentUuid, mapper = ::BuildingSchema)
             .asFlow { it.toBuilding() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT) }
             .flowOn(context = Dispatcher.IO)

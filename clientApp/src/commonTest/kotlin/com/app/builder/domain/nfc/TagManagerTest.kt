@@ -275,7 +275,7 @@ class TagManagerTest: TestCase() {
         DeepLink.deepLink.filterNotNull().first()
         tagManager.stop()
 
-        assertEquals(expected = null, actual = guestUseCases.taskUseCases.observeTasks().firstOrNull())
+        assertEquals(expected = emptyList(), actual = guestUseCases.taskUseCases.observeTasks().firstOrNull())
         assertTrue(actual = adminUseCases.taskUseCases.observeTasks().first().isEmpty())
     }
 

@@ -2,8 +2,9 @@ package com.app.builder.domain.gateway.material
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -23,6 +24,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Material
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -39,25 +41,28 @@ import database.AppDatabase
 /**
  * Gateway implementation for Material Use Cases and Repository.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for material data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background materials.
  */
 class MaterialGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): MaterialUseCases, MaterialRepository {
 
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
+
     /** Query interface for the materials table. */
     private val materialDao = database.materialQueries
 
-    override fun observeMaterials(): Flow<List<Material>> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeMaterials(): Flow<List<Material>> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
-        return materialDao.getMaterials(mapper = ::MaterialSchema)
+        return@flatMapPermissions materialDao.getMaterials(mapper = ::MaterialSchema)
             .asFlow { it.toMaterial() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.MATERIAL) }
             .flowOn(context = Dispatcher.IO)
@@ -67,10 +72,10 @@ class MaterialGateway(
             }
     }
 
-    override fun observeMaterial(uuid: Uuid): Flow<Material?> {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return emptyFlow() }
+    override fun observeMaterial(uuid: Uuid): Flow<Material?> = currentAccount.flatMapPermissions {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = null) }
 
-        return materialDao.getMaterial(materialUuid = uuid)
+        return@flatMapPermissions materialDao.getMaterial(materialUuid = uuid)
             .asFlow { it.toMaterial() }
             .map { it.firstOrNull() }
             .flowOn(context = Dispatcher.IO)

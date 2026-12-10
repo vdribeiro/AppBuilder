@@ -2,6 +2,7 @@ package com.app.builder.domain.gateway.registry
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -18,6 +19,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.Registry
+import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.Scheduler
@@ -27,17 +29,20 @@ import database.AppDatabase
 /**
  * Gateway implementation for Registry Use Cases and Repository.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for registry data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background tasks.
  */
 class RegistryGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): RegistryUseCases, RegistryRepository {
+
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
 
     /** Query interface for the registries table. */
     private val registryDao = database.registryQueries
@@ -48,13 +53,13 @@ class RegistryGateway(
     /** Whether the account can read the registries of every user, rather than only its own. */
     private val canReadRegistries get() = account.hasPermission(permissionType = PermissionType.REGISTRY, permission = Permission.READ)
 
-    override fun observeRegistries(): Flow<List<RegistryEntry>> {
+    override fun observeRegistries(): Flow<List<RegistryEntry>> = currentAccount.flatMapPermissions {
         val query = when {
             canReadRegistries -> registryDao.getRegistries(canReadUsers = canReadUsers, currentUserUuid = account.userUuid, mapper = ::toRegistryEntry)
             else -> registryDao.getRegistriesOfUser(userUuid = account.userUuid, mapper = ::toRegistryEntry)
         }
 
-        return query
+        return@flatMapPermissions query
             .asFlow { it }
             .onStart {
                 val job = Job(
@@ -71,7 +76,7 @@ class RegistryGateway(
             }
     }
 
-    override fun observeRegistry(uuid: Uuid): Flow<RegistryEntry?> =
+    override fun observeRegistry(uuid: Uuid): Flow<RegistryEntry?> = currentAccount.flatMapPermissions {
         registryDao.getRegistry(canReadUsers = canReadUsers, currentUserUuid = account.userUuid, requestUuid = uuid, mapper = ::toRegistryEntry)
             .asFlow { it }
             .map { entries -> entries.firstOrNull()?.takeIf { canReadRegistries || it.registry.userUuid == account.userUuid } }
@@ -80,6 +85,7 @@ class RegistryGateway(
                 Telemetry.error(tag = TAG, message = "Unable to observe registry", throwable = it)
                 emit(value = null)
             }
+    }
 
     override suspend fun syncRegistries() = withContext(context = Dispatcher.IO) {
         val job = Job(

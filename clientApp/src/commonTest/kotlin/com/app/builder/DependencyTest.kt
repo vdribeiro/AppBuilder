@@ -4,9 +4,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import io.ktor.http.HttpStatusCode
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.Dependency.getUserGraph
@@ -47,7 +49,7 @@ class DependencyTest: TestCase() {
         )
         val userGraph = dependency.getUserDependency(account = FakeData.adminAccount)
 
-        assertEquals(expected = FakeData.adminUser.uuid, actual = userGraph.account.userUuid)
+        assertEquals(expected = FakeData.adminUser.uuid, actual = userGraph.userUuid)
         assertEquals(expected = dependency, actual = userGraph.dependency)
     }
 
@@ -59,25 +61,44 @@ class DependencyTest: TestCase() {
 
         assertSame(expected = appGraph.userGraph, actual = appGraph.getUserGraph(userUuid = null))
         assertSame(expected = appGraph.userGraph, actual = appGraph.getUserGraph(userUuid = Dependency.guestAccount.userUuid))
-        assertEquals(expected = FakeData.user.uuid, actual = appGraph.getUserGraph(userUuid = FakeData.user.uuid)?.account?.userUuid)
+        assertEquals(expected = FakeData.user.uuid, actual = appGraph.getUserGraph(userUuid = FakeData.user.uuid)?.userUuid)
         assertNull(actual = appGraph.getUserGraph(userUuid = uuid()))
     }
 
-    /** Verifies that a user graph is reused while the account's permissions and disabled state are unchanged, and rebuilt with the new account when either changes. */
+    /** Verifies that a user graph is reused when the account's permissions or disabled state change, taking the given account as its current one. */
     @Test
-    fun getUserDependencyRebuildsOnAccessChange() = runUnitTest {
+    fun getUserDependencyKeepsTheGraphOnAccessChange() = runUnitTest {
         val appGraph = dependency.get()
         val userGraph = appGraph.getUserDependency(account = FakeData.account)
 
-        assertSame(expected = userGraph, actual = appGraph.getUserDependency(account = FakeData.account.copy(username = "renamed", modifiedAt = now())))
-
         val granted = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE))
-        val grantedGraph = appGraph.getUserDependency(account = granted)
-        assertNotSame(illegal = userGraph, actual = grantedGraph)
-        assertEquals(expected = granted, actual = grantedGraph.account)
+        assertSame(expected = userGraph, actual = appGraph.getUserDependency(account = granted))
+        assertEquals(expected = granted, actual = userGraph.account.value)
 
         val disabled = granted.copy(deletedAt = now())
-        assertNotSame(illegal = grantedGraph, actual = appGraph.getUserDependency(account = disabled))
+        assertSame(expected = userGraph, actual = appGraph.getUserDependency(account = disabled))
+        assertEquals(expected = disabled, actual = userGraph.account.value)
+    }
+
+    /** Verifies that the use cases of a user graph apply the account's latest permissions: an observed list fills once reading is granted and empties once it is revoked, and a write refused before is accepted once granted. */
+    @Test
+    fun useCasesApplyTheLatestPermissions() = runUnitTest {
+        val appGraph = dependency.get()
+        val denied = FakeData.account.copy(permissions = emptyMap())
+        val taskUseCases = appGraph.getUserDependency(account = denied).useCases.taskUseCases
+        val emissions = Channel<List<Uuid>>(capacity = Channel.UNLIMITED)
+        backgroundScope.launch { taskUseCases.observeTasks().collect { tasks -> emissions.send(element = tasks.map { it.uuid }) } }
+        assertEquals(expected = emptyList(), actual = emissions.receive())
+
+        taskUseCases.upsertTask(task = FakeData.task)
+        appGraph.getUserDependency(account = denied.copy(permissions = mapOf(PermissionType.TASK to Permission.WRITE)))
+        assertEquals(expected = emptyList(), actual = emissions.receive())
+
+        taskUseCases.upsertTask(task = FakeData.task)
+        assertEquals(expected = listOf(element = FakeData.task.uuid), actual = emissions.receive())
+
+        appGraph.getUserDependency(account = denied)
+        assertEquals(expected = emptyList(), actual = emissions.receive())
     }
 
     /** Verifies that a request whose access and refresh tokens are both rejected fails with the unauthorized response instead of waiting on the refresh forever. */

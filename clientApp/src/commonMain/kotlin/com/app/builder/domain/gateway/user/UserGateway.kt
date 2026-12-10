@@ -2,8 +2,9 @@ package com.app.builder.domain.gateway.user
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -22,6 +23,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.User
+import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.gateway.authentication.toUser
 import com.app.builder.domain.gateway.authentication.toUserSchema
@@ -40,17 +42,20 @@ import database.AppDatabase
 /**
  * Gateway implementation for User Use Cases and Repository.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for user data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background tasks.
  */
 class UserGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): UserUseCases, UserRepository {
+
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
 
     /** Query interface for the users table. */
     private val userDao = database.userQueries
@@ -58,13 +63,13 @@ class UserGateway(
     /** Whether the account can read every user, rather than only its own. */
     private val canReadUsers get() = account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ)
 
-    override fun observeUsers(): Flow<List<User>> {
+    override fun observeUsers(): Flow<List<User>> = currentAccount.flatMapPermissions {
         val query = when {
             canReadUsers -> userDao.getUsers()
             else -> userDao.getUser(userUuid = account.userUuid)
         }
 
-        return query
+        return@flatMapPermissions query
             .asFlow { it.toUser() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.USER) }
             .flowOn(context = Dispatcher.IO)
@@ -74,10 +79,10 @@ class UserGateway(
             }
     }
 
-    override fun observeUser(uuid: Uuid): Flow<User?> {
-        validateRead(uuid = uuid)?.let { return emptyFlow() }
+    override fun observeUser(uuid: Uuid): Flow<User?> = currentAccount.flatMapPermissions {
+        validateRead(uuid = uuid)?.let { return@flatMapPermissions flowOf(value = null) }
 
-        return userDao.getUser(userUuid = uuid)
+        return@flatMapPermissions userDao.getUser(userUuid = uuid)
             .asFlow { it.toUser() }
             .map { it.firstOrNull() }
             .flowOn(context = Dispatcher.IO)
