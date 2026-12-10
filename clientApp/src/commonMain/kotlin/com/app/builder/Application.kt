@@ -60,6 +60,7 @@ import com.app.builder.data.storage.logFiles
 import com.app.builder.data.theme.CustomTheme
 import com.app.builder.data.theme.ThemeCache
 import com.app.builder.data.translation.TranslationCache
+import com.app.builder.domain.Account
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.push.PushProvider
 import com.app.builder.ui.core.image.clearImageCache
@@ -107,6 +108,11 @@ object Application {
     private val _userDependency: MutableStateFlow<Dependency.UserGraph?> = MutableStateFlow(value = null)
     /** Flow emitting the initialized [Dependency.UserGraph] graph. */
     val userDependency: StateFlow<Dependency.UserGraph?> = _userDependency.asStateFlow()
+
+    /** Backing state for [account]. */
+    private val _account: MutableStateFlow<Account?> = MutableStateFlow(value = null)
+    /** Flow emitting the current user's account, with its latest permissions, or `null` while no user is logged in. */
+    val account: StateFlow<Account?> = _account.asStateFlow()
 
     /** Backing state for [state]. */
     private val _state: MutableStateFlow<State> = MutableStateFlow(value = State.LOADING)
@@ -186,6 +192,7 @@ object Application {
             appJob = null
             _userDependency.value?.stop()
             _userDependency.update { null }
+            _account.update { null }
             updateState()
             _dependency.value?.stop()
             _dependency.update { null }
@@ -287,7 +294,7 @@ object Application {
     }
 
     /**
-     * Observes the current user's account, and sets the authenticated dependency accordingly.
+     * Observes the current user's account, and sets [account] and the authenticated dependency accordingly.
      *
      * @param scope The scope to collect on.
      */
@@ -296,12 +303,14 @@ object Application {
             Telemetry.info(tag = TAG, message = "Observing account")
             userGraph.useCases.authenticationUseCases.observeCurrentAccount().collect { account ->
                 val authenticatedDependency = account?.let { getUserDependency(account = it) }
+                if (account != null) _account.update { account }
                 if (authenticatedDependency === _userDependency.value) return@collect
                 _userDependency.value?.stop()
                 when (authenticatedDependency) {
                     null -> {
                         Telemetry.info(tag = TAG, message = "Clearing authenticated dependencies")
                         _userDependency.update { null }
+                        _account.update { null }
                         updateState()
                     }
 

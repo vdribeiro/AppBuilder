@@ -70,7 +70,7 @@ fun App(
     val dependency by Application.dependency.collectAsState()
     val userDependency by Application.userDependency.collectAsState()
     val appState by Application.state.collectAsState()
-    val account = userDependency?.account?.collectAsState()?.value
+    val account by Application.account.collectAsState()
 
     val userUuid = userDependency?.userUuid
     val router: Router = when (appState) {
