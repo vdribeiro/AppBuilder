@@ -1,6 +1,7 @@
 package com.app.builder.ui.navigation.user
 
 import kotlin.time.Instant
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -8,16 +9,22 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.domain.Account
 import com.app.builder.domain.BuildingUser
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.User
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
+import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.ui.component.account.AccountForm
+import com.app.builder.ui.component.account.toMessage
+import com.app.builder.ui.component.account.withPermission
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
@@ -30,7 +37,7 @@ import com.app.builder.ui.store.Store
  * @param state Initial User Detail Screen state.
  * @property router The router used for navigation.
  * @property userUseCases Use cases used to observe and save the user.
- * @property accountUseCases Use cases used to observe the user's account.
+ * @property accountUseCases Use cases used to observe the user's account and create the one it is given.
  * @property buildingUserUseCases Use cases used to observe and save the building users of the user.
  * @property equipmentUserUseCases Use cases used to observe and save the equipment users of the user.
  * @property authenticationUseCases Use cases used to observe the current user's account permissions.
@@ -75,8 +82,8 @@ class UserDetailScreenStore(
             flow2 = ClientFlags.flow
         ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
             val userWritable = account?.hasPermission(permissionType = PermissionType.USER, permission = Permission.WRITE) ?: false
-            val accountReadable = flags.accounts && account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ) ?: false
-            val accountWritable = flags.accounts && account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) ?: false
+            val accountReadable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ) ?: false
+            val accountWritable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) ?: false
             val buildingLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = PermissionType.BUILDING, link = PermissionType.BUILDING_USER)
             val equipmentLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = PermissionType.EQUIPMENT, link = PermissionType.EQUIPMENT_USER)
             updateState {
@@ -125,6 +132,17 @@ class UserDetailScreenStore(
                 current.copy(equipments = current.equipments.filter { it.uuid != action.equipmentUuid }.toImmutableList())
             }
 
+            UserDetailScreenAction.OpenAccountDialog -> updateState { it.copy(accountDialog = it.accountForm ?: AccountForm()) }
+            is UserDetailScreenAction.ChangeAccountUsername -> updateState { it.copy(accountDialog = it.accountDialog?.copy(username = action.username)) }
+            is UserDetailScreenAction.ChangeAccountPassword -> updateState { it.copy(accountDialog = it.accountDialog?.copy(password = action.password)) }
+            is UserDetailScreenAction.ToggleAccountPermission -> updateState { current ->
+                current.copy(accountDialog = current.accountDialog?.let { it.copy(permissions = it.permissions.withPermission(permission = action.permission)) })
+            }
+
+            UserDetailScreenAction.ConfirmAccountDialog -> updateState { it.copy(accountForm = it.accountDialog ?: it.accountForm, accountDialog = null) }
+            UserDetailScreenAction.CloseAccountDialog -> updateState { it.copy(accountDialog = null) }
+            UserDetailScreenAction.RemoveAccount -> updateState { it.copy(accountForm = null) }
+            UserDetailScreenAction.DismissMessage -> updateState { it.copy(message = null, messageArgs = persistentListOf()) }
             UserDetailScreenAction.Edit -> updateState { it.copy(editing = true) }
             UserDetailScreenAction.Save -> save(state = state)
             UserDetailScreenAction.Cancel -> cancel(state = state)
@@ -134,7 +152,8 @@ class UserDetailScreenStore(
     }
 
     /**
-     * Saves the edited user when it changed and the current user can edit users, then saves its building users and equipment users, and stops editing.
+     * Creates the account the user is given, then saves the edited user when it changed and the current user can edit users, saves its building users and equipment users, and stops editing.
+     * Creating the account needs a connection, so when it fails nothing is saved and the screen stays in edit mode with a message.
      *
      * @param state User Detail Screen state at the time the save was requested.
      * @return The [Job] representing this execution.
@@ -142,14 +161,29 @@ class UserDetailScreenStore(
     private fun save(state: UserDetailScreenState): Job = launch(id = "save") {
         val editedUser = state.user ?: return@launch
         val modifiedAt = now()
-        val user = when {
-            state.userWritable && editedUser != state.savedUser -> editedUser.copy(modifiedAt = modifiedAt).also { userUseCases.upsertUser(user = it) }
-            else -> state.savedUser ?: editedUser
+        val changed = state.userWritable && editedUser != state.savedUser
+        val user = if (changed) editedUser.copy(modifiedAt = modifiedAt) else state.savedUser ?: editedUser
+
+        val accountForm = state.accountForm
+        if (accountForm != null && state.accountWritable && state.account == null) {
+            val registrationForm = RegistrationForm(
+                user = user,
+                account = Account(userUuid = user.uuid, modifiedAt = modifiedAt, username = accountForm.username, permissions = accountForm.permissions),
+                password = accountForm.password
+            )
+            val result = accountUseCases.createAccount(registrationForm = registrationForm)
+            if (result !is PasswordResult.Success) {
+                val [message, messageArgs] = result.toMessage()
+                updateState { it.copy(message = message, messageArgs = messageArgs) }
+                return@launch
+            }
         }
+
+        if (changed) userUseCases.upsertUser(user = user)
         saveBuildings(state = state, modifiedAt = modifiedAt)
         saveEquipments(state = state, modifiedAt = modifiedAt)
 
-        updateState { it.copy(user = user, savedUser = user, editing = false, new = false) }
+        updateState { it.copy(user = user, savedUser = user, editing = false, new = false, accountForm = null) }
     }
 
     /**
@@ -205,7 +239,7 @@ class UserDetailScreenStore(
             router.back()
             return@launch
         }
-        updateState { it.copy(user = state.savedUser, editing = false, buildings = it.savedBuildings, equipments = it.savedEquipments) }
+        updateState { it.copy(user = state.savedUser, editing = false, buildings = it.savedBuildings, equipments = it.savedEquipments, accountForm = null, accountDialog = null) }
     }
 
     /**

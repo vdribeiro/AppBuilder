@@ -128,7 +128,7 @@ fun App(
                 }
             }
 
-            DeepLinks()
+            DeepLinks(appState = appState)
         }
     }
 }

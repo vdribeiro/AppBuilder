@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation3.runtime.NavBackStack
+import com.app.builder.Application
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.toUuid
@@ -605,7 +606,7 @@ class NavigationTest: TestCase() {
         onNodeWithText(text = "feedback_title").assertDoesNotExist()
     }
 
-    /** Verifies that each deep link replaces the back stack with the screens leading to its entity. */
+    /** Verifies that each deep link replaces the back stack of an authenticated session with the screens leading to its entity. */
     @Test
     fun deepLinksSetTheBackStack() = runUITest {
         val uuid = Uuid.random()
@@ -642,7 +643,7 @@ class NavigationTest: TestCase() {
         )
         router.navigate(screen = Screen.Home)
 
-        setUI { DeepLinks() }
+        setUI { DeepLinks(appState = Application.State.AUTHENTICATED) }
 
         expectations.forEach { [deepLink, backStack] ->
             router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR)
@@ -652,17 +653,21 @@ class NavigationTest: TestCase() {
         }
     }
 
-    /** Verifies that a deep link sent before the deep links are composed waits, and is applied to the router they are composed with. */
+    /**
+     * Verifies that a deep link received while loading is kept, that it opens the login screen while unauthenticated,
+     * and that only the newest deep link is applied to the authenticated router.
+     */
     @Test
-    fun deepLinkWaitsForTheAuthenticatedRouter() = runUITest {
+    fun deepLinkWaitsForAuthentication() = runUITest {
+        val uuid = Uuid.random()
         val authenticatedRouter: Router = Navigator(backStack = NavBackStack())
-        var authenticated by mutableStateOf(value = false)
+        var appState by mutableStateOf(value = Application.State.LOADING)
         router.navigate(screen = Screen.Home)
         authenticatedRouter.navigate(screen = Screen.Home)
 
         setUI {
-            if (authenticated) CompositionLocalProvider(LocalRouter provides authenticatedRouter) {
-                DeepLinks()
+            CompositionLocalProvider(LocalRouter provides if (appState == Application.State.AUTHENTICATED) authenticatedRouter else router) {
+                DeepLinks(appState = appState)
             }
         }
 
@@ -670,9 +675,50 @@ class NavigationTest: TestCase() {
         waitForIdle()
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
 
-        authenticated = true
+        appState = Application.State.UNAUTHENTICATED
+        waitUntil { router.backStack.toList() == listOf(Screen.Home, Screen.Login) }
+
+        DeepLink.send(deepLink = DeepLink.Entity(entityUuid = uuid, entityType = EntityType.BUILDING))
         waitForIdle()
-        waitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.TaskList) }
+        assertEquals(expected = listOf(Screen.Home, Screen.Login), actual = router.backStack.toList())
+
+        appState = Application.State.AUTHENTICATED
+        waitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.BuildingList, Screen.BuildingDetail(uuid = uuid.toString())) }
+        assertEquals(expected = listOf(Screen.Home, Screen.Login), actual = router.backStack.toList())
+    }
+
+    /** Verifies that an account deep link received while unauthenticated opens the login screen and is not applied once authenticated. */
+    @Test
+    fun accountDeepLinkOpensLoginWhileUnauthenticated() = runUITest {
+        val authenticatedRouter: Router = Navigator(backStack = NavBackStack())
+        var appState by mutableStateOf(value = Application.State.UNAUTHENTICATED)
+        router.navigate(screen = Screen.Home)
+        authenticatedRouter.navigate(screen = Screen.Home)
+
+        setUI {
+            CompositionLocalProvider(LocalRouter provides if (appState == Application.State.AUTHENTICATED) authenticatedRouter else router) {
+                DeepLinks(appState = appState)
+            }
+        }
+
+        DeepLink.send(deepLink = DeepLink.Entity(entityUuid = Uuid.random(), entityType = EntityType.ACCOUNT))
+        waitUntil { router.backStack.toList() == listOf(Screen.Home, Screen.Login) }
+
+        appState = Application.State.AUTHENTICATED
+        waitForIdle()
+        assertEquals(expected = listOf<Screen>(Screen.Home), actual = authenticatedRouter.backStack.toList())
+    }
+
+    /** Verifies that a deep link received while unauthenticated is kept without opening the login screen when the login flag is off. */
+    @Test
+    fun deepLinkDoesNotOpenLoginWhenItsFlagIsOff() = runUITest {
+        ClientFlags.set { it.copy(login = false) }
+        router.navigate(screen = Screen.Home)
+
+        setUI { DeepLinks(appState = Application.State.UNAUTHENTICATED) }
+
+        DeepLink.send(deepLink = DeepLink.Entity(entityUuid = null, entityType = EntityType.TASK))
+        waitForIdle()
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
     }
 }
