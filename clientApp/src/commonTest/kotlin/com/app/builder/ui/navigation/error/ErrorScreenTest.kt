@@ -60,7 +60,7 @@ class ErrorScreenTest: TestCase() {
     fun backFromErrorWhileUnauthenticated() = runUITest {
         ClientFlags.set { it.copy(home = false) }
 
-        assertEquals(expected = listOf(Screen.Login()), actual = navigateBack(error = true, appState = Application.State.UNAUTHENTICATED))
+        assertEquals(expected = listOf(Screen.Login), actual = navigateBack(error = true, appState = Application.State.UNAUTHENTICATED))
     }
 
     /** Verifies that leaving an error while authenticated restarts from the user profile alone when the home screen is disabled. */

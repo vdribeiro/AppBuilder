@@ -76,6 +76,20 @@ class TagManagerTest: TestCase() {
         assertEquals(expected = DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TASK), actual = deepLink)
     }
 
+    /** Verifies that a login record is forwarded as a login deep link to its account. */
+    @Test
+    fun loginRecordSendsADeepLink() = runUnitTest {
+        val uuid = Uuid.random()
+        val tagManager = tagManager()
+
+        tagManager.start()
+        sendTag(record = NfcRecord.Login(userUuid = uuid))
+        val deepLink = DeepLink.deepLink.filterNotNull().first()
+        tagManager.stop()
+
+        assertEquals(expected = DeepLink.Login(userUuid = uuid), actual = deepLink)
+    }
+
     /** Verifies that a task upsert record creates a task with the record's UUID. */
     @Test
     fun taskUpsertRecordCreatesTheTask() = runUnitTest {

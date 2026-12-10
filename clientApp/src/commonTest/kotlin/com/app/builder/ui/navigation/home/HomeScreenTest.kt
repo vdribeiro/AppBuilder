@@ -38,7 +38,7 @@ class HomeScreenTest: TestCase() {
 
         assertTrue(actual = router.backStack.isEmpty())
         onNodeWithTag(testTag = "action_login").assertIsDisplayed().performClick()
-        assertEquals(expected = listOf(Screen.Login()), actual = router.backStack.toList())
+        assertEquals(expected = listOf(Screen.Login), actual = router.backStack.toList())
     }
 
     /** Verifies that a logged in user is not offered the login button, and that their avatar opens the user profile. */
