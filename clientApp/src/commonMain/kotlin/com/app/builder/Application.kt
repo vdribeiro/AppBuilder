@@ -9,9 +9,12 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -24,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import app.cash.sqldelight.db.SqlDriver
+import com.app.builder.Application.stateMutex
+import com.app.builder.Application.updateState
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
@@ -282,7 +287,7 @@ object Application {
     }
 
     /**
-     * Observes the current user's account, and sets the authenticated dependency accordingly, swapping it when the account's dependency is rebuilt.
+     * Observes the current user's account, and sets the authenticated dependency accordingly.
      *
      * @param scope The scope to collect on.
      */
@@ -301,9 +306,9 @@ object Application {
                     }
 
                     else -> {
-                        Telemetry.info(tag = TAG, message = "Initializing authenticated dependencies for user ${authenticatedDependency.account.userUuid}")
+                        Telemetry.info(tag = TAG, message = "Initializing authenticated dependencies for user ${authenticatedDependency.userUuid}")
                         authenticatedDependency.start(scope = scope)
-                        Telemetry.info(tag = TAG, message = "Setting authenticated dependencies for user ${authenticatedDependency.account.userUuid}")
+                        Telemetry.info(tag = TAG, message = "Setting authenticated dependencies for user ${authenticatedDependency.userUuid}")
                         _userDependency.update { authenticatedDependency }
                         updateState()
                     }
@@ -369,24 +374,31 @@ object Application {
     private suspend fun Dependency.UserGraph.stop() {
         syncJob?.cancelAndJoin()
         syncJob = null
-        Telemetry.info(tag = TAG, message = "Stopping push service for user ${account.userUuid}")
+        Telemetry.info(tag = TAG, message = "Stopping push service for user $userUuid")
         pushService.stop()
     }
 
     /**
      * Starts [Dependency.UserGraph] services.
+     * The sync is requested for every entity at the start and each time the account's permissions change, and for the entities whose client feature flag turns on.
      *
      * @param scope The scope to collect on.
      */
     private fun Dependency.UserGraph.start(scope: CoroutineScope) {
         syncJob = scope.launch {
             var previous: ClientFlags? = null
-            ClientFlags.flow.collect {
-                sync(flags = it, previous = previous)
-                previous = it
+            var previousPermissions: Map<*, *>? = null
+            combine(
+                flow = ClientFlags.flow,
+                flow2 = account.map { it.permissions }.distinctUntilChanged()
+            ) { flags, permissions -> flags to permissions }.collect { [flags, permissions] ->
+                if (permissions != previousPermissions) previous = null
+                sync(flags = flags, previous = previous)
+                previous = flags
+                previousPermissions = permissions
             }
         }
-        Telemetry.info(tag = TAG, message = "Starting push service for user ${account.userUuid}")
+        Telemetry.info(tag = TAG, message = "Starting push service for user $userUuid")
         pushService.start()
     }
 
@@ -397,7 +409,7 @@ object Application {
      * @param previous The client feature flags of the last request, or `null` on the first one.
      */
     internal suspend fun Dependency.UserGraph.sync(flags: ClientFlags = ClientFlags.value, previous: ClientFlags? = null) {
-        Telemetry.info(tag = TAG, message = "Requesting sync for user ${account.userUuid}")
+        Telemetry.info(tag = TAG, message = "Requesting sync for user $userUuid")
         if (previous == null) {
             repositories.userRepository.syncUsers()
             repositories.accountRepository.syncAccounts()

@@ -1,6 +1,9 @@
 package com.app.builder
 
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import io.ktor.client.HttpClient
@@ -106,28 +109,37 @@ object Dependency {
     /**
      * User dependency graph.
      *
-     * @property account The account of the user the graph is for.
+     * @param account The account of the user the graph is for, as it is when the graph is built.
      * @property dependency The [AppGraph] graph.
      */
     class UserGraph(
-        val account: Account,
+        account: Account,
         val dependency: AppGraph,
     ) {
+        /** The UUID of the user the graph is for. */
+        val userUuid: Uuid = account.userUuid
+
+        /**  */
+        /** Backing state of [account], replaced by [update]. */
+        private val _account: MutableStateFlow<Account> = MutableStateFlow(value = account)
+        /** The account of the user the graph is for, holding its latest permissions. */
+        val account: StateFlow<Account> = _account.asStateFlow()
+
         /** HTTP client configured with bearer token handling. */
         val httpClient: HttpClient = HttpClientFactory(
             engine = dependency.httpClientEngine,
             configurations = Configurations(
-                loadTokens = { repositories.authenticationRepository.getBearerToken(userUuid = account.userUuid)?.toBearerTokens() },
+                loadTokens = { repositories.authenticationRepository.getBearerToken(userUuid = userUuid)?.toBearerTokens() },
                 refreshTokens = { oldTokens ->
                     val refreshToken = oldTokens?.refreshToken ?: return@Configurations null
-                    repositories.authenticationRepository.refreshBearerToken(userUuid = account.userUuid, refreshToken = refreshToken)?.toBearerTokens()
+                    repositories.authenticationRepository.refreshBearerToken(userUuid = userUuid, refreshToken = refreshToken)?.toBearerTokens()
                 }
             )
         ).httpClient
 
         /** Gateways. */
         private val gateways = Gateways(
-            account = account,
+            currentAccount = this.account,
             database = dependency.database,
             plainHttpClient = dependency.httpClient,
             httpClient = httpClient,
@@ -141,10 +153,19 @@ object Dependency {
 
         /** Push service. */
         val pushService: PushService = PushManager(
-            userUuid = account.userUuid,
+            userUuid = userUuid,
             httpClient = httpClient,
-            sessionActive = repositories.authenticationRepository.observeSessionActive(userUuid = account.userUuid),
+            sessionActive = repositories.authenticationRepository.observeSessionActive(userUuid = userUuid),
         )
+
+        /**
+         * Replaces [account] with a newer account of the same user, so the gateways apply its permissions.
+         *
+         * @param account The newer account, ignored when it is of another user.
+         */
+        internal fun update(account: Account) {
+            if (account.userUuid == userUuid) _account.value = account
+        }
     }
 
     /** The account of the default guest user, without any permission. */
@@ -165,14 +186,14 @@ object Dependency {
 
     /**
      * Retrieves or instantiates a unique, thread-safe [UserGraph] instance tied to the account's user.
-     * The cached instance is rebuilt when the account's permissions or disabled state differ from the ones it was built with.
+     * A cached instance takes the given account as its current one, so a change to the account's permissions needs no new instance.
      *
      * @param account The account to tie the dependencies with.
      * @return A [UserGraph] instance.
      */
     suspend fun AppGraph.getUserDependency(account: Account): UserGraph = instanceMutex.withLock {
         instanceMap[account.userUuid]
-            ?.takeIf { it.account.permissions == account.permissions && it.account.deletedAt == account.deletedAt }
+            ?.also { it.update(account = account) }
             ?: UserGraph(account = account, dependency = this).also { instanceMap[account.userUuid] = it }
     }
 

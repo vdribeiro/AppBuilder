@@ -2,8 +2,9 @@ package com.app.builder.domain.gateway.account
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -48,17 +49,20 @@ import database.AppDatabase
  * Gateway implementation for Account Use Cases and Repository.
  * The accounts are synced in the background, while creating and updating one is an online call, since creating one carries a password.
  *
- * @property account The account of the current user.
+ * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for account data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background tasks.
  */
 class AccountGateway(
-    private val account: Account,
+    private val currentAccount: StateFlow<Account>,
     private val database: AppDatabase,
     private val httpClient: HttpClient,
     private val scheduler: Scheduler
 ): AccountUseCases, AccountRepository {
+
+    /** The account of the current user, as it is now. */
+    private val account: Account get() = currentAccount.value
 
     /** Query interface for the accounts table. */
     private val accountDao = database.accountQueries
@@ -68,13 +72,13 @@ class AccountGateway(
     /** Whether the account can read the accounts of every user, rather than only its own. */
     private val canReadAccounts get() = account.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ)
 
-    override fun observeAccounts(): Flow<List<Account>> {
+    override fun observeAccounts(): Flow<List<Account>> = currentAccount.flatMapPermissions {
         val query = when {
             canReadAccounts -> accountDao.getAccounts()
             else -> accountDao.getAccount(userUuid = account.userUuid)
         }
 
-        return query
+        return@flatMapPermissions query
             .asFlow { it.toAccount() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT) }
             .flowOn(context = Dispatcher.IO)
@@ -84,10 +88,10 @@ class AccountGateway(
             }
     }
 
-    override fun observeAccount(userUuid: Uuid): Flow<Account?> {
-        validateRead(userUuid = userUuid)?.let { return emptyFlow() }
+    override fun observeAccount(userUuid: Uuid): Flow<Account?> = currentAccount.flatMapPermissions {
+        validateRead(userUuid = userUuid)?.let { return@flatMapPermissions flowOf(value = null) }
 
-        return accountDao.getAccount(userUuid = userUuid)
+        return@flatMapPermissions accountDao.getAccount(userUuid = userUuid)
             .asFlow { it.toAccount() }
             .map { it.firstOrNull() }
             .flowOn(context = Dispatcher.IO)
