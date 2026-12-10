@@ -107,6 +107,28 @@ project.afterEvaluate {
 }
 //endregion
 
+//region Desktop run
+val runClasspathDir = layout.buildDirectory.dir("runClasspath")
+val syncRunClasspath = tasks.register<Sync>(name = "syncRunClasspath") {
+    description = "Copies the project's jars of the desktop run classpath into build/runClasspath."
+    val root = rootDir
+    from(provider { tasks.named<JavaExec>(name = "run").get().classpath.filter { it.extension == "jar" && it.startsWith(root) } })
+    into(runClasspathDir)
+}
+
+// Runs the desktop app on the copied jars instead of the ones in each module's build/libs
+tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
+    dependsOn(syncRunClasspath)
+    val root = rootDir
+    val copies = runClasspathDir.map { it.asFile }
+    val objectFactory = objects
+    doFirst {
+        val entries = classpath.files.map { if (it.extension == "jar" && it.startsWith(root)) copies.get().resolve(it.name) else it }
+        classpath = objectFactory.fileCollection().from(entries)
+    }
+}
+//endregion
+
 kotlin {
     val (iosTargets, webTargets) = configureMultiplatformTargets(binary = true)
 

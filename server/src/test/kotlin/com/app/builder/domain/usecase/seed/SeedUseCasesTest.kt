@@ -3,6 +3,7 @@ package com.app.builder.domain.usecase.seed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
@@ -75,6 +76,22 @@ class SeedUseCasesTest: TestCase() {
 
         assertEquals(expected = account.permissions, actual = useCases.accountUseCases.getAccount(userUuid = uuid).successData().permissions)
         assertIs<LoginOutcome.Success>(value = useCases.authenticationUseCases.login(credentials = UserCredentials(username = "su", password = "su_password_1")))
+    }
+
+    /** Verifies that seeding a stored super user whose account is disabled activates it again. */
+    @Test
+    fun seedSuperUserActivatesADisabledAccount() = runServerTest {
+        val useCases = dependency.get().useCases
+        val uuid = uuid()
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedSuperUser(uuid = uuid, username = "su", password = "su_password_1"))
+        val account = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
+        assertIs<Outcome.Success<Unit>>(value = useCases.accountUseCases.upsertAccount(account = account.copy(deletedAt = now())))
+
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedSuperUser(uuid = uuid, username = "su", password = "su_password_1"))
+
+        val seeded = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
+        assertNull(actual = seeded.deletedAt)
+        assertEquals(expected = account.permissions, actual = seeded.permissions)
     }
 
     /** Verifies that seeding a super user whose username belongs to the account of another user reports [Outcome.Error] and stores no account. */

@@ -152,6 +152,23 @@ class AccountTest: TestCase() {
         assertEquals(expected = updated, actual = adminClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").body<Account>().unstamped())
     }
 
+    /** Verifies that a user can rename its own account, but is refused changing its own permissions or disabling its own account, which stays as stored. */
+    @Test
+    fun upsertOwnAccount() = runServerTest {
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val renamed = FakeData.adminAccount.copy(username = "renamed_admin")
+
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed).status)
+        assertEquals(
+            expected = HttpStatusCode.Forbidden,
+            actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed.copy(permissions = renamed.permissions - PermissionType.ACCOUNT)).status
+        )
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed.copy(deletedAt = now())).status)
+
+        assertEquals(expected = renamed, actual = adminClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.adminUser.uuid}").body<Account>().unstamped())
+    }
+
     /** Verifies that a permission change applies to the account's existing session before its access token expires. */
     @Test
     fun upsertAccountAppliesPermissionsImmediately() = runServerTest {

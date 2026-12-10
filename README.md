@@ -1351,7 +1351,7 @@ Paths come from the shared `URL` registry.
 | `GET /api/users/{uuid}`                                      | Fetch one user (*2)                                         | JWT, itself or `USER` `READ`                      | `users`                                  |
 | `POST /api/users`                                            | Upsert a user (*1)                                          | JWT, itself or `USER` `WRITE`                     | `users`                                  |
 | `GET /api/accounts/{userUuid}`                               | Fetch one account (*2)                                      | JWT, its own or `ACCOUNT` `READ`                  | `users`                                  |
-| `POST /api/accounts`                                         | Update an account's username, permissions or disabled state | JWT, `ACCOUNT` `WRITE`                            | `users`                                  |
+| `POST /api/accounts`                                         | Update an account's username, permissions or state (*4)     | JWT, `ACCOUNT` `WRITE`                            | `users`                                  |
 | `GET /api/device-location` · `/api/device-location/{uuid}`   | Delta-sync device locations / fetch one (*2)                | JWT, its own or `DEVICE_LOCATION` `READ`          | `deviceLocations`                        |
 | `POST /api/device-location`                                  | Report a device location fix (*2)                           | JWT, its own new one or `DEVICE_LOCATION` `WRITE` | `deviceLocations`                        |
 | `GET /api/time-punches` · `/api/time-punches/{uuid}`         | Delta-sync time punches / fetch one (*2)                    | JWT, its own or `TIME_PUNCH` `READ`               | `timePunches`                            |
@@ -1367,6 +1367,8 @@ Paths come from the shared `URL` registry.
 For `TIME_PUNCH` and `DEVICE_LOCATION`, `WRITE` may upsert any row, and any other user may only create one for itself or send that one again unchanged.
 
 (*3) An upload sends the raw bytes as the request body, with the file name in `Content-Disposition` and the type in `Content-Type`. 
+
+(*4) A user can change neither the permissions nor the disabled state of its own account. Such a request is refused with `403`.
 
 ## Platform Implementations
 

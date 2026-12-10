@@ -27,6 +27,7 @@ import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
+import com.app.builder.domain.route.respondFailure
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateActiveOrDraining
@@ -111,7 +112,21 @@ fun Route.accountRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+                val userUuid = call.getUserUuid() ?: return@post
                 val account = call.receive<Account>() ?: return@post
+
+                // A user can change neither the permissions nor the disabled state of its own account
+                if (account.userUuid == userUuid) {
+                    val stored = call.getOrRespond(
+                        outcome = accountUseCases.getAccount(userUuid = userUuid),
+                        notFound = "Account not found",
+                        error = "Error getting account"
+                    ) ?: return@post
+                    if (account.permissions != stored.permissions || account.deletedAt != stored.deletedAt) {
+                        call.respondFailure(status = HttpStatusCode.Forbidden, message = "Not authorized to change the permissions or the disabled state of the own account")
+                        return@post
+                    }
+                }
 
                 call.getOrRespond(
                     outcome = accountUseCases.upsertAccount(account = account),

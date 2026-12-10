@@ -108,19 +108,19 @@ class SeedGateway(
             }
         }
 
-        if (account.permissions == superAccount.permissions) {
+        if (account.permissions == superAccount.permissions && account.deletedAt == null) {
             Telemetry.info(tag = TAG, message = "Su account already exists")
             return Outcome.Success(data = Unit)
         }
 
-        return when (accountUseCases.upsertAccount(account = account.copy(modifiedAt = now, permissions = superAccount.permissions))) {
+        return when (accountUseCases.upsertAccount(account = account.copy(modifiedAt = now, deletedAt = null, permissions = superAccount.permissions))) {
             is Outcome.Success -> {
-                Telemetry.info(tag = TAG, message = "Su account permissions restored")
+                Telemetry.info(tag = TAG, message = "Su account restored")
                 Outcome.Success(data = Unit)
             }
 
             else -> {
-                Telemetry.error(tag = TAG, message = "Unable to restore su account permissions")
+                Telemetry.error(tag = TAG, message = "Unable to restore the su account")
                 Outcome.Error
             }
         }

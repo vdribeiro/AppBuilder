@@ -17,12 +17,12 @@ interface SeedUseCases {
     suspend fun seed(): Outcome<Unit>
 
     /**
-     * Registers the super user with write permission on every entity type, or restores those permissions when its account already exists.
+     * Registers the super user with write permission on every entity type, or restores those permissions and activates the account again when it already exists.
      *
      * @param uuid The unique identifier of the super user.
      * @param username The login username of the super user, which is also its name.
      * @param password The login password of the super user.
-     * @return [Outcome.Success] when the account is stored with every permission, or [Outcome.Error] when the operation failed.
+     * @return [Outcome.Success] when the account is stored active with every permission, or [Outcome.Error] when the operation failed.
      */
     suspend fun seedSuperUser(uuid: Uuid, username: String, password: String): Outcome<Unit>
 
