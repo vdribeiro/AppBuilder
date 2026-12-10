@@ -15,6 +15,7 @@ import com.app.builder.ui.component.task.taskFiltersStore
 import com.app.builder.ui.component.task.taskLinkPickerStore
 import com.app.builder.ui.component.timepunch.timePunchFiltersStore
 import com.app.builder.ui.component.timepunch.timePunchLinkPickerStore
+import com.app.builder.ui.component.user.accountLinkPickerStore
 import com.app.builder.ui.component.user.userFiltersStore
 import com.app.builder.ui.component.user.userLinkPickerStore
 import com.app.builder.ui.lifecycle.hostViewModel
@@ -48,6 +49,7 @@ fun EntryProviderScope<NavKey>.nfcProvider(useCases: UseCases) {
             },
             userFiltersStore = userFiltersStore(),
             userPickerStore = viewModel(key = "user_picker") { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) },
+            accountPickerStore = viewModel(key = "account_picker") { accountLinkPickerStore(userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, single = true) },
             store = viewModel { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases) },
         )
     }

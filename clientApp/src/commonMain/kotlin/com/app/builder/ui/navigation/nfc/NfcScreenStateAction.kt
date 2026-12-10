@@ -41,7 +41,8 @@ sealed interface NfcScreenAction {
      */
     data class ChangeContent(val content: String): NfcScreenAction
     /**
-     * Changes the kind of instruction to write, clearing the picked entity when the new kind takes none.
+     * Changes the kind of instruction to write, clearing the picked entity when the new kind takes none,
+     * and going back to the first of [NfcScreenState.entityTypes] when the new kind can't act on the type of entity.
      *
      * @param kind The kind of instruction to write.
      */
@@ -49,7 +50,7 @@ sealed interface NfcScreenAction {
     /**
      * Changes the type of entity the instruction acts on, clearing the picked entity.
      *
-     * @param entityType The type of entity, ignored unless it is one of [NfcScreenState.entityTypes].
+     * @param entityType The type of entity, ignored unless it is one of [NfcScreenState.entityTypes] for the current kind.
      */
     data class ChangeEntityType(val entityType: EntityType): NfcScreenAction
     /**
@@ -128,6 +129,10 @@ data class NfcScreenState(
     val entity: Link? = null,
     val tag: NfcTag? = null,
 ) {
+    /** The types of entity an instruction of [kind] can act on: those of every kind, and accounts for [NfcRecordKind.OPEN]. */
+    val entityTypes: List<EntityType>
+        get() = if (kind == NfcRecordKind.OPEN) instructionEntityTypes + EntityType.ACCOUNT else instructionEntityTypes
+
     /** Whether [kind] is [NfcRecordKind.OPEN], the kind that takes an entity. */
     val entityPickable: Boolean
         get() = kind == NfcRecordKind.OPEN
@@ -154,8 +159,8 @@ data class NfcScreenState(
         }
 
     companion object {
-        /** The types of entity an instruction can act on. */
-        val entityTypes: List<EntityType> = listOf(
+        /** The types of entity an instruction of any kind can act on. */
+        private val instructionEntityTypes: List<EntityType> = listOf(
             EntityType.TASK,
             EntityType.TIME_PUNCH,
             EntityType.BUILDING,
@@ -180,7 +185,7 @@ internal val NfcRecord.Raw.Format.translationKey: String
 
 /** The translation key of the entity type's label. */
 internal val EntityType.translationKey: String
-    get() = "navigation_${name.lowercase()}"
+    get() = "nfc_entity_type_${name.lowercase()}"
 
 /**
  * Describes what the records of this tag do, one line per record this app recognizes, followed by a line for the records it does not recognize.

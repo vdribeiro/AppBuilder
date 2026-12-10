@@ -45,10 +45,27 @@ class NfcScreenStore(
             is NfcScreenAction.ChangeFormat -> updateState { it.copy(format = action.format) }
             is NfcScreenAction.ChangeType -> updateState { it.copy(type = action.type) }
             is NfcScreenAction.ChangeContent -> updateState { it.copy(content = action.content) }
-            is NfcScreenAction.ChangeKind -> updateState { it.copy(kind = action.kind).let { changed -> if (changed.entityPickable) changed else changed.copy(entity = null) } }
-            is NfcScreenAction.ChangeEntityType -> updateState { if (action.entityType in NfcScreenState.entityTypes) it.copy(entityType = action.entityType, entity = null) else it }
+            is NfcScreenAction.ChangeKind -> updateState { changeKind(state = it, kind = action.kind) }
+            is NfcScreenAction.ChangeEntityType -> updateState { if (action.entityType in it.entityTypes) it.copy(entityType = action.entityType, entity = null) else it }
             is NfcScreenAction.ChangeEntity -> updateState { if (it.entityPickable) it.copy(entity = action.entity) else it }
             is NfcScreenAction.ChangeTag -> updateState { it.copy(tag = action.tag) }
+        }
+    }
+
+    /**
+     * Changes the kind of instruction to write, clearing the picked entity when [kind] takes none or can't act on the type of entity,
+     * and going back to the first type [kind] can act on in the latter case.
+     *
+     * @param state The state to change.
+     * @param kind The kind of instruction to write.
+     * @return The changed state.
+     */
+    private fun changeKind(state: NfcScreenState, kind: NfcRecordKind): NfcScreenState {
+        val changed = state.copy(kind = kind)
+        return when {
+            changed.entityType !in changed.entityTypes -> changed.entityTypes.firstOrNull()?.let { changed.copy(entityType = it, entity = null) } ?: changed
+            !changed.entityPickable -> changed.copy(entity = null)
+            else -> changed
         }
     }
 

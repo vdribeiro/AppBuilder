@@ -88,6 +88,8 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
  * The outcome of each scan and write shows in a snackbar.
  *
  * @param sessionStore The session store shared by every screen.
+ * @param userPickerStore Provides the user picker state and receives its actions.
+ * @param accountPickerStore Provides the account picker state and receives its actions, shown with the user list filters.
  * @param buildingFiltersStore The building list filters, shown in the building picker.
  * @param buildingPickerStore Provides the building picker state and receives its actions.
  * @param equipmentFiltersStore The equipment list filters, shown in the equipment picker.
@@ -99,12 +101,13 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
  * @param timePunchFiltersStore The time punch list filters, shown in the time punch picker.
  * @param timePunchPickerStore Provides the time punch picker state and receives its actions.
  * @param userFiltersStore The user list filters, shown in the user picker.
- * @param userPickerStore Provides the user picker state and receives its actions.
  * @param store Provides the NFC screen state and receives its actions.
  */
 @Composable
 fun NfcScreen(
     sessionStore: Store<SessionState, Unit>,
+    userPickerStore: Store<LinkPickerState<User, UserItem>, LinkPickerAction>,
+    accountPickerStore: Store<LinkPickerState<User, UserItem>, LinkPickerAction>,
     buildingFiltersStore: Store<FiltersState, FiltersAction>,
     buildingPickerStore: Store<LinkPickerState<Building, BuildingItem>, LinkPickerAction>,
     equipmentFiltersStore: Store<FiltersState, FiltersAction>,
@@ -116,7 +119,6 @@ fun NfcScreen(
     timePunchFiltersStore: Store<FiltersState, FiltersAction>,
     timePunchPickerStore: Store<LinkPickerState<NamedTimePunch, TimePunchItem>, LinkPickerAction>,
     userFiltersStore: Store<FiltersState, FiltersAction>,
-    userPickerStore: Store<LinkPickerState<User, UserItem>, LinkPickerAction>,
     store: Store<NfcScreenState, NfcScreenAction>,
 ) {
     val router = LocalRouter.current
@@ -280,9 +282,9 @@ fun NfcScreen(
                                     ChoiceField(
                                         label = "nfc_entity_type",
                                         selected = state.entityType.translationKey,
-                                        options = NfcScreenState.entityTypes.map { it.translationKey }.toImmutableList(),
+                                        options = state.entityTypes.map { it.translationKey }.toImmutableList(),
                                         editing = idle,
-                                        onSelect = { key -> NfcScreenState.entityTypes.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeEntityType(entityType = it)) } },
+                                        onSelect = { key -> state.entityTypes.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeEntityType(entityType = it)) } },
                                     )
                                     if (state.entityPickable) Column(
                                         modifier = Modifier
@@ -306,12 +308,13 @@ fun NfcScreen(
                                                 onClick = {
                                                     val action = LinkPickerAction.Open(picked = picked)
                                                     when (state.entityType) {
+                                                        EntityType.USER -> userPickerStore.send(action = action)
+                                                        EntityType.ACCOUNT -> accountPickerStore.send(action = action)
                                                         EntityType.BUILDING -> buildingPickerStore.send(action = action)
                                                         EntityType.EQUIPMENT -> equipmentPickerStore.send(action = action)
                                                         EntityType.MATERIAL -> materialPickerStore.send(action = action)
                                                         EntityType.TASK -> taskPickerStore.send(action = action)
                                                         EntityType.TIME_PUNCH -> timePunchPickerStore.send(action = action)
-                                                        EntityType.USER -> userPickerStore.send(action = action)
                                                         else -> Unit
                                                     }
                                                 }
@@ -348,12 +351,13 @@ fun NfcScreen(
         }
     }
 
+    UserLinkPicker(store = userPickerStore, filtersStore = userFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
+    UserLinkPicker(store = accountPickerStore, filtersStore = userFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
     BuildingLinkPicker(store = buildingPickerStore, filtersStore = buildingFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
     EquipmentLinkPicker(store = equipmentPickerStore, filtersStore = equipmentFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
     MaterialLinkPicker(store = materialPickerStore, filtersStore = materialFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
     TaskLinkPicker(store = taskPickerStore, filtersStore = taskFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
     TimePunchLinkPicker(store = timePunchPickerStore, filtersStore = timePunchFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
-    UserLinkPicker(store = userPickerStore, filtersStore = userFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
 }
 
 @PreviewLightDark
@@ -375,11 +379,13 @@ private fun NfcScreenPreview() = Preview {
             "nfc_entity" to "Item",
             "nfc_entity_clear" to "Clear",
             "nfc_write_tag" to "Write tag",
-            "navigation_building" to "Buildings"
+            "nfc_entity_type_building" to "Buildings"
         )
     )
     NfcScreen(
         sessionStore = previewStore(initialState = SessionState()),
+        userPickerStore = previewStore(initialState = LinkPickerState()),
+        accountPickerStore = previewStore(initialState = LinkPickerState()),
         buildingFiltersStore = previewStore(initialState = FiltersState()),
         buildingPickerStore = previewStore(initialState = LinkPickerState()),
         equipmentFiltersStore = previewStore(initialState = FiltersState()),
@@ -391,7 +397,6 @@ private fun NfcScreenPreview() = Preview {
         timePunchFiltersStore = previewStore(initialState = FiltersState()),
         timePunchPickerStore = previewStore(initialState = LinkPickerState()),
         userFiltersStore = previewStore(initialState = FiltersState()),
-        userPickerStore = previewStore(initialState = LinkPickerState()),
         store = previewStore(initialState = NfcScreenState(writable = true, entityType = EntityType.BUILDING, entity = Link(uuid = uuid(), name = "Headquarters"))),
     )
 }
