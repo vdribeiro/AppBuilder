@@ -285,6 +285,11 @@ class AuthenticationGateway(
         }.getOrNull()?.decrypt()
     }
 
+    override suspend fun clearCurrentUser() = withContext(context = Dispatcher.IO) {
+        swapUser(userUuid = null)
+        Unit
+    }
+
     override fun observeSessionActive(userUuid: Uuid): Flow<Boolean> =
         sessionDao.getSession(userUuid = userUuid)
             .asFlow { it.expiredAt == null }

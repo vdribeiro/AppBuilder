@@ -12,6 +12,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.select
@@ -67,10 +68,15 @@ class NotificationsGateway(
 
         val users = database.safeTransaction {
             UserAccountTable
-                .select(UserAccountTable.userUuid, UserAccountTable.permissions)
-                .where { UserAccountTable.deletedAt.isNull() }
+                .select(UserAccountTable.userUuid, UserAccountTable.permissions, UserAccountTable.deletedAt)
+                .where { UserAccountTable.deletedAt.isNull() or (UserAccountTable.userUuid eq entityUuid) }
                 .toList()
-                .filter { it[UserAccountTable.userUuid] == ownerUuid || decode<Map<PermissionType, Permission>>(value = it[UserAccountTable.permissions])?.grants(permissionType = entityType.permissionType, permission = Permission.READ) == true }
+                .filter {
+                    when {
+                        it[UserAccountTable.deletedAt] != null -> entityType == EntityType.ACCOUNT && it[UserAccountTable.userUuid] == ownerUuid
+                        else -> it[UserAccountTable.userUuid] == ownerUuid || decode<Map<PermissionType, Permission>>(value = it[UserAccountTable.permissions])?.grants(permissionType = entityType.permissionType, permission = Permission.READ) == true
+                    }
+                }
                 .map { it[UserAccountTable.userUuid] }
         }.getOrElse {
             Telemetry.error(tag = TAG, message = "Unable to get the readers of $entityType $entityUuid", throwable = it)

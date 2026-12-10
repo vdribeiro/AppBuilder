@@ -55,6 +55,16 @@ class AccountUseCasesTest: TestCase() {
         assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.user.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
 
+    /** Verifies that disabling an account saves a notification for its owner. */
+    @Test
+    fun disablingAccountNotifiesItsOwner() = runServerTest {
+        ServerFlags.set { it.copy(pushSocket = true) }
+        val useCases = dependency.get().useCases
+
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = FakeData.account.copy(deletedAt = now())))
+        assertTrue(actual = useCases.notificationsUseCases.observeNotifications(userUuid = FakeData.user.uuid).firstOrNull().orEmpty().isNotEmpty())
+    }
+
     /** Verifies that updating an account leaves its password unchanged. */
     @Test
     fun upsertAccountKeepsPassword() = runServerTest {

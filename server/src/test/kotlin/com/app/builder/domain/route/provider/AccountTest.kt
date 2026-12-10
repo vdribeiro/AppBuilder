@@ -3,6 +3,7 @@ package com.app.builder.domain.route.provider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -183,6 +184,22 @@ class AccountTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = revoked).status)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = adminUserUrl).status)
+    }
+
+    /** Verifies that a disabled account still reads its own account, alone and in the list whichever its permissions, and no other account. */
+    @Test
+    fun disabledAccountReadsOnlyItself() = runServerTest {
+        installRouting()
+        // FakeData.account only has ACCOUNT -> READ.
+        val userClient = createClient(token = bearerToken.accessToken)
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = FakeData.account.copy(deletedAt = now())).status)
+
+        val response = userClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}")
+        assertEquals(expected = HttpStatusCode.OK, actual = response.status)
+        assertNotNull(actual = response.body<Account>().deletedAt)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.adminUser.uuid}").status)
+        assertEquals(expected = listOf(FakeData.user.uuid), actual = userClient.get(request = HttpRequest(url = URL.Accounts)).body<List<Account>>().map { it.userUuid })
     }
 
     /** Verifies that disabling an account purges its user's device tokens and refuses its session further reads. */

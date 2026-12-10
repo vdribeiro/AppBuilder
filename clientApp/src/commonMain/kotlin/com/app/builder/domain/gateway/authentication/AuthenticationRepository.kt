@@ -17,6 +17,9 @@ interface AuthenticationRepository {
      */
     suspend fun executeLogout(job: Job): JobResult
 
+    /** Clears the authenticated user of this device. */
+    suspend fun clearCurrentUser()
+
     /**
      * Observes whether a user has a session the server may still accept.
      *

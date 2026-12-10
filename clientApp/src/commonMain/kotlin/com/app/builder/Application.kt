@@ -295,6 +295,7 @@ object Application {
 
     /**
      * Observes the current user's account, and sets [account] and the authenticated dependency accordingly.
+     * A current user whose account is disabled is signed out of this device.
      *
      * @param scope The scope to collect on.
      */
@@ -302,6 +303,11 @@ object Application {
         scope.launch {
             Telemetry.info(tag = TAG, message = "Observing account")
             userGraph.useCases.authenticationUseCases.observeCurrentAccount().collect { account ->
+                if (account?.deletedAt != null) {
+                    Telemetry.info(tag = TAG, message = "Signing out user ${account.userUuid}, whose account is disabled")
+                    userGraph.repositories.authenticationRepository.clearCurrentUser()
+                    return@collect
+                }
                 val authenticatedDependency = account?.let { getUserDependency(account = it) }
                 if (account != null) _account.update { account }
                 if (authenticatedDependency === _userDependency.value) return@collect

@@ -908,7 +908,8 @@ Disabling an account is a soft delete: the account's `deletedAt` is set and the 
 * **cannot log in again**. The password still verifies, so this check is the only thing stopping a new session;
 * **keeps refreshing the session it already had** until `ServerConfigs.deletedAccountSessionValidity` after the deletion, then the session ends;
 * **may only write work created before the deletion**, judged by the request header's UTC. This covers every non-`GET` call, including updating its own user, which needs no permission;
-* **cannot read anything** its permissions used to reach, register a device or open a push stream. Its device tokens are deleted.
+* **cannot read anything** its permissions used to reach, register a device or open a push stream. Its device tokens are deleted;
+* **can still read its own account**, and is notified of the change over a push stream it already has open. A device that sees its current user's account disabled signs that user out, keeping the session so the pending work is still sent.
 
 #### Why not revoke the session?
 

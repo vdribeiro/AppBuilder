@@ -30,9 +30,7 @@ import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondFailure
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
-import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
-import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
@@ -57,7 +55,6 @@ fun Route.accountRoutes(
                 if (!call.validateTime()) return@get
                 val userUuid = call.getUserUuid() ?: return@get
                 val access = call.getAccess(permissionService = permissionService) ?: return@get
-                if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -68,7 +65,8 @@ fun Route.accountRoutes(
 
                 val accounts = call.getOrRespond(
                     outcome = accountUseCases.getAccounts(
-                        userUuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.ACCOUNT),
+                        // A deleted account only gets itself, whichever its permissions
+                        userUuid = if (access.deletedAt != null) userUuid else access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.ACCOUNT),
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
@@ -89,8 +87,8 @@ fun Route.accountRoutes(
                     return@get
                 }
 
-                // A user with read permission can get any account, while any other user can only get its own
-                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = uuid, permissionType = PermissionType.ACCOUNT, permission = Permission.READ)) return@get
+                // A user with read permission can get any account, while any other user can only get its own, even once it is deleted
+                if (uuid != userUuid && !call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.READ)) return@get
 
                 val account = call.getOrRespond(
                     outcome = accountUseCases.getAccount(userUuid = uuid),

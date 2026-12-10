@@ -22,6 +22,7 @@ import com.app.builder.Application.createDependency
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.LazyData
+import com.app.builder.core.locale.now
 import com.app.builder.data.database.NoOpSqlDriver
 import com.app.builder.data.database.createMockSqlDriver
 import com.app.builder.data.http.NoOpHttpClientEngine
@@ -151,6 +152,18 @@ class ApplicationTest: TestCase() {
             assertEquals(expected = FakeData.adminUser.uuid, actual = userGraph.userUuid)
 
             userGraph.useCases.authenticationUseCases.logout(userUuid = userGraph.userUuid)
+            Application.userDependency.first { it == null }
+        }
+    }
+
+    /** Verifies that the current user is signed out once its stored account is disabled. */
+    @Test
+    fun disabledAccountSignsTheUserOut() = runUnitTest {
+        withApplication {
+            login()
+            Application.userDependency.filterNotNull().first()
+
+            dependency.get().database.accountQueries.upsertAccount(Account = FakeData.adminAccount.copy(deletedAt = now()).toAccountSchema())
             Application.userDependency.first { it == null }
         }
     }
