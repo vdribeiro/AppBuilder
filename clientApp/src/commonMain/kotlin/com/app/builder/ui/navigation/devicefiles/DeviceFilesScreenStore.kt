@@ -16,7 +16,7 @@ import com.app.builder.ui.component.list.DeviceFileItem
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the device files screen, listing the application's own files, handing them over to the platform when opened and deleting the ones it saved for the user in the cache directory.
+ * Store backing the device files screen, listing the application's own files, and handing over to the platform or deleting only the ones it saved for the user in the cache directory.
  *
  * @param state The initial [DeviceFilesScreenState].
  */
@@ -31,7 +31,7 @@ class DeviceFilesScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is DeviceFilesScreenAction.Refresh -> setup()
-            is DeviceFilesScreenAction.OpenFile -> openDeviceFile(action = action)
+            is DeviceFilesScreenAction.OpenFile -> openDeviceFile(state = state, action = action)
             is DeviceFilesScreenAction.ChangeTab -> updateState { it.copy(tab = action.tab) }
             is DeviceFilesScreenAction.ChangeDeleting -> updateState { it.copy(deleting = action.file) }
             is DeviceFilesScreenAction.DeleteFile -> deleteDeviceFile(file = state.deleting)
@@ -81,13 +81,14 @@ class DeviceFilesScreenStore(
         .toPersistentList()
 
     /**
-     * Hands the selected file over to the platform, reporting back when no handler took it.
+     * Hands the selected file over to the platform when it is one of the files the application saved for the user, reporting back when it is not or when no handler took it.
      *
+     * @param state The state holding the files that can be opened.
      * @param action The action carrying the path of the file to open.
      * @return The [Job] representing this execution.
      */
-    private fun openDeviceFile(action: DeviceFilesScreenAction.OpenFile): Job = launch(id = "openFile") {
-        val opened = openFile(path = action.path)
+    private fun openDeviceFile(state: DeviceFilesScreenState, action: DeviceFilesScreenAction.OpenFile): Job = launch(id = "openFile") {
+        val opened = state.files.any { it.path == action.path } && openFile(path = action.path)
         updateState { it.copy(message = if (opened) null else "device_file_unable_to_open") }
     }
 

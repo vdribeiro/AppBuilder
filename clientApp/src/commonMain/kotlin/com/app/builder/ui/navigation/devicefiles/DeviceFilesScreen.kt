@@ -29,8 +29,9 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The Device Files Screen, listing the files the application holds on the device and opening them with the platform's own handler.
- * The files tab lists the files of the cache directory, each with a button that deletes it once confirmed. The system tab lists the files of the data directory, which cannot be deleted.
+ * The Device Files Screen, listing the files the application holds on the device.
+ * The files tab lists the files the application saved for the user in the cache directory, each opening with the platform's own handler and with a button that deletes it once confirmed.
+ * The system tab lists the other files of the cache directory and the files of the data directory, which cannot be opened or deleted.
  *
  * @param sessionStore The session store shared by every screen.
  * @param store Provides the stored files state and receives its actions.
@@ -77,8 +78,7 @@ fun DeviceFilesScreen(
 
                 DeviceFilesTab.SYSTEM -> DeviceFileList(
                     modifier = Modifier.weight(weight = 1f),
-                    items = state.systemFiles,
-                    onClick = { store.send(action = DeviceFilesScreenAction.OpenFile(path = it.path)) }
+                    items = state.systemFiles
                 )
             }
         }

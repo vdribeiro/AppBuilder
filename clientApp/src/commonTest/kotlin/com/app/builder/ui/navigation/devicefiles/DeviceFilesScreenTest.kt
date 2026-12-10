@@ -66,6 +66,29 @@ class DeviceFilesScreenTest: TestCase() {
         assertTrue(actual = Regex(pattern = """^\d+\.\d KB$""").matches(input = size), message = size)
     }
 
+    /** Verifies that a system file is not opened, and that the refusal is reported to the user. */
+    @Test
+    fun openSystemFileIsRefused() = runUITest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "query") }
+
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
+        val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
+
+        setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
+
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
+        val file = store.state.systemFiles.first { it.name == AppFile.TaskPreferences.path }
+
+        store.send(action = DeviceFilesScreenAction.OpenFile(path = file.path))
+        waitUntil { store.state.message != null }
+
+        assertEquals(expected = "device_file_unable_to_open", actual = store.state.message)
+    }
+
     /** Verifies that failing to open a file reports it to the user, and that the report can be dismissed. */
     @Test
     fun openMissingFile() = runUITest {

@@ -10,7 +10,7 @@ sealed interface DeviceFilesScreenAction {
     /** Reloads the files held in the application's directories. */
     data object Refresh: DeviceFilesScreenAction
     /**
-     * Hands a file over to the platform's default handler for its type.
+     * Hands a file the application saved for the user over to the platform's default handler for its type.
      *
      * @param path The absolute path of the file to open.
      */

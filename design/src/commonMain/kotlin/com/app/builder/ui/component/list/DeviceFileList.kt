@@ -26,14 +26,14 @@ import com.app.builder.ui.getDateTime
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param items An [ImmutableList] of [DeviceFileItem]s.
- * @param onClick A callback invoked when an item is selected by the user.
+ * @param onClick A callback invoked when an item is selected by the user, or `null` for a list whose items cannot be selected.
  * @param onDelete A callback invoked when the delete button of an item is clicked, or `null` for a list without delete buttons.
  */
 @Composable
 fun DeviceFileList(
     modifier: Modifier = Modifier,
     items: ImmutableList<DeviceFileItem> = persistentListOf(),
-    onClick: (DeviceFileItem) -> Unit = {},
+    onClick: ((DeviceFileItem) -> Unit)? = null,
     onDelete: ((DeviceFileItem) -> Unit)? = null,
 ) {
     LazyColumn(
@@ -46,7 +46,7 @@ fun DeviceFileList(
             EntityRow(
                 modifier = Modifier
                     .testTag(tag = "file_item_$index")
-                    .clickable { onClick(item) },
+                    .then(other = onClick?.let { Modifier.clickable { it(item) } } ?: Modifier),
                 headline = item.name,
                 supporting = item.size,
                 metadata = listOf(item.modifiedAt?.let { getDateTime(utc = it) }),
