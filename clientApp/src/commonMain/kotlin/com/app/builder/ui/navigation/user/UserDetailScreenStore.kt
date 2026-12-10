@@ -23,11 +23,11 @@ import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.component.account.AccountForm
-import com.app.builder.ui.component.account.toMessage
 import com.app.builder.ui.component.account.withPermission
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
+import com.app.builder.ui.component.password.toMessage
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
@@ -173,7 +173,7 @@ class UserDetailScreenStore(
             )
             val result = accountUseCases.createAccount(registrationForm = registrationForm)
             if (result !is PasswordResult.Success) {
-                val [message, messageArgs] = result.toMessage()
+                val [message, messageArgs] = result.toMessage(fallback = "account_unable_to_save")
                 updateState { it.copy(message = message, messageArgs = messageArgs) }
                 return@launch
             }

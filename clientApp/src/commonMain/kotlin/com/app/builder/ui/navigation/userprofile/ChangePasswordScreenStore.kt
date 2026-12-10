@@ -1,12 +1,11 @@
 package com.app.builder.ui.navigation.userprofile
 
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.authentication.PasswordResult
+import com.app.builder.ui.component.password.toMessage
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
@@ -69,7 +68,7 @@ class ChangePasswordScreenStore(
         when (result) {
             is PasswordResult.Success -> router.back()
             else -> {
-                val [message, messageArgs] = result.toMessage()
+                val [message, messageArgs] = result.toMessage(fallback = "change_password_failed")
                 updateState { it.copy(loading = false, message = message, messageArgs = messageArgs) }
             }
         }
@@ -79,24 +78,5 @@ class ChangePasswordScreenStore(
 
     companion object {
         private const val TAG = "ChangePasswordScreenStore"
-    }
-}
-
-/**
- * Maps a password change result to the translation key of the message telling the user why the password wasn't changed, and the arguments it is formatted with.
- *
- * @receiver The result of the password change.
- * @return The translation key and its arguments.
- */
-private fun PasswordResult<Unit>.toMessage(): Pair<String, ImmutableList<String>> = when (this) {
-    is PasswordResult.Success, PasswordResult.Failed -> "change_password_failed" to persistentListOf()
-    PasswordResult.SessionEnded -> "password_session_ended" to persistentListOf()
-    is PasswordResult.Refused -> when (val failure = failure) {
-        is PasswordFailure.TooShort -> "password_too_short" to persistentListOf(failure.minLength.toString())
-        PasswordFailure.TooLong -> "password_too_long" to persistentListOf()
-        is PasswordFailure.WrongPassword -> when (failure.remainingAttempts) {
-            1 -> "password_wrong_last" to persistentListOf()
-            else -> "password_wrong" to persistentListOf(failure.remainingAttempts.toString())
-        }
     }
 }

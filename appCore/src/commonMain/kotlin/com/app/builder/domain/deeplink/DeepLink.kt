@@ -1,9 +1,10 @@
 package com.app.builder.domain.deeplink
 
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.app.builder.core.telemetry.Telemetry
@@ -23,25 +24,33 @@ sealed interface DeepLink {
     companion object {
         private const val TAG = "DeepLink"
 
-        /** Backing state for [deepLinks]. */
-        private val _deepLinks: Channel<DeepLink> = Channel(capacity = Channel.CONFLATED)
-        /** Observable flow of deep links. */
-        val deepLinks: Flow<DeepLink> = _deepLinks.receiveAsFlow()
+        /** Backing state for [deepLink]. */
+        private val _deepLink: MutableStateFlow<DeepLink?> = MutableStateFlow(value = null)
+        /** The deep link waiting to be consumed, or `null` when there is none. */
+        val deepLink: StateFlow<DeepLink?> = _deepLink.asStateFlow()
 
         /**
-         * Sends a [deepLink] on [deepLinks].
+         * Sets a [deepLink].
          *
          * @param deepLink to send.
          */
         fun send(deepLink: DeepLink) {
-            _deepLinks.trySend(element = deepLink)
+            _deepLink.value = deepLink
         }
 
-        /** Discards any deep link buffered but not yet collected. */
+        /**
+         * Consume the [deepLink].
+         *
+         * @param deepLink The deep link that was handled.
+         */
+        fun consume(deepLink: DeepLink) {
+            _deepLink.compareAndSet(expect = deepLink, update = null)
+        }
+
+        /** Discards the [deepLink]. */
         fun reset() {
-            var count = 0
-            while (_deepLinks.tryReceive().isSuccess) count++
-            Telemetry.info(tag = TAG, message = "Discarded $count deep links.")
+            _deepLink.getAndUpdate { null }
+            Telemetry.info(tag = TAG, message = "Discarded the deep link.")
         }
     }
 }

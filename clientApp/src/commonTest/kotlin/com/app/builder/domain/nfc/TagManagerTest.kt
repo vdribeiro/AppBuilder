@@ -7,6 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -69,7 +70,7 @@ class TagManagerTest: TestCase() {
 
         tagManager.start()
         sendTag(record = NfcRecord.Open(entityType = EntityType.TASK, entityUuid = uuid))
-        val deepLink = DeepLink.deepLinks.first()
+        val deepLink = DeepLink.deepLink.filterNotNull().first()
         tagManager.stop()
 
         assertEquals(expected = DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TASK), actual = deepLink)
@@ -128,7 +129,7 @@ class TagManagerTest: TestCase() {
 
         tagManager.start()
         sendTag(record = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH))
-        val deepLink = DeepLink.deepLinks.first()
+        val deepLink = DeepLink.deepLink.filterNotNull().first()
         tagManager.stop()
 
         val created = useCases.timePunchUseCases.observeTimePunches().first { it.isNotEmpty() }.single()
@@ -217,11 +218,12 @@ class TagManagerTest: TestCase() {
 
         tagManager.start()
         tagManager.start()
-        // Deep links are conflated, so each one is read before the next tag is sent.
+        // A single deep link is pending at a time, so each one is consumed before the next tag is sent.
         sendTag(record = NfcRecord.Open(entityType = EntityType.TASK))
-        val first = DeepLink.deepLinks.first()
+        val first = DeepLink.deepLink.filterNotNull().first()
+        DeepLink.consume(deepLink = first)
         sendTag(record = NfcRecord.Open(entityType = EntityType.USER))
-        val second = DeepLink.deepLinks.first()
+        val second = DeepLink.deepLink.filterNotNull().first()
         tagManager.stop()
 
         assertEquals(expected = listOf(EntityType.TASK, EntityType.USER), actual = listOf(first, second).map { (it as DeepLink.Entity).entityType })
@@ -240,7 +242,7 @@ class TagManagerTest: TestCase() {
 
         tagManager.start()
         sendTag(record = NfcRecord.Open(entityType = EntityType.USER))
-        val deepLink = DeepLink.deepLinks.first()
+        val deepLink = DeepLink.deepLink.filterNotNull().first()
         tagManager.stop()
 
         assertEquals(expected = DeepLink.Entity(entityUuid = null, entityType = EntityType.USER), actual = deepLink)
@@ -256,7 +258,7 @@ class TagManagerTest: TestCase() {
         tagManager.start()
         sendTag(record = NfcRecord.Upsert(entityType = EntityType.TASK, entityUuid = Uuid.random()))
         sendTag(record = NfcRecord.Open(entityType = EntityType.TASK))
-        DeepLink.deepLinks.first()
+        DeepLink.deepLink.filterNotNull().first()
         tagManager.stop()
 
         assertEquals(expected = null, actual = guestUseCases.taskUseCases.observeTasks().firstOrNull())

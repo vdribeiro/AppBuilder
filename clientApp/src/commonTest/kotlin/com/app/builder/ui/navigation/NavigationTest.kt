@@ -31,6 +31,7 @@ import com.app.builder.domain.gateway.registry.toRegistrySchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.count
+import com.app.builder.ui.LocalApplicationState
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.navigation.easteregg.MiniGame
 
@@ -643,7 +644,7 @@ class NavigationTest: TestCase() {
         )
         router.navigate(screen = Screen.Home)
 
-        setUI { DeepLinks(appState = Application.State.AUTHENTICATED) }
+        setUI(compositionValues = listOf(LocalApplicationState provides Application.State.AUTHENTICATED)) { DeepLinks() }
 
         expectations.forEach { [deepLink, backStack] ->
             router.navigate(screen = Screen.Home, option = Router.NavOption.CLEAR)
@@ -666,8 +667,11 @@ class NavigationTest: TestCase() {
         authenticatedRouter.navigate(screen = Screen.Home)
 
         setUI {
-            CompositionLocalProvider(LocalRouter provides if (appState == Application.State.AUTHENTICATED) authenticatedRouter else router) {
-                DeepLinks(appState = appState)
+            CompositionLocalProvider(
+                LocalApplicationState provides appState,
+                LocalRouter provides if (appState == Application.State.AUTHENTICATED) authenticatedRouter else router,
+            ) {
+                DeepLinks()
             }
         }
 
@@ -696,8 +700,11 @@ class NavigationTest: TestCase() {
         authenticatedRouter.navigate(screen = Screen.Home)
 
         setUI {
-            CompositionLocalProvider(LocalRouter provides if (appState == Application.State.AUTHENTICATED) authenticatedRouter else router) {
-                DeepLinks(appState = appState)
+            CompositionLocalProvider(
+                LocalApplicationState provides appState,
+                LocalRouter provides if (appState == Application.State.AUTHENTICATED) authenticatedRouter else router,
+            ) {
+                DeepLinks()
             }
         }
 
@@ -715,7 +722,7 @@ class NavigationTest: TestCase() {
         ClientFlags.set { it.copy(login = false) }
         router.navigate(screen = Screen.Home)
 
-        setUI { DeepLinks(appState = Application.State.UNAUTHENTICATED) }
+        setUI(compositionValues = listOf(LocalApplicationState provides Application.State.UNAUTHENTICATED)) { DeepLinks() }
 
         DeepLink.send(deepLink = DeepLink.Entity(entityUuid = null, entityType = EntityType.TASK))
         waitForIdle()

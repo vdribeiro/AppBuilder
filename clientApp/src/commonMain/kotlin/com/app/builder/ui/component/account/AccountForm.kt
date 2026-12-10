@@ -1,13 +1,9 @@
 package com.app.builder.ui.component.account
 
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-import com.app.builder.domain.Account
-import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
-import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.domain.grants
 import com.app.builder.toEnumOrNull
 import com.app.builder.ui.component.button.PermissionItem
@@ -51,24 +47,5 @@ internal fun Map<PermissionType, Permission>.withPermission(permission: Permissi
         permission.write -> this + (permissionType to Permission.WRITE)
         permission.read -> this + (permissionType to Permission.READ)
         else -> this - permissionType
-    }
-}
-
-/**
- * Maps an account creation result to the translation key of the message telling the user why the account wasn't created, and the arguments it is formatted with.
- *
- * @receiver The result of the account creation.
- * @return The translation key and its arguments.
- */
-internal fun PasswordResult<Account>.toMessage(): Pair<String, ImmutableList<String>> = when (this) {
-    is PasswordResult.Success, PasswordResult.Failed -> "account_unable_to_save" to persistentListOf()
-    PasswordResult.SessionEnded -> "password_session_ended" to persistentListOf()
-    is PasswordResult.Refused -> when (val failure = failure) {
-        is PasswordFailure.TooShort -> "password_too_short" to persistentListOf(failure.minLength.toString())
-        PasswordFailure.TooLong -> "password_too_long" to persistentListOf()
-        is PasswordFailure.WrongPassword -> when (failure.remainingAttempts) {
-            1 -> "password_wrong_last" to persistentListOf()
-            else -> "password_wrong" to persistentListOf(failure.remainingAttempts.toString())
-        }
     }
 }

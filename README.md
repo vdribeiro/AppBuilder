@@ -1587,7 +1587,7 @@ Declarations that resolve to a distinct implementation per source set:
 **domain**
 
 * **clock** `ClockService`: Clock trust, implemented by `ClockManager`.
-* **deeplink** `DeepLink`: Sealed deep link intents, collected by the client's navigation to rebuild the backstack.
+* **deeplink** `DeepLink`: Sealed deep link intents. One is pending at a time, until the client's navigation consumes it to rebuild the backstack.
 * **push**
     * `BroadcastService` / `PushService`: Listen for broadcast and user pushes. Implemented by `BroadcastManager` and `PushManager`.
     * `PushProvider`: Collects the push token, deduplicates and dispatches payloads, triggers notifications, turns taps into `DeepLink`s.

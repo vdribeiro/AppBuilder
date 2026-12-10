@@ -6,6 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.app.builder.core.config.ClientConfigs
@@ -92,7 +93,7 @@ class PushProviderTest: TestCase() {
 
         assertEquals(
             expected = DeepLink.Entity(entityUuid = notification.entityUuid, entityType = EntityType.TRANSLATION),
-            actual = DeepLink.deepLinks.first()
+            actual = DeepLink.deepLink.filterNotNull().first()
         )
     }
 
@@ -100,7 +101,7 @@ class PushProviderTest: TestCase() {
     @Test
     fun nonEntityNotificationClickSendsNoDeepLink() = runUnitTest {
         val received = mutableListOf<DeepLink>()
-        backgroundScope.launch(context = Dispatcher.Default) { DeepLink.deepLinks.collect { received.add(element = it) } }
+        backgroundScope.launch(context = Dispatcher.Default) { DeepLink.deepLink.filterNotNull().collect { received.add(element = it) } }
 
         listOf(FakeData.notification, PushPayload.Translations(), PushPayload.Sync(), PushPayload.Reset()).forEach {
             PushProvider.handleNotificationClick(pushPayload = it)
