@@ -680,6 +680,7 @@ class NavigationTest: TestCase() {
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
 
         appState = Application.State.UNAUTHENTICATED
+        waitForIdle()
         waitUntil { router.backStack.toList() == listOf(Screen.Home, Screen.Login) }
 
         DeepLink.send(deepLink = DeepLink.Entity(entityUuid = uuid, entityType = EntityType.BUILDING))
@@ -687,6 +688,7 @@ class NavigationTest: TestCase() {
         assertEquals(expected = listOf(Screen.Home, Screen.Login), actual = router.backStack.toList())
 
         appState = Application.State.AUTHENTICATED
+        waitForIdle()
         waitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.BuildingList, Screen.BuildingDetail(uuid = uuid.toString())) }
         assertEquals(expected = listOf(Screen.Home, Screen.Login), actual = router.backStack.toList())
     }

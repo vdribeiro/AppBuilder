@@ -6,8 +6,10 @@ import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
+import com.app.builder.data.storage.AppFile
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.ui.component.user.userFilterDefaults
 import com.app.builder.ui.navigation.Screen
 
 class UserListScreenStoreTest: TestCase() {
@@ -57,6 +59,7 @@ class UserListScreenStoreTest: TestCase() {
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
         useCases.accountUseCases.createAccount(registrationForm = FakeData.registrationForm)
+        AppFile.UserPreferences.save { userFilterDefaults }
         router.navigate(screen = Screen.UserList)
 
         val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases) }

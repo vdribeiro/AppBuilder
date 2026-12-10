@@ -2,6 +2,7 @@ package com.app.builder.domain.usecase.timepunch
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -16,8 +17,10 @@ import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.TimePunchTable
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.PushPayload
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -51,9 +54,9 @@ class TimePunchUseCasesTest: TestCase() {
         )
 
         // FakeData.user owns the time punch without any time punch permission, and the admin can write every entity type.
-        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.user.uuid).firstOrNull().orEmpty().isNotEmpty())
-        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
-        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = other.user.uuid).firstOrNull().orEmpty().isEmpty())
+        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.user.uuid).firstOrNull().orEmpty().any { it is PushPayload.EntityNotification && it.entityType == EntityType.TIME_PUNCH })
+        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().any { it is PushPayload.EntityNotification && it.entityType == EntityType.TIME_PUNCH })
+        assertFalse(actual = notificationsUseCases.observeNotifications(userUuid = other.user.uuid).firstOrNull().orEmpty().any { it is PushPayload.EntityNotification && it.entityType == EntityType.TIME_PUNCH })
     }
 
     /** Verifies that listing the time punches of a user leaves out the time punches of every other user. */

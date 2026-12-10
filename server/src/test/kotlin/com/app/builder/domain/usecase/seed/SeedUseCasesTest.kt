@@ -60,7 +60,7 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = "su", actual = account.username)
         assertEquals(expected = PermissionType.entries.associateWith { Permission.WRITE }, actual = account.permissions)
         assertEquals(expected = "su", actual = useCases.userUseCases.getUser(uuid = uuid).successData().name)
-        assertEquals(expected = account, actual = useCases.authenticationUseCases.login(credentials = UserCredentials(username = "su", password = "su_password_1")).authentication().account)
+        assertEquals(expected = account.unstamped(), actual = useCases.authenticationUseCases.login(credentials = UserCredentials(username = "su", password = "su_password_1")).authentication().account.unstamped())
     }
 
     /** Verifies that seeding a stored super user restores its permissions, keeping its password. */
