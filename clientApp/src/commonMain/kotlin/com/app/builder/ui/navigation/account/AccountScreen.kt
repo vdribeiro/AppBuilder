@@ -32,6 +32,7 @@ import com.app.builder.ui.store.previewStore
 /**
  * The Account Screen, showing the login account of a user: its username and its permissions.
  * The delete toggle of the action bar disables the account and activates it again.
+ * On the current user's own account the permissions cannot be edited and there is no delete toggle.
  *
  * @param sessionStore The session store shared by every screen.
  * @param store Provides the account state and receives its actions.
@@ -66,7 +67,7 @@ fun AccountScreen(
                 onCancelClick = if (state.editing) {
                     { store.send(action = AccountScreenAction.Cancel) }
                 } else null,
-                onDeleteClick = if (stored && !state.editing) {
+                onDeleteClick = if (stored && !state.editing && !state.own) {
                     { store.send(action = if (it) AccountScreenAction.Delete else AccountScreenAction.Restore) }
                 } else null,
             )
@@ -84,6 +85,7 @@ fun AccountScreen(
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             AccountCard(
                 enabled = state.editing && state.accountWritable,
+                permissionsEnabled = state.editing && state.accountWritable && !state.own,
                 name = user?.name,
                 avatar = user?.avatar?.let { Image(url = it) },
                 username = account?.username,

@@ -3,6 +3,8 @@ package com.app.builder.ui.component.user
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -12,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.User
+import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
@@ -34,9 +37,37 @@ import com.app.builder.ui.store.previewStore
  * @param single Whether at most one user is ticked.
  * @return The user picker store.
  */
-internal fun userLinkPickerStore(userUseCases: UserUseCases, single: Boolean = false): LinkPickerStore<User, UserItem> = LinkPickerStore(
+internal fun userLinkPickerStore(userUseCases: UserUseCases, single: Boolean = false): LinkPickerStore<User, UserItem> =
+    userLinkPickerStore(candidates = userUseCases.observeUsers().map { users -> users.filter { it.deletedAt == null } }, single = single)
+
+/**
+ * Creates the store of an account picker, picking from every user that is not deleted and has an active account, with the user list filters.
+ * A picked user's uuid identifies their account.
+ *
+ * @param userUseCases Use cases used to observe every user.
+ * @param accountUseCases Use cases used to observe every account.
+ * @param single Whether at most one user is ticked.
+ * @return The account picker store.
+ */
+internal fun accountLinkPickerStore(userUseCases: UserUseCases, accountUseCases: AccountUseCases, single: Boolean = false): LinkPickerStore<User, UserItem> =
+    userLinkPickerStore(
+        candidates = combine(flow = userUseCases.observeUsers(), flow2 = accountUseCases.observeAccounts()) { users, accounts ->
+            val active = accounts.filter { it.deletedAt == null }.mapTo(destination = mutableSetOf()) { it.userUuid }
+            users.filter { it.deletedAt == null && it.uuid in active }
+        },
+        single = single
+    )
+
+/**
+ * Creates the store of a user picker, picking from [candidates], with the user list filters.
+ *
+ * @param candidates The users that can be picked.
+ * @param single Whether at most one user is ticked.
+ * @return The user picker store.
+ */
+private fun userLinkPickerStore(candidates: Flow<List<User>>, single: Boolean): LinkPickerStore<User, UserItem> = LinkPickerStore(
     state = LinkPickerState(filters = userFilterDefaults),
-    candidates = userUseCases.observeUsers().map { users -> users.filter { it.deletedAt == null } },
+    candidates = candidates,
     filters = flow { emitAll(flow = AppFile.UserPreferences.cache().map { it ?: userFilterDefaults }) },
     uuid = { it.uuid },
     single = single,

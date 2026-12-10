@@ -33,7 +33,7 @@ class AccountScreenStore(
     }
 
     /**
-     * Observes whether the current user can edit accounts, the user with [userUuid] and its account, ignoring the changes to the account while it's being edited.
+     * Observes whether the current user can edit accounts and owns the account, the user with [userUuid] and its account, ignoring the changes to the account while it's being edited.
      *
      * @return The [Job] representing this execution.
      */
@@ -47,7 +47,7 @@ class AccountScreenStore(
 
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
             val accountWritable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) ?: false
-            updateState { it.copy(accountWritable = accountWritable) }
+            updateState { it.copy(accountWritable = accountWritable, own = account?.userUuid == uuid) }
         }
 
         userUseCases.observeUser(uuid = uuid).observe(id = "user") { user ->
@@ -65,7 +65,7 @@ class AccountScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is AccountScreenAction.ChangeUsername -> updateState { it.copy(account = it.account?.copy(username = action.username)) }
-            is AccountScreenAction.TogglePermission -> updateState { current ->
+            is AccountScreenAction.TogglePermission -> if (!state.own) updateState { current ->
                 current.copy(account = current.account?.let { it.copy(permissions = it.permissions.withPermission(permission = action.permission)) })
             }
 
@@ -101,7 +101,7 @@ class AccountScreenStore(
     }
 
     /**
-     * Disables the stored account by setting its deletion time, or activates it again by clearing it, and keeps viewing it.
+     * Disables the stored account by setting its deletion time, or activates it again by clearing it, and keeps viewing it. The current user's own account is left as it is.
      * It needs a connection, so a message is shown when it fails.
      *
      * @param state Account Screen state at the time the change was requested.
@@ -110,6 +110,7 @@ class AccountScreenStore(
      */
     private fun setDisabled(state: AccountScreenState, disabled: Boolean): Job = launch(id = "setDisabled") {
         val account = state.savedAccount ?: return@launch
+        if (state.own) return@launch
         val now = now()
         val saved = accountUseCases.updateAccount(account = account.copy(deletedAt = now.takeIf { disabled }, modifiedAt = now)) ?: run {
             updateState { it.copy(message = "account_unable_to_save") }

@@ -39,6 +39,7 @@ sealed interface AccountScreenAction {
  * @property account The account being viewed or edited, or `null` while it's still loading or when the user has none.
  * @property savedAccount The stored account, or `null` while it's still loading or when the user has none.
  * @property accountWritable Whether the current user can edit accounts.
+ * @property own Whether the account belongs to the current user, whose permissions and disabled state cannot be changed.
  * @property editing Whether the account is being edited, which stops it from following the stored account.
  * @property message Translation key of the message shown to the user, or null when there is nothing to report.
  */
@@ -47,6 +48,7 @@ data class AccountScreenState(
     val account: Account? = null,
     val savedAccount: Account? = null,
     val accountWritable: Boolean = false,
+    val own: Boolean = false,
     val editing: Boolean = false,
     val message: String? = null,
 )
