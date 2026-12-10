@@ -3,14 +3,17 @@ package com.app.builder.ui.navigation
 import kotlin.uuid.Uuid
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.Application
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.ui.LocalApplicationState
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.lifecycle.HostViewModelStoreOwner
 import com.app.builder.ui.navigation.audio.audioProvider
@@ -151,57 +154,71 @@ fun AuthenticatedNavigation(
     }
 }
 
-/** Applies each deep link to the current router. A deep link sent before this is composed is applied once it is. */
+/**
+ * Applies the pending deep link to the current router, according to [LocalApplicationState].
+ * While authenticated, the deep link is consumed and replaces the backstack with the screens leading to its entity.
+ * While unauthenticated, the deep link opens the login screen when the login flag is on. It stays pending to be applied once authenticated, unless it is an account link, which is consumed.
+ * In any other state the deep link stays pending.
+ */
 @Composable
 fun DeepLinks() {
+    val appState = LocalApplicationState.current
     val router = LocalRouter.current
-    LaunchedEffect(key1 = router) {
-        DeepLink.deepLinks.collect { deepLink ->
-            when (deepLink) {
-                is DeepLink.Entity -> setBackStack(
-                    router = router,
-                    entityType = deepLink.entityType,
-                    entityUuid = deepLink.entityUuid
-                )
+    val pending by DeepLink.deepLink.collectAsState()
+    LaunchedEffect(key1 = router, key2 = appState, key3 = pending) {
+        val deepLink = pending ?: return@LaunchedEffect
+        when (appState) {
+            Application.State.AUTHENTICATED -> {
+                DeepLink.consume(deepLink = deepLink)
+                val backStack = when (deepLink) {
+                    is DeepLink.Entity -> toBackStack(entityType = deepLink.entityType, entityUuid = deepLink.entityUuid)
+                }
+                if (backStack.isNotEmpty()) router.set(screens = backStack)
             }
+
+            Application.State.UNAUTHENTICATED -> {
+                val isAccount = when (deepLink) {
+                    is DeepLink.Entity -> deepLink.entityType == EntityType.ACCOUNT
+                }
+                if (isAccount) DeepLink.consume(deepLink = deepLink)
+                if (ClientFlags.value.login) router.navigate(screen = Screen.Login, option = Router.NavOption.IGNORE)
+            }
+
+            Application.State.INACTIVE,
+            Application.State.LOADING -> Unit
         }
     }
 }
 
 /**
- * Converts entity information to a synthetic backstack.
+ * Returns the screens of an authenticated session leading to an entity, from the first to the last, or none when it has no screen.
  *
- * @param router Navigation router to set the synthetic backstack.
  * @param entityType The domain type of the entity.
  * @param entityUuid The unique UUID of the entity.
  */
-private fun setBackStack(
-    router: Router,
+private fun toBackStack(
     entityType: EntityType,
     entityUuid: Uuid?
-) {
-    val backStack = when (entityType) {
-        EntityType.CLIENT_FLAG,
-        EntityType.CLIENT_CONFIG,
-        EntityType.SERVER_FLAG,
-        EntityType.SERVER_CONFIG -> listOf(Screen.Configs)
+): List<Screen> = when (entityType) {
+    EntityType.CLIENT_FLAG,
+    EntityType.CLIENT_CONFIG,
+    EntityType.SERVER_FLAG,
+    EntityType.SERVER_CONFIG -> listOf(Screen.Configs)
 
-        EntityType.REGISTRY -> buildList { add(Screen.RegistryList); entityUuid?.let { add(Screen.RegistryDetail(uuid = it.toString())) } }
-        EntityType.NOTIFICATION -> listOf(Screen.Push)
-        EntityType.TRANSLATION -> listOf(Screen.Translations)
-        EntityType.ACCOUNT -> buildList { add(Screen.Login) }
-        EntityType.USER -> buildList { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())) } }
-        EntityType.DEVICE_LOCATION -> buildList { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
-        EntityType.TIME_PUNCH -> buildList { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }
-        EntityType.TASK -> buildList { add(Screen.TaskList); entityUuid?.let { add(Screen.TaskDetail(uuid = it.toString())) } }
-        EntityType.FILE -> emptyList()
-        EntityType.BUILDING -> buildList { add(Screen.BuildingList); entityUuid?.let { add(Screen.BuildingDetail(uuid = it.toString())) } }
-        EntityType.EQUIPMENT -> buildList { add(Screen.EquipmentList); entityUuid?.let { add(Screen.EquipmentDetail(uuid = it.toString())) } }
-        EntityType.MATERIAL -> buildList { add(Screen.MaterialList); entityUuid?.let { add(Screen.MaterialDetail(uuid = it.toString())) } }
-        EntityType.BUILDING_EQUIPMENT -> listOf(Screen.BuildingList)
-        EntityType.BUILDING_MATERIAL -> listOf(Screen.BuildingList)
-        EntityType.BUILDING_USER -> listOf(Screen.BuildingList)
-        EntityType.EQUIPMENT_USER -> listOf(Screen.EquipmentList)
-    }
-    if (backStack.isNotEmpty()) router.set(screens = backStack)
+    EntityType.REGISTRY -> buildList { add(Screen.RegistryList); entityUuid?.let { add(Screen.RegistryDetail(uuid = it.toString())) } }
+    EntityType.NOTIFICATION -> listOf(Screen.Push)
+    EntityType.TRANSLATION -> listOf(Screen.Translations)
+    EntityType.ACCOUNT -> buildList { add(Screen.Login) }
+    EntityType.USER -> buildList { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())) } }
+    EntityType.DEVICE_LOCATION -> buildList { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
+    EntityType.TIME_PUNCH -> buildList { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }
+    EntityType.TASK -> buildList { add(Screen.TaskList); entityUuid?.let { add(Screen.TaskDetail(uuid = it.toString())) } }
+    EntityType.FILE -> emptyList()
+    EntityType.BUILDING -> buildList { add(Screen.BuildingList); entityUuid?.let { add(Screen.BuildingDetail(uuid = it.toString())) } }
+    EntityType.EQUIPMENT -> buildList { add(Screen.EquipmentList); entityUuid?.let { add(Screen.EquipmentDetail(uuid = it.toString())) } }
+    EntityType.MATERIAL -> buildList { add(Screen.MaterialList); entityUuid?.let { add(Screen.MaterialDetail(uuid = it.toString())) } }
+    EntityType.BUILDING_EQUIPMENT -> listOf(Screen.BuildingList)
+    EntityType.BUILDING_MATERIAL -> listOf(Screen.BuildingList)
+    EntityType.BUILDING_USER -> listOf(Screen.BuildingList)
+    EntityType.EQUIPMENT_USER -> listOf(Screen.EquipmentList)
 }
