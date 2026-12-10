@@ -243,6 +243,7 @@ class NavigationTest: TestCase() {
             Screen.EasterEggGame(game = MiniGame.STACKER),
             Screen.RegistryList,
             Screen.UserDetail(uuid = uuid().toString(), new = true),
+            Screen.Account(uuid = FakeData.adminUser.uuid.toString()),
             Screen.TimePunchList,
             Screen.TimePunchDetail(uuid = uuid().toString(), new = true),
             Screen.BuildingList,

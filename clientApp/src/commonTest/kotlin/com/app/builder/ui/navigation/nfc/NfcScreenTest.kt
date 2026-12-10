@@ -28,6 +28,7 @@ import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -38,6 +39,7 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.LinkPickerStore
 import com.app.builder.ui.component.list.BuildingItem
+import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.material.materialLinkPickerStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
@@ -96,10 +98,12 @@ class NfcScreenTest: TestCase() {
      *
      * @property store The NFC screen store.
      * @property buildingPickerStore The building picker store.
+     * @property accountPickerStore The account picker store.
      */
     private data class NfcStores(
         val store: NfcScreenStore,
         val buildingPickerStore: LinkPickerStore<Building, BuildingItem>,
+        val accountPickerStore: LinkPickerStore<User, UserItem>,
     )
 
     /**
@@ -161,7 +165,7 @@ class NfcScreenTest: TestCase() {
                 )
             }
         }
-        return NfcStores(store = store, buildingPickerStore = buildingPickerStore)
+        return NfcStores(store = store, buildingPickerStore = buildingPickerStore, accountPickerStore = accountPickerStore)
     }
 
     /**
@@ -253,13 +257,14 @@ class NfcScreenTest: TestCase() {
             NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH),
             NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = "https://example.com"),
             NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = "application/example", content = "Hello"),
+            NfcRecord.Login(userUuid = FakeData.adminUser.uuid),
         )
 
         onNodeWithText(text = "nfc_scan_start").performClick()
         waitUntil { nfcController.state.value == NfcController.State.Scanning }
         nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "tag", records = records, contents = records.map { NfcContent(type = "mime", value = "") })))
 
-        val description = "nfc_tag_action_open_list\nnfc_tag_action_open\nnfc_tag_action_upsert\nnfc_tag_action_upsert\nnfc_tag_action_uri\nnfc_tag_action_mime"
+        val description = "nfc_tag_action_open_list\nnfc_tag_action_open\nnfc_tag_action_upsert\nnfc_tag_action_upsert\nnfc_tag_action_uri\nnfc_tag_action_mime\nnfc_tag_action_login"
         waitUntil { onAllNodes(matcher = hasText(text = description)).fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -398,6 +403,29 @@ class NfcScreenTest: TestCase() {
         waitUntil { store.state.entity == null }
         onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any")
         onNodeWithTag(testTag = "nfc_entity_clear").assertDoesNotExist()
+    }
+
+    /** Verifies that a login instruction acts on an account, picked in the account picker and confirmed, and is written for the user of that account. */
+    @Test
+    fun writeLoginForPickedAccount() = runUITest {
+        val nfcController = FakeNfcController(available = true)
+        val [store, _, accountPickerStore] = setUpScreen(nfcController = nfcController)
+        val user = FakeData.adminUser
+
+        openWriteTab(store = store)
+        onNodeWithText(text = "nfc_record_login").performClick()
+        waitUntil { store.state.kind == NfcRecordKind.LOGIN && store.state.entityType == EntityType.ACCOUNT }
+        waitUntil { accountPickerStore.state.items.any { it.uuid == user.uuid.toString() } }
+        onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_account").performClick()
+        waitUntil { accountPickerStore.state.open }
+        onNodeWithTag(testTag = "user_row_${accountPickerStore.state.items.indexOfFirst { it.uuid == user.uuid.toString() }}").performClick()
+        waitUntil { accountPickerStore.state.picked.toSet() == setOf(element = user.uuid) }
+        onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "user_picker"))).performClick()
+        waitUntil { !accountPickerStore.state.open && store.state.entity?.uuid == user.uuid }
+
+        onNodeWithTag(testTag = "nfc_write_tag").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Login(userUuid = user.uuid))), actual = nfcController.written)
     }
 
     /** Verifies that a custom link can only be written once it is typed, and is written as a link record. */

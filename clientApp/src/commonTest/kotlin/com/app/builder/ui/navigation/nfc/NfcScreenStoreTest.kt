@@ -202,6 +202,18 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = tag, actual = store.stateFlow.value.tag)
     }
 
+    /** Verifies that changing back to the open instruction keeps the entity type of the create instruction. */
+    @Test
+    fun changeKindKeepsTheEntityType() = runUnitTest {
+        val store = store()
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
+        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.UPSERT))
+
+        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.OPEN))
+
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.BUILDING), actual = store.stateFlow.value.record)
+    }
+
     /** Verifies that the create instruction acts on the entity type alone, clearing the picked entity. */
     @Test
     fun changeKind() = runUnitTest {

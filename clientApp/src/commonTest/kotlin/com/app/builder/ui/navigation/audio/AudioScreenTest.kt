@@ -29,9 +29,16 @@ import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
 
-/** Reports itself as available so the screen renders its controls, without reaching any platform media API. */
+/** Reports itself as available so the screen renders its controls and records the tracks it is asked to skip to, without reaching any platform media API. */
 private class FakeMusicPlayer: MusicPlayer() {
+    /** The track indexes skipped to so far. */
+    val skipped = mutableListOf<Int>()
+
     override val available: Boolean = true
+
+    override fun platformSkip(key: String, index: Int, playing: Boolean) {
+        skipped.add(element = index)
+    }
 }
 
 /** Reports itself as available and records the sounds it is asked to play, without reaching any platform media API. */
@@ -62,7 +69,7 @@ class AudioScreenTest: TestCase() {
         onNode(matcher = hasScrollToNodeAction() and hasAnyAncestor(matcher = hasTestTag(testTag = "audio_list"))).performScrollToNode(matcher = hasText(text = text))
     }
 
-    /** Verifies that the audio screen renders its bars, track list and loaded playlist, that its current track and transport controls follow the player's state, and that a sound button plays its sound. */
+    /** Verifies that the audio screen renders its bars, track list and loaded playlist, that its current track and transport controls follow the player's state, that the next and previous buttons skip tracks, and that a sound button plays its sound. */
     @Test
     fun audioScreen() = runUITest {
         val authenticatedUseCases = dependency.get()
@@ -116,6 +123,11 @@ class AudioScreenTest: TestCase() {
         onNodeWithText(text = "audio_stop").assertIsEnabled()
         onNodeWithText(text = "audio_previous").assertIsEnabled()
         onNodeWithText(text = "audio_next").assertIsEnabled()
+
+        // Skipping: the single track of the playlist is both its next and its previous track.
+        onNodeWithText(text = "audio_next").performClick()
+        onNodeWithText(text = "audio_previous").performClick()
+        waitUntil { musicPlayer.skipped == listOf(0, 0) }
 
         // Paused: playback can resume or be stopped.
         onNodeWithText(text = "audio_pause").performClick()

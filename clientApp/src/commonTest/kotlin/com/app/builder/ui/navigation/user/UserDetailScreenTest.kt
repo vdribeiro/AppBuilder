@@ -406,6 +406,7 @@ class UserDetailScreenTest: TestCase() {
 
         store.send(action = UserDetailScreenAction.Save)
         waitUntil(timeoutMillis = 10_000) { store.state.message == "password_too_short" }
+        onNodeWithText(text = "password_too_short").assertIsDisplayed()
 
         assertTrue(actual = store.state.editing)
         assertTrue(actual = store.state.new)

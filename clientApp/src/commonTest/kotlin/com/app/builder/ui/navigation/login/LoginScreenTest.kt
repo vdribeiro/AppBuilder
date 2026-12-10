@@ -116,7 +116,7 @@ class LoginScreenTest: TestCase() {
         onNodeWithContentDescription(label = "text_field_show_password").assertIsDisplayed()
     }
 
-    /** Verifies that a login refused as a disabled account, refused as rate limited, or left without an answer shows why. */
+    /** Verifies that a login refused as a disabled account, refused as rate limited, answered with a server error, or left without an answer shows why. */
     @Test
     fun loginFailureMessages() = runUnitTest {
         val authenticationUseCases = dependency.get()
@@ -126,7 +126,7 @@ class LoginScreenTest: TestCase() {
         val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
         store.send(action = LoginScreenAction.UpdatePassword(password = "password"))
 
-        listOf("disabled_user" to "login_account_disabled", "rate_limited_user" to "login_too_many_attempts").forEach { (username, message) ->
+        listOf("disabled_user" to "login_account_disabled", "rate_limited_user" to "login_too_many_attempts", "failing_user" to "login_failed").forEach { (username, message) ->
             store.send(action = LoginScreenAction.UpdateUsername(username = username))
             store.send(action = LoginScreenAction.Submit)
 

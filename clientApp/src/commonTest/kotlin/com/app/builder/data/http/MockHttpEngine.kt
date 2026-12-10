@@ -112,6 +112,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                         authentication != null -> respondMock(content = encode(value = authentication))
                         credentials.username == DISABLED_USERNAME -> respondMock(status = HttpStatusCode.Forbidden)
                         credentials.username == RATE_LIMITED_USERNAME -> respondMock(status = HttpStatusCode.TooManyRequests)
+                        credentials.username == FAILING_USERNAME -> respondMock(status = HttpStatusCode.InternalServerError)
                         else -> respondMock(status = HttpStatusCode.Unauthorized)
                     }
                 }
@@ -267,3 +268,6 @@ private const val DISABLED_USERNAME = "disabled_user"
 
 /** A username the mock server answers as rate limited. */
 private const val RATE_LIMITED_USERNAME = "rate_limited_user"
+
+/** A username the mock server answers with a server error. */
+private const val FAILING_USERNAME = "failing_user"
