@@ -16,6 +16,7 @@ import androidx.navigation3.runtime.NavKey
 import com.app.builder.core.platform.OS
 import com.app.builder.core.platform.platform
 import com.app.builder.test.TestCase
+import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy
 
 class RoutingTest: TestCase() {
 
@@ -37,6 +38,24 @@ class RoutingTest: TestCase() {
 
         onNodeWithText(text = "First Screen").assertDoesNotExist()
         onNodeWithText(text = "Second Screen").assertExists()
+    }
+
+    /** Verifies that going back to a list is rendered when the same list is lower in the back stack below one of its details. */
+    @Test
+    fun backToAListBelowItsDetailIsRendered() = runUITest {
+        router.navigate(screen = FakeScreen.First)
+        setUI { Navigation(entryProviderScope = { registerFakeScreens() }) }
+        waitForIdle()
+
+        listOf(FakeScreen.List, FakeScreen.Detail, FakeScreen.List, FakeScreen.Second).forEach { screen ->
+            router.navigate(screen = screen)
+            waitForIdle()
+        }
+        router.back()
+        waitForIdle()
+
+        assertEquals(expected = listOf<NavKey>(FakeScreen.First, FakeScreen.List, FakeScreen.Detail, FakeScreen.List), actual = router.backStack.toList())
+        onNodeWithText(text = "List Screen").assertExists()
     }
 
     /** Shows the fallback screen in place of an unregistered screen, keeping the back stack. */
@@ -135,6 +154,8 @@ class RoutingTest: TestCase() {
     private fun EntryProviderScope<NavKey>.registerFakeScreens() {
         entry<FakeScreen.First> { BasicText(text = "First Screen") }
         entry<FakeScreen.Second> { BasicText(text = "Second Screen") }
+        entry<FakeScreen.List>(metadata = ListDetailSceneStrategy.list(group = "fake")) { BasicText(text = "List Screen") }
+        entry<FakeScreen.Detail>(metadata = ListDetailSceneStrategy.detail(group = "fake")) { BasicText(text = "Detail Screen") }
     }
 
     /** A fake screen fixture used to exercise routing. */
@@ -146,6 +167,12 @@ class RoutingTest: TestCase() {
         /** A fake screen fixture representing the second registered screen. */
         @Serializable
         data object Second: FakeScreen
+        /** A fake screen fixture representing the list of a group. */
+        @Serializable
+        data object List: FakeScreen
+        /** A fake screen fixture representing a detail of the group of [List]. */
+        @Serializable
+        data object Detail: FakeScreen
         /** A fake screen fixture representing a screen with no registered entry. */
         @Serializable
         data object Unregistered: FakeScreen

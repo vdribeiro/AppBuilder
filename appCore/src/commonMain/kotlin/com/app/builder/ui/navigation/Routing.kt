@@ -36,10 +36,11 @@ import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy
 val LocalRouter: ProvidableCompositionLocal<Router> = staticCompositionLocalOf { NoOpRouter() }
 
 /**
- * The transition between scenes: a fade lasting one millisecond, which is not noticeable.
- * [NavDisplay] forgets the scenes it has rendered only when a transition finishes, and a transition of no duration never does, leaving a scene that is no longer shown to keep an entry from being rendered where it is shown.
+ * The transition between scenes: a fade lasting two frames at 60 Hz, about 34 milliseconds, which is not noticeable.
+ * [NavDisplay] forgets the scenes it has rendered only when it observes a transition finishing.
+ * It observes none for a transition of no duration, leaving a scene that is no longer shown to keep an entry from being rendered where it is shown.
  */
-private val shortestTransition: ContentTransform = fadeIn(animationSpec = tween(durationMillis = 1)) togetherWith fadeOut(animationSpec = tween(durationMillis = 1))
+private val shortestTransition: ContentTransform = fadeIn(animationSpec = tween(durationMillis = 34)) togetherWith fadeOut(animationSpec = tween(durationMillis = 34))
 
 /**
  * Hosts the application navigation stack and renders the active screen.

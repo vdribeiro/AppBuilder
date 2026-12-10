@@ -70,7 +70,7 @@ fun SequenceGame(
     LaunchedEffect(key1 = playing, key2 = sequence.size) {
         if (!playing) return@LaunchedEffect
         accepting = false
-        delay(timeMillis = 600L)
+        delay(timeMillis = 1_200L)
         sequence.forEach { cell ->
             lit = cell
             playNotes[cell]()
