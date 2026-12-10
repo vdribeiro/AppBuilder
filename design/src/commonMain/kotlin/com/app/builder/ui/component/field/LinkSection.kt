@@ -175,6 +175,10 @@ private fun LinkSectionPreview() = Preview {
         )
         LinkSection(label = "building_equipments")
         LinkSection(
+            label = "building_equipments",
+            items = persistentListOf(LinkItem(name = "Air Compressor"), LinkItem(name = "Old Boiler", deleted = true)),
+        )
+        LinkSection(
             label = "building_materials",
             items = persistentListOf(LinkItem(name = "Copper Cable", extra = LinkExtra.Number(value = "12")), LinkItem(name = "Cement", extra = LinkExtra.Number(value = "3"))),
         )

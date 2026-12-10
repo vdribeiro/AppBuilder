@@ -27,7 +27,6 @@ class NavigationTest: TestCase() {
                 equipments = true,
                 materials = true,
                 buildings = true,
-                users = true,
                 registries = true,
                 deviceLocations = true,
                 notifications = true,

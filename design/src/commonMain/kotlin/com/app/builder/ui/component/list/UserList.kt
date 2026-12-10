@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.core.security.uuid
+import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.image.Avatar
 import com.app.builder.ui.core.image.Icon
@@ -109,6 +110,12 @@ data class UserItem(
 @PreviewLightDark
 @Composable
 private fun UserListPreview() = Preview {
+    InjectTranslations(
+        translations = mapOf(
+            "user_account" to "Account",
+            "user_account_inactive" to "Account inactive",
+        )
+    )
     UserList(
         items = persistentListOf(
             UserItem(
@@ -117,7 +124,11 @@ private fun UserListPreview() = Preview {
             ),
             UserItem(
                 name = "Jane Doe",
-                selected = true
+                selected = true,
+                account = false
+            ),
+            UserItem(
+                name = "John Roe"
             )
         )
     )

@@ -31,7 +31,7 @@ class TaskListScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, scheduler = true, tasks = true, buildings = true, equipments = true, materials = true, users = true) }
+        ClientFlags.set { it.copy(http = true, scheduler = true, tasks = true, buildings = true, equipments = true, materials = true) }
     }
 
     /** Verifies that the task list displays a seeded task and that tapping its card navigates to its detail screen. */

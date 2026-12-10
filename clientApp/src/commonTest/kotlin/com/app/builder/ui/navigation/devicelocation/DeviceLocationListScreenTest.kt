@@ -46,7 +46,7 @@ class DeviceLocationListScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, scheduler = true, deviceLocations = true, timePunches = true, tasks = true, buildings = true, equipments = true, materials = true, users = true) }
+        ClientFlags.set { it.copy(http = true, scheduler = true, deviceLocations = true, timePunches = true, tasks = true, buildings = true, equipments = true, materials = true) }
     }
 
     /**

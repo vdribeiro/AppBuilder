@@ -49,7 +49,7 @@ class UserListScreenStoreTest: TestCase() {
         assertEquals(expected = listOf(Screen.UserList, Screen.UserDetail(uuid = userUuid)), actual = router.backStack.toList())
     }
 
-    /** Verifies that the users with an account are listed with it while the accounts client feature flag is on, and without it while the flag is off. */
+    /** Verifies that a user with an account is listed with it. */
     @Test
     fun accountsAreListedWithTheirUsers() = runUnitTest {
         val useCases = dependency.get()
@@ -60,11 +60,8 @@ class UserListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.UserList)
 
         val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases) }
-        val withoutAccounts = store.stateFlow.first { state -> state.users.any { it.uuid == FakeData.user.uuid.toString() } }
-        assertEquals(expected = null, actual = withoutAccounts.users.first { it.uuid == FakeData.user.uuid.toString() }.account)
+        val state = store.stateFlow.first { state -> state.users.any { it.uuid == FakeData.user.uuid.toString() && it.account != null } }
 
-        ClientFlags.set { it.copy(accounts = true) }
-        val withAccounts = store.stateFlow.first { state -> state.users.any { it.uuid == FakeData.user.uuid.toString() && it.account != null } }
-        assertEquals(expected = true, actual = withAccounts.users.first { it.uuid == FakeData.user.uuid.toString() }.account)
+        assertEquals(expected = true, actual = state.users.first { it.uuid == FakeData.user.uuid.toString() }.account)
     }
 }

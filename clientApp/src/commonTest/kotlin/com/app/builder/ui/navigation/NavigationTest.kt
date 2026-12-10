@@ -46,7 +46,6 @@ class NavigationTest: TestCase() {
                 help = true,
                 easterEggs = true,
                 design = true,
-                users = true,
                 locationCapture = true,
                 deviceLocations = true,
                 nfc = true,

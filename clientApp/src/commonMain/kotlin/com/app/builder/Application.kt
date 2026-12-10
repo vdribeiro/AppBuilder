@@ -398,8 +398,10 @@ object Application {
      */
     internal suspend fun Dependency.UserGraph.sync(flags: ClientFlags = ClientFlags.value, previous: ClientFlags? = null) {
         Telemetry.info(tag = TAG, message = "Requesting sync for user ${account.userUuid}")
-        if (flags.users && previous?.users != true) repositories.userRepository.syncUsers()
-        if (flags.accounts && previous?.accounts != true) repositories.accountRepository.syncAccounts()
+        if (previous == null) {
+            repositories.userRepository.syncUsers()
+            repositories.accountRepository.syncAccounts()
+        }
         if (flags.registries && previous?.registries != true) repositories.registryRepository.syncRegistries()
         if (flags.tasks && previous?.tasks != true) repositories.taskRepository.syncTasks()
         if (flags.timePunches && previous?.timePunches != true) repositories.timePunchRepository.syncTimePunches()

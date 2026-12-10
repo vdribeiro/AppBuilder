@@ -87,7 +87,7 @@ class NfcScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, scheduler = true, nfc = true, tasks = true, buildings = true, equipments = true, materials = true, users = true) }
+        ClientFlags.set { it.copy(http = true, scheduler = true, nfc = true, tasks = true, buildings = true, equipments = true, materials = true) }
     }
 
     /**

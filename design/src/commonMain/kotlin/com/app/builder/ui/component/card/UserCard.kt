@@ -13,6 +13,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
+import com.app.builder.ui.component.field.LinkItem
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.field.MetadataSection
 import com.app.builder.ui.component.field.TextField
@@ -91,17 +92,21 @@ private fun UserCardPreview() = Preview {
         translations = mapOf(
             "user_name" to "Name",
             "user_modified_at" to "Modified At",
+            "user_account" to "Account",
+            "user_link_account" to "Create account",
         )
     )
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         UserCard(
             enabled = false,
             name = "Vitor Ribeiro",
-            modifiedAt = "2026-11-04T10:00:00Z"
+            modifiedAt = "2026-11-04T10:00:00Z",
+            links = { LinkSection(label = "user_account", items = persistentListOf(LinkItem(name = "vribeiro"))) }
         )
         UserCard(
             enabled = true,
             name = "Vitor Ribeiro",
+            links = { LinkSection(label = "user_account", editing = true, linkLabel = "user_link_account", onLinkClick = {}) }
         )
     }
 }

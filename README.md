@@ -421,7 +421,7 @@ The follow-up fetch is gated by the `pushSync` flag, separately from the push ch
 A `PushPayload.Sync`, sent from the Notifications screen, asks a device to sync everything rather than one entity. It shows no notification.
 
 1. The client queues the `GET` jobs for the feature flags, the remote configs and the translations. These are fetched as the guest, so they run even with nobody logged in.
-2. It then queues the collection sync of every entity whose client flag is on, as a delta from each watermark.
+2. It then queues the collection sync of the users, the accounts and every entity whose client flag is on, as a delta from each watermark.
 3. The data synced is that of the user the payload targets, if their account is stored on the device, or of the logged-in user for a broadcast. With no such user, step 2 is skipped.
 
 Unlike the entity fetch above, this sync ignores the `pushSync` flag: it is sent on purpose by an administrator.

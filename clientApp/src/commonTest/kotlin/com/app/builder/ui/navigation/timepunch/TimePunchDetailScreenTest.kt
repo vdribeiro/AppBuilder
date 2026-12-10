@@ -41,7 +41,7 @@ class TimePunchDetailScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, scheduler = true, timePunches = true, tasks = true, buildings = true, equipments = true, materials = true, users = true) }
+        ClientFlags.set { it.copy(http = true, scheduler = true, timePunches = true, tasks = true, buildings = true, equipments = true, materials = true) }
     }
 
     /** A manual time punch of the admin user, half a minute into its minute. */

@@ -13,6 +13,9 @@ import com.app.builder.ui.component.user.userFiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
+import com.app.builder.ui.navigation.account.AccountScreen
+import com.app.builder.ui.navigation.account.AccountScreenState
+import com.app.builder.ui.navigation.account.AccountScreenStore
 import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.detail
 import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.list
 
@@ -27,7 +30,7 @@ fun EntryProviderScope<NavKey>.userProvider(useCases: UseCases) {
         UserListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = userFiltersStore(),
-            store = viewModel { UserListScreenStore(router = router, state = UserListScreenState(), userUseCases = useCases.userUseCases) }
+            store = viewModel { UserListScreenStore(router = router, state = UserListScreenState(), userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases) }
         )
     }
     entry<Screen.UserDetail>(metadata = detail(group = "user")) {
@@ -50,6 +53,20 @@ fun EntryProviderScope<NavKey>.userProvider(useCases: UseCases) {
                     authenticationUseCases = useCases.authenticationUseCases,
                     userUuid = it.uuid,
                     new = it.new
+                )
+            }
+        )
+    }
+    entry<Screen.Account>(metadata = detail(group = "user")) {
+        AccountScreen(
+            sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
+            store = viewModel {
+                AccountScreenStore(
+                    state = AccountScreenState(),
+                    userUseCases = useCases.userUseCases,
+                    accountUseCases = useCases.accountUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases,
+                    userUuid = it.uuid
                 )
             }
         )

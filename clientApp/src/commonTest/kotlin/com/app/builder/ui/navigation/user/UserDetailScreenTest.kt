@@ -51,7 +51,7 @@ class UserDetailScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, scheduler = true, accounts = true, buildingUsers = true, equipmentUsers = true) }
+        ClientFlags.set { it.copy(http = true, scheduler = true, buildingUsers = true, equipmentUsers = true) }
     }
 
     /**
