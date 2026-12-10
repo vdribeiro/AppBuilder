@@ -63,6 +63,22 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = FakeData.adminAccount, actual = authenticationUseCases.observeCurrentAccount().firstOrNull())
     }
 
+    /** Verifies that the username of an account stored on this device is found, and that a user without a stored account has none. */
+    @Test
+    fun getUsername() = runUnitTest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+
+        assertNull(actual = authenticationUseCases.getUsername(userUuid = FakeData.adminUser.uuid))
+
+        authenticationUseCases.login(credentials = FakeData.adminCredentials)
+
+        assertEquals(expected = FakeData.adminAccount.username, actual = authenticationUseCases.getUsername(userUuid = FakeData.adminUser.uuid))
+        assertNull(actual = authenticationUseCases.getUsername(userUuid = Uuid.random()))
+    }
+
     /** Verifies that logging in offline against a pre-existing local session still resolves and observes the current user. */
     @Test
     fun loginOfflineAndObserveCurrentUser() = runUnitTest {

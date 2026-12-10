@@ -43,6 +43,7 @@ import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.component.task.taskLinkPickerStore
 import com.app.builder.ui.component.timepunch.timePunchLinkPickerStore
+import com.app.builder.ui.component.user.accountLinkPickerStore
 import com.app.builder.ui.component.user.userLinkPickerStore
 
 /**
@@ -131,6 +132,7 @@ class NfcScreenTest: TestCase() {
             )
         }
         val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
+        val accountPickerStore = store { accountLinkPickerStore(userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, single = true) }
         val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
         val equipmentFiltersStore = store { FiltersStore(state = FiltersState()) }
         val materialFiltersStore = store { FiltersStore(state = FiltersState()) }
@@ -154,6 +156,7 @@ class NfcScreenTest: TestCase() {
                     timePunchPickerStore = timePunchPickerStore,
                     userFiltersStore = userFiltersStore,
                     userPickerStore = userPickerStore,
+                    accountPickerStore = accountPickerStore,
                     store = store
                 )
             }

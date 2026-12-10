@@ -116,6 +116,19 @@ class LoginScreenTest: TestCase() {
         onNodeWithContentDescription(label = "text_field_show_password").assertIsDisplayed()
     }
 
+    /** Verifies that the username of the given user's account stored on this device is filled in. */
+    @Test
+    fun fillsInTheUsername() = runUnitTest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        authenticationUseCases.login(credentials = FakeData.adminCredentials)
+
+        val store = store { LoginScreenStore(state = LoginScreenState(), userUuid = FakeData.adminUser.uuid, authenticationUseCases = authenticationUseCases) }
+        store.stateFlow.first { it.username == FakeData.adminAccount.username }
+    }
+
     /** Verifies that a login refused as a disabled account, refused as rate limited, or left without an answer shows why. */
     @Test
     fun loginFailureMessages() = runUnitTest {

@@ -30,6 +30,7 @@ import com.app.builder.ui.getDateTime
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param enabled Whether the account's properties can be edited.
+ * @param permissionsEnabled Whether the permissions can be edited, which follows [enabled] unless given.
  * @param name The name of the user the account belongs to, which is never editable.
  * @param avatar The avatar image of the user, falling back to the initials of [name].
  * @param username The username of the account, or `null` to hide it.
@@ -46,6 +47,7 @@ import com.app.builder.ui.getDateTime
 fun AccountCard(
     modifier: Modifier = Modifier,
     enabled: Boolean = false,
+    permissionsEnabled: Boolean = enabled,
     name: String? = null,
     avatar: Image? = null,
     username: String? = null,
@@ -105,7 +107,7 @@ fun AccountCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    enabled = enabled,
+                    enabled = permissionsEnabled,
                     permissions = it,
                     onPermissionToggled = onPermissionToggled
                 )

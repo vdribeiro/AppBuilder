@@ -101,6 +101,29 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = EntityType.EQUIPMENT, actual = store.stateFlow.value.entityType)
     }
 
+    /** Verifies that an account can be opened but not created, and that changing to a create instruction goes back to the first entity type. */
+    @Test
+    fun accountOnlyOpened() = runUnitTest {
+        val store = store()
+        val account = Link(uuid = FakeData.adminUser.uuid, name = FakeData.adminUser.name)
+        assertTrue(actual = EntityType.ACCOUNT in store.stateFlow.value.entityTypes)
+
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.ACCOUNT))
+        store.send(action = NfcScreenAction.ChangeEntity(entity = account))
+
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.ACCOUNT, entityUuid = account.uuid), actual = store.stateFlow.value.record)
+
+        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.UPSERT))
+
+        assertFalse(actual = EntityType.ACCOUNT in store.stateFlow.value.entityTypes)
+        assertEquals(expected = NfcRecord.Upsert(entityType = EntityType.TASK), actual = store.stateFlow.value.record)
+        assertNull(actual = store.stateFlow.value.entity)
+
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.ACCOUNT))
+
+        assertEquals(expected = EntityType.TASK, actual = store.stateFlow.value.entityType)
+    }
+
     /** Verifies that the screen starts on the read tab and changes to the selected tab. */
     @Test
     fun changeTab() = runUnitTest {

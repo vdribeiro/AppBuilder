@@ -112,6 +112,26 @@ class AccountScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
     }
 
+    /** Verifies that a user who can edit accounts can edit the username of its own account, but neither its permissions nor its disabled state. */
+    @Test
+    fun ownAccount() = runUITest {
+        val [store, _] = setAccountScreen(useCases = storedUserUseCases(), userUuid = FakeData.adminUser.uuid.toString())
+
+        waitUntil { store.state.savedAccount != null && store.state.accountWritable && store.state.own }
+        onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+        store.send(action = AccountScreenAction.Delete)
+
+        onNodeWithTag(testTag = "action_edit").performClick()
+        waitUntil { store.state.editing }
+        onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.adminAccount.username)).assertIsEnabled()
+        onNodeWithTag(testTag = "${PermissionType.ACCOUNT.name}_write").assertIsOn().assertIsNotEnabled()
+        store.send(action = AccountScreenAction.TogglePermission(permission = PermissionItem(id = PermissionType.ACCOUNT.name, read = false, write = false)))
+        waitForIdle()
+
+        assertEquals(expected = store.state.savedAccount, actual = store.state.account)
+        assertNull(actual = store.state.savedAccount?.deletedAt)
+    }
+
     /** Verifies that saving persists the edited account, including its toggled permissions, and goes back to viewing it. */
     @Test
     fun saveAccount() = runUITest {

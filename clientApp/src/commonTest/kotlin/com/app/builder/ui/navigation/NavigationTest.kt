@@ -66,13 +66,13 @@ class NavigationTest: TestCase() {
     /** Verifies that navigating to an unhandled screen within splash navigation falls back to the error screen. */
     @Test
     fun fallback() = runUITest {
-        router.navigate(screen = Screen.Login)
+        router.navigate(screen = Screen.Login())
 
         setUI {
             LoadingNavigation()
         }
         waitForIdle()
-        assertEquals(expected = listOf<Screen>(Screen.Login), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.Login()), actual = router.backStack.toList())
         onNodeWithText(text = "feedback_title").assertExists()
     }
 
@@ -92,13 +92,13 @@ class NavigationTest: TestCase() {
     @Test
     fun unauthenticated() = runUITest {
         val useCases = dependency.get().userGraph.useCases
-        router.navigate(screen = Screen.Login)
+        router.navigate(screen = Screen.Login())
 
         setUI {
             UnauthenticatedNavigation(useCases = useCases)
         }
         waitForIdle()
-        assertEquals(expected = listOf(Screen.Login), actual = router.backStack.toList())
+        assertEquals(expected = listOf(Screen.Login()), actual = router.backStack.toList())
     }
 
     /** Verifies that navigating to the task list screen keeps it on the back stack within authenticated navigation. */
@@ -175,14 +175,14 @@ class NavigationTest: TestCase() {
     fun fallBackToErrorScreen() = runUITest {
         val useCases = dependency.get().userGraph.useCases
         ClientFlags.set { it.copy(login = false) }
-        router.navigate(screen = Screen.Login)
+        router.navigate(screen = Screen.Login())
 
         setUI {
             UnauthenticatedNavigation(useCases = useCases)
         }
         waitForIdle()
 
-        assertEquals(expected = listOf<Screen>(Screen.Login), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.Login()), actual = router.backStack.toList())
         onNodeWithText(text = "feedback_title").assertExists()
     }
 
@@ -529,7 +529,7 @@ class NavigationTest: TestCase() {
     fun unauthenticatedLandingScreen() = runUnitTest {
         assertEquals(expected = Screen.Home, actual = unauthenticatedScreen)
         ClientFlags.set { it.copy(home = false) }
-        assertEquals(expected = Screen.Login, actual = unauthenticatedScreen)
+        assertEquals(expected = Screen.Login(), actual = unauthenticatedScreen)
         ClientFlags.set { it.copy(login = false) }
         assertEquals(expected = Screen.Error(error = true), actual = unauthenticatedScreen)
     }
@@ -547,14 +547,14 @@ class NavigationTest: TestCase() {
     /** Verifies that unauthenticated navigation without use cases only offers the error screen. */
     @Test
     fun unauthenticatedWithoutUseCasesFallsBack() = runUITest {
-        router.navigate(screen = Screen.Login)
+        router.navigate(screen = Screen.Login())
 
         setUI {
             UnauthenticatedNavigation(useCases = null)
         }
         waitForIdle()
 
-        assertEquals(expected = listOf<Screen>(Screen.Login), actual = router.backStack.toList())
+        assertEquals(expected = listOf<Screen>(Screen.Login()), actual = router.backStack.toList())
         onNodeWithText(text = "feedback_title").assertExists()
     }
 
@@ -680,20 +680,25 @@ class NavigationTest: TestCase() {
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
 
         appState = Application.State.UNAUTHENTICATED
-        waitUntil { router.backStack.toList() == listOf(Screen.Home, Screen.Login) }
+        waitUntil { router.backStack.toList() == listOf(Screen.Home, Screen.Login()) }
 
         DeepLink.send(deepLink = DeepLink.Entity(entityUuid = uuid, entityType = EntityType.BUILDING))
         waitForIdle()
-        assertEquals(expected = listOf(Screen.Home, Screen.Login), actual = router.backStack.toList())
+        assertEquals(expected = listOf(Screen.Home, Screen.Login()), actual = router.backStack.toList())
 
         appState = Application.State.AUTHENTICATED
         waitUntil { authenticatedRouter.backStack.toList() == listOf(Screen.BuildingList, Screen.BuildingDetail(uuid = uuid.toString())) }
-        assertEquals(expected = listOf(Screen.Home, Screen.Login), actual = router.backStack.toList())
+        assertEquals(expected = listOf(Screen.Home, Screen.Login()), actual = router.backStack.toList())
     }
 
-    /** Verifies that an account deep link received while unauthenticated opens the login screen and is not applied once authenticated. */
+    /**
+     * Verifies that an account deep link received while unauthenticated opens the login screen filling in its account, that another account link replaces that login screen,
+     * and that it is not applied once authenticated.
+     */
     @Test
     fun accountDeepLinkOpensLoginWhileUnauthenticated() = runUITest {
+        val uuid = Uuid.random()
+        val otherUuid = Uuid.random()
         val authenticatedRouter: Router = Navigator(backStack = NavBackStack())
         var appState by mutableStateOf(value = Application.State.UNAUTHENTICATED)
         router.navigate(screen = Screen.Home)
@@ -708,8 +713,11 @@ class NavigationTest: TestCase() {
             }
         }
 
-        DeepLink.send(deepLink = DeepLink.Entity(entityUuid = Uuid.random(), entityType = EntityType.ACCOUNT))
-        waitUntil { router.backStack.toList() == listOf(Screen.Home, Screen.Login) }
+        DeepLink.send(deepLink = DeepLink.Entity(entityUuid = uuid, entityType = EntityType.ACCOUNT))
+        waitUntil { router.backStack.toList() == listOf(Screen.Home, Screen.Login(userUuid = uuid.toString())) }
+
+        DeepLink.send(deepLink = DeepLink.Entity(entityUuid = otherUuid, entityType = EntityType.ACCOUNT))
+        waitUntil { router.backStack.toList() == listOf(Screen.Home, Screen.Login(userUuid = otherUuid.toString())) }
 
         appState = Application.State.AUTHENTICATED
         waitForIdle()

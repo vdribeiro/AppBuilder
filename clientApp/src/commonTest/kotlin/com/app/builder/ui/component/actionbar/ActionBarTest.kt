@@ -88,7 +88,7 @@ class ActionBarTest: TestCase() {
         onNodeWithTag(testTag = "action_cancel").assertIsDisplayed()
         (entityButtons - "action_cancel").forEach { onNodeWithTag(testTag = it).assertDoesNotExist() }
         onNodeWithTag(testTag = "action_login").assertIsDisplayed().performClick()
-        assertEquals(expected = listOf(Screen.Login), actual = router.backStack.toList())
+        assertEquals(expected = listOf(Screen.Login()), actual = router.backStack.toList())
     }
 
     /** Verifies that a user with write permission on the entity is offered every entity button, and that their avatar opens the user profile. */
