@@ -70,8 +70,9 @@ fun App(
     val dependency by Application.dependency.collectAsState()
     val userDependency by Application.userDependency.collectAsState()
     val appState by Application.state.collectAsState()
+    val account = userDependency?.account?.collectAsState()?.value
 
-    val userUuid = userDependency?.account?.userUuid
+    val userUuid = userDependency?.userUuid
     val router: Router = when (appState) {
         Application.State.INACTIVE, Application.State.LOADING -> rememberRouter(initialStack = listOf(element = loadingScreen))
         Application.State.UNAUTHENTICATED -> rememberRouter(initialStack = listOf(element = unauthenticatedScreen))
@@ -118,7 +119,7 @@ fun App(
                 Application.State.INACTIVE -> AppInUseScreen(onClick = Application::takeOwnership)
                 Application.State.LOADING -> LoadingNavigation(modifier = modifier)
                 Application.State.UNAUTHENTICATED -> UnauthenticatedNavigation(modifier = modifier, useCases = dependency?.userGraph?.useCases)
-                Application.State.AUTHENTICATED -> AuthenticatedNavigation(modifier = modifier, useCases = userDependency?.useCases, account = userDependency?.account).also {
+                Application.State.AUTHENTICATED -> AuthenticatedNavigation(modifier = modifier, useCases = userDependency?.useCases, account = account).also {
                     val deviceLocationProvider = LocalDeviceLocationProvider.current
                     LaunchedEffect(key1 = locationEnabled) {
                         if (permissionManager.grantPermission(permission = Permission.LOCATION)) {
