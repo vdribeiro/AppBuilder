@@ -61,8 +61,10 @@ import com.app.builder.data.theme.CustomTheme
 import com.app.builder.data.theme.ThemeCache
 import com.app.builder.data.translation.TranslationCache
 import com.app.builder.domain.Account
+import com.app.builder.domain.PushPayload
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.push.PushProvider
+import com.app.builder.domain.push.show
 import com.app.builder.ui.core.image.clearImageCache
 import com.app.builder.ui.push.RegisterBroadcastLifecycle
 import com.app.builder.ui.push.RegisterPushLifecycle
@@ -295,7 +297,7 @@ object Application {
 
     /**
      * Observes the current user's account, and sets [account] and the authenticated dependency accordingly.
-     * A current user whose account is disabled is signed out of this device.
+     * A current user whose account is disabled is signed out of this device and notified.
      *
      * @param scope The scope to collect on.
      */
@@ -306,6 +308,7 @@ object Application {
                 if (account?.deletedAt != null) {
                     Telemetry.info(tag = TAG, message = "Signing out user ${account.userUuid}, whose account is disabled")
                     userGraph.repositories.authenticationRepository.clearCurrentUser()
+                    PushPayload.Notification(title = "account", description = "login_account_disabled").show()
                     return@collect
                 }
                 val authenticatedDependency = account?.let { getUserDependency(account = it) }
