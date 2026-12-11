@@ -115,8 +115,8 @@ class AuthenticationGateway(
 
         if (outcome is RegisterOutcome.Success) {
             notificationsUseCases.saveNotification(
-                title = "account",
-                description = "account_created",
+                title = "notification_account",
+                description = "notification_account_created",
                 entityType = EntityType.ACCOUNT,
                 entityUuid = account.userUuid,
                 ownerUuid = account.userUuid

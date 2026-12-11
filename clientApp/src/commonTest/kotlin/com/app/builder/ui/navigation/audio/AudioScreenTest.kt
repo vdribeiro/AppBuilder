@@ -9,12 +9,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +22,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.media.MusicPlayer
 import com.app.builder.core.media.SoundEffects
+import com.app.builder.data.resource.AudioResource
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.LocalMusicPlayer
@@ -104,7 +103,7 @@ class AudioScreenTest: TestCase() {
         onNodeWithText(text = "audio_set_playlist").assertIsNotEnabled()
 
         scrollTo(text = "Rush")
-        onNode(matcher = isToggleable() and hasAnySibling(matcher = hasText(text = "Rush"))).performClick()
+        onNodeWithTag(testTag = "audio_track_${AudioResource.music.indexOf(element = AudioResource.Rush)}").performClick()
         scrollTo(text = "audio_play")
 
         // Setting a playlist leaves the player idle, so the controls do not move.

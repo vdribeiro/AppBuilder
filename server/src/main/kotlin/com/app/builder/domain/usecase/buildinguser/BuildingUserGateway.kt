@@ -70,8 +70,8 @@ class BuildingUserGateway(
         }.getOrDefault(defaultValue = false).toOutcome()
 
         notificationsUseCases.saveNotification(
-            title = "building_user",
-            description = "building_user_updated",
+            title = "notification_building_user",
+            description = "notification_building_user_updated",
             entityType = EntityType.BUILDING_USER,
             entityUuid = buildingUser.uuid
         )

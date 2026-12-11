@@ -80,8 +80,8 @@ class DeviceLocationGateway(
         }.getOrDefault(defaultValue = false).toOutcome()
 
         notificationsUseCases.saveNotification(
-            title = "device_location",
-            description = "device_location_updated",
+            title = "notification_device_location",
+            description = "notification_device_location_updated",
             entityType = EntityType.DEVICE_LOCATION,
             entityUuid = deviceLocation.uuid,
             ownerUuid = deviceLocation.userUuid

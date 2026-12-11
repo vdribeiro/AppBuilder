@@ -70,8 +70,8 @@ class MaterialGateway(
         }.getOrDefault(defaultValue = false).toOutcome()
 
         notificationsUseCases.saveNotification(
-            title = "material",
-            description = "material_updated",
+            title = "notification_material",
+            description = "notification_material_updated",
             entityType = EntityType.MATERIAL,
             entityUuid = material.uuid
         )

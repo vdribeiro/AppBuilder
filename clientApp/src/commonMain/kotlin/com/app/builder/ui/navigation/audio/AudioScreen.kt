@@ -91,12 +91,13 @@ fun AudioScreen(
                     ) {
                         Column(modifier = Modifier.weight(weight = 1f)) {
                             Text(text = getTranslation(key = "audio_tracks"))
-                            AudioResource.music.forEach { track ->
+                            AudioResource.music.forEachIndexed { index, track ->
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Checkbox(
+                                        modifier = Modifier.testTag(tag = "audio_track_$index"),
                                         checked = track in selected,
                                         onCheckedChange = { checked -> selected = if (checked) selected + track else selected - track }
                                     )

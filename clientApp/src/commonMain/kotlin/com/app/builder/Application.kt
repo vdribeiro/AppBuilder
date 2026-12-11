@@ -308,7 +308,7 @@ object Application {
                 if (account?.deletedAt != null) {
                     Telemetry.info(tag = TAG, message = "Signing out user ${account.userUuid}, whose account is disabled")
                     userGraph.repositories.authenticationRepository.clearCurrentUser()
-                    PushPayload.Notification(title = "account", description = "login_account_disabled").show()
+                    PushPayload.Notification(title = "notification_account", description = "login_account_disabled").show()
                     return@collect
                 }
                 val authenticatedDependency = account?.let { getUserDependency(account = it) }

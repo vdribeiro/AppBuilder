@@ -72,8 +72,8 @@ class TaskGateway(
         }.getOrDefault(defaultValue = false).toOutcome()
 
         notificationsUseCases.saveNotification(
-            title = "task",
-            description = "task_updated",
+            title = "notification_task",
+            description = "notification_task_updated",
             entityType = EntityType.TASK,
             entityUuid = task.uuid
         )

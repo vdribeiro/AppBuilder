@@ -72,8 +72,8 @@ class EquipmentGateway(
         }.getOrDefault(defaultValue = false).toOutcome()
 
         notificationsUseCases.saveNotification(
-            title = "equipment",
-            description = "equipment_updated",
+            title = "notification_equipment",
+            description = "notification_equipment_updated",
             entityType = EntityType.EQUIPMENT,
             entityUuid = equipment.uuid
         )

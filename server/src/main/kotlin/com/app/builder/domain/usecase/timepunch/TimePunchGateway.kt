@@ -75,8 +75,8 @@ class TimePunchGateway(
         }.getOrDefault(defaultValue = false).toOutcome()
 
         notificationsUseCases.saveNotification(
-            title = "time_punch",
-            description = "time_punch_updated",
+            title = "notification_time_punch",
+            description = "notification_time_punch_updated",
             entityType = EntityType.TIME_PUNCH,
             entityUuid = timePunch.uuid,
             ownerUuid = timePunch.userUuid

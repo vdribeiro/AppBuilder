@@ -99,8 +99,8 @@ class AccountGateway(
 
         if (result is Outcome.Success) {
             notificationsUseCases.saveNotification(
-                title = "account",
-                description = "account_updated",
+                title = "notification_account",
+                description = "notification_account_updated",
                 entityType = EntityType.ACCOUNT,
                 entityUuid = account.userUuid,
                 ownerUuid = account.userUuid

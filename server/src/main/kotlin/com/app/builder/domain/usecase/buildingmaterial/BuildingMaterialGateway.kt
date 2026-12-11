@@ -71,8 +71,8 @@ class BuildingMaterialGateway(
         }.getOrDefault(defaultValue = false).toOutcome()
 
         notificationsUseCases.saveNotification(
-            title = "building_material",
-            description = "building_material_updated",
+            title = "notification_building_material",
+            description = "notification_building_material_updated",
             entityType = EntityType.BUILDING_MATERIAL,
             entityUuid = buildingMaterial.uuid
         )

@@ -73,8 +73,8 @@ class BuildingGateway(
         }.getOrDefault(defaultValue = false).toOutcome()
 
         notificationsUseCases.saveNotification(
-            title = "building",
-            description = "building_updated",
+            title = "notification_building",
+            description = "notification_building_updated",
             entityType = EntityType.BUILDING,
             entityUuid = building.uuid
         )
