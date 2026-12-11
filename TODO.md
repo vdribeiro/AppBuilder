@@ -24,6 +24,7 @@ Planned work, grouped by area.
 - **Tutorial or help screens.** A first-run tutorial, per-feature help, or both.
 - **Deep links to any screen.** A link type for screens that are not tied to an entity, such as home and profile.
 - **Configs screen layout.** Reorganise flags and configs.
+- **Access removed while a screen is open.** Register screens by feature flag alone, hide only the navigation button by permission, and tell the user on the screen when their access was removed.
 
 ## Code Structure
 
