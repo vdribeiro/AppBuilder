@@ -121,6 +121,7 @@ class RegistryListScreenStore(
         Property.DEVICE_UUID.name -> registry.deviceUuid.toString()
         Property.ENTITY_UUID.name -> registry.entityUuid?.toString()
         Property.ENTITY_TYPE.name -> registry.entityType?.name
+        Property.ENTITY_NAME.name -> registry.entityName()
         Property.PAYLOAD.name -> registry.payload
         else -> null
     }
@@ -168,7 +169,7 @@ class RegistryListScreenStore(
             uuid = registry.requestUuid.toString(),
             selected = registry.requestUuid.toString() == selectedUuid,
             uuidVisible = Property.REQUEST_UUID.name in visibilityProperties,
-            requestType = visible(property = Property.REQUEST_TYPE),
+            requestType = registry.shownRequestType().takeIf { Property.REQUEST_TYPE.name in visibilityProperties },
             requestUtc = visible(property = Property.REQUEST_UTC),
             requestSentUtc = visible(property = Property.REQUEST_SENT_UTC),
             userUuid = visible(property = Property.USER_UUID),
@@ -181,6 +182,7 @@ class RegistryListScreenStore(
             deviceUuid = visible(property = Property.DEVICE_UUID),
             entityUuid = visible(property = Property.ENTITY_UUID),
             entityType = visible(property = Property.ENTITY_TYPE),
+            entityName = visible(property = Property.ENTITY_NAME),
             payload = visible(property = Property.PAYLOAD),
         )
     }

@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
@@ -14,7 +13,8 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.task.TaskUseCases
 import com.app.builder.ui.component.task.filtered
-import com.app.builder.ui.component.task.toTaskItem
+import com.app.builder.ui.component.task.toTaskProperties
+import com.app.builder.ui.feature.task.TaskItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
@@ -57,29 +57,20 @@ class TaskListScreenStore(
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.TaskDetail } as? Screen.TaskDetail)?.uuid }
             .distinctUntilChanged()
         launch(id = "selectedTask") {
-            selectedUuidFlow.filterNotNull().collect { uuid -> updateState { it.copy(selectedTaskUuid = uuid) } }
+            selectedUuidFlow.collect { uuid -> updateState { it.copy(openTaskUuid = uuid, selectedTaskUuid = uuid ?: it.selectedTaskUuid) } }
         }
 
-        val tasksActionBarFlow = combine(
+        combine(
             flow = tasksFlow,
             flow2 = actionBarDataFlow,
         ) { tasks, actionBarData ->
             tasks to actionBarData
         }.mapLatest { [tasks, actionBarData] ->
-            tasks.filtered(actionBarData = actionBarData) to actionBarData
-        }
-
-        combine(
-            flow = tasksActionBarFlow,
-            flow2 = selectedUuidFlow
-        ) { [tasks, actionBar], selectedUuid ->
-            tasks
-                .map { it.toTaskItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
-                .toPersistentList()
+            tasks.filtered(actionBarData = actionBarData).map { TaskItem(task = it) }.toPersistentList() to actionBarData.visibleProperties.toTaskProperties()
         }
             .flowOn(context = Dispatcher.Default)
-            .observe(id = "filterTasks") { tasks ->
-                updateState { it.copy(tasks = tasks) }
+            .observe(id = "filterTasks") { [tasks, visibleProperties] ->
+                updateState { it.copy(tasks = tasks, visibleProperties = visibleProperties) }
                 AppFile.TaskPreferences.saveCount(count = tasks.size)
             }
 

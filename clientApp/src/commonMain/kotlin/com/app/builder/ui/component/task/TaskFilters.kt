@@ -1,12 +1,13 @@
 package com.app.builder.ui.component.task
 
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Task
 import com.app.builder.domain.Task.Property
 import com.app.builder.ui.component.filters.FiltersStore
-import com.app.builder.ui.component.list.TaskItem
 import com.app.builder.ui.lifecycle.hostViewModel
 
 /** The task properties by key, labeled by their translation keys. */
@@ -99,20 +100,8 @@ private fun taskComparator(sortProperty: String, sortAscending: Boolean): Compar
 }
 
 /**
- * Converts this task into a [TaskItem], including only the properties named in [visibilityProperties].
+ * Gets the task properties named in this list.
  *
- * @param visibilityProperties Names of the [Property] values that should be visible on the item.
- * @param selectedUuid UUID of the selected task.
- * @return Task item with hidden properties set to `null`.
+ * @return The [Property] values whose names are in this list.
  */
-internal fun Task.toTaskItem(visibilityProperties: List<String>, selectedUuid: String?): TaskItem = TaskItem(
-    uuid = uuid.toString(),
-    selected = uuid.toString() == selectedUuid,
-    deleted = deletedAt != null,
-    uuidVisible = Property.UUID.name in visibilityProperties,
-    modifiedAt = modifiedAt.takeIf { Property.MODIFIED_AT.name in visibilityProperties }?.toString(),
-    deletedAt = deletedAt.takeIf { Property.DELETED_AT.name in visibilityProperties }?.toString(),
-    title = title.takeIf { Property.TITLE.name in visibilityProperties },
-    description = description.takeIf { Property.DESCRIPTION.name in visibilityProperties },
-    completed = (state == Task.State.COMPLETE).takeIf { Property.STATE.name in visibilityProperties }
-)
+internal fun List<String>.toTaskProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()

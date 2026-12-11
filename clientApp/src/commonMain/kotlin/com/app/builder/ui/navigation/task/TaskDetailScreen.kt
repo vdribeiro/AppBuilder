@@ -16,12 +16,13 @@ import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
-import com.app.builder.ui.component.card.TaskCard
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.task.TaskCard
+import com.app.builder.ui.feature.task.TaskItem
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -43,7 +44,7 @@ fun TaskDetailScreen(
     store: Store<TaskDetailScreenState, TaskDetailScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
-    val task = state.task
+    val task = state.item?.task
     val deleted = task?.deletedAt != null
 
     val router = LocalRouter.current
@@ -78,17 +79,12 @@ fun TaskDetailScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             TaskCard(
+                item = state.item,
                 enabled = task != null && state.editing,
-                uuid = task?.uuid?.toString(),
-                modifiedAt = task?.modifiedAt?.toString(),
-                deletedAt = task?.deletedAt?.toString(),
-                title = task?.title,
-                onTitleChange = { store.send(action = TaskDetailScreenAction.ChangeTitle(title = it)) },
-                description = task?.description,
-                onDescriptionChange = { store.send(action = TaskDetailScreenAction.ChangeDescription(description = it)) },
-                state = task?.state?.translationKey,
                 states = state.states,
-                onStateChange = { key -> Task.State.entries.firstOrNull { it.translationKey == key }?.let { store.send(action = TaskDetailScreenAction.ChangeState(state = it)) } },
+                onTitleChange = { store.send(action = TaskDetailScreenAction.ChangeTitle(title = it)) },
+                onDescriptionChange = { store.send(action = TaskDetailScreenAction.ChangeDescription(description = it)) },
+                onStateChange = { store.send(action = TaskDetailScreenAction.ChangeState(state = it)) },
             )
         }
     }
@@ -111,7 +107,7 @@ private fun TaskDetailScreenPreview() = Preview {
         filtersStore = previewStore(initialState = FiltersState()),
         store = previewStore(
             initialState = TaskDetailScreenState(
-                task = task
+                item = TaskItem(task = task)
             )
         )
     )

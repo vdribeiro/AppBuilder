@@ -7,6 +7,7 @@ import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.Task
 import com.app.builder.domain.gateway.task.TaskUseCases
+import com.app.builder.ui.feature.task.TaskItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
@@ -43,10 +44,10 @@ class TaskDetailScreenStore(
             return@launch
         }
 
-        if (new) updateState { it.copy(task = Task(uuid = uuid), editing = true, new = true) }
+        if (new) updateState { it.copy(item = TaskItem(task = Task(uuid = uuid)), editing = true, new = true) }
 
         taskUseCases.observeTask(uuid = uuid).observe(id = "task") { task ->
-            updateState { if (it.editing) it else it.copy(task = task) }
+            updateState { if (it.editing) it else it.copy(item = task?.let { stored -> TaskItem(task = stored) }) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -55,9 +56,9 @@ class TaskDetailScreenStore(
     override fun reducer(state: TaskDetailScreenState, action: TaskDetailScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is TaskDetailScreenAction.ChangeTitle -> updateState { it.copy(task = it.task?.copy(title = action.title)) }
-            is TaskDetailScreenAction.ChangeDescription -> updateState { it.copy(task = it.task?.copy(description = action.description)) }
-            is TaskDetailScreenAction.ChangeState -> updateState { it.copy(task = it.task?.copy(state = action.state)) }
+            is TaskDetailScreenAction.ChangeTitle -> updateState { it.edited { task -> task.copy(title = action.title) } }
+            is TaskDetailScreenAction.ChangeDescription -> updateState { it.edited { task -> task.copy(description = action.description) } }
+            is TaskDetailScreenAction.ChangeState -> updateState { it.edited { task -> task.copy(state = action.state) } }
             TaskDetailScreenAction.Edit -> updateState { it.copy(editing = true) }
             TaskDetailScreenAction.Save -> save(state = state)
             TaskDetailScreenAction.Cancel -> cancel(state = state)
@@ -73,9 +74,9 @@ class TaskDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun save(state: TaskDetailScreenState): Job = launch(id = "save") {
-        val task = state.task?.copy(modifiedAt = now()) ?: return@launch
+        val task = state.item?.task?.copy(modifiedAt = now()) ?: return@launch
         taskUseCases.upsertTask(task = task)
-        updateState { it.copy(task = task, editing = false, new = false) }
+        updateState { it.copy(item = TaskItem(task = task), editing = false, new = false) }
     }
 
     /**
@@ -89,8 +90,8 @@ class TaskDetailScreenStore(
             router.back()
             return@launch
         }
-        val task = state.task?.let { taskUseCases.observeTask(uuid = it.uuid).firstOrNull() }
-        updateState { it.copy(task = task, editing = false) }
+        val task = state.item?.let { taskUseCases.observeTask(uuid = it.task.uuid).firstOrNull() }
+        updateState { it.copy(item = task?.let { stored -> TaskItem(task = stored) }, editing = false) }
     }
 
     /**
@@ -101,7 +102,7 @@ class TaskDetailScreenStore(
      */
     private fun delete(state: TaskDetailScreenState): Job = launch(id = "delete") {
         val now = now()
-        val task = state.task?.copy(deletedAt = now, modifiedAt = now)
+        val task = state.item?.task?.copy(deletedAt = now, modifiedAt = now)
         task?.let { taskUseCases.upsertTask(task = it) }
         router.back()
     }
@@ -113,10 +114,18 @@ class TaskDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun restore(state: TaskDetailScreenState): Job = launch(id = "restore") {
-        val task = state.task?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
+        val task = state.item?.task?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
         taskUseCases.upsertTask(task = task)
-        updateState { it.copy(task = task) }
+        updateState { it.copy(item = TaskItem(task = task)) }
     }
+
+    /**
+     * Applies an edit to the task of this state.
+     *
+     * @param edit Returns the edited task.
+     * @return This state with the edited task, or unchanged when it has no task.
+     */
+    private fun TaskDetailScreenState.edited(edit: (Task) -> Task): TaskDetailScreenState = copy(item = item?.let { it.copy(task = edit(it.task)) })
 
     companion object {
         private const val TAG = "TaskDetailScreenStore"

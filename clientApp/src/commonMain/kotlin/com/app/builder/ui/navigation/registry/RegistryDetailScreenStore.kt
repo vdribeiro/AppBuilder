@@ -40,8 +40,8 @@ class RegistryDetailScreenStore(
         }
 
         registryUseCases.observeRegistry(uuid = uuid).observe(id = "registry") { entry ->
-            val registry = entry?.registry?.let { it.copy(payload = it.payload?.let { payload -> indent(payload = payload) }) }
-            updateState { it.copy(registry = registry, userName = entry?.userName) }
+            val registry = entry?.registry?.let { it.copy(requestType = it.shownRequestType(), payload = it.payload?.let { payload -> indent(payload = payload) }) }
+            updateState { it.copy(registry = registry, userName = entry?.userName, entityName = entry?.registry?.entityName()) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

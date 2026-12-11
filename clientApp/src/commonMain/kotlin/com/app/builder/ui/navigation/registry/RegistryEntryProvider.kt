@@ -48,6 +48,7 @@ private val visibleProperties = listOf(
     Registry.Property.REQUEST_UTC,
     Registry.Property.USER_NAME,
     Registry.Property.ENTITY_TYPE,
+    Registry.Property.ENTITY_NAME,
 ).map { it.name }
 
 /**
