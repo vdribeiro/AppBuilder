@@ -94,6 +94,7 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
 * [About](#about)
     * [Shameless Plug](#shameless-plug)
     * [Do You Use AI?](#do-you-use-ai)
+    * [Roadmap](#roadmap)
     * [License](#license)
 
 </details>
@@ -1815,6 +1816,10 @@ The architecture, the trade-offs and the decisions documented here are mine. AI 
 
 I keep a clear boundary between what is foundational and what is repeatable. AI does well on isolated, pattern-following work like UI components or feature boilerplate, as long as the patterns already exist and a human reviews the result.
 The foundational layer is where I think human ownership matters most, because that's where the architectural drift starts.
+
+## Roadmap
+
+Planned work is listed in [TODO.md](TODO.md).
 
 ## License
 

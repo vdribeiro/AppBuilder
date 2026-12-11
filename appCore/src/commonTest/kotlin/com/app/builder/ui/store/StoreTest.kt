@@ -33,7 +33,7 @@ class StoreTest: TestCase() {
     /** Verifies that sending an action runs the reducer and updates the exposed state. */
     @Test
     fun sendDispatchesActionThroughReducerAndUpdatesState() = runUnitTest {
-        val store = CounterStore()
+        val store = store { CounterStore() }
 
         store.send(action = CounterAction.Increment(amount = 3))
         store.send(action = CounterAction.Increment(amount = 4))
@@ -49,7 +49,7 @@ class StoreTest: TestCase() {
     /** Verifies that [Store.launch] executes its block and completes the returned job. */
     @Test
     fun launchExecutesBlockAndCompletes() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         var executed = false
 
         val job = store.runLaunch(id = JOB_ID) { executed = true }
@@ -62,7 +62,7 @@ class StoreTest: TestCase() {
     /** Verifies that launching with replace cancels the previous active job for the same id. */
     @Test
     fun launchWithReplaceCancelsPreviousActiveJob() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         var firstCancelled = false
         var secondRan = false
 
@@ -87,7 +87,7 @@ class StoreTest: TestCase() {
     /** Verifies that launching without replace ignores a new request while the existing job is active. */
     @Test
     fun launchWithoutReplaceIgnoresNewRequestWhileJobIsActive() = runUnitTest {
-        val store = CounterStore()
+        val store = store { CounterStore() }
         var secondRan = false
 
         val firstJob = store.runLaunch(id = JOB_ID) { awaitCancellation() }
@@ -102,7 +102,7 @@ class StoreTest: TestCase() {
     /** Verifies that launching without replace starts a new job once the previous job under the same id has already completed. */
     @Test
     fun launchWithoutReplaceStartsNewJobAfterPreviousJobCompletes() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         var firstRan = false
         var secondRan = false
 
@@ -121,7 +121,7 @@ class StoreTest: TestCase() {
     /** Verifies that [Store.launch] replaces a previous active job for the same id by default. */
     @Test
     fun launchReplacesByDefault() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
 
         val firstJob = store.runLaunchWithDefaults(id = JOB_ID) { awaitCancellation() }
         testDispatcher.scheduler.runCurrent()
@@ -134,7 +134,7 @@ class StoreTest: TestCase() {
     /** Verifies that [Store.observe] forwards values while the UI is subscribed when called with its defaults. */
     @Test
     fun observeForwardsValuesWithDefaults() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         val source = MutableSharedFlow<Int>(extraBufferCapacity = 10)
         val received = mutableListOf<Int>()
         val uiJob = backgroundScope.launch(context = testDispatcher) { store.stateFlow.collect {} }
@@ -151,7 +151,7 @@ class StoreTest: TestCase() {
     /** Verifies that [Store.toStateFlow] only collects the upstream flow once subscribed when called with its default sharing strategy. */
     @Test
     fun toStateFlowStartsOnSubscriptionByDefault() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         val upstream = flow { emit(value = 42) }
 
         val result = store.runToStateFlowWithDefaults(source = upstream, initialValue = -1)
@@ -168,7 +168,7 @@ class StoreTest: TestCase() {
     /** Verifies that [Store.toStateFlow] exposes the initial value until the upstream flow emits. */
     @Test
     fun toStateFlowExposesInitialValueUntilUpstreamEmits() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         val upstream = flow {
             delay(timeMillis = 1000)
             emit(value = 42)
@@ -186,7 +186,7 @@ class StoreTest: TestCase() {
     /** Verifies that [Store.observe] forwards values while the UI is subscribed and throughout the pause timeout, then drops them once the timeout elapses. */
     @Test
     fun observeOnlyForwardsValuesWhileUIIsSubscribed() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         val source = MutableSharedFlow<Int>(extraBufferCapacity = 10)
         val received = mutableListOf<Int>()
 
@@ -220,7 +220,7 @@ class StoreTest: TestCase() {
     /** Verifies that [Store.observe] resumes forwarding values when the UI resubscribes after a pause. */
     @Test
     fun observeResumesForwardingValuesWhenUIResubscribesAfterPause() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         val source = MutableSharedFlow<Int>(extraBufferCapacity = 10)
         val received = mutableListOf<Int>()
 
@@ -242,7 +242,7 @@ class StoreTest: TestCase() {
     /** Verifies that [Store.observe] keeps the upstream collection running when the UI resubscribes before the pause timeout elapses. */
     @Test
     fun observeKeepsUpstreamRunningWhenUIResubscribesWithinTimeout() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         val source = MutableSharedFlow<Int>(extraBufferCapacity = 10)
         val received = mutableListOf<Int>()
         var collections = 0
@@ -272,7 +272,7 @@ class StoreTest: TestCase() {
     /** Verifies that observing without replace ignores a new observation request while the existing one is active. */
     @Test
     fun observeWithoutReplaceIgnoresNewObservationWhileActive() = runUnitTest { testDispatcher ->
-        val store = CounterStore()
+        val store = store { CounterStore() }
         val source = MutableSharedFlow<Int>(extraBufferCapacity = 10)
         val received = mutableListOf<Int>()
 
