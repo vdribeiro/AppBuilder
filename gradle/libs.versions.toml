@@ -206,6 +206,7 @@ sharedtest-common = [
     "kotlinx-coroutines-core",
     "kotlinx-coroutines-test",
     "compose-test",
+    "lifecycle",
     "ktor-mock",
     "ktor-server-test",
 ]

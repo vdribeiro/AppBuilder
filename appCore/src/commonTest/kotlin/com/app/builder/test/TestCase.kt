@@ -1,12 +1,8 @@
 package com.app.builder.test
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import com.app.builder.App
 import com.app.builder.core.hardware.DisabledHardware
@@ -18,7 +14,6 @@ import com.app.builder.data.translation.TranslationCache
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.push.PushProvider
 import com.app.builder.ui.AppTheme
-import com.app.builder.ui.lifecycle.OverridableLifecycleOwner
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Navigator
 import com.app.builder.ui.navigation.Router
@@ -59,7 +54,7 @@ abstract class TestCase: PlatformTestCase() {
     }
 
     /**
-     * Render a Composable within the test harness.
+     * Render a Composable within the test harness, with the test's router and the app theme.
      *
      * @param compositionValues The composition values to provide.
      * @param content The Composable to render.
@@ -68,33 +63,10 @@ abstract class TestCase: PlatformTestCase() {
         compositionValues: List<ProvidedValue<*>> = emptyList(),
         content: @Composable () -> Unit
     ) {
-        setContent {
-            val providers = remember {
-                buildList {
-                    addAll(elements = compositionValues)
-                    add(element = LocalRouter provides router)
-                    add(element = LocalLifecycleOwner provides OverridableLifecycleOwner())
-                }.toTypedArray()
-            }
-
-            CompositionLocalProvider(values = providers) {
-                AppTheme {
-                    content()
-                }
+        setContent(compositionValues = compositionValues + (LocalRouter provides router)) {
+            AppTheme {
+                content()
             }
         }
-        waitForIdle()
-    }
-
-    /**
-     * Moves [lifecycleOwner] to the background and back to the foreground, waiting for the UI to settle after each move.
-     *
-     * @param lifecycleOwner The lifecycle owner to move.
-     */
-    protected fun ComposeUiTest.pauseAndResume(lifecycleOwner: OverridableLifecycleOwner) {
-        runOnUiThread { lifecycleOwner.setCurrentState(state = Lifecycle.State.STARTED) }
-        waitForIdle()
-        runOnUiThread { lifecycleOwner.setCurrentState(state = Lifecycle.State.RESUMED) }
-        waitForIdle()
     }
 }

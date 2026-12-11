@@ -2,13 +2,8 @@ package com.app.builder.test
 
 import io.ktor.client.engine.mock.MockEngine
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation3.runtime.NavBackStack
 import app.cash.sqldelight.db.SqlDriver
 import com.app.builder.App
@@ -20,7 +15,6 @@ import com.app.builder.data.database.createMockSqlDriver
 import com.app.builder.data.http.MockServer
 import com.app.builder.data.http.createMockHttpEngine
 import com.app.builder.ui.AppTheme
-import com.app.builder.ui.lifecycle.OverridableLifecycleOwner
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Navigator
 import com.app.builder.ui.navigation.Router
@@ -56,28 +50,6 @@ abstract class TestCase: PlatformTestCase() {
     /** Navigation router. */
     protected val router: Router = Navigator(backStack = NavBackStack())
 
-    /** Owns the stores created with [store], cleared at the end of each test. */
-    private val viewModelStore = ViewModelStore()
-
-    /**
-     * Creates a store owned by the test, cleared at the end of the test before its data is reset.
-     *
-     * @param T The type of the store.
-     * @param create Creates the store.
-     * @return The created store.
-     */
-    protected inline fun <T: ViewModel> store(create: () -> T): T = create().also { own(viewModel = it) }
-
-    /**
-     * Makes the test own [viewModel], so it is cleared at the end of the test, leaving a store the test already owns as it is.
-     *
-     * @param viewModel The store to own.
-     */
-    @PublishedApi
-    internal fun own(viewModel: ViewModel) {
-        if (viewModelStore.get(key = viewModel) == null) viewModelStore.put(key = viewModel, viewModel = viewModel)
-    }
-
     override suspend fun beforeTest() {
         resetData()
         ClientFlags.off()
@@ -86,7 +58,6 @@ abstract class TestCase: PlatformTestCase() {
     }
 
     override suspend fun afterTest() {
-        viewModelStore.clear()
         resetData()
         sqlDriver.get().close()
     }
@@ -99,7 +70,7 @@ abstract class TestCase: PlatformTestCase() {
     }
 
     /**
-     * Render a Composable within the test harness.
+     * Render a Composable within the test harness, with the test's router and the app theme.
      *
      * @param compositionValues The composition values to provide.
      * @param content The Composable to render.
@@ -108,20 +79,10 @@ abstract class TestCase: PlatformTestCase() {
         compositionValues: List<ProvidedValue<*>> = emptyList(),
         content: @Composable () -> Unit
     ) {
-        setContent {
-            val providers = remember {
-                compositionValues + listOf(
-                    LocalRouter provides router,
-                    LocalLifecycleOwner provides OverridableLifecycleOwner()
-                )
-            }.toTypedArray()
-
-            CompositionLocalProvider(values = providers) {
-                AppTheme {
-                    content()
-                }
+        setContent(compositionValues = compositionValues + (LocalRouter provides router)) {
+            AppTheme {
+                content()
             }
         }
-        waitForIdle()
     }
 }
