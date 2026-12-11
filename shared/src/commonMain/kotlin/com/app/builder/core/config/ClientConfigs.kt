@@ -52,6 +52,8 @@ data class ClientConfigs(
     val locationIntervalMillis: Long,
     /** Maximum time in milliseconds to wait for the cached last known location before giving up and answering from the last fix the update loop captured. */
     val locationQueryTimeoutMillis: Long,
+    /** Longest shift, in hours, the working hours report allows by default before it warns that a time punch may be missing. */
+    val workingHoursMaxShiftHours: Int,
 ) {
     /** Holds the client configs. */
     companion object: StateHolder<ClientConfigs>(
@@ -79,6 +81,7 @@ data class ClientConfigs(
             locationDisplacementMeters = 10f,
             locationIntervalMillis = 60_000L,
             locationQueryTimeoutMillis = 2_000L,
+            workingHoursMaxShiftHours = 8,
         )
     )
 }
