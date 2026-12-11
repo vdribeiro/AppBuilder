@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -73,6 +73,7 @@ fun RegistryList(
                     item.userUuid,
                     item.userName,
                     item.deviceUuid,
+                    item.entityName,
                     item.entityUuid,
                 ),
                 leadingContent = { Icon(imageVector = requestIcon(requestType = item.requestType)) }
@@ -85,10 +86,10 @@ fun RegistryList(
  * Picks the icon of a request from its HTTP method.
  *
  * @param requestType The HTTP method of the request, or `null` when hidden.
- * @return The icon for creating, editing or deleting, or a generic one for any other method.
+ * @return The icon for saving, editing or deleting, or a generic one for any other method.
  */
 private fun requestIcon(requestType: String?): ImageVector = when (requestType?.uppercase()) {
-    "POST" -> Icons.Outlined.AddCircleOutline
+    "POST" -> Icons.Outlined.Save
     "PUT", "PATCH" -> Icons.Outlined.Edit
     "DELETE" -> Icons.Outlined.Delete
     else -> Icons.Outlined.SwapVert
@@ -112,6 +113,7 @@ private fun requestIcon(requestType: String?): ImageVector = when (requestType?.
  * @property model The model of the client device.
  * @property deviceUuid The UUID of the device that made the request.
  * @property entityUuid The UUID of the entity targeted by the request.
+ * @property entityName The name of the entity targeted by the request.
  * @property entityType The type of the entity targeted by the request, shown as its translated name.
  * @property payload The request body, truncated when the row's supporting text exceeds three lines.
  */
@@ -132,6 +134,7 @@ data class RegistryItem(
     val model: String? = null,
     val deviceUuid: String? = null,
     val entityUuid: String? = null,
+    val entityName: String? = null,
     val entityType: String? = null,
     val payload: String? = null,
 )
@@ -141,7 +144,7 @@ data class RegistryItem(
 private fun RegistryListPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
-            "registry_request_type_post" to "Created",
+            "registry_request_type_post" to "Saved",
             "registry_request_type_put" to "Edited",
             "registry_entity_type_task" to "Task",
             "registry_entity_type_user" to "User",

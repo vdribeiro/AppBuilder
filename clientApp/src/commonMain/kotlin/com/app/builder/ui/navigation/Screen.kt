@@ -4,7 +4,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import androidx.navigation3.runtime.NavKey
 import com.app.builder.ui.navigation.easteregg.MiniGame
-import com.app.builder.ui.navigation.report.ReportType
 
 /**
  * All possible screens in the application.
@@ -184,6 +183,10 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_time_punch_detail")
     data class TimePunchDetail(val uuid: String, val new: Boolean = false): Screen
+    /** The screen showing the working hours report, computed from the time punches. */
+    @Serializable
+    @SerialName(value = "screen_time_punch_report")
+    data object TimePunchReport: Screen
     /** The screen listing all equipments. */
     @Serializable
     @SerialName(value = "screen_equipment_list")
@@ -223,16 +226,4 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_material_detail")
     data class MaterialDetail(val uuid: String, val new: Boolean = false): Screen
-    /** The screen listing the kinds of report. */
-    @Serializable
-    @SerialName(value = "screen_report_list")
-    data object ReportList: Screen
-    /**
-     * The screen configuring and showing a report.
-     *
-     * @property report The kind of report to show.
-     */
-    @Serializable
-    @SerialName(value = "screen_report_detail")
-    data class ReportDetail(val report: ReportType): Screen
 }

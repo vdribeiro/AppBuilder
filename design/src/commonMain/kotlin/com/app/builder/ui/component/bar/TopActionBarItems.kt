@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -95,6 +96,7 @@ fun StatusIcons(synced: Boolean = true, clockTrusted: Boolean = true, sessionExp
 /**
  * Renders the buttons acting on the current domain for the [TopActionBar] actions slot.
  *
+ * @param onReportClick Shows a report button when not null and executes this callback when clicked.
  * @param onAddClick Shows an add button when not null and executes this callback when clicked.
  * @param onEditClick Shows an edit button when not null and executes this callback when clicked.
  * @param onSaveClick Shows a save button when not null and executes this callback when clicked.
@@ -104,6 +106,7 @@ fun StatusIcons(synced: Boolean = true, clockTrusted: Boolean = true, sessionExp
  */
 @Composable
 fun EntityActions(
+    onReportClick: (() -> Unit)? = null,
     onAddClick: (() -> Unit)? = null,
     onEditClick: (() -> Unit)? = null,
     onSaveClick: (() -> Unit)? = null,
@@ -111,6 +114,12 @@ fun EntityActions(
     deleted: Boolean = false,
     onDeleteClick: ((Boolean) -> Unit)? = null,
 ) {
+    if (onReportClick != null) Button(
+        modifier = Modifier.testTag(tag = "action_report"),
+        onClick = { onReportClick() },
+        content = { Icon(imageVector = Icons.Default.Assessment, contentDescription = getTranslation(key = "action_bar_report")) }
+    )
+
     if (onAddClick != null) Button(
         modifier = Modifier.testTag(tag = "action_add"),
         onClick = { onAddClick() },
@@ -174,7 +183,7 @@ private fun StatusIconsPreview() = Preview {
 @PreviewLightDark
 @Composable
 private fun EntityActionsViewPreview() = Preview {
-    Row { EntityActions(onAddClick = {}, onEditClick = {}) {} }
+    Row { EntityActions(onReportClick = {}, onAddClick = {}, onEditClick = {}) {} }
 }
 
 @PreviewLightDark

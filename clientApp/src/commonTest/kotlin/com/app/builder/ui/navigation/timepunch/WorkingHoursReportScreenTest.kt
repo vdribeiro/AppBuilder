@@ -1,4 +1,4 @@
-package com.app.builder.ui.navigation.report
+package com.app.builder.ui.navigation.timepunch
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +29,8 @@ import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.component.user.userLinkPickerStore
+import com.app.builder.ui.navigation.Router
+import com.app.builder.ui.navigation.Screen
 
 class WorkingHoursReportScreenTest: TestCase() {
 
@@ -70,7 +72,7 @@ class WorkingHoursReportScreenTest: TestCase() {
     }
 
     /**
-     * Renders the working hours report screen over the range between [from] and [to] with a single user picker, as the report entry provider does.
+     * Renders the working hours report screen over the range between [from] and [to] with a single user picker, as the time punch entry provider does.
      *
      * @param useCases The use cases backing the stores.
      * @return The [WorkingHoursReportScreenStore] and the user picker store rendered.
@@ -86,12 +88,14 @@ class WorkingHoursReportScreenTest: TestCase() {
             )
         }
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
         val userFiltersStore = store { FiltersStore(state = FiltersState()) }
         val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
 
         setUI {
             WorkingHoursReportScreen(
                 sessionStore = sessionStore,
+                filtersStore = filtersStore,
                 userFiltersStore = userFiltersStore,
                 userPickerStore = userPickerStore,
                 store = store,
@@ -122,6 +126,18 @@ class WorkingHoursReportScreenTest: TestCase() {
         onNodeWithTag(testTag = "working_hours_shift_warning_1", useUnmergedTree = true).assertIsDisplayed()
         onNodeWithTag(testTag = "working_hours_shift_warning_0", useUnmergedTree = true).assertDoesNotExist()
         onNodeWithTag(testTag = "working_hours_empty").assertDoesNotExist()
+    }
+
+    /** Verifies that the report button of the top action bar closes the report. */
+    @Test
+    fun reportButtonClosesTheReport() = runUITest {
+        router.navigate(screen = Screen.TimePunchList, option = Router.NavOption.ADD)
+        router.navigate(screen = Screen.TimePunchReport, option = Router.NavOption.ADD)
+        setWorkingHoursReportScreen(useCases = storedTimePunchesUseCases())
+
+        onNodeWithTag(testTag = "action_report").assertIsDisplayed().performClick()
+        waitUntil { router.backStack.size == 1 }
+        assertEquals(expected = listOf<Screen>(Screen.TimePunchList), actual = router.backStack.toList())
     }
 
     /** Verifies that the longest shift allowed changes the shifts with a warning, takes only whole hours, and gives no warning while empty. */

@@ -56,7 +56,7 @@ data class ClientFlags(
     val tasks: Boolean,
     /** Toggles the time punch screens and whether time punch entities are queued for background sync. When false, time punch screens fall back to the error screen, their navigation item is hidden, and time punch data is excluded from sync. */
     val timePunches: Boolean,
-    /** Toggles the report screens. When false, the screens fall back to the error screen and their navigation item is hidden. */
+    /** Toggles the reports. When false, the report screens fall back to the error screen and the report button of the top action bar is hidden. */
     val reports: Boolean,
     /** Toggles the device location screens, whether a device location is stored with each time punch, and whether device location entities are queued for background sync. When false, device location screens fall back to the error screen, their navigation item is hidden, and device location data is excluded from sync. */
     val deviceLocations: Boolean,

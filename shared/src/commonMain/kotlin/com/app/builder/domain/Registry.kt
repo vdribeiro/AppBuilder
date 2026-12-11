@@ -43,7 +43,7 @@ data class Registry(
     val payload: String?,
 ) {
     /**
-     * Enumerates the [Registry] fields, and the name of its user, that map to a localized display label.
+     * Enumerates the [Registry] fields, and the names of its user and entity, that map to a localized display label.
      *
      * @property translationKey The [Translation.key] used to look up the localized label for this field.
      */
@@ -63,6 +63,7 @@ data class Registry(
         DEVICE_UUID(translationKey = "registry_device_uuid"),
         ENTITY_UUID(translationKey = "registry_entity_uuid"),
         ENTITY_TYPE(translationKey = "registry_entity_type"),
+        ENTITY_NAME(translationKey = "registry_entity_name"),
         PAYLOAD(translationKey = "registry_payload")
     }
 }

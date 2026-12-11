@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.ManageSearch
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -51,6 +52,7 @@ private val statusIcons: ImmutableList<Pair<String, ImageVector>> = persistentLi
 private val buttons: ImmutableList<Pair<String, ImageVector>> = persistentListOf(
     "help_back" to Icons.AutoMirrored.Filled.ArrowBack,
     "help_login" to Icons.AutoMirrored.Filled.Login,
+    "help_report" to Icons.Default.Assessment,
     "help_add" to Icons.Default.Add,
     "help_edit" to Icons.Default.Edit,
     "help_save" to Icons.Default.Save,

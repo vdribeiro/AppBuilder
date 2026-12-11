@@ -1,4 +1,4 @@
-package com.app.builder.domain.report
+package com.app.builder.domain.gateway.timepunch
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

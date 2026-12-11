@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
@@ -100,6 +101,21 @@ class ActionBarTest: TestCase() {
         onNodeWithTag(testTag = "action_login").assertDoesNotExist()
         onNodeWithTag(testTag = "action_avatar").assertIsDisplayed().performClick()
         assertEquals(expected = listOf(Screen.UserProfile), actual = router.backStack.toList())
+    }
+
+    /** Verifies that the report button is shown while the reports flag is on, to a user without any permission too, and hidden while the flag is off. */
+    @Test
+    fun reportButtonNeedsTheReportsFlag() = runUITest {
+        var clicks = 0
+        val sessionStore = Store<SessionState, Unit>(initialState = SessionState(loaded = true, user = FakeData.user, account = FakeData.account.copy(permissions = emptyMap())))
+        setUI { ActionBar(sessionStore = sessionStore, entityType = EntityType.TIME_PUNCH, onReportClick = { clicks++ }) }
+
+        onNodeWithTag(testTag = "action_report").assertDoesNotExist()
+
+        ClientFlags.set { it.copy(reports = true) }
+        waitForIdle()
+        onNodeWithTag(testTag = "action_report").assertContentDescriptionEquals("action_bar_report").performClick()
+        assertEquals(expected = 1, actual = clicks)
     }
 
     /** Verifies that the avatar, the entity buttons and the status icons each carry an accessibility label. */

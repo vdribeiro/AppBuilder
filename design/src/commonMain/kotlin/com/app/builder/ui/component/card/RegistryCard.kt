@@ -33,6 +33,7 @@ import com.app.builder.ui.getTranslation
  * @param model The model of the client device.
  * @param deviceUuid The UUID of the device that made the request.
  * @param entityUuid The UUID of the entity targeted by the request.
+ * @param entityName The name of the entity targeted by the request.
  * @param entityType The type of the entity targeted by the request.
  * @param payload The request body.
  */
@@ -52,6 +53,7 @@ fun RegistryCard(
     model: String? = null,
     deviceUuid: String? = null,
     entityUuid: String? = null,
+    entityName: String? = null,
     entityType: String? = null,
     payload: String? = null,
 ) {
@@ -59,6 +61,7 @@ fun RegistryCard(
         listOf(
             "registry_request_type" to requestType?.let { getTranslation(key = "registry_request_type_${it.lowercase()}", default = it) },
             "registry_entity_type" to entityType?.let { getTranslation(key = "registry_entity_type_${it.lowercase()}", default = it) },
+            "registry_entity_name" to entityName,
             "registry_entity_uuid" to entityUuid,
             "registry_request_utc" to requestUtc?.let { getDateTime(utc = it) },
             "registry_request_sent_utc" to requestSentUtc?.let { getDateTime(utc = it) },
@@ -67,12 +70,12 @@ fun RegistryCard(
             "registry_request_uuid" to requestUuid,
             "registry_user_name" to userName,
             "registry_user_uuid" to userUuid,
+            "registry_device" to listOfNotNull(
+                listOfNotNull(brand, model).joinToString(separator = " ").takeIf { it.isNotEmpty() },
+                listOfNotNull(os, osVersion).joinToString(separator = " ").takeIf { it.isNotEmpty() },
+                appVersion,
+            ).joinToString(separator = " · ").takeIf { it.isNotEmpty() },
             "registry_device_uuid" to deviceUuid,
-            "registry_brand" to brand,
-            "registry_model" to model,
-            "registry_os" to os,
-            "registry_os_version" to osVersion,
-            "registry_app_version" to appVersion,
         ),
         listOf(
             "registry_payload" to payload,
@@ -102,15 +105,16 @@ fun RegistryCard(
 private fun RegistryCardPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
-            "registry_request_type" to "Request Type",
-            "registry_request_type_post" to "Created",
+            "registry_request_type" to "Action",
+            "registry_request_type_post" to "Saved",
             "registry_request_type_get" to "Viewed",
             "registry_entity_type" to "Entity Type",
             "registry_entity_type_task" to "Task",
             "registry_entity_type_user" to "User",
-            "registry_request_utc" to "Request At",
-            "registry_os" to "OS",
-            "registry_payload" to "Payload",
+            "registry_request_utc" to "Made At",
+            "registry_entity_name" to "Entity Name",
+            "registry_device" to "Device",
+            "registry_payload" to "Data",
         )
     )
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
@@ -118,7 +122,12 @@ private fun RegistryCardPreview() = Preview {
             requestType = "POST",
             entityType = "TASK",
             requestUtc = "30/10/2026, 10:00",
+            entityName = "Fix the door",
+            brand = "Google",
+            model = "Pixel",
             os = "Android",
+            osVersion = "16",
+            appVersion = "1.0.0",
             payload = "{\"title\":\"Task\"}"
         )
         RegistryCard(
