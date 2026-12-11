@@ -11,10 +11,10 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
-import com.app.builder.ui.component.list.BuildingList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.building.BuildingList
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -54,8 +54,10 @@ fun BuildingListScreen(
     ) {
         BuildingList(
             items = state.buildings,
+            visibleProperties = state.visibleProperties,
+            selectedUuid = state.openBuildingUuid,
             scrollToUuid = state.selectedBuildingUuid,
-            onClick = { store.send(action = BuildingListScreenAction.SelectBuilding(buildingUuid = it.uuid)) }
+            onClick = { store.send(action = BuildingListScreenAction.SelectBuilding(buildingUuid = it.building.uuid.toString())) }
         )
     }
 }

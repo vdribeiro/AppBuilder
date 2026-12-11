@@ -28,6 +28,7 @@ import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
 import com.app.builder.ui.component.password.toMessage
+import com.app.builder.ui.component.user.toUserItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
@@ -73,8 +74,8 @@ class UserDetailScreenStore(
         }
 
         if (new) {
-            val user = User(uuid = uuid)
-            updateState { it.copy(user = user, editing = true, new = true) }
+            val item = User(uuid = uuid).toUserItem()
+            updateState { it.copy(item = item, editing = true, new = true) }
         }
 
         combine(
@@ -98,7 +99,7 @@ class UserDetailScreenStore(
         }
 
         userUseCases.observeUser(uuid = uuid).observe(id = "user") { user ->
-            updateState { if (it.editing) it.copy(savedUser = user) else it.copy(user = user, savedUser = user) }
+            updateState { if (it.editing) it.copy(savedUser = user) else it.copy(item = user?.toUserItem(), savedUser = user) }
         }
 
         accountUseCases.observeAccount(userUuid = uuid).observe(id = "account") { account ->
@@ -121,7 +122,7 @@ class UserDetailScreenStore(
     override fun reducer(state: UserDetailScreenState, action: UserDetailScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is UserDetailScreenAction.ChangeName -> updateState { it.copy(user = it.user?.copy(name = action.name)) }
+            is UserDetailScreenAction.ChangeName -> updateState { it.edited { user -> user.copy(name = action.name) } }
             is UserDetailScreenAction.SetBuildings -> updateState { it.copy(buildings = action.buildings) }
             is UserDetailScreenAction.RemoveBuilding -> updateState { current ->
                 current.copy(buildings = current.buildings.filter { it.uuid != action.buildingUuid }.toImmutableList())
@@ -159,7 +160,7 @@ class UserDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun save(state: UserDetailScreenState): Job = launch(id = "save") {
-        val editedUser = state.user ?: return@launch
+        val editedUser = state.item?.user ?: return@launch
         val modifiedAt = now()
         val changed = state.userWritable && editedUser != state.savedUser
         val user = if (changed) editedUser.copy(modifiedAt = modifiedAt) else state.savedUser ?: editedUser
@@ -183,7 +184,7 @@ class UserDetailScreenStore(
         saveBuildings(state = state, modifiedAt = modifiedAt)
         saveEquipments(state = state, modifiedAt = modifiedAt)
 
-        updateState { it.copy(user = user, savedUser = user, editing = false, new = false, accountForm = null) }
+        updateState { it.copy(item = user.toUserItem(), savedUser = user, editing = false, new = false, accountForm = null) }
     }
 
     /**
@@ -193,7 +194,7 @@ class UserDetailScreenStore(
      * @param modifiedAt The modification time of the building users.
      */
     private suspend fun saveBuildings(state: UserDetailScreenState, modifiedAt: Instant) {
-        val user = state.user ?: return
+        val user = state.item?.user ?: return
         val changes = linkChanges(edited = state.buildings, stored = state.savedBuildings)
         changes.upserted.forEach { link ->
             buildingUserUseCases.upsertBuildingUser(
@@ -214,7 +215,7 @@ class UserDetailScreenStore(
      * @param modifiedAt The modification time of the equipment users.
      */
     private suspend fun saveEquipments(state: UserDetailScreenState, modifiedAt: Instant) {
-        val user = state.user ?: return
+        val user = state.item?.user ?: return
         val changes = linkChanges(edited = state.equipments, stored = state.savedEquipments)
         changes.upserted.forEach { link ->
             equipmentUserUseCases.upsertEquipmentUser(
@@ -239,7 +240,7 @@ class UserDetailScreenStore(
             router.back()
             return@launch
         }
-        updateState { it.copy(user = state.savedUser, editing = false, buildings = it.savedBuildings, equipments = it.savedEquipments, accountForm = null, accountDialog = null) }
+        updateState { it.copy(item = state.savedUser?.toUserItem(), editing = false, buildings = it.savedBuildings, equipments = it.savedEquipments, accountForm = null, accountDialog = null) }
     }
 
     /**
@@ -250,7 +251,7 @@ class UserDetailScreenStore(
      */
     private fun delete(state: UserDetailScreenState): Job = launch(id = "delete") {
         val now = now()
-        val user = state.user?.copy(deletedAt = now, modifiedAt = now)
+        val user = state.item?.user?.copy(deletedAt = now, modifiedAt = now)
         user?.let { userUseCases.upsertUser(user = it) }
         router.back()
     }
@@ -262,10 +263,18 @@ class UserDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun restore(state: UserDetailScreenState): Job = launch(id = "restore") {
-        val user = state.user?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
+        val user = state.item?.user?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
         userUseCases.upsertUser(user = user)
-        updateState { it.copy(user = user) }
+        updateState { it.copy(item = user.toUserItem()) }
     }
+
+    /**
+     * Applies an edit to the user of this state.
+     *
+     * @param edit Returns the edited user.
+     * @return This state with the edited user, or unchanged when it has no user.
+     */
+    private fun UserDetailScreenState.edited(edit: (User) -> User): UserDetailScreenState = copy(item = item?.let { it.copy(user = edit(it.user)) })
 
     companion object {
         private const val TAG = "UserDetailScreenStore"

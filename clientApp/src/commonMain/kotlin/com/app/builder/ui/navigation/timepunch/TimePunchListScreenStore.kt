@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
@@ -21,7 +20,7 @@ import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.component.timepunch.filtered
 import com.app.builder.ui.component.timepunch.named
-import com.app.builder.ui.component.timepunch.toTimePunchItem
+import com.app.builder.ui.component.timepunch.toTimePunchProperties
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
@@ -80,7 +79,7 @@ class TimePunchListScreenStore(
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.TimePunchDetail } as? Screen.TimePunchDetail)?.uuid }
             .distinctUntilChanged()
         launch(id = "selectedTimePunch") {
-            selectedUuidFlow.filterNotNull().collect { uuid -> updateState { it.copy(selectedTimePunchUuid = uuid) } }
+            selectedUuidFlow.collect { uuid -> updateState { it.copy(openTimePunchUuid = uuid, selectedTimePunchUuid = uuid ?: it.selectedTimePunchUuid) } }
         }
 
         val namedTimePunchesFlow = combine(
@@ -91,26 +90,17 @@ class TimePunchListScreenStore(
             timePunches.named(users = users, currentUser = currentUser)
         }
 
-        val timePunchesActionBarFlow = combine(
+        combine(
             flow = namedTimePunchesFlow,
             flow2 = actionBarDataFlow,
         ) { timePunches, actionBarData ->
             timePunches to actionBarData
         }.mapLatest { [timePunches, actionBarData] ->
-            timePunches.filtered(actionBarData = actionBarData) to actionBarData
-        }
-
-        combine(
-            flow = timePunchesActionBarFlow,
-            flow2 = selectedUuidFlow
-        ) { [timePunches, actionBar], selectedUuid ->
-            timePunches
-                .map { it.toTimePunchItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
-                .toPersistentList()
+            timePunches.filtered(actionBarData = actionBarData).toPersistentList() to actionBarData.visibleProperties.toTimePunchProperties()
         }
             .flowOn(context = Dispatcher.Default)
-            .observe(id = "filterTimePunches") { timePunches ->
-                updateState { it.copy(timePunches = timePunches) }
+            .observe(id = "filterTimePunches") { [timePunches, visibleProperties] ->
+                updateState { it.copy(timePunches = timePunches, visibleProperties = visibleProperties) }
                 AppFile.TimePunchPreferences.saveCount(count = timePunches.size)
             }
 

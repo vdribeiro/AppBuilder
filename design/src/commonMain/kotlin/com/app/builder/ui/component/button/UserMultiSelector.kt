@@ -8,30 +8,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.core.security.uuid
+import com.app.builder.domain.User
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Checkbox
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getTranslation
-
-/**
- * User item.
- *
- * @property uuid A unique identifier of the user. Defaults to a random UUID.
- * @property name The name of the user. Defaults to empty.
- */
-@Stable
-data class UserItem(
-    val uuid: String = uuid().toString(),
-    val name: String = "",
-)
 
 /**
  * A scrollable list of users.
@@ -59,7 +47,7 @@ fun UserMultiSelector(
             style = typography.titleMedium,
         )
         users.forEach { user ->
-            val selected = selectedUsers.any { it.uuid == user.uuid }
+            val selected = selectedUsers.any { it.user.uuid == user.user.uuid }
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 selected = selected,
@@ -71,7 +59,7 @@ fun UserMultiSelector(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(text = user.name, style = typography.bodyMedium)
+                    Text(text = user.user.name, style = typography.bodyMedium)
                     Checkbox(
                         checked = selected,
                         onCheckedChange = { onUserToggled(user) },
@@ -87,14 +75,14 @@ fun UserMultiSelector(
 private fun UserMultiSelectorPreview() = Preview {
     UserMultiSelector(
         users = persistentListOf(
-            UserItem(name = "Tolkien"),
-            UserItem(name = "Bob"),
-            UserItem(name = "Alice"),
-            UserItem(name = "Eve"),
+            UserItem(user = User(name = "Tolkien")),
+            UserItem(user = User(name = "Bob")),
+            UserItem(user = User(name = "Alice")),
+            UserItem(user = User(name = "Eve")),
         ),
         selectedUsers = persistentListOf(
-            UserItem(name = "Tolkien"),
-            UserItem(name = "Bob"),
+            UserItem(user = User(name = "Tolkien")),
+            UserItem(user = User(name = "Bob")),
         ),
         onUserToggled = {},
     )

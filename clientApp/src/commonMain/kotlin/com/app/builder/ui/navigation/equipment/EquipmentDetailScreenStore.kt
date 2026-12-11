@@ -21,6 +21,7 @@ import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
+import com.app.builder.ui.feature.equipment.EquipmentItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
@@ -63,7 +64,7 @@ class EquipmentDetailScreenStore(
             return@launch
         }
 
-        if (new) updateState { it.copy(equipment = Equipment(uuid = uuid), editing = true, new = true) }
+        if (new) updateState { it.copy(item = EquipmentItem(equipment = Equipment(uuid = uuid)), editing = true, new = true) }
 
         combine(
             flow = authenticationUseCases.observeCurrentAccount(),
@@ -75,7 +76,7 @@ class EquipmentDetailScreenStore(
             updateState { it.copy(writable = writable, buildingLinks = buildingLinks, userLinks = userLinks) }
         }
         equipmentUseCases.observeEquipment(uuid = uuid).observe(id = "equipment") { equipment ->
-            updateState { if (it.editing) it.copy(storedEquipment = equipment) else it.copy(equipment = equipment, storedEquipment = equipment) }
+            updateState { if (it.editing) it.copy(storedEquipment = equipment) else it.copy(item = equipment?.let { stored -> EquipmentItem(equipment = stored) }, storedEquipment = equipment) }
         }
         buildingEquipmentUseCases.observeBuildingsOfEquipment(equipmentUuid = uuid).observe(id = "buildings") { buildings ->
             val stored = buildings.map { Link(uuid = it.uuid, name = it.name) }.toImmutableList()
@@ -92,9 +93,9 @@ class EquipmentDetailScreenStore(
     override fun reducer(state: EquipmentDetailScreenState, action: EquipmentDetailScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is EquipmentDetailScreenAction.ChangeName -> updateState { it.copy(equipment = it.equipment?.copy(name = action.name)) }
-            is EquipmentDetailScreenAction.ChangeDescription -> updateState { it.copy(equipment = it.equipment?.copy(description = action.description)) }
-            is EquipmentDetailScreenAction.ChangeStatus -> updateState { it.copy(equipment = it.equipment?.copy(status = action.status)) }
+            is EquipmentDetailScreenAction.ChangeName -> updateState { it.edited { equipment -> equipment.copy(name = action.name) } }
+            is EquipmentDetailScreenAction.ChangeDescription -> updateState { it.edited { equipment -> equipment.copy(description = action.description) } }
+            is EquipmentDetailScreenAction.ChangeStatus -> updateState { it.edited { equipment -> equipment.copy(status = action.status) } }
             is EquipmentDetailScreenAction.RemoveBuilding -> updateState { current ->
                 current.copy(buildings = current.buildings.filter { it.uuid != action.buildingUuid }.toImmutableList())
             }
@@ -120,7 +121,7 @@ class EquipmentDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun save(state: EquipmentDetailScreenState): Job = launch(id = "save") {
-        val edited = state.equipment ?: return@launch
+        val edited = state.item?.equipment ?: return@launch
         val stored = state.storedEquipment
         val modifiedAt = now()
         val equipment = when {
@@ -129,7 +130,7 @@ class EquipmentDetailScreenStore(
         }
         saveBuildings(state = state, modifiedAt = modifiedAt)
         saveUsers(state = state, modifiedAt = modifiedAt)
-        updateState { it.copy(equipment = equipment, editing = false, new = false) }
+        updateState { it.copy(item = EquipmentItem(equipment = equipment), editing = false, new = false) }
     }
 
     /**
@@ -139,7 +140,7 @@ class EquipmentDetailScreenStore(
      * @param modifiedAt The modification time of the building equipments.
      */
     private suspend fun saveBuildings(state: EquipmentDetailScreenState, modifiedAt: Instant) {
-        val equipment = state.equipment ?: return
+        val equipment = state.item?.equipment ?: return
         val changes = linkChanges(edited = state.buildings, stored = state.storedBuildings)
         changes.upserted.forEach { link ->
             buildingEquipmentUseCases.upsertBuildingEquipment(
@@ -160,7 +161,7 @@ class EquipmentDetailScreenStore(
      * @param modifiedAt The modification time of the equipment users.
      */
     private suspend fun saveUsers(state: EquipmentDetailScreenState, modifiedAt: Instant) {
-        val equipment = state.equipment ?: return
+        val equipment = state.item?.equipment ?: return
         val changes = linkChanges(edited = state.users, stored = state.storedUsers)
         changes.upserted.forEach { link ->
             equipmentUserUseCases.upsertEquipmentUser(
@@ -185,8 +186,8 @@ class EquipmentDetailScreenStore(
             router.back()
             return@launch
         }
-        val equipment = state.equipment?.let { equipmentUseCases.observeEquipment(uuid = it.uuid).firstOrNull() }
-        updateState { it.copy(equipment = equipment, editing = false, buildings = it.storedBuildings, users = it.storedUsers) }
+        val equipment = state.item?.let { equipmentUseCases.observeEquipment(uuid = it.equipment.uuid).firstOrNull() }
+        updateState { it.copy(item = equipment?.let { stored -> EquipmentItem(equipment = stored) }, editing = false, buildings = it.storedBuildings, users = it.storedUsers) }
     }
 
     /**
@@ -197,7 +198,7 @@ class EquipmentDetailScreenStore(
      */
     private fun delete(state: EquipmentDetailScreenState): Job = launch(id = "delete") {
         val now = now()
-        val equipment = state.equipment?.copy(deletedAt = now, modifiedAt = now)
+        val equipment = state.item?.equipment?.copy(deletedAt = now, modifiedAt = now)
         equipment?.let { equipmentUseCases.upsertEquipment(equipment = it) }
         router.back()
     }
@@ -209,10 +210,18 @@ class EquipmentDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun restore(state: EquipmentDetailScreenState): Job = launch(id = "restore") {
-        val equipment = state.equipment?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
+        val equipment = state.item?.equipment?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
         equipmentUseCases.upsertEquipment(equipment = equipment)
-        updateState { it.copy(equipment = equipment) }
+        updateState { it.copy(item = EquipmentItem(equipment = equipment)) }
     }
+
+    /**
+     * Applies an edit to the equipment of this state.
+     *
+     * @param edit Returns the edited equipment.
+     * @return This state with the edited equipment, or unchanged when it has no equipment.
+     */
+    private fun EquipmentDetailScreenState.edited(edit: (Equipment) -> Equipment): EquipmentDetailScreenState = copy(item = item?.let { it.copy(equipment = edit(it.equipment)) })
 
     companion object {
         private const val TAG = "EquipmentDetailScreenStore"

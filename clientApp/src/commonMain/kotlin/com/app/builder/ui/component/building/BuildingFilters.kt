@@ -1,12 +1,13 @@
 package com.app.builder.ui.component.building
 
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Building
 import com.app.builder.domain.Building.Property
 import com.app.builder.ui.component.filters.FiltersStore
-import com.app.builder.ui.component.list.BuildingItem
 import com.app.builder.ui.lifecycle.hostViewModel
 
 /** The building properties by key, labelled by their translation keys. */
@@ -102,20 +103,8 @@ private fun buildingComparator(sortProperty: String, sortAscending: Boolean): Co
 }
 
 /**
- * Converts this building into a [BuildingItem], including only the properties named in [visibilityProperties].
+ * Gets the building properties named in this list.
  *
- * @param visibilityProperties Names of the [Property] values that should be visible on the item.
- * @param selectedUuid UUID of the selected building.
- * @return Building item with hidden properties set to `null`.
+ * @return The [Property] values whose names are in this list.
  */
-internal fun Building.toBuildingItem(visibilityProperties: List<String>, selectedUuid: String?): BuildingItem = BuildingItem(
-    uuid = uuid.toString(),
-    selected = uuid.toString() == selectedUuid,
-    deleted = deletedAt != null,
-    uuidVisible = Property.UUID.name in visibilityProperties,
-    modifiedAt = modifiedAt.takeIf { Property.MODIFIED_AT.name in visibilityProperties }?.toString(),
-    deletedAt = deletedAt.takeIf { Property.DELETED_AT.name in visibilityProperties }?.toString(),
-    name = name.takeIf { Property.NAME.name in visibilityProperties },
-    description = description.takeIf { Property.DESCRIPTION.name in visibilityProperties },
-    address = address.takeIf { Property.ADDRESS.name in visibilityProperties }
-)
+internal fun List<String>.toBuildingProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()

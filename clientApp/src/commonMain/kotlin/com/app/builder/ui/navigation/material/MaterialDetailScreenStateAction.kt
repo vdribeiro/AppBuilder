@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.persistentListOf
 import com.app.builder.domain.Material
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
+import com.app.builder.ui.feature.material.MaterialItem
 
 /** Actions supported by the Material Detail Screen. */
 sealed interface MaterialDetailScreenAction {
@@ -55,7 +56,7 @@ sealed interface MaterialDetailScreenAction {
 /**
  * State of the Material Detail Screen.
  *
- * @property material Material being viewed or edited, or `null` while it's still loading.
+ * @property item Material being viewed or edited, or `null` while it's still loading.
  * @property storedMaterial The material as stored, or `null` while it's new or still loading.
  * @property editing Whether the material is being edited, which stops it from following the stored material.
  * @property new Whether the material is new and not stored yet.
@@ -65,7 +66,7 @@ sealed interface MaterialDetailScreenAction {
  * @property buildingLinks What the current user can do with the links to the buildings of the material.
  */
 data class MaterialDetailScreenState(
-    val material: Material? = null,
+    val item: MaterialItem? = null,
     val storedMaterial: Material? = null,
     val editing: Boolean = false,
     val new: Boolean = false,

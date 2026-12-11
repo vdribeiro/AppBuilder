@@ -49,17 +49,11 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
-import com.app.builder.ui.component.list.BuildingItem
-import com.app.builder.ui.component.list.EquipmentItem
-import com.app.builder.ui.component.list.MaterialItem
-import com.app.builder.ui.component.list.TimePunchItem
-import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.material.MaterialLinkPicker
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.task.TaskLinkPicker
-import com.app.builder.ui.component.timepunch.NamedTimePunch
 import com.app.builder.ui.component.timepunch.TimePunchLinkPicker
 import com.app.builder.ui.component.user.UserLinkPicker
 import com.app.builder.ui.core.button.Button
@@ -67,18 +61,23 @@ import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.button.Chip
 import com.app.builder.ui.core.button.FloatingActionButtonPadding
 import com.app.builder.ui.core.image.Icon
+import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
 import com.app.builder.ui.core.navigation.Tab
 import com.app.builder.ui.core.navigation.Tabs
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.equipment.EquipmentItem
+import com.app.builder.ui.feature.material.MaterialItem
 import com.app.builder.ui.feature.task.TaskItem
+import com.app.builder.ui.feature.timepunch.TimePunchItem
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
-import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
 
 /**
  * The user-facing NFC Screen. Without NFC on the device it only shows a not supported label. A user that can write tags gets a read tab and a write tab, any other user only the read content.
@@ -117,7 +116,7 @@ fun NfcScreen(
     taskFiltersStore: Store<FiltersState, FiltersAction>,
     taskPickerStore: Store<LinkPickerState<Task, TaskItem>, LinkPickerAction>,
     timePunchFiltersStore: Store<FiltersState, FiltersAction>,
-    timePunchPickerStore: Store<LinkPickerState<NamedTimePunch, TimePunchItem>, LinkPickerAction>,
+    timePunchPickerStore: Store<LinkPickerState<TimePunchItem, TimePunchItem>, LinkPickerAction>,
     userFiltersStore: Store<FiltersState, FiltersAction>,
     store: Store<NfcScreenState, NfcScreenAction>,
 ) {

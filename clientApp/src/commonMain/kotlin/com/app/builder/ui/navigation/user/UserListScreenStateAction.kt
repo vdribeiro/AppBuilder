@@ -1,8 +1,11 @@
 package com.app.builder.ui.navigation.user
 
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.ui.component.list.UserItem
+import kotlinx.collections.immutable.persistentSetOf
+import com.app.builder.domain.User
+import com.app.builder.ui.feature.user.UserItem
 
 /** Actions that can be dispatched to a user list store. */
 sealed interface UserListScreenAction {
@@ -18,9 +21,13 @@ sealed interface UserListScreenAction {
  * State of the user list, holding the users to display.
  *
  * @property users Users currently displayed.
+ * @property visibleProperties User properties shown on each row.
+ * @property openUserUuid UUID of the user whose detail screen is open, or `null` when none is.
  * @property selectedUserUuid UUID of the user selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class UserListScreenState(
     val users: ImmutableList<UserItem> = persistentListOf(),
+    val visibleProperties: ImmutableSet<User.Property> = persistentSetOf(),
+    val openUserUuid: String? = null,
     val selectedUserUuid: String? = null,
 )

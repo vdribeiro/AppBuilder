@@ -13,17 +13,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.domain.User
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.button.PushPayloadType
 import com.app.builder.ui.component.button.PushTypeSelector
-import com.app.builder.ui.component.button.UserItem
 import com.app.builder.ui.component.button.UserMultiSelector
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.button.Switch
 import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.text.Input
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getTranslation
 
 /**
@@ -153,7 +154,7 @@ private fun PushFormPreview() = Preview {
 @PreviewLightDark
 @Composable
 private fun PushFormNotificationPreview() = Preview {
-    val user = UserItem(name = "Tolkien")
+    val user = UserItem(user = User(name = "Tolkien"))
     PushForm(
         title = "New book is out!",
         description = "Check it in stores.",

@@ -1,8 +1,11 @@
 package com.app.builder.ui.navigation.building
 
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.ui.component.list.BuildingItem
+import kotlinx.collections.immutable.persistentSetOf
+import com.app.builder.domain.Building
+import com.app.builder.ui.feature.building.BuildingItem
 
 /** Actions that can be dispatched to a building list store. */
 sealed interface BuildingListScreenAction {
@@ -18,9 +21,13 @@ sealed interface BuildingListScreenAction {
  * State of the building list, holding the buildings to display and whether batch delete selection is active.
  *
  * @property buildings Buildings currently displayed.
+ * @property visibleProperties Building properties shown on each row.
+ * @property openBuildingUuid UUID of the building whose detail screen is open, or `null` when none is.
  * @property selectedBuildingUuid UUID of the building selected last, kept after its detail screen closes, or `null` when none was selected.
  */
 data class BuildingListScreenState(
     val buildings: ImmutableList<BuildingItem> = persistentListOf(),
+    val visibleProperties: ImmutableSet<Building.Property> = persistentSetOf(),
+    val openBuildingUuid: String? = null,
     val selectedBuildingUuid: String? = null,
 )

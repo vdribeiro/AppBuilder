@@ -1,6 +1,5 @@
 package com.app.builder.ui.navigation.devicelocation
 
-import kotlinx.collections.immutable.persistentMapOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -19,13 +18,13 @@ import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
-import com.app.builder.ui.component.card.DeviceLocationCard
-import com.app.builder.ui.component.devicelocation.rounded
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.devicelocation.DeviceLocationCard
+import com.app.builder.ui.feature.devicelocation.DeviceLocationItem
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
@@ -46,7 +45,7 @@ fun DeviceLocationDetailScreen(
     store: Store<DeviceLocationDetailScreenState, DeviceLocationDetailScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
-    val deviceLocation = state.deviceLocation
+    val deviceLocation = state.item?.deviceLocation
     val deleted = deviceLocation?.deletedAt != null
 
     val router = LocalRouter.current
@@ -70,23 +69,10 @@ fun DeviceLocationDetailScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             DeviceLocationCard(
-                uuid = deviceLocation?.uuid?.toString(),
-                modifiedAt = deviceLocation?.modifiedAt?.toString(),
-                deletedAt = deviceLocation?.deletedAt?.toString(),
-                userUuid = deviceLocation?.userUuid?.toString(),
-                userName = deviceLocation?.let { state.userNames[it.userUuid] },
-                provider = deviceLocation?.provider,
-                fixTime = deviceLocation?.fixTime?.toString(),
-                deviceTime = deviceLocation?.deviceTime?.toString(),
-                latitude = deviceLocation?.latitude?.toString(),
-                longitude = deviceLocation?.longitude?.toString(),
+                item = state.item,
                 onShowMapClick = deviceLocation?.let {
                     { uriHandler.openMap(latitude = it.latitude, longitude = it.longitude, address = null) }
                 },
-                altitude = deviceLocation?.altitude?.rounded(),
-                accuracy = deviceLocation?.accuracy?.rounded(),
-                bearing = deviceLocation?.bearing?.rounded(),
-                speed = deviceLocation?.speed?.rounded(),
             )
         }
     }
@@ -124,8 +110,7 @@ private fun DeviceLocationDetailScreenPreview() = Preview {
         filtersStore = previewStore(initialState = FiltersState()),
         store = previewStore(
             initialState = DeviceLocationDetailScreenState(
-                deviceLocation = deviceLocation,
-                userNames = persistentMapOf(deviceLocation.userUuid to "Vitor Ribeiro")
+                item = DeviceLocationItem(deviceLocation = deviceLocation, userName = "Vitor Ribeiro")
             )
         )
     )

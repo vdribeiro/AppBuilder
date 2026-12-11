@@ -1,6 +1,8 @@
 package com.app.builder.ui.navigation.timepunch
 
+import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.TouchApp
@@ -12,12 +14,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.TimePunch
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
-import com.app.builder.ui.component.list.TimePunchItem
-import com.app.builder.ui.component.list.TimePunchList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
@@ -25,6 +26,8 @@ import com.app.builder.ui.core.button.Fab
 import com.app.builder.ui.core.button.FloatingActionButtonPadding
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.overlay.Tooltip
+import com.app.builder.ui.feature.timepunch.TimePunchItem
+import com.app.builder.ui.feature.timepunch.TimePunchList
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
@@ -78,9 +81,11 @@ fun TimePunchListScreen(
     ) {
         TimePunchList(
             items = state.timePunches,
+            visibleProperties = state.visibleProperties,
+            selectedUuid = state.openTimePunchUuid,
             scrollToUuid = state.selectedTimePunchUuid,
             contentPadding = if (state.userUuid != null) FloatingActionButtonPadding else PaddingValues(),
-            onClick = { store.send(action = TimePunchListScreenAction.SelectTimePunch(timePunchUuid = it.uuid)) }
+            onClick = { store.send(action = TimePunchListScreenAction.SelectTimePunch(timePunchUuid = it.timePunch.uuid.toString())) }
         )
     }
 }
@@ -88,13 +93,20 @@ fun TimePunchListScreen(
 @PreviewLightDark
 @Composable
 private fun TimePunchListScreenPreview() = Preview {
+    val userUuid = uuid()
     TimePunchListScreen(
         sessionStore = previewStore(initialState = SessionState()),
         filtersStore = previewStore(initialState = FiltersState()),
         store = previewStore(
             initialState = TimePunchListScreenState(
-                timePunches = persistentListOf(TimePunchItem(time = "2026-11-09T09:00:00Z", userName = "Vitor Ribeiro", nfc = false)),
-                userUuid = uuid()
+                timePunches = persistentListOf(
+                    TimePunchItem(
+                        timePunch = TimePunch(userUuid = userUuid, time = Instant.parse(input = "2026-11-09T09:00:00Z")),
+                        userName = "Vitor Ribeiro"
+                    )
+                ),
+                visibleProperties = persistentSetOf(TimePunch.Property.USER_NAME, TimePunch.Property.TIME, TimePunch.Property.SOURCE),
+                userUuid = userUuid
             )
         )
     )

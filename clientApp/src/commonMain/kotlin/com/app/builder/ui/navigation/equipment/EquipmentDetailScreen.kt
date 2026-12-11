@@ -21,19 +21,20 @@ import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.building.BuildingLinkPicker
-import com.app.builder.ui.component.card.EquipmentCard
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.link.toLinkItem
-import com.app.builder.ui.component.list.BuildingItem
-import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.user.UserLinkPicker
+import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.equipment.EquipmentCard
+import com.app.builder.ui.feature.equipment.EquipmentItem
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -63,7 +64,7 @@ fun EquipmentDetailScreen(
     store: Store<EquipmentDetailScreenState, EquipmentDetailScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
-    val equipment = state.equipment
+    val equipment = state.item?.equipment
     val deleted = equipment?.deletedAt != null
 
     val router = LocalRouter.current
@@ -99,17 +100,12 @@ fun EquipmentDetailScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             EquipmentCard(
+                item = state.item,
                 enabled = equipment != null && state.editing && state.writable,
-                uuid = equipment?.uuid?.toString(),
-                modifiedAt = equipment?.modifiedAt?.toString(),
-                deletedAt = equipment?.deletedAt?.toString(),
-                name = equipment?.name,
-                onNameChange = { store.send(action = EquipmentDetailScreenAction.ChangeName(name = it)) },
-                description = equipment?.description,
-                onDescriptionChange = { store.send(action = EquipmentDetailScreenAction.ChangeDescription(description = it)) },
-                status = equipment?.status?.translationKey,
                 statuses = state.statuses,
-                onStatusChange = { key -> Equipment.Status.entries.firstOrNull { it.translationKey == key }?.let { store.send(action = EquipmentDetailScreenAction.ChangeStatus(status = it)) } },
+                onNameChange = { store.send(action = EquipmentDetailScreenAction.ChangeName(name = it)) },
+                onDescriptionChange = { store.send(action = EquipmentDetailScreenAction.ChangeDescription(description = it)) },
+                onStatusChange = { store.send(action = EquipmentDetailScreenAction.ChangeStatus(status = it)) },
                 links = {
                     if (equipment != null && state.buildingLinks.canRead) LinkSection(
                         label = "equipment_buildings",
@@ -170,7 +166,7 @@ private fun EquipmentDetailScreenPreview() = Preview {
         userPickerStore = previewStore(initialState = LinkPickerState()),
         store = previewStore(
             initialState = EquipmentDetailScreenState(
-                equipment = equipment
+                item = EquipmentItem(equipment = equipment)
             )
         )
     )

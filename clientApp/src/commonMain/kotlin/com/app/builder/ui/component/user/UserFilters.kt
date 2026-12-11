@@ -1,15 +1,17 @@
 package com.app.builder.ui.component.user
 
 import kotlin.uuid.Uuid
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.User
 import com.app.builder.domain.User.Property
 import com.app.builder.ui.component.filters.FiltersStore
-import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.core.image.Image
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.lifecycle.hostViewModel
 
 /** The user properties by key, labelled by their translation keys. */
@@ -103,21 +105,20 @@ private fun userComparator(sortProperty: String, sortAscending: Boolean, account
 }
 
 /**
- * Converts this user into a [UserItem], including only the properties named in [visibilityProperties].
+ * Gets the user properties named in this list.
  *
- * @param visibilityProperties Names of the [Property] values that should be visible on the item.
- * @param selectedUuid UUID of the selected user.
- * @param account The account of this user, or `null` when it has none.
- * @return User item with hidden properties set to `null`.
+ * @return The [Property] values whose names are in this list.
  */
-internal fun User.toUserItem(visibilityProperties: List<String>, selectedUuid: String?, account: Account? = null): UserItem = UserItem(
-    uuid = uuid.toString(),
-    selected = uuid.toString() == selectedUuid,
-    deleted = deletedAt != null,
-    uuidVisible = Property.UUID.name in visibilityProperties,
-    modifiedAt = modifiedAt.takeIf { Property.MODIFIED_AT.name in visibilityProperties }?.toString(),
-    deletedAt = deletedAt.takeIf { Property.DELETED_AT.name in visibilityProperties }?.toString(),
-    name = name.takeIf { Property.NAME.name in visibilityProperties },
-    account = account.takeIf { Property.ACCOUNT.name in visibilityProperties }?.let { it.deletedAt == null },
+internal fun List<String>.toUserProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
+
+/**
+ * Wraps this user in a [UserItem], with whether [account] is active and the image at the avatar URL of the user.
+ *
+ * @param account The account of this user, or `null` when it has none.
+ * @return The user item.
+ */
+internal fun User.toUserItem(account: Account? = null): UserItem = UserItem(
+    user = this,
+    account = account?.let { it.deletedAt == null },
     avatar = avatar?.let { Image(url = it) }
 )

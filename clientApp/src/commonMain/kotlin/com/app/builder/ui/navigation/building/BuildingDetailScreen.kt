@@ -24,7 +24,6 @@ import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
-import com.app.builder.ui.component.card.BuildingCard
 import com.app.builder.ui.component.equipment.EquipmentLinkPicker
 import com.app.builder.ui.component.field.LinkExtra
 import com.app.builder.ui.component.field.LinkSection
@@ -33,9 +32,6 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.link.toLinkItem
-import com.app.builder.ui.component.list.EquipmentItem
-import com.app.builder.ui.component.list.MaterialItem
-import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.material.MaterialLinkPicker
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
@@ -43,6 +39,11 @@ import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.user.UserLinkPicker
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
+import com.app.builder.ui.feature.building.BuildingCard
+import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.equipment.EquipmentItem
+import com.app.builder.ui.feature.material.MaterialItem
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
@@ -80,7 +81,7 @@ fun BuildingDetailScreen(
     store: Store<BuildingDetailScreenState, BuildingDetailScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
-    val building = state.building
+    val building = state.item?.building
     val deleted = building?.deletedAt != null
 
     val router = LocalRouter.current
@@ -125,20 +126,13 @@ fun BuildingDetailScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             BuildingCard(
+                item = state.item,
                 enabled = building != null && state.editing && state.writable,
-                uuid = building?.uuid?.toString(),
-                modifiedAt = building?.modifiedAt?.toString(),
-                deletedAt = building?.deletedAt?.toString(),
-                name = building?.name,
                 onNameChange = { store.send(action = BuildingDetailScreenAction.ChangeName(name = it)) },
-                description = building?.description,
                 onDescriptionChange = { store.send(action = BuildingDetailScreenAction.ChangeDescription(description = it)) },
-                address = building?.address,
                 onAddressChange = { store.send(action = BuildingDetailScreenAction.ChangeAddress(address = it)) },
-                latitude = state.latitude.takeIf { building != null },
                 onLatitudeChange = { store.send(action = BuildingDetailScreenAction.ChangeLatitude(latitude = it)) },
                 latitudeError = state.latitudeError,
-                longitude = state.longitude.takeIf { building != null },
                 onLongitudeChange = { store.send(action = BuildingDetailScreenAction.ChangeLongitude(longitude = it)) },
                 longitudeError = state.longitudeError,
                 onUseLocationClick = if (deviceLocationProvider.available) {
@@ -238,9 +232,11 @@ private fun BuildingDetailScreenPreview() = Preview {
         userPickerStore = previewStore(initialState = LinkPickerState()),
         store = previewStore(
             initialState = BuildingDetailScreenState(
-                building = building,
-                latitude = building.latitude.toString(),
-                longitude = building.longitude.toString()
+                item = BuildingItem(
+                    building = building,
+                    latitude = building.latitude.toString(),
+                    longitude = building.longitude.toString()
+                )
             )
         )
     )

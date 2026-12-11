@@ -1,18 +1,25 @@
 package com.app.builder.ui.component.timepunch
 
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.locale.getLocalDateTime
+import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.TimePunch
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
@@ -25,8 +32,8 @@ import com.app.builder.ui.component.link.LinkPicker
 import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.link.LinkPickerStore
-import com.app.builder.ui.component.list.TimePunchItem
-import com.app.builder.ui.component.list.TimePunchList
+import com.app.builder.ui.feature.timepunch.TimePunchItem
+import com.app.builder.ui.feature.timepunch.TimePunchList
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
@@ -44,7 +51,7 @@ internal fun timePunchLinkPickerStore(
     userUseCases: UserUseCases,
     authenticationUseCases: AuthenticationUseCases,
     single: Boolean = false
-): LinkPickerStore<NamedTimePunch, TimePunchItem> = LinkPickerStore(
+): LinkPickerStore<TimePunchItem, TimePunchItem> = LinkPickerStore(
     state = LinkPickerState(filters = timePunchFilterDefaults),
     candidates = combine(
         flow = timePunchUseCases.observeTimePunches(),
@@ -56,10 +63,8 @@ internal fun timePunchLinkPickerStore(
     filters = flow { emitAll(flow = AppFile.TimePunchPreferences.cache().map { it ?: timePunchFilterDefaults }) },
     uuid = { it.timePunch.uuid },
     single = single,
-    toItems = { candidates, filters, picked ->
-        candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { candidate ->
-            candidate.toTimePunchItem(visibilityProperties = filters.visibleProperties, selectedUuid = null).copy(checked = candidate.timePunch.uuid in picked)
-        }
+    toItems = { candidates, filters, _ ->
+        candidates.filtered(actionBarData = filters.copy(showDeleted = false))
     }
 )
 
@@ -73,11 +78,14 @@ internal fun timePunchLinkPickerStore(
  */
 @Composable
 fun TimePunchLinkPicker(
-    store: Store<LinkPickerState<NamedTimePunch, TimePunchItem>, LinkPickerAction>,
+    store: Store<LinkPickerState<TimePunchItem, TimePunchItem>, LinkPickerAction>,
     filtersStore: Store<FiltersState, FiltersAction>,
     title: String = "",
     onConfirm: (ImmutableList<Link>) -> Unit = {},
 ) {
+    val state by store.stateFlow.collectAsStateWithLifecycle()
+    val visibleProperties = remember(state.filters.visibleProperties) { state.filters.visibleProperties.toTimePunchProperties() }
+
     LinkPicker(
         modifier = Modifier.testTag(tag = "time_punch_picker"),
         store = store,
@@ -94,7 +102,7 @@ fun TimePunchLinkPicker(
             )
         },
     ) { items, onClick ->
-        TimePunchList(items = items, onClick = { onClick(it.uuid) })
+        TimePunchList(items = items, visibleProperties = visibleProperties, checkedUuids = state.picked, onClick = { onClick(it.timePunch.uuid.toString()) })
     }
 }
 
@@ -102,13 +110,17 @@ fun TimePunchLinkPicker(
 @Composable
 private fun TimePunchLinkPickerPreview() = Preview {
     InjectTranslations(translations = mapOf("nfc_pick_entity" to "Pick an item"))
+    val userUuid = uuid()
+    val picked = TimePunch(userUuid = userUuid, time = Instant.parse(input = "2026-11-09T09:00:00Z"))
     TimePunchLinkPicker(
         store = previewStore(
             initialState = LinkPickerState(
                 open = true,
+                picked = persistentSetOf(picked.uuid),
+                filters = timePunchFilterDefaults,
                 items = persistentListOf(
-                    TimePunchItem(time = "2026-11-09T09:00:00Z", userName = "Vitor Ribeiro", checked = true),
-                    TimePunchItem(time = "2026-11-09T18:00:00Z", userName = "Vitor Ribeiro", checked = false)
+                    TimePunchItem(timePunch = picked, userName = "Vitor Ribeiro"),
+                    TimePunchItem(timePunch = TimePunch(userUuid = userUuid, time = Instant.parse(input = "2026-11-09T18:00:00Z")), userName = "Vitor Ribeiro")
                 ),
             )
         ),

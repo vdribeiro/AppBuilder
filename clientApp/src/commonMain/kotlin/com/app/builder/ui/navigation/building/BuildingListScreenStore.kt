@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
@@ -14,7 +13,8 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.building.BuildingUseCases
 import com.app.builder.ui.component.building.filtered
-import com.app.builder.ui.component.building.toBuildingItem
+import com.app.builder.ui.component.building.toBuildingProperties
+import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
@@ -57,29 +57,20 @@ class BuildingListScreenStore(
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.BuildingDetail } as? Screen.BuildingDetail)?.uuid }
             .distinctUntilChanged()
         launch(id = "selectedBuilding") {
-            selectedUuidFlow.filterNotNull().collect { uuid -> updateState { it.copy(selectedBuildingUuid = uuid) } }
+            selectedUuidFlow.collect { uuid -> updateState { it.copy(openBuildingUuid = uuid, selectedBuildingUuid = uuid ?: it.selectedBuildingUuid) } }
         }
 
-        val buildingsActionBarFlow = combine(
+        combine(
             flow = buildingsFlow,
             flow2 = actionBarDataFlow,
         ) { buildings, actionBarData ->
             buildings to actionBarData
         }.mapLatest { [buildings, actionBarData] ->
-            buildings.filtered(actionBarData = actionBarData) to actionBarData
-        }
-
-        combine(
-            flow = buildingsActionBarFlow,
-            flow2 = selectedUuidFlow
-        ) { [buildings, actionBar], selectedUuid ->
-            buildings
-                .map { it.toBuildingItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
-                .toPersistentList()
+            buildings.filtered(actionBarData = actionBarData).map { BuildingItem(building = it) }.toPersistentList() to actionBarData.visibleProperties.toBuildingProperties()
         }
             .flowOn(context = Dispatcher.Default)
-            .observe(id = "filterBuildings") { buildings ->
-                updateState { it.copy(buildings = buildings) }
+            .observe(id = "filterBuildings") { [buildings, visibleProperties] ->
+                updateState { it.copy(buildings = buildings, visibleProperties = visibleProperties) }
                 AppFile.BuildingPreferences.saveCount(count = buildings.size)
             }
 

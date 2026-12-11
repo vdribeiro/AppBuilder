@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -17,6 +16,7 @@ import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.component.user.filtered
 import com.app.builder.ui.component.user.toUserItem
+import com.app.builder.ui.component.user.toUserProperties
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
@@ -62,30 +62,23 @@ class UserListScreenStore(
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.UserDetail } as? Screen.UserDetail)?.uuid }
             .distinctUntilChanged()
         launch(id = "selectedUser") {
-            selectedUuidFlow.filterNotNull().collect { uuid -> updateState { it.copy(selectedUserUuid = uuid) } }
+            selectedUuidFlow.collect { uuid -> updateState { it.copy(openUserUuid = uuid, selectedUserUuid = uuid ?: it.selectedUserUuid) } }
         }
 
-        val usersActionBarFlow = combine(
+        combine(
             flow = usersFlow,
             flow2 = accountsFlow,
             flow3 = actionBarDataFlow,
         ) { users, accounts, actionBarData ->
             Triple(first = users, second = accounts, third = actionBarData)
         }.mapLatest { [users, accounts, actionBarData] ->
-            Triple(first = users.filtered(actionBarData = actionBarData, accounts = accounts), second = accounts, third = actionBarData)
-        }
-
-        combine(
-            flow = usersActionBarFlow,
-            flow2 = selectedUuidFlow
-        ) { [users, accounts, actionBar], selectedUuid ->
-            users
-                .map { it.toUserItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid, account = accounts[it.uuid]) }
-                .toPersistentList()
+            users.filtered(actionBarData = actionBarData, accounts = accounts)
+                .map { it.toUserItem(account = accounts[it.uuid]) }
+                .toPersistentList() to actionBarData.visibleProperties.toUserProperties()
         }
             .flowOn(context = Dispatcher.Default)
-            .observe(id = "filterUsers") { users ->
-                updateState { it.copy(users = users) }
+            .observe(id = "filterUsers") { [users, visibleProperties] ->
+                updateState { it.copy(users = users, visibleProperties = visibleProperties) }
                 AppFile.UserPreferences.saveCount(count = users.size)
             }
 

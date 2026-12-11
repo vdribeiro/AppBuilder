@@ -1,12 +1,13 @@
 package com.app.builder.ui.component.material
 
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Material
 import com.app.builder.domain.Material.Property
 import com.app.builder.ui.component.filters.FiltersStore
-import com.app.builder.ui.component.list.MaterialItem
 import com.app.builder.ui.lifecycle.hostViewModel
 
 /** The material properties by key, labelled by their translation keys. */
@@ -97,19 +98,8 @@ private fun materialComparator(sortProperty: String, sortAscending: Boolean): Co
 }
 
 /**
- * Converts this material into an [MaterialItem], including only the properties named in [visibilityProperties].
+ * Gets the material properties named in this list.
  *
- * @param visibilityProperties Names of the [Property] values that should be visible on the item.
- * @param selectedUuid UUID of the selected material.
- * @return Material item with hidden properties set to `null`.
+ * @return The [Property] values whose names are in this list.
  */
-internal fun Material.toMaterialItem(visibilityProperties: List<String>, selectedUuid: String?): MaterialItem = MaterialItem(
-    uuid = uuid.toString(),
-    selected = uuid.toString() == selectedUuid,
-    deleted = deletedAt != null,
-    uuidVisible = Property.UUID.name in visibilityProperties,
-    modifiedAt = modifiedAt.takeIf { Property.MODIFIED_AT.name in visibilityProperties }?.toString(),
-    deletedAt = deletedAt.takeIf { Property.DELETED_AT.name in visibilityProperties }?.toString(),
-    name = name.takeIf { Property.NAME.name in visibilityProperties },
-    description = description.takeIf { Property.DESCRIPTION.name in visibilityProperties }
-)
+internal fun List<String>.toMaterialProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()

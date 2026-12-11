@@ -28,7 +28,6 @@ import com.app.builder.ui.component.account.AccountForm
 import com.app.builder.ui.component.account.toPermissionItems
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.building.BuildingLinkPicker
-import com.app.builder.ui.component.card.UserCard
 import com.app.builder.ui.component.equipment.EquipmentLinkPicker
 import com.app.builder.ui.component.field.LinkItem
 import com.app.builder.ui.component.field.LinkSection
@@ -37,14 +36,15 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.link.toLinkItem
-import com.app.builder.ui.component.list.BuildingItem
-import com.app.builder.ui.component.list.EquipmentItem
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.overlay.AccountDialog
 import com.app.builder.ui.component.session.SessionState
-import com.app.builder.ui.core.image.Image
 import com.app.builder.ui.core.overlay.Snackbar
+import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.equipment.EquipmentItem
+import com.app.builder.ui.feature.user.UserCard
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
@@ -75,7 +75,7 @@ fun UserDetailScreen(
     store: Store<UserDetailScreenState, UserDetailScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
-    val user = state.user
+    val user = state.item?.user
     val account = state.account
     val deleted = user?.deletedAt != null
     val deletable = state.accountReadable && (account == null || account.deletedAt != null)
@@ -121,13 +121,9 @@ fun UserDetailScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             UserCard(
+                item = state.item,
                 enabled = user != null && state.editing && state.userWritable,
-                uuid = user?.uuid?.toString(),
-                modifiedAt = user?.modifiedAt?.toString(),
-                deletedAt = user?.deletedAt?.toString(),
-                name = user?.name,
                 onNameChange = { store.send(action = UserDetailScreenAction.ChangeName(name = it)) },
-                avatar = user?.avatar?.let { Image(url = it) },
                 links = {
                     if (user != null && state.accountReadable) LinkSection(
                         label = "user_account",
@@ -213,7 +209,7 @@ private fun UserDetailScreenPreview() = Preview {
         equipmentPickerStore = previewStore(initialState = LinkPickerState()),
         store = previewStore(
             initialState = UserDetailScreenState(
-                user = user,
+                item = UserItem(user = user),
                 account = Account(userUuid = user.uuid, username = "vribeiro"),
                 accountReadable = true
             )
@@ -240,7 +236,7 @@ private fun UserDetailScreenEditingPreview() = Preview {
         equipmentPickerStore = previewStore(initialState = LinkPickerState()),
         store = previewStore(
             initialState = UserDetailScreenState(
-                user = User(name = "Vitor Ribeiro"),
+                item = UserItem(user = User(name = "Vitor Ribeiro")),
                 userWritable = true,
                 accountReadable = true,
                 accountWritable = true,
@@ -273,7 +269,7 @@ private fun UserDetailScreenAccountDialogPreview() = Preview {
         equipmentPickerStore = previewStore(initialState = LinkPickerState()),
         store = previewStore(
             initialState = UserDetailScreenState(
-                user = User(name = "Vitor Ribeiro"),
+                item = UserItem(user = User(name = "Vitor Ribeiro")),
                 accountReadable = true,
                 accountWritable = true,
                 accountDialog = AccountForm(username = "vribeiro", permissions = mapOf(PermissionType.TASK to Permission.WRITE, PermissionType.USER to Permission.READ)),

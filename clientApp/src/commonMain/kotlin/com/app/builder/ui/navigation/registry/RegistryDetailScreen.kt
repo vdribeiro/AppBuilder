@@ -18,12 +18,13 @@ import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
-import com.app.builder.ui.component.card.RegistryCard
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.registry.RegistryCard
+import com.app.builder.ui.feature.registry.RegistryItem
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
@@ -43,8 +44,6 @@ fun RegistryDetailScreen(
     store: Store<RegistryDetailScreenState, Unit>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
-    val registry = state.registry
-
     val router = LocalRouter.current
     val splitScreen = LocalSplitScreen.current
 
@@ -54,24 +53,7 @@ fun RegistryDetailScreen(
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.REGISTRY) },
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
-            RegistryCard(
-                requestUuid = registry?.requestUuid?.toString(),
-                requestType = registry?.requestType,
-                requestUtc = registry?.requestUtc?.toString(),
-                requestSentUtc = registry?.requestSentUtc?.toString(),
-                userName = state.userName,
-                userUuid = registry?.userUuid?.toString(),
-                appVersion = registry?.appVersion,
-                os = registry?.os?.toString(),
-                osVersion = registry?.osVersion,
-                brand = registry?.brand,
-                model = registry?.model,
-                deviceUuid = registry?.deviceUuid?.toString(),
-                entityUuid = registry?.entityUuid?.toString(),
-                entityName = state.entityName,
-                entityType = registry?.entityType?.name,
-                payload = registry?.payload,
-            )
+            RegistryCard(item = state.item)
         }
     }
 }
@@ -104,6 +86,6 @@ private fun RegistryDetailScreenPreview() = Preview {
     RegistryDetailScreen(
         sessionStore = previewStore(initialState = SessionState()),
         filtersStore = previewStore(initialState = FiltersState()),
-        store = previewStore(initialState = RegistryDetailScreenState(registry = registry))
+        store = previewStore(initialState = RegistryDetailScreenState(item = RegistryItem(registry = registry)))
     )
 }

@@ -9,10 +9,10 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
-import com.app.builder.ui.component.list.RegistryList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.registry.RegistryList
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.screen.Screen
@@ -43,8 +43,10 @@ fun RegistryListScreen(
     ) {
         RegistryList(
             items = state.registries,
+            visibleProperties = state.visibleProperties,
+            selectedUuid = state.openRegistryUuid,
             scrollToUuid = state.selectedRegistryUuid,
-            onClick = { store.send(action = RegistryListScreenAction.SelectRegistry(registryUuid = it.uuid)) }
+            onClick = { store.send(action = RegistryListScreenAction.SelectRegistry(registryUuid = it.registry.requestUuid.toString())) }
         )
     }
 }

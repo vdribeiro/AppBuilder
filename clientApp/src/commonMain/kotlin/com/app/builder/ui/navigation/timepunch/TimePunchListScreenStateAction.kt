@@ -2,8 +2,11 @@ package com.app.builder.ui.navigation.timepunch
 
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.ui.component.list.TimePunchItem
+import kotlinx.collections.immutable.persistentSetOf
+import com.app.builder.domain.TimePunch
+import com.app.builder.ui.feature.timepunch.TimePunchItem
 
 /** Actions that can be dispatched to a time punch list store. */
 sealed interface TimePunchListScreenAction {
@@ -21,11 +24,15 @@ sealed interface TimePunchListScreenAction {
  * State of the time punch list.
  *
  * @property timePunches Time punches currently displayed.
+ * @property visibleProperties Time punch properties shown on each row.
+ * @property openTimePunchUuid UUID of the time punch whose detail screen is open, or `null` when none is.
  * @property userUuid UUID of the current user, or `null` when no user is signed in.
  * @property selectedTimePunchUuid UUID of the time punch selected or punched last, kept after its detail screen closes, or `null` when there is none.
  */
 data class TimePunchListScreenState(
     val timePunches: ImmutableList<TimePunchItem> = persistentListOf(),
+    val visibleProperties: ImmutableSet<TimePunch.Property> = persistentSetOf(),
+    val openTimePunchUuid: String? = null,
     val userUuid: Uuid? = null,
     val selectedTimePunchUuid: String? = null,
 )

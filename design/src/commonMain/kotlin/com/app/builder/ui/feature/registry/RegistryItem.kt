@@ -1,0 +1,22 @@
+package com.app.builder.ui.feature.registry
+
+import androidx.compose.runtime.Immutable
+import com.app.builder.domain.Registry
+
+/**
+ * A registry as shown by [RegistryList] and [RegistryCard].
+ *
+ * @property registry The registry.
+ * @property userName The name of the user that made the request, or `null` when unknown.
+ * @property entityName The name of the entity targeted by the request, or `null` when unknown.
+ * @property action The request type shown for the registry, as an HTTP method.
+ * @property payload The request body as shown, or `null` when the registry has none.
+ */
+@Immutable
+data class RegistryItem(
+    val registry: Registry,
+    val userName: String? = null,
+    val entityName: String? = null,
+    val action: String = registry.requestType,
+    val payload: String? = registry.payload,
+)

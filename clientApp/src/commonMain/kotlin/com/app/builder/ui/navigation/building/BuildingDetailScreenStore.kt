@@ -26,6 +26,7 @@ import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
+import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
@@ -106,11 +107,11 @@ class BuildingDetailScreenStore(
     override fun reducer(state: BuildingDetailScreenState, action: BuildingDetailScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is BuildingDetailScreenAction.ChangeName -> updateState { it.copy(building = it.building?.copy(name = action.name)) }
-            is BuildingDetailScreenAction.ChangeDescription -> updateState { it.copy(building = it.building?.copy(description = action.description)) }
-            is BuildingDetailScreenAction.ChangeAddress -> updateState { it.copy(building = it.building?.copy(address = action.address)) }
-            is BuildingDetailScreenAction.ChangeLatitude -> updateState { it.copy(latitude = action.latitude) }
-            is BuildingDetailScreenAction.ChangeLongitude -> updateState { it.copy(longitude = action.longitude) }
+            is BuildingDetailScreenAction.ChangeName -> updateState { it.edited { building -> building.copy(name = action.name) } }
+            is BuildingDetailScreenAction.ChangeDescription -> updateState { it.edited { building -> building.copy(description = action.description) } }
+            is BuildingDetailScreenAction.ChangeAddress -> updateState { it.edited { building -> building.copy(address = action.address) } }
+            is BuildingDetailScreenAction.ChangeLatitude -> updateState { it.copy(item = it.item?.copy(latitude = action.latitude)) }
+            is BuildingDetailScreenAction.ChangeLongitude -> updateState { it.copy(item = it.item?.copy(longitude = action.longitude)) }
             BuildingDetailScreenAction.UseLocation -> useLocation()
             BuildingDetailScreenAction.LocationPermissionDenied -> updateState { it.copy(message = "device_location_permission_denied") }
             BuildingDetailScreenAction.DismissMessage -> updateState { it.copy(message = null) }
@@ -153,10 +154,12 @@ class BuildingDetailScreenStore(
      */
     private fun save(state: BuildingDetailScreenState): Job = launch(id = "save") {
         if (state.latitudeError || state.longitudeError || state.materials.any { it.quantityError }) return@launch
-        val edited = state.building?.copy(
-            latitude = state.latitude.toDoubleOrNull(),
-            longitude = state.longitude.toDoubleOrNull()
-        ) ?: return@launch
+        val edited = state.item?.let {
+            it.building.copy(
+                latitude = it.latitude.toDoubleOrNull(),
+                longitude = it.longitude.toDoubleOrNull()
+            )
+        } ?: return@launch
         val stored = state.storedBuilding
         val modifiedAt = now()
         val building = when {
@@ -176,7 +179,7 @@ class BuildingDetailScreenStore(
      * @param modifiedAt The modification time of the building equipments.
      */
     private suspend fun saveEquipments(state: BuildingDetailScreenState, modifiedAt: Instant) {
-        val building = state.building ?: return
+        val building = state.item?.building ?: return
         val changes = linkChanges(edited = state.equipments, stored = state.storedEquipments)
         changes.upserted.forEach { link ->
             buildingEquipmentUseCases.upsertBuildingEquipment(
@@ -197,7 +200,7 @@ class BuildingDetailScreenStore(
      * @param modifiedAt The modification time of the building materials.
      */
     private suspend fun saveMaterials(state: BuildingDetailScreenState, modifiedAt: Instant) {
-        val building = state.building ?: return
+        val building = state.item?.building ?: return
         val changes = linkChanges(edited = state.materials, stored = state.storedMaterials)
         changes.upserted.forEach { link ->
             val quantity = link.quantity?.toIntOrNull() ?: return@forEach
@@ -220,7 +223,7 @@ class BuildingDetailScreenStore(
      * @param modifiedAt The modification time of the building users.
      */
     private suspend fun saveUsers(state: BuildingDetailScreenState, modifiedAt: Instant) {
-        val building = state.building ?: return
+        val building = state.item?.building ?: return
         val changes = linkChanges(edited = state.users, stored = state.storedUsers)
         changes.upserted.forEach { link ->
             buildingUserUseCases.upsertBuildingUser(
@@ -245,7 +248,7 @@ class BuildingDetailScreenStore(
             router.back()
             return@launch
         }
-        val building = state.building?.let { buildingUseCases.observeBuilding(uuid = it.uuid).firstOrNull() }
+        val building = state.item?.let { buildingUseCases.observeBuilding(uuid = it.building.uuid).firstOrNull() }
         updateState { it.showing(building = building).copy(editing = false, equipments = it.storedEquipments, materials = it.storedMaterials, users = it.storedUsers) }
     }
 
@@ -257,7 +260,7 @@ class BuildingDetailScreenStore(
      */
     private fun delete(state: BuildingDetailScreenState): Job = launch(id = "delete") {
         val now = now()
-        val building = state.building?.copy(deletedAt = now, modifiedAt = now)
+        val building = state.item?.building?.copy(deletedAt = now, modifiedAt = now)
         building?.let { buildingUseCases.upsertBuilding(building = it) }
         router.back()
     }
@@ -269,7 +272,7 @@ class BuildingDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun restore(state: BuildingDetailScreenState): Job = launch(id = "restore") {
-        val building = state.building?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
+        val building = state.item?.building?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
         buildingUseCases.upsertBuilding(building = building)
         updateState { it.showing(building = building) }
     }
@@ -281,10 +284,22 @@ class BuildingDetailScreenStore(
      * @return This state showing [building].
      */
     private fun BuildingDetailScreenState.showing(building: Building?): BuildingDetailScreenState = copy(
-        building = building,
-        latitude = building?.latitude?.toString().orEmpty(),
-        longitude = building?.longitude?.toString().orEmpty()
+        item = building?.let {
+            BuildingItem(
+                building = it,
+                latitude = it.latitude?.toString().orEmpty(),
+                longitude = it.longitude?.toString().orEmpty()
+            )
+        }
     )
+
+    /**
+     * Applies an edit to the building of this state.
+     *
+     * @param edit Returns the edited building.
+     * @return This state with the edited building, or unchanged when it has no building.
+     */
+    private fun BuildingDetailScreenState.edited(edit: (Building) -> Building): BuildingDetailScreenState = copy(item = item?.let { it.copy(building = edit(it.building)) })
 
     /**
      * Rounds this coordinate to six decimal places, about 10 cm.
@@ -303,7 +318,7 @@ class BuildingDetailScreenStore(
             updateState { it.copy(message = "device_location_unavailable") }
             return@launch
         }
-        updateState { it.copy(latitude = location.latitude.rounded().toString(), longitude = location.longitude.rounded().toString()) }
+        updateState { it.copy(item = it.item?.copy(latitude = location.latitude.rounded().toString(), longitude = location.longitude.rounded().toString())) }
     }
 
     companion object {

@@ -1,6 +1,5 @@
 package com.app.builder.ui.navigation.timepunch
 
-import kotlinx.collections.immutable.persistentMapOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -19,16 +18,17 @@ import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
-import com.app.builder.ui.component.card.TimePunchCard
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
-import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.user.UserLinkPicker
+import com.app.builder.ui.feature.timepunch.TimePunchCard
+import com.app.builder.ui.feature.timepunch.TimePunchItem
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -54,7 +54,7 @@ fun TimePunchDetailScreen(
     store: Store<TimePunchDetailScreenState, TimePunchDetailScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
-    val timePunch = state.timePunch
+    val timePunch = state.item?.timePunch
     val deleted = timePunch?.deletedAt != null
 
     val router = LocalRouter.current
@@ -92,19 +92,12 @@ fun TimePunchDetailScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             TimePunchCard(
+                item = state.item,
                 enabled = timePunch != null && state.editing,
-                uuid = timePunch?.uuid?.toString(),
-                modifiedAt = timePunch?.modifiedAt?.toString(),
-                deletedAt = timePunch?.deletedAt?.toString(),
-                userUuid = timePunch?.userUuid?.toString(),
-                userName = timePunch?.let { state.userNames[it.userUuid] },
                 onUserClick = timePunch?.let {
                     { userPickerStore.send(action = LinkPickerAction.Open(picked = setOf(element = it.userUuid))) }
                 },
-                time = timePunch?.time?.toString(),
                 onTimeChange = { utc -> utc.toInstant()?.let { store.send(action = TimePunchDetailScreenAction.ChangeTime(time = it)) } },
-                source = timePunch?.source?.translationKey,
-                location = state.deviceLocation?.let { "${it.latitude}, ${it.longitude}" } ?: timePunch?.deviceLocationUuid?.toString(),
                 onLocationClick = if (state.deviceLocation != null) {
                     { store.send(action = TimePunchDetailScreenAction.OpenDeviceLocation) }
                 } else null,
@@ -139,8 +132,7 @@ private fun TimePunchDetailScreenPreview() = Preview {
         userPickerStore = previewStore(initialState = LinkPickerState()),
         store = previewStore(
             initialState = TimePunchDetailScreenState(
-                timePunch = timePunch,
-                userNames = persistentMapOf(timePunch.userUuid to "Vitor Ribeiro")
+                item = TimePunchItem(timePunch = timePunch, userName = "Vitor Ribeiro")
             )
         )
     )

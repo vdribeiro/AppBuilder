@@ -19,6 +19,7 @@ import com.app.builder.domain.gateway.material.MaterialUseCases
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
+import com.app.builder.ui.feature.material.MaterialItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
@@ -59,7 +60,7 @@ class MaterialDetailScreenStore(
             return@launch
         }
 
-        if (new) updateState { it.copy(material = Material(uuid = uuid), editing = true, new = true) }
+        if (new) updateState { it.copy(item = MaterialItem(material = Material(uuid = uuid)), editing = true, new = true) }
 
         combine(
             flow = authenticationUseCases.observeCurrentAccount(),
@@ -70,7 +71,7 @@ class MaterialDetailScreenStore(
             updateState { it.copy(writable = writable, buildingLinks = buildingLinks) }
         }
         materialUseCases.observeMaterial(uuid = uuid).observe(id = "material") { material ->
-            updateState { if (it.editing) it.copy(storedMaterial = material) else it.copy(material = material, storedMaterial = material) }
+            updateState { if (it.editing) it.copy(storedMaterial = material) else it.copy(item = material?.let { stored -> MaterialItem(material = stored) }, storedMaterial = material) }
         }
         buildingMaterialUseCases.observeBuildingsOfMaterial(materialUuid = uuid).observe(id = "buildings") { buildings ->
             val stored = buildings.map { Link(uuid = it.building.uuid, name = it.building.name, quantity = it.quantity.toString()) }.toImmutableList()
@@ -83,8 +84,8 @@ class MaterialDetailScreenStore(
     override fun reducer(state: MaterialDetailScreenState, action: MaterialDetailScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is MaterialDetailScreenAction.ChangeName -> updateState { it.copy(material = it.material?.copy(name = action.name)) }
-            is MaterialDetailScreenAction.ChangeDescription -> updateState { it.copy(material = it.material?.copy(description = action.description)) }
+            is MaterialDetailScreenAction.ChangeName -> updateState { it.edited { material -> material.copy(name = action.name) } }
+            is MaterialDetailScreenAction.ChangeDescription -> updateState { it.edited { material -> material.copy(description = action.description) } }
             is MaterialDetailScreenAction.ChangeBuildingQuantity -> updateState { current ->
                 current.copy(buildings = current.buildings.map { if (it.uuid == action.buildingUuid) it.copy(quantity = action.quantity) else it }.toImmutableList())
             }
@@ -114,7 +115,7 @@ class MaterialDetailScreenStore(
      */
     private fun save(state: MaterialDetailScreenState): Job = launch(id = "save") {
         if (state.buildings.any { it.quantityError }) return@launch
-        val edited = state.material ?: return@launch
+        val edited = state.item?.material ?: return@launch
         val stored = state.storedMaterial
         val modifiedAt = now()
         val material = when {
@@ -122,7 +123,7 @@ class MaterialDetailScreenStore(
             else -> edited.copy(modifiedAt = modifiedAt).also { materialUseCases.upsertMaterial(material = it) }
         }
         saveBuildings(state = state, modifiedAt = modifiedAt)
-        updateState { it.copy(material = material, editing = false, new = false) }
+        updateState { it.copy(item = MaterialItem(material = material), editing = false, new = false) }
     }
 
     /**
@@ -132,7 +133,7 @@ class MaterialDetailScreenStore(
      * @param modifiedAt The modification time of the building materials.
      */
     private suspend fun saveBuildings(state: MaterialDetailScreenState, modifiedAt: Instant) {
-        val material = state.material ?: return
+        val material = state.item?.material ?: return
         val changes = linkChanges(edited = state.buildings, stored = state.storedBuildings)
         changes.upserted.forEach { link ->
             val quantity = link.quantity?.toIntOrNull() ?: return@forEach
@@ -159,8 +160,8 @@ class MaterialDetailScreenStore(
             router.back()
             return@launch
         }
-        val material = state.material?.let { materialUseCases.observeMaterial(uuid = it.uuid).firstOrNull() }
-        updateState { it.copy(material = material, editing = false, buildings = it.storedBuildings) }
+        val material = state.item?.let { materialUseCases.observeMaterial(uuid = it.material.uuid).firstOrNull() }
+        updateState { it.copy(item = material?.let { stored -> MaterialItem(material = stored) }, editing = false, buildings = it.storedBuildings) }
     }
 
     /**
@@ -171,7 +172,7 @@ class MaterialDetailScreenStore(
      */
     private fun delete(state: MaterialDetailScreenState): Job = launch(id = "delete") {
         val now = now()
-        val material = state.material?.copy(deletedAt = now, modifiedAt = now)
+        val material = state.item?.material?.copy(deletedAt = now, modifiedAt = now)
         material?.let { materialUseCases.upsertMaterial(material = it) }
         router.back()
     }
@@ -183,10 +184,18 @@ class MaterialDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun restore(state: MaterialDetailScreenState): Job = launch(id = "restore") {
-        val material = state.material?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
+        val material = state.item?.material?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
         materialUseCases.upsertMaterial(material = material)
-        updateState { it.copy(material = material) }
+        updateState { it.copy(item = MaterialItem(material = material)) }
     }
+
+    /**
+     * Applies an edit to the material of this state.
+     *
+     * @param edit Returns the edited material.
+     * @return This state with the edited material, or unchanged when it has no material.
+     */
+    private fun MaterialDetailScreenState.edited(edit: (Material) -> Material): MaterialDetailScreenState = copy(item = item?.let { it.copy(material = edit(it.material)) })
 
     companion object {
         private const val TAG = "MaterialDetailScreenStore"

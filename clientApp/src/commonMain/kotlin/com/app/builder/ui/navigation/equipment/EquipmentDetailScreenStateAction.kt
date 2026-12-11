@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.toPersistentList
 import com.app.builder.domain.Equipment
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
+import com.app.builder.ui.feature.equipment.EquipmentItem
 
 /** Actions supported by the Equipment Detail Screen. */
 sealed interface EquipmentDetailScreenAction {
@@ -67,7 +68,7 @@ sealed interface EquipmentDetailScreenAction {
 /**
  * State of the Equipment Detail Screen.
  *
- * @property equipment Equipment being viewed or edited, or `null` while it's still loading.
+ * @property item Equipment being viewed or edited, or `null` while it's still loading.
  * @property storedEquipment The equipment as stored, or `null` while it's new or still loading.
  * @property editing Whether the equipment is being edited, which stops it from following the stored equipment.
  * @property new Whether the equipment is new and not stored yet.
@@ -81,11 +82,11 @@ sealed interface EquipmentDetailScreenAction {
  * @property userLinks What the current user can do with the links to the users of the equipment.
  */
 data class EquipmentDetailScreenState(
-    val equipment: Equipment? = null,
+    val item: EquipmentItem? = null,
     val storedEquipment: Equipment? = null,
     val editing: Boolean = false,
     val new: Boolean = false,
-    val statuses: ImmutableList<String> = Equipment.Status.entries.map { it.translationKey }.toPersistentList(),
+    val statuses: ImmutableList<Equipment.Status> = Equipment.Status.entries.toPersistentList(),
     val buildings: ImmutableList<Link> = persistentListOf(),
     val storedBuildings: ImmutableList<Link> = persistentListOf(),
     val users: ImmutableList<Link> = persistentListOf(),

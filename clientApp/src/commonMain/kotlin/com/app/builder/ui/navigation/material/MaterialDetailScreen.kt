@@ -20,7 +20,6 @@ import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.building.BuildingLinkPicker
-import com.app.builder.ui.component.card.MaterialCard
 import com.app.builder.ui.component.field.LinkExtra
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.filters.FiltersAction
@@ -28,10 +27,12 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.link.toLinkItem
-import com.app.builder.ui.component.list.BuildingItem
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.material.MaterialCard
+import com.app.builder.ui.feature.material.MaterialItem
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -57,7 +58,7 @@ fun MaterialDetailScreen(
     store: Store<MaterialDetailScreenState, MaterialDetailScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
-    val material = state.material
+    val material = state.item?.material
     val deleted = material?.deletedAt != null
 
     val router = LocalRouter.current
@@ -93,13 +94,9 @@ fun MaterialDetailScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             MaterialCard(
+                item = state.item,
                 enabled = material != null && state.editing && state.writable,
-                uuid = material?.uuid?.toString(),
-                modifiedAt = material?.modifiedAt?.toString(),
-                deletedAt = material?.deletedAt?.toString(),
-                name = material?.name,
                 onNameChange = { store.send(action = MaterialDetailScreenAction.ChangeName(name = it)) },
-                description = material?.description,
                 onDescriptionChange = { store.send(action = MaterialDetailScreenAction.ChangeDescription(description = it)) },
                 links = {
                     if (material != null && state.buildingLinks.canRead) LinkSection(
@@ -148,7 +145,7 @@ private fun MaterialDetailScreenPreview() = Preview {
         buildingPickerStore = previewStore(initialState = LinkPickerState()),
         store = previewStore(
             initialState = MaterialDetailScreenState(
-                material = material
+                item = MaterialItem(material = material)
             )
         )
     )

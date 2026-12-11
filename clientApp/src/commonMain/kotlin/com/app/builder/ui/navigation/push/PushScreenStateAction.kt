@@ -3,7 +3,7 @@ package com.app.builder.ui.navigation.push
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import com.app.builder.ui.component.button.PushPayloadType
-import com.app.builder.ui.component.button.UserItem
+import com.app.builder.ui.feature.user.UserItem
 
 /**
  * State for the push notification screen, holding the payload being composed and its send status.

@@ -1,22 +1,24 @@
 package com.app.builder.ui.navigation.user
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
-import com.app.builder.ui.component.list.UserItem
-import com.app.builder.ui.component.list.UserList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.user.UserItem
+import com.app.builder.ui.feature.user.UserList
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -56,8 +58,10 @@ fun UserListScreen(
     ) {
         UserList(
             items = state.users,
+            visibleProperties = state.visibleProperties,
+            selectedUuid = state.openUserUuid,
             scrollToUuid = state.selectedUserUuid,
-            onClick = { store.send(action = UserListScreenAction.SelectUser(userUuid = it.uuid)) }
+            onClick = { store.send(action = UserListScreenAction.SelectUser(userUuid = it.user.uuid.toString())) }
         )
     }
 }
@@ -78,10 +82,11 @@ private fun UserListScreenPreview() = Preview {
         store = previewStore(
             initialState = UserListScreenState(
                 users = persistentListOf(
-                    UserItem(name = "Vitor Ribeiro", account = true),
-                    UserItem(name = "Jane Doe", account = false),
-                    UserItem(name = "John Roe"),
-                )
+                    UserItem(user = User(name = "Vitor Ribeiro"), account = true),
+                    UserItem(user = User(name = "Jane Doe"), account = false),
+                    UserItem(user = User(name = "John Roe")),
+                ),
+                visibleProperties = persistentSetOf(User.Property.NAME, User.Property.ACCOUNT)
             )
         )
     )

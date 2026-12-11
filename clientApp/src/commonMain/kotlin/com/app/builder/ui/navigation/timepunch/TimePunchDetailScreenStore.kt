@@ -17,6 +17,7 @@ import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.ui.feature.timepunch.TimePunchItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
@@ -68,17 +69,17 @@ class TimePunchDetailScreenStore(
         ) { users, currentUser ->
             (users + listOfNotNull(currentUser)).associate { it.uuid to it.name }.toImmutableMap()
         }.observe(id = "userNames") { userNames ->
-            updateState { it.copy(userNames = userNames) }
+            updateState { it.copy(userNames = userNames).edited { timePunch -> timePunch } }
         }
 
         if (new) {
             val userUuid = currentUserFlow.first { it != null }?.uuid ?: return@launch
-            updateState { it.copy(timePunch = TimePunch(uuid = uuid, userUuid = userUuid), editing = true, new = true) }
+            updateState { it.copy(editing = true, new = true).withTimePunch(timePunch = TimePunch(uuid = uuid, userUuid = userUuid)) }
         }
 
         val timePunchFlow = timePunchUseCases.observeTimePunch(uuid = uuid).toStateFlow(initialValue = null)
         timePunchFlow.observe(id = "timePunch") { timePunch ->
-            updateState { if (it.editing) it else it.copy(timePunch = timePunch) }
+            updateState { if (it.editing) it else it.withTimePunch(timePunch = timePunch) }
         }
 
         timePunchFlow
@@ -86,7 +87,7 @@ class TimePunchDetailScreenStore(
             .distinctUntilChanged()
             .flatMapLatest { deviceLocationUuid -> deviceLocationUuid?.let { deviceLocationUseCases.observeDeviceLocation(uuid = it) } ?: flowOf(value = null) }
             .observe(id = "deviceLocation") { deviceLocation ->
-                updateState { it.copy(deviceLocation = deviceLocation) }
+                updateState { it.copy(deviceLocation = deviceLocation).edited { timePunch -> timePunch } }
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -95,8 +96,8 @@ class TimePunchDetailScreenStore(
     override fun reducer(state: TimePunchDetailScreenState, action: TimePunchDetailScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is TimePunchDetailScreenAction.ChangeTime -> updateState { it.copy(timePunch = it.timePunch?.copy(time = action.time)) }
-            is TimePunchDetailScreenAction.ChangeUser -> updateState { it.copy(timePunch = it.timePunch?.copy(userUuid = action.userUuid)) }
+            is TimePunchDetailScreenAction.ChangeTime -> updateState { it.edited { timePunch -> timePunch.copy(time = action.time) } }
+            is TimePunchDetailScreenAction.ChangeUser -> updateState { it.edited { timePunch -> timePunch.copy(userUuid = action.userUuid) } }
             TimePunchDetailScreenAction.Edit -> updateState { it.copy(editing = true) }
             TimePunchDetailScreenAction.Save -> save(state = state)
             TimePunchDetailScreenAction.Cancel -> cancel(state = state)
@@ -113,9 +114,9 @@ class TimePunchDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun save(state: TimePunchDetailScreenState): Job = launch(id = "save") {
-        val timePunch = state.timePunch?.copy(modifiedAt = now()) ?: return@launch
+        val timePunch = state.item?.timePunch?.copy(modifiedAt = now()) ?: return@launch
         timePunchUseCases.upsertTimePunch(timePunch = timePunch)
-        updateState { it.copy(timePunch = timePunch, editing = false, new = false) }
+        updateState { it.copy(editing = false, new = false).withTimePunch(timePunch = timePunch) }
     }
 
     /**
@@ -129,8 +130,8 @@ class TimePunchDetailScreenStore(
             router.back()
             return@launch
         }
-        val timePunch = state.timePunch?.let { timePunchUseCases.observeTimePunch(uuid = it.uuid).firstOrNull() }
-        updateState { it.copy(timePunch = timePunch, editing = false) }
+        val timePunch = state.item?.let { timePunchUseCases.observeTimePunch(uuid = it.timePunch.uuid).firstOrNull() }
+        updateState { it.copy(editing = false).withTimePunch(timePunch = timePunch) }
     }
 
     /**
@@ -141,7 +142,7 @@ class TimePunchDetailScreenStore(
      */
     private fun delete(state: TimePunchDetailScreenState): Job = launch(id = "delete") {
         val now = now()
-        val timePunch = state.timePunch?.copy(deletedAt = now, modifiedAt = now)
+        val timePunch = state.item?.timePunch?.copy(deletedAt = now, modifiedAt = now)
         timePunch?.let { timePunchUseCases.upsertTimePunch(timePunch = it) }
         router.back()
     }
@@ -153,9 +154,9 @@ class TimePunchDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun restore(state: TimePunchDetailScreenState): Job = launch(id = "restore") {
-        val timePunch = state.timePunch?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
+        val timePunch = state.item?.timePunch?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
         timePunchUseCases.upsertTimePunch(timePunch = timePunch)
-        updateState { it.copy(timePunch = timePunch) }
+        updateState { it.withTimePunch(timePunch = timePunch) }
     }
 
     /**
@@ -168,6 +169,33 @@ class TimePunchDetailScreenStore(
         val deviceLocation = state.deviceLocation ?: return@launch
         router.navigate(screen = Screen.DeviceLocationDetail(uuid = deviceLocation.uuid.toString()))
     }
+
+    /**
+     * Applies an edit to the time punch of this state.
+     *
+     * @param edit Returns the edited time punch.
+     * @return This state with the edited time punch, or unchanged when it has no time punch.
+     */
+    private fun TimePunchDetailScreenState.edited(edit: (TimePunch) -> TimePunch): TimePunchDetailScreenState {
+        return item?.let { withTimePunch(timePunch = edit(it.timePunch)) } ?: this
+    }
+
+    /**
+     * Sets the time punch of this state, naming its user from [TimePunchDetailScreenState.userNames]
+     * and showing its location as the coordinates of [TimePunchDetailScreenState.deviceLocation], or as the UUID of its device location when there are none.
+     *
+     * @param timePunch The time punch, or `null` for none.
+     * @return This state with the item of the time punch.
+     */
+    private fun TimePunchDetailScreenState.withTimePunch(timePunch: TimePunch?): TimePunchDetailScreenState = copy(
+        item = timePunch?.let {
+            TimePunchItem(
+                timePunch = it,
+                userName = userNames[it.userUuid],
+                location = deviceLocation?.let { location -> "${location.latitude}, ${location.longitude}" } ?: it.deviceLocationUuid?.toString()
+            )
+        }
+    )
 
     companion object {
         private const val TAG = "TimePunchDetailScreenStore"

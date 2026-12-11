@@ -1,13 +1,10 @@
 package com.app.builder.ui.navigation.registry
 
 import kotlinx.coroutines.Job
-import kotlinx.serialization.json.JsonElement
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.data.serializer.decode
-import com.app.builder.data.serializer.encode
-import com.app.builder.data.serializer.prettyJson
 import com.app.builder.domain.gateway.registry.RegistryUseCases
+import com.app.builder.ui.component.registry.toRegistryItem
 import com.app.builder.ui.store.Store
 
 /**
@@ -40,21 +37,10 @@ class RegistryDetailScreenStore(
         }
 
         registryUseCases.observeRegistry(uuid = uuid).observe(id = "registry") { entry ->
-            val registry = entry?.registry?.let { it.copy(requestType = it.shownRequestType(), payload = it.payload?.let { payload -> indent(payload = payload) }) }
-            updateState { it.copy(registry = registry, userName = entry?.userName, entityName = entry?.registry?.entityName()) }
+            updateState { it.copy(item = entry?.toRegistryItem(indented = true)) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
-    }
-
-    /**
-     * Indents a request body.
-     *
-     * @param payload The request body.
-     * @return The body over several indented lines, or [payload] itself when it is not JSON.
-     */
-    private fun indent(payload: String): String {
-        return decode<JsonElement>(value = payload)?.let { encode(jsonSerializer = prettyJson, value = it) } ?: payload
     }
 
     companion object {

@@ -1,14 +1,14 @@
 package com.app.builder.ui.component.devicelocation
 
-import kotlin.math.round
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.DeviceLocation.Property
 import com.app.builder.domain.User
 import com.app.builder.ui.component.filters.FiltersStore
-import com.app.builder.ui.component.list.DeviceLocationItem
 import com.app.builder.ui.lifecycle.hostViewModel
 
 /** The device location properties by key, labeled by their translation keys. */
@@ -139,35 +139,8 @@ private fun deviceLocationComparator(sortProperty: String, sortAscending: Boolea
 }
 
 /**
- * Converts this device location into a [DeviceLocationItem], including only the properties named in [visibilityProperties].
+ * Gets the device location properties named in this list.
  *
- * @param visibilityProperties Names of the [Property] values that should be visible on the item.
- * @param selectedUuid UUID of the selected device location.
- * @return Device location item with hidden properties set to `null`.
+ * @return The [Property] values whose names are in this list.
  */
-internal fun NamedDeviceLocation.toDeviceLocationItem(visibilityProperties: List<String>, selectedUuid: String?): DeviceLocationItem = DeviceLocationItem(
-    uuid = deviceLocation.uuid.toString(),
-    selected = deviceLocation.uuid.toString() == selectedUuid,
-    deleted = deviceLocation.deletedAt != null,
-    uuidVisible = Property.UUID.name in visibilityProperties,
-    modifiedAt = deviceLocation.modifiedAt.takeIf { Property.MODIFIED_AT.name in visibilityProperties }?.toString(),
-    deletedAt = deviceLocation.deletedAt.takeIf { Property.DELETED_AT.name in visibilityProperties }?.toString(),
-    userUuid = deviceLocation.userUuid.takeIf { Property.USER_UUID.name in visibilityProperties }?.toString(),
-    userName = userName.takeIf { Property.USER_NAME.name in visibilityProperties },
-    provider = deviceLocation.provider.takeIf { Property.PROVIDER.name in visibilityProperties },
-    fixTime = deviceLocation.fixTime.takeIf { Property.FIX_TIME.name in visibilityProperties }?.toString(),
-    deviceTime = deviceLocation.deviceTime.takeIf { Property.DEVICE_TIME.name in visibilityProperties }?.toString(),
-    latitude = deviceLocation.latitude.takeIf { Property.LATITUDE.name in visibilityProperties }?.toString(),
-    longitude = deviceLocation.longitude.takeIf { Property.LONGITUDE.name in visibilityProperties }?.toString(),
-    altitude = deviceLocation.altitude.takeIf { Property.ALTITUDE.name in visibilityProperties }?.rounded(),
-    accuracy = deviceLocation.accuracy.takeIf { Property.ACCURACY.name in visibilityProperties }?.rounded(),
-    bearing = deviceLocation.bearing.takeIf { Property.BEARING.name in visibilityProperties }?.rounded(),
-    speed = deviceLocation.speed.takeIf { Property.SPEED.name in visibilityProperties }?.rounded()
-)
-
-/**
- * Rounds this value to one decimal place.
- *
- * @return This value rounded to one decimal place, as text.
- */
-internal fun Double.rounded(): String = (round(x = this * 10.0) / 10.0).toString()
+internal fun List<String>.toDeviceLocationProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()

@@ -1,6 +1,7 @@
 package com.app.builder.ui.navigation.devicelocation
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
@@ -12,13 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
+import com.app.builder.domain.DeviceLocation
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
-import com.app.builder.ui.component.list.DeviceLocationItem
-import com.app.builder.ui.component.list.DeviceLocationList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
@@ -28,6 +29,8 @@ import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.overlay.Tooltip
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
+import com.app.builder.ui.feature.devicelocation.DeviceLocationItem
+import com.app.builder.ui.feature.devicelocation.DeviceLocationList
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.authenticatedScreen
@@ -87,9 +90,11 @@ fun DeviceLocationListScreen(
     ) {
         DeviceLocationList(
             items = state.deviceLocations,
+            visibleProperties = state.visibleProperties,
+            selectedUuid = state.openDeviceLocationUuid,
             scrollToUuid = state.selectedDeviceLocationUuid,
             contentPadding = if (recordable) FloatingActionButtonPadding else PaddingValues(),
-            onClick = { store.send(action = DeviceLocationListScreenAction.SelectDeviceLocation(deviceLocationUuid = it.uuid)) }
+            onClick = { store.send(action = DeviceLocationListScreenAction.SelectDeviceLocation(deviceLocationUuid = it.deviceLocation.uuid.toString())) }
         )
     }
 }
@@ -97,14 +102,26 @@ fun DeviceLocationListScreen(
 @PreviewLightDark
 @Composable
 private fun DeviceLocationListScreenPreview() = Preview {
+    val deviceLocation = DeviceLocation(
+        uuid = uuid(),
+        userUuid = uuid(),
+        provider = "gps",
+        fixTime = now(),
+        deviceTime = now(),
+        latitude = 38.7223,
+        longitude = -9.1393,
+        altitude = null,
+        accuracy = 5.0,
+        bearing = null,
+        speed = null,
+    )
     DeviceLocationListScreen(
         sessionStore = previewStore(initialState = SessionState()),
         filtersStore = previewStore(initialState = FiltersState()),
         store = previewStore(
             initialState = DeviceLocationListScreenState(
-                deviceLocations = persistentListOf(
-                    DeviceLocationItem(deviceTime = "2026-11-09T09:00:00Z", userName = "Vitor Ribeiro", latitude = "38.7223", longitude = "-9.1393")
-                ),
+                deviceLocations = persistentListOf(DeviceLocationItem(deviceLocation = deviceLocation, userName = "Vitor Ribeiro")),
+                visibleProperties = DeviceLocation.Property.entries.toImmutableSet(),
                 userUuid = uuid()
             )
         )

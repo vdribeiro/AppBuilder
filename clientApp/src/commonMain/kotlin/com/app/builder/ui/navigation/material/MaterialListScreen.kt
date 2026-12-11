@@ -11,10 +11,10 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
-import com.app.builder.ui.component.list.MaterialList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.material.MaterialList
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -54,8 +54,10 @@ fun MaterialListScreen(
     ) {
         MaterialList(
             items = state.materials,
+            visibleProperties = state.visibleProperties,
+            selectedUuid = state.openMaterialUuid,
             scrollToUuid = state.selectedMaterialUuid,
-            onClick = { store.send(action = MaterialListScreenAction.SelectMaterial(materialUuid = it.uuid)) }
+            onClick = { store.send(action = MaterialListScreenAction.SelectMaterial(materialUuid = it.material.uuid.toString())) }
         )
     }
 }

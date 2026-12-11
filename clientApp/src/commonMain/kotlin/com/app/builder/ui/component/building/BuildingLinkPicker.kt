@@ -2,14 +2,18 @@ package com.app.builder.ui.component.building
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Building
 import com.app.builder.domain.gateway.building.BuildingUseCases
@@ -22,8 +26,8 @@ import com.app.builder.ui.component.link.LinkPicker
 import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.link.LinkPickerStore
-import com.app.builder.ui.component.list.BuildingItem
-import com.app.builder.ui.component.list.BuildingList
+import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.building.BuildingList
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
@@ -40,10 +44,8 @@ internal fun buildingLinkPickerStore(buildingUseCases: BuildingUseCases, single:
     filters = flow { emitAll(flow = AppFile.BuildingPreferences.cache().map { it ?: buildingFilterDefaults }) },
     uuid = { it.uuid },
     single = single,
-    toItems = { candidates, filters, picked ->
-        candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { building ->
-            building.toBuildingItem(visibilityProperties = filters.visibleProperties, selectedUuid = null).copy(checked = building.uuid in picked)
-        }
+    toItems = { candidates, filters, _ ->
+        candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { BuildingItem(building = it) }
     }
 )
 
@@ -62,6 +64,9 @@ fun BuildingLinkPicker(
     title: String = "",
     onConfirm: (ImmutableList<Link>) -> Unit = {},
 ) {
+    val state by store.stateFlow.collectAsStateWithLifecycle()
+    val visibleProperties = remember(state.filters.visibleProperties) { state.filters.visibleProperties.toBuildingProperties() }
+
     LinkPicker(
         modifier = Modifier.testTag(tag = "building_picker"),
         store = store,
@@ -69,7 +74,7 @@ fun BuildingLinkPicker(
         title = title,
         onConfirm = { buildings -> onConfirm(buildings.map { Link(uuid = it.uuid, name = it.name) }.toImmutableList()) },
     ) { items, onClick ->
-        BuildingList(items = items, onClick = { onClick(it.uuid) })
+        BuildingList(items = items, visibleProperties = visibleProperties, checkedUuids = state.picked, onClick = { onClick(it.building.uuid.toString()) })
     }
 }
 
@@ -77,11 +82,14 @@ fun BuildingLinkPicker(
 @Composable
 private fun BuildingLinkPickerPreview() = Preview {
     InjectTranslations(translations = mapOf("equipment_link_buildings_title" to "Link buildings"))
+    val picked = Building(name = "Headquarters")
     BuildingLinkPicker(
         store = previewStore(
             initialState = LinkPickerState(
                 open = true,
-                items = persistentListOf(BuildingItem(name = "Headquarters", checked = true), BuildingItem(name = "Warehouse", checked = false)),
+                picked = persistentSetOf(picked.uuid),
+                filters = buildingFilterDefaults,
+                items = persistentListOf(BuildingItem(building = picked), BuildingItem(building = Building(name = "Warehouse"))),
             )
         ),
         filtersStore = previewStore(initialState = FiltersState()),

@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.persistentListOf
 import com.app.builder.domain.Building
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
+import com.app.builder.ui.feature.building.BuildingItem
 
 /** Actions supported by the Building Detail Screen. */
 sealed interface BuildingDetailScreenAction {
@@ -103,12 +104,10 @@ sealed interface BuildingDetailScreenAction {
 /**
  * State of the Building Detail Screen.
  *
- * @property building Building being viewed or edited, or `null` while it's still loading.
+ * @property item Building being viewed or edited, with its coordinates as typed, or `null` while it's still loading.
  * @property storedBuilding The building as stored, or `null` while it's new or still loading.
  * @property editing Whether the building is being edited, which stops it from following the stored building.
  * @property new Whether the building is new and not stored yet.
- * @property latitude The latitude as typed, empty when the building has no coordinates.
- * @property longitude The longitude as typed, empty when the building has no coordinates.
  * @property equipments The equipments linked to the building, including the edits that are not saved yet.
  * @property storedEquipments The equipments linked to the building as stored.
  * @property materials The materials linked to the building with their quantities as typed, including the edits that are not saved yet.
@@ -122,12 +121,10 @@ sealed interface BuildingDetailScreenAction {
  * @property message Translation key of the message shown to the user, or `null` when there is nothing to report.
  */
 data class BuildingDetailScreenState(
-    val building: Building? = null,
+    val item: BuildingItem? = null,
     val storedBuilding: Building? = null,
     val editing: Boolean = false,
     val new: Boolean = false,
-    val latitude: String = "",
-    val longitude: String = "",
     val equipments: ImmutableList<Link> = persistentListOf(),
     val storedEquipments: ImmutableList<Link> = persistentListOf(),
     val materials: ImmutableList<Link> = persistentListOf(),
@@ -140,13 +137,19 @@ data class BuildingDetailScreenState(
     val userLinks: LinkPermissions = LinkPermissions(),
     val message: String? = null,
 ) {
-    /** Whether [latitude] is not a number within ±90, or is missing while [longitude] is set. */
+    /** Whether the typed latitude of [item] is not a number within ±90, or is missing while its typed longitude is set. */
     val latitudeError: Boolean
-        get() = !latitude.isCoordinate(limit = 90.0) || (latitude.isBlank() && longitude.isNotBlank())
+        get() {
+            val latitude = item?.latitude.orEmpty()
+            return !latitude.isCoordinate(limit = 90.0) || (latitude.isBlank() && item?.longitude.orEmpty().isNotBlank())
+        }
 
-    /** Whether [longitude] is not a number within ±180, or is missing while [latitude] is set. */
+    /** Whether the typed longitude of [item] is not a number within ±180, or is missing while its typed latitude is set. */
     val longitudeError: Boolean
-        get() = !longitude.isCoordinate(limit = 180.0) || (longitude.isBlank() && latitude.isNotBlank())
+        get() {
+            val longitude = item?.longitude.orEmpty()
+            return !longitude.isCoordinate(limit = 180.0) || (longitude.isBlank() && item?.latitude.orEmpty().isNotBlank())
+        }
 }
 
 /**

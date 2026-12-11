@@ -2,14 +2,18 @@ package com.app.builder.ui.component.material
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Material
 import com.app.builder.domain.gateway.material.MaterialUseCases
@@ -22,8 +26,8 @@ import com.app.builder.ui.component.link.LinkPicker
 import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.link.LinkPickerStore
-import com.app.builder.ui.component.list.MaterialItem
-import com.app.builder.ui.component.list.MaterialList
+import com.app.builder.ui.feature.material.MaterialItem
+import com.app.builder.ui.feature.material.MaterialList
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
@@ -40,10 +44,8 @@ internal fun materialLinkPickerStore(materialUseCases: MaterialUseCases, single:
     filters = flow { emitAll(flow = AppFile.MaterialPreferences.cache().map { it ?: materialFilterDefaults }) },
     uuid = { it.uuid },
     single = single,
-    toItems = { candidates, filters, picked ->
-        candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { material ->
-            material.toMaterialItem(visibilityProperties = filters.visibleProperties, selectedUuid = null).copy(checked = material.uuid in picked)
-        }
+    toItems = { candidates, filters, _ ->
+        candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { MaterialItem(material = it) }
     }
 )
 
@@ -62,6 +64,9 @@ fun MaterialLinkPicker(
     title: String = "",
     onConfirm: (ImmutableList<Link>) -> Unit = {},
 ) {
+    val state by store.stateFlow.collectAsStateWithLifecycle()
+    val visibleProperties = remember(state.filters.visibleProperties) { state.filters.visibleProperties.toMaterialProperties() }
+
     LinkPicker(
         modifier = Modifier.testTag(tag = "material_picker"),
         store = store,
@@ -69,7 +74,7 @@ fun MaterialLinkPicker(
         title = title,
         onConfirm = { materials -> onConfirm(materials.map { Link(uuid = it.uuid, name = it.name) }.toImmutableList()) },
     ) { items, onClick ->
-        MaterialList(items = items, onClick = { onClick(it.uuid) })
+        MaterialList(items = items, visibleProperties = visibleProperties, checkedUuids = state.picked, onClick = { onClick(it.material.uuid.toString()) })
     }
 }
 
@@ -77,11 +82,14 @@ fun MaterialLinkPicker(
 @Composable
 private fun MaterialLinkPickerPreview() = Preview {
     InjectTranslations(translations = mapOf("building_link_materials_title" to "Link materials"))
+    val picked = Material(name = "Copper Cable")
     MaterialLinkPicker(
         store = previewStore(
             initialState = LinkPickerState(
                 open = true,
-                items = persistentListOf(MaterialItem(name = "Copper Cable", checked = true), MaterialItem(name = "Cement", checked = false)),
+                picked = persistentSetOf(picked.uuid),
+                filters = materialFilterDefaults,
+                items = persistentListOf(MaterialItem(material = picked), MaterialItem(material = Material(name = "Cement"))),
             )
         ),
         filtersStore = previewStore(initialState = FiltersState()),

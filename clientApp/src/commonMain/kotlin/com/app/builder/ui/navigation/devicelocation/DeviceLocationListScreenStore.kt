@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
@@ -19,7 +18,8 @@ import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.component.devicelocation.filtered
 import com.app.builder.ui.component.devicelocation.named
-import com.app.builder.ui.component.devicelocation.toDeviceLocationItem
+import com.app.builder.ui.component.devicelocation.toDeviceLocationProperties
+import com.app.builder.ui.feature.devicelocation.DeviceLocationItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
@@ -78,7 +78,7 @@ class DeviceLocationListScreenStore(
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.DeviceLocationDetail } as? Screen.DeviceLocationDetail)?.uuid }
             .distinctUntilChanged()
         launch(id = "selectedDeviceLocation") {
-            selectedUuidFlow.filterNotNull().collect { uuid -> updateState { it.copy(selectedDeviceLocationUuid = uuid) } }
+            selectedUuidFlow.collect { uuid -> updateState { it.copy(openDeviceLocationUuid = uuid, selectedDeviceLocationUuid = uuid ?: it.selectedDeviceLocationUuid) } }
         }
 
         val namedDeviceLocationsFlow = combine(
@@ -89,26 +89,19 @@ class DeviceLocationListScreenStore(
             deviceLocations.named(users = users, currentUser = currentUser)
         }
 
-        val deviceLocationsActionBarFlow = combine(
+        combine(
             flow = namedDeviceLocationsFlow,
             flow2 = actionBarDataFlow,
         ) { deviceLocations, actionBarData ->
             deviceLocations to actionBarData
         }.mapLatest { [deviceLocations, actionBarData] ->
-            deviceLocations.filtered(actionBarData = actionBarData) to actionBarData
-        }
-
-        combine(
-            flow = deviceLocationsActionBarFlow,
-            flow2 = selectedUuidFlow
-        ) { [deviceLocations, actionBar], selectedUuid ->
-            deviceLocations
-                .map { it.toDeviceLocationItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
-                .toPersistentList()
+            deviceLocations.filtered(actionBarData = actionBarData)
+                .map { DeviceLocationItem(deviceLocation = it.deviceLocation, userName = it.userName) }
+                .toPersistentList() to actionBarData.visibleProperties.toDeviceLocationProperties()
         }
             .flowOn(context = Dispatcher.Default)
-            .observe(id = "filterDeviceLocations") { deviceLocations ->
-                updateState { it.copy(deviceLocations = deviceLocations) }
+            .observe(id = "filterDeviceLocations") { [deviceLocations, visibleProperties] ->
+                updateState { it.copy(deviceLocations = deviceLocations, visibleProperties = visibleProperties) }
                 AppFile.DeviceLocationPreferences.saveCount(count = deviceLocations.size)
             }
 

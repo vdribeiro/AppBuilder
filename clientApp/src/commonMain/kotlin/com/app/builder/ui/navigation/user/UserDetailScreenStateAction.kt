@@ -9,6 +9,7 @@ import com.app.builder.ui.component.account.AccountForm
 import com.app.builder.ui.component.button.PermissionItem
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
+import com.app.builder.ui.feature.user.UserItem
 
 /** Actions supported by the User Detail Screen. */
 sealed interface UserDetailScreenAction {
@@ -85,7 +86,7 @@ sealed interface UserDetailScreenAction {
 /**
  * State of the User Detail Screen.
  *
- * @property user User being viewed or edited, or `null` while it's still loading.
+ * @property item User being viewed or edited, or `null` while it's still loading.
  * @property savedUser The stored user, or `null` while it's still loading or when the user is new.
  * @property account The user's stored account, or `null` when it has none or accounts can't be read.
  * @property userWritable Whether the current user can create, edit and delete users.
@@ -105,7 +106,7 @@ sealed interface UserDetailScreenAction {
  * @property equipmentLinks What the current user can do with the links to the equipments of the user.
  */
 data class UserDetailScreenState(
-    val user: User? = null,
+    val item: UserItem? = null,
     val savedUser: User? = null,
     val account: Account? = null,
     val userWritable: Boolean = false,

@@ -5,7 +5,7 @@ import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import com.app.builder.domain.DeviceLocation
-import com.app.builder.domain.TimePunch
+import com.app.builder.ui.feature.timepunch.TimePunchItem
 
 /** Actions supported by the Time Punch Detail Screen. */
 sealed interface TimePunchDetailScreenAction {
@@ -38,14 +38,14 @@ sealed interface TimePunchDetailScreenAction {
 /**
  * State of the Time Punch Detail Screen.
  *
- * @property timePunch Time punch being viewed or edited, or `null` while it's still loading.
+ * @property item Time punch being viewed or edited, or `null` while it's still loading.
  * @property editing Whether the time punch is being edited, which stops it from following the stored time punch.
  * @property new Whether the time punch is new and not stored yet.
  * @property userNames Names of the known users by their unique identifier.
  * @property deviceLocation Device location recorded with the stored time punch, or `null` when there is none on this device.
  */
 data class TimePunchDetailScreenState(
-    val timePunch: TimePunch? = null,
+    val item: TimePunchItem? = null,
     val editing: Boolean = false,
     val new: Boolean = false,
     val userNames: ImmutableMap<Uuid, String> = persistentMapOf(),

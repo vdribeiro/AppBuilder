@@ -3,14 +3,13 @@ package com.app.builder.ui.navigation.push
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
-import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.PushPayload
-import com.app.builder.domain.User
 import com.app.builder.domain.gateway.push.PushUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.component.button.PushPayloadType
-import com.app.builder.ui.component.button.UserItem
+import com.app.builder.ui.component.user.toUserItem
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.store.Store
 
 /**
@@ -67,7 +66,7 @@ class PushScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun toggleUser(state: PushScreenState, action: PushScreenAction.ToggleUser): Job = launch(id = "toggleUser") {
-        val filteredList = state.selectedUsers.filterNot { user -> user.uuid == action.user.uuid }
+        val filteredList = state.selectedUsers.filterNot { item -> item.user.uuid == action.user.user.uuid }
         val usersList = if (filteredList.size == state.selectedUsers.size) state.selectedUsers + action.user else filteredList
         val selectedUsers = usersList.toPersistentList()
         updateState { it.copy(selectedUsers = selectedUsers) }
@@ -80,7 +79,7 @@ class PushScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun send(state: PushScreenState): Job = launch(id = "send") {
-        Telemetry.info(tag = TAG, message = "Send: type=${state.type}, broadcast=${state.broadcast}, selectedUsers=${state.selectedUsers}, title=${state.notificationTitle}, description=${state.notificationDescription}")
+        Telemetry.info(tag = TAG, message = "Send: type=${state.type}, broadcast=${state.broadcast}, selectedUsers=${state.selectedUsers.map { it.user.uuid }}, title=${state.notificationTitle}, description=${state.notificationDescription}")
 
         val payloads = state.toPushPayloads()
 
@@ -101,7 +100,7 @@ class PushScreenStore(
      */
     private fun PushScreenState.toPushPayloads(): List<PushPayload> =
         if (broadcast) toPushPayloads(userUuid = null) else {
-            selectedUsers.flatMap { user -> toPushPayloads(userUuid = user.uuid.toUuid()) }
+            selectedUsers.flatMap { item -> toPushPayloads(userUuid = item.user.uuid) }
         }
 
     /**
@@ -115,16 +114,6 @@ class PushScreenStore(
         PushPayloadType.SYNC -> listOf(PushPayload.Sync(userUuid = userUuid))
         PushPayloadType.RESET -> listOf(PushPayload.Reset(userUuid = userUuid))
     }
-
-    /**
-     * Maps this domain [User] to a [UserItem] for display in the user selector.
-     *
-     * @return The mapped [UserItem].
-     */
-    private fun User.toUserItem(): UserItem = UserItem(
-        uuid = uuid.toString(),
-        name = name
-    )
 
     companion object {
         private const val TAG = "PushScreenStore"

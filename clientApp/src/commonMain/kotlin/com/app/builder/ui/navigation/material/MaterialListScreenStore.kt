@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
@@ -14,7 +13,8 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.material.MaterialUseCases
 import com.app.builder.ui.component.material.filtered
-import com.app.builder.ui.component.material.toMaterialItem
+import com.app.builder.ui.component.material.toMaterialProperties
+import com.app.builder.ui.feature.material.MaterialItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
@@ -57,29 +57,20 @@ class MaterialListScreenStore(
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.MaterialDetail } as? Screen.MaterialDetail)?.uuid }
             .distinctUntilChanged()
         launch(id = "selectedMaterial") {
-            selectedUuidFlow.filterNotNull().collect { uuid -> updateState { it.copy(selectedMaterialUuid = uuid) } }
+            selectedUuidFlow.collect { uuid -> updateState { it.copy(openMaterialUuid = uuid, selectedMaterialUuid = uuid ?: it.selectedMaterialUuid) } }
         }
 
-        val materialsActionBarFlow = combine(
+        combine(
             flow = materialsFlow,
             flow2 = actionBarDataFlow,
         ) { materials, actionBarData ->
             materials to actionBarData
         }.mapLatest { [materials, actionBarData] ->
-            materials.filtered(actionBarData = actionBarData) to actionBarData
-        }
-
-        combine(
-            flow = materialsActionBarFlow,
-            flow2 = selectedUuidFlow
-        ) { [materials, actionBar], selectedUuid ->
-            materials
-                .map { it.toMaterialItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
-                .toPersistentList()
+            materials.filtered(actionBarData = actionBarData).map { MaterialItem(material = it) }.toPersistentList() to actionBarData.visibleProperties.toMaterialProperties()
         }
             .flowOn(context = Dispatcher.Default)
-            .observe(id = "filterMaterials") { materials ->
-                updateState { it.copy(materials = materials) }
+            .observe(id = "filterMaterials") { [materials, visibleProperties] ->
+                updateState { it.copy(materials = materials, visibleProperties = visibleProperties) }
                 AppFile.MaterialPreferences.saveCount(count = materials.size)
             }
 

@@ -1,13 +1,15 @@
 package com.app.builder.ui.component.timepunch
 
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.TimePunch.Property
 import com.app.builder.domain.User
 import com.app.builder.ui.component.filters.FiltersStore
-import com.app.builder.ui.component.list.TimePunchItem
+import com.app.builder.ui.feature.timepunch.TimePunchItem
 import com.app.builder.ui.lifecycle.hostViewModel
 
 /** The time punch properties by key, labeled by their translation keys. */
@@ -47,23 +49,15 @@ internal val timePunchFilterDefaults: AppFile.ActionBarData = AppFile.ActionBarD
 )
 
 /**
- * A time punch with the name of the user that punched the clock.
- *
- * @property timePunch The time punch.
- * @property userName Name of the user that punched the clock, or `null` when it is unknown.
- */
-data class NamedTimePunch(val timePunch: TimePunch, val userName: String?)
-
-/**
- * Pairs each time punch with the name of its user, looked up in [users] and [currentUser].
+ * Converts each time punch into a [TimePunchItem] with the name of its user, looked up in [users] and [currentUser].
  *
  * @param users The known users.
  * @param currentUser The current user, or `null` when there is none.
- * @return The time punches with the names of their users.
+ * @return The time punch items with the names of their users.
  */
-internal fun List<TimePunch>.named(users: List<User>, currentUser: User?): List<NamedTimePunch> {
+internal fun List<TimePunch>.named(users: List<User>, currentUser: User?): List<TimePunchItem> {
     val names = (users + listOfNotNull(currentUser)).associate { it.uuid to it.name }
-    return map { NamedTimePunch(timePunch = it, userName = names[it.userUuid]) }
+    return map { TimePunchItem(timePunch = it, userName = names[it.userUuid]) }
 }
 
 /**
@@ -72,7 +66,7 @@ internal fun List<TimePunch>.named(users: List<User>, currentUser: User?): List<
  * @param actionBarData The time punch filters.
  * @return The matching time punches, sorted.
  */
-internal fun List<NamedTimePunch>.filtered(actionBarData: AppFile.ActionBarData): List<NamedTimePunch> {
+internal fun List<TimePunchItem>.filtered(actionBarData: AppFile.ActionBarData): List<TimePunchItem> {
     val comparator = timePunchComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
     return filter { actionBarData.showDeleted || it.timePunch.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
@@ -86,7 +80,7 @@ internal fun List<NamedTimePunch>.filtered(actionBarData: AppFile.ActionBarData)
  * @param searchableProperties Names of the [Property] values to search within.
  * @return `true` if any of the searchable properties contains [search], ignoring case.
  */
-private fun NamedTimePunch.matchesSearch(search: String, searchableProperties: List<String>): Boolean {
+private fun TimePunchItem.matchesSearch(search: String, searchableProperties: List<String>): Boolean {
     return search.isBlank() || searchableProperties.any { property ->
         when (property) {
             Property.UUID.name -> timePunch.uuid.toString()
@@ -109,9 +103,9 @@ private fun NamedTimePunch.matchesSearch(search: String, searchableProperties: L
  * @param sortAscending Whether the comparator should sort in ascending order.
  * @return Comparator for the given property, or `null` if it doesn't match a known [TimePunch.Property].
  */
-private fun timePunchComparator(sortProperty: String, sortAscending: Boolean): Comparator<NamedTimePunch>? {
+private fun timePunchComparator(sortProperty: String, sortAscending: Boolean): Comparator<TimePunchItem>? {
     val comparator = when (sortProperty) {
-        Property.UUID.name -> compareBy<NamedTimePunch> { it.timePunch.uuid.toString() }
+        Property.UUID.name -> compareBy<TimePunchItem> { it.timePunch.uuid.toString() }
         Property.MODIFIED_AT.name -> compareBy { it.timePunch.modifiedAt }
         Property.DELETED_AT.name -> compareBy { it.timePunch.deletedAt }
         Property.USER_UUID.name -> compareBy { it.timePunch.userUuid.toString() }
@@ -125,22 +119,8 @@ private fun timePunchComparator(sortProperty: String, sortAscending: Boolean): C
 }
 
 /**
- * Converts this time punch into a [TimePunchItem], including only the properties named in [visibilityProperties].
+ * Gets the time punch properties named in this list.
  *
- * @param visibilityProperties Names of the [Property] values that should be visible on the item.
- * @param selectedUuid UUID of the selected time punch.
- * @return Time punch item with hidden properties set to `null`.
+ * @return The [Property] values whose names are in this list.
  */
-internal fun NamedTimePunch.toTimePunchItem(visibilityProperties: List<String>, selectedUuid: String?): TimePunchItem = TimePunchItem(
-    uuid = timePunch.uuid.toString(),
-    selected = timePunch.uuid.toString() == selectedUuid,
-    deleted = timePunch.deletedAt != null,
-    uuidVisible = Property.UUID.name in visibilityProperties,
-    modifiedAt = timePunch.modifiedAt.takeIf { Property.MODIFIED_AT.name in visibilityProperties }?.toString(),
-    deletedAt = timePunch.deletedAt.takeIf { Property.DELETED_AT.name in visibilityProperties }?.toString(),
-    time = timePunch.time.takeIf { Property.TIME.name in visibilityProperties }?.toString(),
-    userUuid = timePunch.userUuid.takeIf { Property.USER_UUID.name in visibilityProperties }?.toString(),
-    userName = userName.takeIf { Property.USER_NAME.name in visibilityProperties },
-    deviceLocationUuid = timePunch.deviceLocationUuid.takeIf { Property.DEVICE_LOCATION_UUID.name in visibilityProperties }?.toString(),
-    nfc = (timePunch.source == TimePunch.Source.NFC).takeIf { Property.SOURCE.name in visibilityProperties }
-)
+internal fun List<String>.toTimePunchProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()

@@ -2,8 +2,11 @@ package com.app.builder.ui.navigation.devicelocation
 
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.ui.component.list.DeviceLocationItem
+import kotlinx.collections.immutable.persistentSetOf
+import com.app.builder.domain.DeviceLocation
+import com.app.builder.ui.feature.devicelocation.DeviceLocationItem
 
 /** Actions that can be dispatched to a device location list store. */
 sealed interface DeviceLocationListScreenAction {
@@ -25,13 +28,17 @@ sealed interface DeviceLocationListScreenAction {
  * State of the device location list.
  *
  * @property deviceLocations Device locations currently displayed.
+ * @property visibleProperties Device location properties shown on each row.
  * @property userUuid UUID of the current user, or `null` when no user is signed in.
  * @property message Translation key of the message shown to the user, or `null` when there is nothing to report.
+ * @property openDeviceLocationUuid UUID of the device location whose detail screen is open, or `null` when none is.
  * @property selectedDeviceLocationUuid UUID of the device location selected or recorded last, kept after its detail screen closes, or `null` when there is none.
  */
 data class DeviceLocationListScreenState(
     val deviceLocations: ImmutableList<DeviceLocationItem> = persistentListOf(),
+    val visibleProperties: ImmutableSet<DeviceLocation.Property> = persistentSetOf(),
     val userUuid: Uuid? = null,
     val message: String? = null,
+    val openDeviceLocationUuid: String? = null,
     val selectedDeviceLocationUuid: String? = null,
 )

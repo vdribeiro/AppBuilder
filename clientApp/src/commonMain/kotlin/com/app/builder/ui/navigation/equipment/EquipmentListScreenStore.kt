@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
@@ -14,7 +13,8 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
 import com.app.builder.ui.component.equipment.filtered
-import com.app.builder.ui.component.equipment.toEquipmentItem
+import com.app.builder.ui.component.equipment.toEquipmentProperties
+import com.app.builder.ui.feature.equipment.EquipmentItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
@@ -57,29 +57,20 @@ class EquipmentListScreenStore(
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.EquipmentDetail } as? Screen.EquipmentDetail)?.uuid }
             .distinctUntilChanged()
         launch(id = "selectedEquipment") {
-            selectedUuidFlow.filterNotNull().collect { uuid -> updateState { it.copy(selectedEquipmentUuid = uuid) } }
+            selectedUuidFlow.collect { uuid -> updateState { it.copy(openEquipmentUuid = uuid, selectedEquipmentUuid = uuid ?: it.selectedEquipmentUuid) } }
         }
 
-        val equipmentsActionBarFlow = combine(
+        combine(
             flow = equipmentsFlow,
             flow2 = actionBarDataFlow,
         ) { equipments, actionBarData ->
             equipments to actionBarData
         }.mapLatest { [equipments, actionBarData] ->
-            equipments.filtered(actionBarData = actionBarData) to actionBarData
-        }
-
-        combine(
-            flow = equipmentsActionBarFlow,
-            flow2 = selectedUuidFlow
-        ) { [equipments, actionBar], selectedUuid ->
-            equipments
-                .map { it.toEquipmentItem(visibilityProperties = actionBar.visibleProperties, selectedUuid = selectedUuid) }
-                .toPersistentList()
+            equipments.filtered(actionBarData = actionBarData).map { EquipmentItem(equipment = it) }.toPersistentList() to actionBarData.visibleProperties.toEquipmentProperties()
         }
             .flowOn(context = Dispatcher.Default)
-            .observe(id = "filterEquipments") { equipments ->
-                updateState { it.copy(equipments = equipments) }
+            .observe(id = "filterEquipments") { [equipments, visibleProperties] ->
+                updateState { it.copy(equipments = equipments, visibleProperties = visibleProperties) }
                 AppFile.EquipmentPreferences.saveCount(count = equipments.size)
             }
 
