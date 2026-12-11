@@ -113,7 +113,7 @@ class TimePunchListScreenTest: TestCase() {
         onNodeWithTag(testTag = "time_punch_row_0").assertIsDisplayed().performClick()
         val timePunchDetailScreen = Screen.TimePunchDetail(uuid = FakeData.timePunch.uuid.toString())
         assertEquals(expected = listOf(timePunchDetailScreen), actual = router.backStack.toList())
-        waitUntil { store.state.timePunches.first().selected }
+        waitUntil { store.state.openTimePunchUuid == store.state.timePunches.first().timePunch.uuid.toString() }
     }
 
     /** Verifies that the selected time punch follows the time punch detail screen in the backstack, however it got there. */
@@ -126,7 +126,7 @@ class TimePunchListScreenTest: TestCase() {
         val [store, _] = setTimePunchListScreen(useCases = useCases)
 
         waitUntil { store.state.timePunches.size == 2 }
-        fun selectedUuids() = store.state.timePunches.filter { it.selected }.map { it.uuid }
+        fun selectedUuids() = store.state.let { state -> state.timePunches.map { it.timePunch.uuid.toString() }.filter { it == state.openTimePunchUuid } }
 
         router.navigate(screen = Screen.TimePunchList)
         router.navigate(screen = Screen.TimePunchDetail(uuid = otherTimePunch.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
@@ -201,13 +201,13 @@ class TimePunchListScreenTest: TestCase() {
         val [store, sessionStore] = setTimePunchListScreen(useCases = useCases)
 
         waitUntil { store.state.userUuid == FakeData.user.uuid && sessionStore.state.account != null }
-        val before = store.state.timePunches.map { it.uuid }
+        val before = store.state.timePunches.map { it.timePunch.uuid.toString() }
         onNodeWithTag(testTag = "action_add").assertDoesNotExist()
         val list = onNodeWithTag(testTag = "time_punch_list").fetchSemanticsNode().boundsInRoot
         val button = onNodeWithTag(testTag = "time_punch_punch").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(actual = button.left > list.center.x && button.top > list.center.y, message = "The punch button is not at the bottom end of the list: $button in $list")
         onNodeWithTag(testTag = "time_punch_punch").performClick()
-        waitUntil { store.state.timePunches.any { it.uuid !in before } }
+        waitUntil { store.state.timePunches.any { it.timePunch.uuid.toString() !in before } }
 
         val punched = useCases.timePunchUseCases.observeTimePunches().first { timePunches -> timePunches.any { it.uuid.toString() !in before } }.first { it.uuid.toString() !in before }
         assertEquals(expected = FakeData.user.uuid, actual = punched.userUuid)

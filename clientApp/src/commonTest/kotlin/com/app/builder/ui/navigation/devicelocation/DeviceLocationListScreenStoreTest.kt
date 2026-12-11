@@ -2,7 +2,6 @@ package com.app.builder.ui.navigation.devicelocation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
@@ -91,10 +90,10 @@ class DeviceLocationListScreenStoreTest: TestCase() {
 
         val items = store(useCases = useCases).stateFlow.first { state -> state.deviceLocations.size == 2 && state.deviceLocations.all { it.userName != null } }.deviceLocations
 
-        assertEquals(expected = listOf(late.uuid.toString(), early.uuid.toString()), actual = items.map { it.uuid })
+        assertEquals(expected = listOf(late.uuid, early.uuid), actual = items.map { it.deviceLocation.uuid })
         assertEquals(expected = listOf(FakeData.adminUser.name, FakeData.adminUser.name), actual = items.map { it.userName })
-        assertEquals(expected = listOf(late.userUuid.toString(), early.userUuid.toString()), actual = items.map { it.userUuid })
-        assertEquals(expected = listOf("network", "gps"), actual = items.map { it.provider })
+        assertEquals(expected = listOf(late.userUuid, early.userUuid), actual = items.map { it.deviceLocation.userUuid })
+        assertEquals(expected = listOf("network", "gps"), actual = items.map { it.deviceLocation.provider })
     }
 
     /** Verifies that the list keeps only the device locations matching the search. */
@@ -108,26 +107,22 @@ class DeviceLocationListScreenStoreTest: TestCase() {
 
         val items = store(useCases = useCases).stateFlow.first { it.deviceLocations.size == 1 }.deviceLocations
 
-        assertEquals(expected = listOf(late.uuid.toString()), actual = items.map { it.uuid })
+        assertEquals(expected = listOf(late.uuid), actual = items.map { it.deviceLocation.uuid })
     }
 
-    /** Verifies that the list hides the properties that are not visible. */
+    /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed device locations stay whole. */
     @Test
-    fun hidesInvisibleProperties() = runUnitTest {
+    fun visiblePropertiesAreReported() = runUnitTest {
         val useCases = loggedInUseCases()
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = early)
         AppFile.DeviceLocationPreferences.save {
-            AppFile.ActionBarData(sortProperty = Property.DEVICE_TIME.name, searchableProperties = allProperties, visibleProperties = listOf(Property.DEVICE_TIME.name))
+            AppFile.ActionBarData(sortProperty = Property.DEVICE_TIME.name, searchableProperties = allProperties, visibleProperties = listOf("UNKNOWN", Property.DEVICE_TIME.name, Property.USER_NAME.name))
         }
 
-        val item = store(useCases = useCases).stateFlow.first { it.deviceLocations.size == 1 }.deviceLocations.single()
+        val state = store(useCases = useCases).stateFlow.first { it.deviceLocations.size == 1 }
 
-        assertEquals(expected = early.deviceTime.toString(), actual = item.deviceTime)
-        assertNull(actual = item.userUuid)
-        assertNull(actual = item.userName)
-        assertNull(actual = item.provider)
-        assertNull(actual = item.latitude)
-        assertNull(actual = item.accuracy)
+        assertEquals(expected = setOf(Property.DEVICE_TIME, Property.USER_NAME), actual = state.visibleProperties)
+        assertEquals(expected = early.provider, actual = state.deviceLocations.single().deviceLocation.provider)
     }
 
     /** Verifies that selecting a device location navigates to its detail screen. */

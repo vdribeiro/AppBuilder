@@ -19,7 +19,7 @@ class MaterialLinkPickerTest: TestCase() {
         ClientFlags.set { it.copy(http = true) }
     }
 
-    /** Verifies that the picker applies the material list filters, searching and leaving out the deleted materials, and ticks the picked materials. */
+    /** Verifies that the picker applies the material list filters, searching and leaving out the deleted materials, and keeps the picked materials. */
     @Test
     fun pickerAppliesMaterialFilters() = runUnitTest {
         val useCases = dependency.get()
@@ -33,11 +33,11 @@ class MaterialLinkPickerTest: TestCase() {
         val store = store { materialLinkPickerStore(materialUseCases = useCases.materialUseCases) }
 
         val state = store.stateFlow.first { it.candidates.size == 2 && it.filters.search == "pump" }
-        assertEquals(expected = listOf(other.uuid.toString()), actual = state.items.map { it.uuid })
-        assertEquals(expected = listOf<Boolean?>(false), actual = state.items.map { it.checked })
+        assertEquals(expected = listOf(element = other), actual = state.items.map { it.material })
+        assertEquals(expected = emptySet(), actual = state.picked)
 
         store.send(action = LinkPickerAction.Open(picked = setOf(other.uuid)))
-        assertEquals(expected = listOf<Boolean?>(true), actual = store.state.items.map { it.checked })
+        assertEquals(expected = setOf(element = other.uuid), actual = store.state.picked)
         assertEquals(expected = listOf(element = other), actual = store.state.pickedCandidates)
     }
 }

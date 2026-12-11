@@ -57,10 +57,10 @@ class DeviceLocationDetailScreenStoreTest: TestCase() {
     /** Verifies that the store shows the stored device location and the name of its user. */
     @Test
     fun showsTheStoredDeviceLocation() = runUnitTest {
-        val state = store(useCases = storedDeviceLocationUseCases()).stateFlow.first { it.deviceLocation != null && it.userNames.isNotEmpty() }
+        val state = store(useCases = storedDeviceLocationUseCases()).stateFlow.first { it.item?.userName != null }
 
-        assertEquals(expected = stored, actual = state.deviceLocation)
-        assertEquals(expected = FakeData.adminUser.name, actual = state.userNames[stored.userUuid])
+        assertEquals(expected = stored, actual = state.item?.deviceLocation)
+        assertEquals(expected = FakeData.adminUser.name, actual = state.item?.userName)
     }
 
     /** Verifies that the store shows no device location for an invalid UUID. */
@@ -69,7 +69,7 @@ class DeviceLocationDetailScreenStoreTest: TestCase() {
         val store = store(useCases = storedDeviceLocationUseCases(), deviceLocationUuid = "not-a-uuid")
         testScheduler.advanceUntilIdle()
 
-        assertNull(actual = store.state.deviceLocation)
+        assertNull(actual = store.state.item)
     }
 
     /** Verifies that deleting sets the deletion time and leaves the screen, and that restoring clears it. */
@@ -77,11 +77,11 @@ class DeviceLocationDetailScreenStoreTest: TestCase() {
     fun deletesAndRestores() = runUnitTest {
         val useCases = storedDeviceLocationUseCases()
         val store = store(useCases = useCases)
-        store.stateFlow.first { it.deviceLocation != null }
+        store.stateFlow.first { it.item != null }
 
         store.send(action = DeviceLocationDetailScreenAction.Delete)
         assertNotNull(actual = useCases.deviceLocationUseCases.observeDeviceLocation(uuid = stored.uuid).first { it?.deletedAt != null })
-        store.stateFlow.first { it.deviceLocation?.deletedAt != null }
+        store.stateFlow.first { it.item?.deviceLocation?.deletedAt != null }
 
         store.send(action = DeviceLocationDetailScreenAction.Restore)
         assertNotNull(actual = useCases.deviceLocationUseCases.observeDeviceLocation(uuid = stored.uuid).first { it != null && it.deletedAt == null })

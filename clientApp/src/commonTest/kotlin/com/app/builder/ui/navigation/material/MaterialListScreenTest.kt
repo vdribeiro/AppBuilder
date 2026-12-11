@@ -77,9 +77,9 @@ class MaterialListScreenTest: TestCase() {
         onNodeWithTag(testTag = "material_list").count(count = 1)
 
         onNodeWithTag(testTag = "material_row_0").assertIsDisplayed().performClick()
-        val materialDetailScreen = Screen.MaterialDetail(uuid = materialListScreenStore.state.materials.first().uuid)
+        val materialDetailScreen = Screen.MaterialDetail(uuid = materialListScreenStore.state.materials.first().material.uuid.toString())
         assertEquals(expected = listOf(materialDetailScreen), actual = router.backStack.toList())
-        waitUntil { materialListScreenStore.state.materials.first().selected }
+        waitUntil { materialListScreenStore.state.openMaterialUuid == materialListScreenStore.state.materials.first().material.uuid.toString() }
     }
 
     /** Verifies that the selected material follows the material detail screen in the backstack, however it got there. */
@@ -120,7 +120,7 @@ class MaterialListScreenTest: TestCase() {
             )
         }
         waitUntil { materialListScreenStore.state.materials.size == 2 }
-        fun selectedUuids() = materialListScreenStore.state.materials.filter { it.selected }.map { it.uuid }
+        fun selectedUuids() = materialListScreenStore.state.let { state -> state.materials.map { it.material.uuid.toString() }.filter { it == state.openMaterialUuid } }
 
         router.navigate(screen = Screen.MaterialList)
         router.navigate(screen = Screen.MaterialDetail(uuid = otherMaterial.uuid.toString()), option = Router.NavOption.REPLACE_LAST)

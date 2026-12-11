@@ -80,9 +80,9 @@ class EquipmentListScreenTest: TestCase() {
         onNodeWithTag(testTag = "equipment_list").count(count = 1)
 
         onNodeWithTag(testTag = "equipment_row_0").assertIsDisplayed().performClick()
-        val equipmentDetailScreen = Screen.EquipmentDetail(uuid = equipmentListScreenStore.state.equipments.first().uuid)
+        val equipmentDetailScreen = Screen.EquipmentDetail(uuid = equipmentListScreenStore.state.equipments.first().equipment.uuid.toString())
         assertEquals(expected = listOf(equipmentDetailScreen), actual = router.backStack.toList())
-        waitUntil { equipmentListScreenStore.state.equipments.first().selected }
+        waitUntil { equipmentListScreenStore.state.openEquipmentUuid == equipmentListScreenStore.state.equipments.first().equipment.uuid.toString() }
     }
 
     /** Verifies that the selected equipment follows the equipment detail screen in the backstack, however it got there. */
@@ -123,7 +123,7 @@ class EquipmentListScreenTest: TestCase() {
             )
         }
         waitUntil { equipmentListScreenStore.state.equipments.size == 2 }
-        fun selectedUuids() = equipmentListScreenStore.state.equipments.filter { it.selected }.map { it.uuid }
+        fun selectedUuids() = equipmentListScreenStore.state.let { state -> state.equipments.map { it.equipment.uuid.toString() }.filter { it == state.openEquipmentUuid } }
 
         router.navigate(screen = Screen.EquipmentList)
         router.navigate(screen = Screen.EquipmentDetail(uuid = otherEquipment.uuid.toString()), option = Router.NavOption.REPLACE_LAST)

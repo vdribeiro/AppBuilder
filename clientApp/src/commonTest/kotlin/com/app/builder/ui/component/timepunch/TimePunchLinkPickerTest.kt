@@ -30,7 +30,7 @@ class TimePunchLinkPickerTest: TestCase() {
         ClientFlags.set { it.copy(http = true, scheduler = true) }
     }
 
-    /** Verifies that the picker applies the time punch list filters, searching and leaving out the deleted time punches, names each user and ticks the picked time punches. */
+    /** Verifies that the picker applies the time punch list filters, searching and leaving out the deleted time punches, names each user and keeps the picked time punches. */
     @Test
     fun pickerAppliesTimePunchFilters() = runUnitTest {
         val useCases = dependency.get()
@@ -51,12 +51,12 @@ class TimePunchLinkPickerTest: TestCase() {
         }
 
         val state = store.stateFlow.first { it.candidates.size == 2 && it.candidates.all { candidate -> candidate.userName != null } && it.filters.search == "nfc" }
-        assertEquals(expected = listOf(nfc.uuid.toString()), actual = state.items.map { it.uuid })
+        assertEquals(expected = listOf(element = nfc.uuid), actual = state.items.map { it.timePunch.uuid })
         assertEquals(expected = listOf<String?>(FakeData.adminUser.name), actual = state.items.map { it.userName })
-        assertEquals(expected = listOf<Boolean?>(false), actual = state.items.map { it.checked })
+        assertEquals(expected = emptySet(), actual = state.picked)
 
         store.send(action = LinkPickerAction.Open(picked = setOf(nfc.uuid)))
-        assertEquals(expected = listOf<Boolean?>(true), actual = store.state.items.map { it.checked })
+        assertEquals(expected = setOf(element = nfc.uuid), actual = store.state.picked)
         assertEquals(expected = listOf(element = nfc.uuid), actual = store.state.pickedCandidates.map { it.timePunch.uuid })
     }
 

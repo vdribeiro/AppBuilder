@@ -38,8 +38,6 @@ import com.app.builder.ui.component.equipment.equipmentLinkPickerStore
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.LinkPickerStore
-import com.app.builder.ui.component.list.BuildingItem
-import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.material.materialLinkPickerStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
@@ -47,6 +45,8 @@ import com.app.builder.ui.component.task.taskLinkPickerStore
 import com.app.builder.ui.component.timepunch.timePunchLinkPickerStore
 import com.app.builder.ui.component.user.accountLinkPickerStore
 import com.app.builder.ui.component.user.userLinkPickerStore
+import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.user.UserItem
 
 /**
  * Reports the given availability and records what it is asked to write, without reaching any platform NFC API.
@@ -384,10 +384,10 @@ class NfcScreenTest: TestCase() {
 
         openWriteTab(store = store)
         store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
-        waitUntil { buildingPickerStore.state.items.any { it.uuid == building.uuid.toString() } }
+        waitUntil { buildingPickerStore.state.items.any { it.building.uuid == building.uuid } }
         onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any").performClick()
         waitUntil { buildingPickerStore.state.open }
-        onNodeWithTag(testTag = "building_row_${buildingPickerStore.state.items.indexOfFirst { it.uuid == building.uuid.toString() }}").performClick()
+        onNodeWithTag(testTag = "building_row_${buildingPickerStore.state.items.indexOfFirst { it.building.uuid == building.uuid }}").performClick()
         waitUntil { buildingPickerStore.state.picked.toSet() == setOf(element = building.uuid) }
         onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "building_picker"))).performClick()
         waitUntil { !buildingPickerStore.state.open && store.state.entity?.uuid == building.uuid }
@@ -415,10 +415,10 @@ class NfcScreenTest: TestCase() {
         openWriteTab(store = store)
         onNodeWithText(text = "nfc_record_login").performClick()
         waitUntil { store.state.kind == NfcRecordKind.LOGIN && store.state.entityType == EntityType.ACCOUNT }
-        waitUntil { accountPickerStore.state.items.any { it.uuid == user.uuid.toString() } }
+        waitUntil { accountPickerStore.state.items.any { it.user.uuid == user.uuid } }
         onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_account").performClick()
         waitUntil { accountPickerStore.state.open }
-        onNodeWithTag(testTag = "user_row_${accountPickerStore.state.items.indexOfFirst { it.uuid == user.uuid.toString() }}").performClick()
+        onNodeWithTag(testTag = "user_row_${accountPickerStore.state.items.indexOfFirst { it.user.uuid == user.uuid }}").performClick()
         waitUntil { accountPickerStore.state.picked.toSet() == setOf(element = user.uuid) }
         onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "user_picker"))).performClick()
         waitUntil { !accountPickerStore.state.open && store.state.entity?.uuid == user.uuid }

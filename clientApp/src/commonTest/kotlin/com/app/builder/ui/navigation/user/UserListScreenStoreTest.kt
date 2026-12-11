@@ -7,6 +7,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.User.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.user.userFilterDefaults
@@ -63,8 +64,26 @@ class UserListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.UserList)
 
         val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases) }
-        val state = store.stateFlow.first { state -> state.users.any { it.uuid == FakeData.user.uuid.toString() && it.account != null } }
+        val state = store.stateFlow.first { state -> state.users.any { it.user.uuid == FakeData.user.uuid && it.account != null } }
 
-        assertEquals(expected = true, actual = state.users.first { it.uuid == FakeData.user.uuid.toString() }.account)
+        assertEquals(expected = true, actual = state.users.first { it.user.uuid == FakeData.user.uuid }.account)
+    }
+
+    /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed users stay whole. */
+    @Test
+    fun visiblePropertiesAreReported() = runUnitTest {
+        val useCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        useCases.userUseCases.upsertUser(user = FakeData.user)
+        AppFile.UserPreferences.save { userFilterDefaults.copy(visibleProperties = listOf("UNKNOWN", Property.UUID.name, Property.ACCOUNT.name)) }
+        router.navigate(screen = Screen.UserList)
+
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases) }
+        val state = store.stateFlow.first { state -> state.visibleProperties.isNotEmpty() && state.users.any { it.user.uuid == FakeData.user.uuid } }
+
+        assertEquals(expected = setOf(Property.UUID, Property.ACCOUNT), actual = state.visibleProperties)
+        assertEquals(expected = FakeData.user.name, actual = state.users.first { it.user.uuid == FakeData.user.uuid }.user.name)
     }
 }

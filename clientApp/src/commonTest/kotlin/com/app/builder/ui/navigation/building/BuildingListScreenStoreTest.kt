@@ -2,9 +2,6 @@ package com.app.builder.ui.navigation.building
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
@@ -14,7 +11,7 @@ import com.app.builder.domain.Building
 import com.app.builder.domain.Building.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.ui.component.list.BuildingItem
+import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.navigation.Screen
 
 class BuildingListScreenStoreTest: TestCase() {
@@ -53,11 +50,11 @@ class BuildingListScreenStoreTest: TestCase() {
     /**
      * Seeds [alpha], [beta] and [gamma], saves [preferences] as the building preferences, and waits for the store to list [count] buildings.
      *
-     * @param preferences The action bar data the store filters, sorts and projects with.
+     * @param preferences The action bar data the store filters and sorts with.
      * @param count The number of buildings the store is expected to list.
-     * @return The listed [BuildingItem]s, in display order.
+     * @return The state listing them.
      */
-    private suspend fun listedBuildings(preferences: AppFile.ActionBarData, count: Int): List<BuildingItem> {
+    private suspend fun listedState(preferences: AppFile.ActionBarData, count: Int): BuildingListScreenState {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -68,8 +65,17 @@ class BuildingListScreenStoreTest: TestCase() {
         AppFile.BuildingPreferences.save { preferences }
 
         val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases) }
-        return store.stateFlow.first { it.buildings.size == count }.buildings
+        return store.stateFlow.first { it.buildings.size == count }
     }
+
+    /**
+     * Lists the buildings of [listedState].
+     *
+     * @param preferences The action bar data the store filters and sorts with.
+     * @param count The number of buildings the store is expected to list.
+     * @return The listed [BuildingItem]s, in display order.
+     */
+    private suspend fun listedBuildings(preferences: AppFile.ActionBarData, count: Int): List<BuildingItem> = listedState(preferences = preferences, count = count).buildings
 
     /**
      * Lists the buildings matching [search] within [searchableProperties].
@@ -85,7 +91,7 @@ class BuildingListScreenStoreTest: TestCase() {
             visibleProperties = allProperties,
         ),
         count = 1
-    ).map { it.name }
+    ).map { it.building.name }
 
     /**
      * Lists every building sorted by [sortProperty].
@@ -101,7 +107,7 @@ class BuildingListScreenStoreTest: TestCase() {
             visibleProperties = allProperties,
         ),
         count = 2
-    ).map { it.name }
+    ).map { it.building.name }
 
     /** Verifies that a search matches the building's name, ignoring case. */
     @Test
@@ -158,27 +164,13 @@ class BuildingListScreenStoreTest: TestCase() {
         assertEquals(expected = setOf("Alpha", "Beta"), actual = sort(sortProperty = "UNKNOWN", sortAscending = true).toSet())
     }
 
-    /** Verifies that only the visible properties are projected onto the listed items. */
+    /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed buildings stay whole. */
     @Test
-    fun hiddenPropertiesAreLeftOut() = runUnitTest {
-        val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.NAME.name)), count = 2)
+    fun visiblePropertiesAreReported() = runUnitTest {
+        val state = listedState(preferences = AppFile.ActionBarData(visibleProperties = listOf("UNKNOWN", Property.NAME.name, Property.ADDRESS.name)), count = 2)
 
-        items.forEach { item ->
-            assertNull(actual = item.modifiedAt)
-            assertNull(actual = item.deletedAt)
-            assertNull(actual = item.description)
-            assertNull(actual = item.address)
-            assertFalse(actual = item.uuidVisible)
-        }
-        assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.name }.toSet())
-    }
-
-    /** Verifies that the building address is projected onto the listed items once its property is visible. */
-    @Test
-    fun visibleAddressIsProjected() = runUnitTest {
-        val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.ADDRESS.name)), count = 2)
-
-        items.forEach { item -> assertNotNull(actual = item.address) }
+        assertEquals(expected = setOf(Property.NAME, Property.ADDRESS), actual = state.visibleProperties)
+        assertEquals(expected = setOf(alpha.description, beta.description), actual = state.buildings.map { it.building.description }.toSet())
     }
 
     /** Verifies that deleted buildings are not listed. */
@@ -186,7 +178,7 @@ class BuildingListScreenStoreTest: TestCase() {
     fun deletedBuildingsAreLeftOut() = runUnitTest {
         val items = listedBuildings(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
 
-        assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.name }.toSet())
+        assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.building.name }.toSet())
     }
 
     /** Verifies that the building of the detail screen in the back stack is reported as the selected building. */

@@ -91,6 +91,6 @@ class RegistryListScreenStoreTest: TestCase() {
         val store = store(useCases = useCases)
         val registries = store.stateFlow.first { state -> state.registries.isNotEmpty() }.registries
 
-        assertEquals(expected = listOf(other.requestUuid.toString()), actual = registries.map { it.uuid })
+        assertEquals(expected = listOf(other.requestUuid), actual = registries.map { it.registry.requestUuid })
     }
 }

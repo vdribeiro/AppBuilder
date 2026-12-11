@@ -20,7 +20,7 @@ class UserLinkPickerTest: TestCase() {
         ClientFlags.set { it.copy(http = true) }
     }
 
-    /** Verifies that the picker applies the user list filters, searching and leaving out the deleted users, and ticks the picked users. */
+    /** Verifies that the picker applies the user list filters, searching and leaving out the deleted users, and keeps the picked users. */
     @Test
     fun pickerAppliesUserFilters() = runUnitTest {
         val useCases = dependency.get()
@@ -34,11 +34,11 @@ class UserLinkPickerTest: TestCase() {
         val store = store { userLinkPickerStore(userUseCases = useCases.userUseCases) }
 
         val state = store.stateFlow.first { state -> state.candidates.any { it.uuid == other.uuid } && state.filters.search == "jane" }
-        assertEquals(expected = listOf(other.uuid.toString()), actual = state.items.map { it.uuid })
-        assertEquals(expected = listOf<Boolean?>(false), actual = state.items.map { it.checked })
+        assertEquals(expected = listOf(element = other.uuid), actual = state.items.map { it.user.uuid })
+        assertEquals(expected = emptySet(), actual = state.picked)
 
         store.send(action = LinkPickerAction.Open(picked = setOf(other.uuid)))
-        assertEquals(expected = listOf<Boolean?>(true), actual = store.state.items.map { it.checked })
+        assertEquals(expected = setOf(element = other.uuid), actual = store.state.picked)
         assertEquals(expected = listOf(element = other), actual = store.state.pickedCandidates)
     }
 

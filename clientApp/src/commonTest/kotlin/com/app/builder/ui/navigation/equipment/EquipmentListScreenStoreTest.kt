@@ -2,9 +2,6 @@ package com.app.builder.ui.navigation.equipment
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
@@ -14,7 +11,7 @@ import com.app.builder.domain.Equipment
 import com.app.builder.domain.Equipment.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.ui.component.list.EquipmentItem
+import com.app.builder.ui.feature.equipment.EquipmentItem
 import com.app.builder.ui.navigation.Screen
 
 class EquipmentListScreenStoreTest: TestCase() {
@@ -52,11 +49,11 @@ class EquipmentListScreenStoreTest: TestCase() {
     /**
      * Seeds [alpha], [beta] and [gamma], saves [preferences] as the equipment preferences, and waits for the store to list [count] equipments.
      *
-     * @param preferences The action bar data the store filters, sorts and projects with.
+     * @param preferences The action bar data the store filters and sorts with.
      * @param count The number of equipments the store is expected to list.
-     * @return The listed [EquipmentItem]s, in display order.
+     * @return The state listing them.
      */
-    private suspend fun listedEquipments(preferences: AppFile.ActionBarData, count: Int): List<EquipmentItem> {
+    private suspend fun listedState(preferences: AppFile.ActionBarData, count: Int): EquipmentListScreenState {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -67,8 +64,17 @@ class EquipmentListScreenStoreTest: TestCase() {
         AppFile.EquipmentPreferences.save { preferences }
 
         val store = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases) }
-        return store.stateFlow.first { it.equipments.size == count }.equipments
+        return store.stateFlow.first { it.equipments.size == count }
     }
+
+    /**
+     * Lists the equipments of [listedState].
+     *
+     * @param preferences The action bar data the store filters and sorts with.
+     * @param count The number of equipments the store is expected to list.
+     * @return The listed [EquipmentItem]s, in display order.
+     */
+    private suspend fun listedEquipments(preferences: AppFile.ActionBarData, count: Int): List<EquipmentItem> = listedState(preferences = preferences, count = count).equipments
 
     /**
      * Lists the equipments matching [search] within [searchableProperties].
@@ -84,7 +90,7 @@ class EquipmentListScreenStoreTest: TestCase() {
             visibleProperties = allProperties,
         ),
         count = 1
-    ).map { it.name }
+    ).map { it.equipment.name }
 
     /**
      * Lists every equipment sorted by [sortProperty].
@@ -100,7 +106,7 @@ class EquipmentListScreenStoreTest: TestCase() {
             visibleProperties = allProperties,
         ),
         count = 2
-    ).map { it.name }
+    ).map { it.equipment.name }
 
     /** Verifies that a search matches the equipment's name, ignoring case. */
     @Test
@@ -151,27 +157,13 @@ class EquipmentListScreenStoreTest: TestCase() {
         assertEquals(expected = setOf("Alpha", "Beta"), actual = sort(sortProperty = Property.STATUS.name, sortAscending = true).toSet())
     }
 
-    /** Verifies that only the visible properties are projected onto the listed items. */
+    /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed equipments stay whole. */
     @Test
-    fun hiddenPropertiesAreLeftOut() = runUnitTest {
-        val items = listedEquipments(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.NAME.name)), count = 2)
+    fun visiblePropertiesAreReported() = runUnitTest {
+        val state = listedState(preferences = AppFile.ActionBarData(visibleProperties = listOf("UNKNOWN", Property.NAME.name, Property.STATUS.name)), count = 2)
 
-        items.forEach { item ->
-            assertNull(actual = item.modifiedAt)
-            assertNull(actual = item.deletedAt)
-            assertNull(actual = item.description)
-            assertNull(actual = item.malfunctioning)
-            assertFalse(actual = item.uuidVisible)
-        }
-        assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.name }.toSet())
-    }
-
-    /** Verifies that the equipment status is projected onto the listed items once its property is visible. */
-    @Test
-    fun visibleStatusIsProjected() = runUnitTest {
-        val items = listedEquipments(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.STATUS.name)), count = 2)
-
-        items.forEach { item -> assertNotNull(actual = item.malfunctioning) }
+        assertEquals(expected = setOf(Property.NAME, Property.STATUS), actual = state.visibleProperties)
+        assertEquals(expected = setOf(alpha.description, beta.description), actual = state.equipments.map { it.equipment.description }.toSet())
     }
 
     /** Verifies that deleted equipments are not listed. */
@@ -179,7 +171,7 @@ class EquipmentListScreenStoreTest: TestCase() {
     fun deletedEquipmentsAreLeftOut() = runUnitTest {
         val items = listedEquipments(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
 
-        assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.name }.toSet())
+        assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.equipment.name }.toSet())
     }
 
     /** Verifies that the equipment of the detail screen in the back stack is reported as the selected equipment. */

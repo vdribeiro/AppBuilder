@@ -80,9 +80,9 @@ class BuildingListScreenTest: TestCase() {
         onNodeWithTag(testTag = "building_list").count(count = 1)
 
         onNodeWithTag(testTag = "building_row_0").assertIsDisplayed().performClick()
-        val buildingDetailScreen = Screen.BuildingDetail(uuid = buildingListScreenStore.state.buildings.first().uuid)
+        val buildingDetailScreen = Screen.BuildingDetail(uuid = buildingListScreenStore.state.buildings.first().building.uuid.toString())
         assertEquals(expected = listOf(buildingDetailScreen), actual = router.backStack.toList())
-        waitUntil { buildingListScreenStore.state.buildings.first().selected }
+        waitUntil { buildingListScreenStore.state.openBuildingUuid == buildingListScreenStore.state.buildings.first().building.uuid.toString() }
     }
 
     /** Verifies that the selected building follows the building detail screen in the backstack, however it got there. */
@@ -123,7 +123,7 @@ class BuildingListScreenTest: TestCase() {
             )
         }
         waitUntil { buildingListScreenStore.state.buildings.size == 2 }
-        fun selectedUuids() = buildingListScreenStore.state.buildings.filter { it.selected }.map { it.uuid }
+        fun selectedUuids() = buildingListScreenStore.state.let { state -> state.buildings.map { it.building.uuid.toString() }.filter { it == state.openBuildingUuid } }
 
         router.navigate(screen = Screen.BuildingList)
         router.navigate(screen = Screen.BuildingDetail(uuid = otherBuilding.uuid.toString()), option = Router.NavOption.REPLACE_LAST)

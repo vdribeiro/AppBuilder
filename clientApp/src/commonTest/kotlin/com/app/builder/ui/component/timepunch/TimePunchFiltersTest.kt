@@ -8,11 +8,12 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.TimePunch.Property
 import com.app.builder.test.TestCase
+import com.app.builder.ui.feature.timepunch.TimePunchItem
 
 class TimePunchFiltersTest: TestCase() {
 
     /** A deleted time punch whose properties all differ from [second]. */
-    private val first = NamedTimePunch(
+    private val first = TimePunchItem(
         timePunch = TimePunch(
             uuid = uuid(),
             modifiedAt = Instant.parse(input = "2020-01-01T00:00:00Z"),
@@ -26,7 +27,7 @@ class TimePunchFiltersTest: TestCase() {
     )
 
     /** A deleted time punch whose properties all differ from [first]. */
-    private val second = NamedTimePunch(
+    private val second = TimePunchItem(
         timePunch = TimePunch(
             uuid = uuid(),
             modifiedAt = Instant.parse(input = "2021-01-01T00:00:00Z"),

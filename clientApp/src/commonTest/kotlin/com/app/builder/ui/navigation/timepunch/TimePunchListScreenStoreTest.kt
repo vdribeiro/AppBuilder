@@ -90,27 +90,26 @@ class TimePunchListScreenStoreTest: TestCase() {
 
         val items = store(useCases = useCases).stateFlow.first { state -> state.timePunches.size == 2 && state.timePunches.all { it.userName != null } }.timePunches
 
-        assertEquals(expected = listOf(late.uuid.toString(), early.uuid.toString()), actual = items.map { it.uuid })
+        assertEquals(expected = listOf(late.uuid, early.uuid), actual = items.map { it.timePunch.uuid })
+        assertEquals(expected = listOf(late.userUuid, early.userUuid), actual = items.map { it.timePunch.userUuid })
+        assertEquals(expected = listOf(TimePunch.Source.NFC, TimePunch.Source.MANUAL), actual = items.map { it.timePunch.source })
         assertEquals(expected = listOf(FakeData.adminUser.name, FakeData.adminUser.name), actual = items.map { it.userName })
-        assertEquals(expected = listOf(late.userUuid.toString(), early.userUuid.toString()), actual = items.map { it.userUuid })
-        assertEquals(expected = listOf(true, false), actual = items.map { it.nfc })
     }
 
-    /** Verifies that the list hides the properties that are not visible. */
+    /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed time punches stay whole. */
     @Test
-    fun hidesInvisibleProperties() = runUnitTest {
+    fun visiblePropertiesAreReported() = runUnitTest {
         val useCases = loggedInUseCases()
         useCases.timePunchUseCases.upsertTimePunch(timePunch = early)
         AppFile.TimePunchPreferences.save {
-            AppFile.ActionBarData(sortProperty = Property.TIME.name, searchableProperties = allProperties, visibleProperties = listOf(Property.TIME.name))
+            AppFile.ActionBarData(sortProperty = Property.TIME.name, searchableProperties = allProperties, visibleProperties = listOf("UNKNOWN", Property.TIME.name, Property.SOURCE.name))
         }
 
-        val item = store(useCases = useCases).stateFlow.first { it.timePunches.size == 1 }.timePunches.single()
+        val state = store(useCases = useCases).stateFlow.first { state -> state.timePunches.size == 1 && state.timePunches.all { it.userName != null } }
 
-        assertEquals(expected = early.time.toString(), actual = item.time)
-        assertNull(actual = item.userUuid)
-        assertNull(actual = item.userName)
-        assertNull(actual = item.nfc)
+        assertEquals(expected = setOf(Property.TIME, Property.SOURCE), actual = state.visibleProperties)
+        assertEquals(expected = early.userUuid, actual = state.timePunches.single().timePunch.userUuid)
+        assertEquals(expected = FakeData.adminUser.name, actual = state.timePunches.single().userName)
     }
 
     /** Verifies that punching the clock creates a manual time punch for the current user. */
@@ -167,6 +166,7 @@ class TimePunchListScreenStoreTest: TestCase() {
 
         val state = store(useCases = useCases).stateFlow.first { it.selectedTimePunchUuid != null }
 
+        assertEquals(expected = early.uuid.toString(), actual = state.openTimePunchUuid)
         assertEquals(expected = early.uuid.toString(), actual = state.selectedTimePunchUuid)
     }
 

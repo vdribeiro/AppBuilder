@@ -34,7 +34,7 @@ class UserFiltersTest: TestCase() {
         second.uuid to Account(userUuid = second.uuid, username = "bob.account"),
     )
 
-    /** Verifies that a search in the account property keeps the users whose account username contains it, and that the account is shown on the row only while its property is visible. */
+    /** Verifies that a search in the account property keeps the users whose account username contains it, and that the item of a user tells whether its account is active, or nothing when it has none. */
     @Test
     fun searchesAndShowsTheAccount() = runUnitTest {
         val filtered = listOf(first, second).filtered(
@@ -43,9 +43,9 @@ class UserFiltersTest: TestCase() {
         )
 
         assertEquals(expected = listOf(second), actual = filtered)
-        assertEquals(expected = true, actual = second.toUserItem(visibilityProperties = listOf(Property.ACCOUNT.name), selectedUuid = null, account = accounts[second.uuid]).account)
-        assertEquals(expected = null, actual = second.toUserItem(visibilityProperties = listOf(Property.NAME.name), selectedUuid = null, account = accounts[second.uuid]).account)
-        assertEquals(expected = null, actual = second.toUserItem(visibilityProperties = listOf(Property.ACCOUNT.name), selectedUuid = null, account = null).account)
+        assertEquals(expected = true, actual = second.toUserItem(account = accounts[second.uuid]).account)
+        assertEquals(expected = false, actual = second.toUserItem(account = accounts[second.uuid]?.copy(deletedAt = second.deletedAt)).account)
+        assertEquals(expected = null, actual = second.toUserItem(account = null).account)
     }
 
     /** Verifies that sorting by each property in descending order gives the reverse of sorting by it in ascending order. */

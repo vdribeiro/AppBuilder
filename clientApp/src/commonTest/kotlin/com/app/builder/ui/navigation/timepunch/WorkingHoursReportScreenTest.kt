@@ -25,10 +25,10 @@ import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.LinkPickerStore
-import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.component.user.userLinkPickerStore
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 
@@ -190,11 +190,11 @@ class WorkingHoursReportScreenTest: TestCase() {
         useCases.userUseCases.upsertUser(user = other)
         val [store, userPickerStore] = setWorkingHoursReportScreen(useCases = useCases)
 
-        waitUntil { store.state.shifts.size == 2 && userPickerStore.state.items.any { it.uuid == other.uuid.toString() } }
+        waitUntil { store.state.shifts.size == 2 && userPickerStore.state.items.any { it.user.uuid == other.uuid } }
         onNodeWithTag(testTag = "working_hours_user_pick").performClick()
         waitUntil { userPickerStore.state.open }
         assertEquals(expected = setOf(element = FakeData.adminUser.uuid), actual = userPickerStore.state.picked.toSet())
-        onNodeWithTag(testTag = "user_row_${userPickerStore.state.items.indexOfFirst { it.uuid == other.uuid.toString() }}").performClick()
+        onNodeWithTag(testTag = "user_row_${userPickerStore.state.items.indexOfFirst { it.user.uuid == other.uuid }}").performClick()
         waitUntil { userPickerStore.state.picked.toSet() == setOf(element = other.uuid) }
         onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "user_picker"))).performClick()
 

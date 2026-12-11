@@ -30,10 +30,10 @@ import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.LinkPickerStore
-import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
 import com.app.builder.ui.component.user.userLinkPickerStore
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 
@@ -124,7 +124,7 @@ class TimePunchDetailScreenTest: TestCase() {
         val [store, _, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
         assertTrue(actual = router.backStack.isEmpty())
-        waitUntil { store.state.timePunch != null && store.state.userNames[stored.userUuid] != null }
+        waitUntil { store.state.item?.userName != null }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
@@ -159,7 +159,7 @@ class TimePunchDetailScreenTest: TestCase() {
     fun noLocationWithoutDeviceLocation() = runUITest {
         val [store, _, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
-        waitUntil { store.state.timePunch != null }
+        waitUntil { store.state.item != null }
         onNodeWithTag(testTag = "time_punch_location").assertDoesNotExist()
     }
 
@@ -168,7 +168,7 @@ class TimePunchDetailScreenTest: TestCase() {
     fun viewTimePunch() = runUITest {
         val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
-        waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
+        waitUntil { store.state.item != null && sessionStore.state.account != null }
         assertFalse(actual = store.state.editing)
         onNodeWithTag(testTag = "time_punch_user_pick").assertDoesNotExist()
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
@@ -182,7 +182,7 @@ class TimePunchDetailScreenTest: TestCase() {
     fun readOnlyTimePunch() = runUITest {
         val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases(credentials = FakeData.credentials))
 
-        waitUntil { store.state.timePunch != null && sessionStore.state.user?.name == FakeData.user.name }
+        waitUntil { store.state.item != null && sessionStore.state.user?.name == FakeData.user.name }
         onNodeWithTag(testTag = "time_punch_time").assertIsDisplayed()
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
         onNodeWithTag(testTag = "action_save").assertDoesNotExist()
@@ -197,10 +197,10 @@ class TimePunchDetailScreenTest: TestCase() {
         val [store, _, _] = setTimePunchDetailScreen(useCases = useCases)
         val time = Instant.parse(input = "2021-06-01T18:00:00Z")
 
-        waitUntil { store.state.timePunch != null }
+        waitUntil { store.state.item != null }
         useCases.timePunchUseCases.upsertTimePunch(timePunch = stored.copy(time = time, modifiedAt = now()))
 
-        waitUntil { store.state.timePunch?.time == time }
+        waitUntil { store.state.item?.timePunch?.time == time }
     }
 
     /** Verifies that the edit button swaps the buttons, opens the user to picking, and makes the time open its picker, which changes the time when confirmed and keeps it when dismissed. */
@@ -208,7 +208,7 @@ class TimePunchDetailScreenTest: TestCase() {
     fun editTime() = runUITest {
         val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
-        waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
+        waitUntil { store.state.item != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "time_punch_time").performClick()
         onNodeWithText(text = "time_punch_picker_apply").assertDoesNotExist()
 
@@ -224,11 +224,11 @@ class TimePunchDetailScreenTest: TestCase() {
         onNodeWithText(text = "time_punch_picker_cancel").assertIsDisplayed().performClick()
         waitForIdle()
         onNodeWithText(text = "time_punch_picker_apply").assertDoesNotExist()
-        assertEquals(expected = stored.time, actual = store.state.timePunch?.time)
+        assertEquals(expected = stored.time, actual = store.state.item?.timePunch?.time)
 
         onNodeWithTag(testTag = "time_punch_time").performClick()
         onNodeWithText(text = "time_punch_picker_apply").assertIsDisplayed().performClick()
-        waitUntil { store.state.timePunch?.time == Instant.parse(input = "2020-01-01T09:00:00Z") }
+        waitUntil { store.state.item?.timePunch?.time == Instant.parse(input = "2020-01-01T09:00:00Z") }
         onNodeWithText(text = "time_punch_picker_apply").assertDoesNotExist()
     }
 
@@ -239,12 +239,12 @@ class TimePunchDetailScreenTest: TestCase() {
         val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases)
         val time = Instant.parse(input = "2020-01-01T09:00:00Z")
 
-        waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
+        waitUntil { store.state.item != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
         onNodeWithTag(testTag = "time_punch_time").performClick()
         onNodeWithText(text = "time_punch_picker_apply").performClick()
-        waitUntil { store.state.timePunch?.time == time }
+        waitUntil { store.state.item?.timePunch?.time == time }
         onNodeWithTag(testTag = "action_save").performClick()
         waitUntil { !store.state.editing }
 
@@ -260,16 +260,16 @@ class TimePunchDetailScreenTest: TestCase() {
         val useCases = storedTimePunchUseCases()
         val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
+        waitUntil { store.state.item != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
         onNodeWithTag(testTag = "time_punch_time").performClick()
         onNodeWithText(text = "time_punch_picker_apply").performClick()
-        waitUntil { store.state.timePunch?.time != stored.time }
+        waitUntil { store.state.item?.timePunch?.time != stored.time }
         onNodeWithTag(testTag = "action_cancel").performClick()
         waitUntil { !store.state.editing }
 
-        waitUntil { store.state.timePunch?.time == stored.time }
+        waitUntil { store.state.item?.timePunch?.time == stored.time }
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
         onNodeWithTag(testTag = "action_cancel").assertDoesNotExist()
         assertEquals(expected = stored.time, actual = useCases.timePunchUseCases.observeTimePunch(uuid = stored.uuid).first()?.time)
@@ -285,7 +285,7 @@ class TimePunchDetailScreenTest: TestCase() {
 
         val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
+        waitUntil { store.state.item != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
         waitUntil { router.backStack.size == 1 }
 
@@ -303,10 +303,10 @@ class TimePunchDetailScreenTest: TestCase() {
         useCases.timePunchUseCases.upsertTimePunch(timePunch = deletedTimePunch)
         val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.timePunch?.deletedAt != null && sessionStore.state.account != null }
+        waitUntil { store.state.item?.timePunch?.deletedAt != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
-        waitUntil { store.state.timePunch?.deletedAt == null }
+        waitUntil { store.state.item?.timePunch?.deletedAt == null }
 
         val restored = useCases.timePunchUseCases.observeTimePunch(uuid = stored.uuid).first { it?.deletedAt == null }
         assertTrue(actual = restored!!.modifiedAt > deletedTimePunch.modifiedAt)
@@ -322,7 +322,7 @@ class TimePunchDetailScreenTest: TestCase() {
 
         waitUntil { sessionStore.state.account != null }
         waitForIdle()
-        assertNull(actual = store.state.timePunch)
+        assertNull(actual = store.state.item)
         onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
     }
@@ -334,11 +334,11 @@ class TimePunchDetailScreenTest: TestCase() {
         val timePunchUuid = uuid()
         val [store, sessionStore, _] = setTimePunchDetailScreen(useCases = useCases, timePunchUuid = timePunchUuid, new = true)
 
-        waitUntil { store.state.timePunch != null && sessionStore.state.account != null }
+        waitUntil { store.state.item != null && sessionStore.state.account != null }
         assertTrue(actual = store.state.editing)
         assertTrue(actual = store.state.new)
-        assertEquals(expected = timePunchUuid, actual = store.state.timePunch?.uuid)
-        assertEquals(expected = FakeData.adminUser.uuid, actual = store.state.timePunch?.userUuid)
+        assertEquals(expected = timePunchUuid, actual = store.state.item?.timePunch?.uuid)
+        assertEquals(expected = FakeData.adminUser.uuid, actual = store.state.item?.timePunch?.userUuid)
         onNodeWithTag(testTag = "time_punch_user_pick").assertIsDisplayed()
         onNodeWithTag(testTag = "action_save").assertIsDisplayed()
         onNodeWithTag(testTag = "action_cancel").assertIsDisplayed()
@@ -356,14 +356,14 @@ class TimePunchDetailScreenTest: TestCase() {
         val timePunchUuid = uuid()
         val [store, sessionStore, userPickerStore] = setTimePunchDetailScreen(useCases = useCases, timePunchUuid = timePunchUuid, new = true)
 
-        waitUntil { store.state.timePunch != null && sessionStore.state.account != null && userPickerStore.state.items.any { it.uuid == other.uuid.toString() } }
+        waitUntil { store.state.item != null && sessionStore.state.account != null && userPickerStore.state.items.any { it.user.uuid == other.uuid } }
         onNodeWithTag(testTag = "time_punch_user_pick").performClick()
         waitUntil { userPickerStore.state.open }
         assertEquals(expected = setOf(element = FakeData.adminUser.uuid), actual = userPickerStore.state.picked.toSet())
-        onNodeWithTag(testTag = "user_row_${userPickerStore.state.items.indexOfFirst { it.uuid == other.uuid.toString() }}").performClick()
+        onNodeWithTag(testTag = "user_row_${userPickerStore.state.items.indexOfFirst { it.user.uuid == other.uuid }}").performClick()
         waitUntil { userPickerStore.state.picked.toSet() == setOf(element = other.uuid) }
         onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "user_picker"))).performClick()
-        waitUntil { !userPickerStore.state.open && store.state.timePunch?.userUuid == other.uuid }
+        waitUntil { !userPickerStore.state.open && store.state.item?.timePunch?.userUuid == other.uuid }
 
         onNodeWithTag(testTag = "action_save").performClick()
         waitUntil { !store.state.editing }
@@ -385,16 +385,16 @@ class TimePunchDetailScreenTest: TestCase() {
         useCases.userUseCases.upsertUser(user = other)
         val [store, sessionStore, userPickerStore] = setTimePunchDetailScreen(useCases = useCases)
 
-        waitUntil { store.state.timePunch != null && sessionStore.state.account != null && userPickerStore.state.items.any { it.uuid == other.uuid.toString() } }
+        waitUntil { store.state.item != null && sessionStore.state.account != null && userPickerStore.state.items.any { it.user.uuid == other.uuid } }
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
         onNodeWithTag(testTag = "time_punch_user_pick").performClick()
         waitUntil { userPickerStore.state.open }
         assertEquals(expected = setOf(element = stored.userUuid), actual = userPickerStore.state.picked.toSet())
-        onNodeWithTag(testTag = "user_row_${userPickerStore.state.items.indexOfFirst { it.uuid == other.uuid.toString() }}").performClick()
+        onNodeWithTag(testTag = "user_row_${userPickerStore.state.items.indexOfFirst { it.user.uuid == other.uuid }}").performClick()
         waitUntil { userPickerStore.state.picked.toSet() == setOf(element = other.uuid) }
         onNode(matcher = hasTestTag(testTag = "action_save") and hasAnyAncestor(matcher = hasTestTag(testTag = "user_picker"))).performClick()
-        waitUntil { !userPickerStore.state.open && store.state.timePunch?.userUuid == other.uuid }
+        waitUntil { !userPickerStore.state.open && store.state.item?.timePunch?.userUuid == other.uuid }
 
         onNodeWithTag(testTag = "action_save").performClick()
         waitUntil { !store.state.editing }
@@ -416,7 +416,7 @@ class TimePunchDetailScreenTest: TestCase() {
 
         val [store, _, _] = setTimePunchDetailScreen(useCases = useCases, timePunchUuid = timePunchUuid, new = true)
 
-        waitUntil { store.state.timePunch != null }
+        waitUntil { store.state.item != null }
         onNodeWithTag(testTag = "action_cancel").performClick()
         waitUntil { router.backStack.size == 1 }
 
@@ -429,7 +429,7 @@ class TimePunchDetailScreenTest: TestCase() {
     fun metadataSectionExpandsAndCollapses() = runUITest {
         val [store] = setTimePunchDetailScreen(useCases = storedTimePunchUseCases())
 
-        waitUntil { store.state.timePunch != null }
+        waitUntil { store.state.item != null }
         onNodeWithTag(testTag = "section_metadata").assertExists()
         onNodeWithText(text = stored.uuid.toString()).assertDoesNotExist()
 

@@ -130,7 +130,7 @@ class DeviceLocationListScreenTest: TestCase() {
         onNodeWithTag(testTag = "device_location_row_0").assertIsDisplayed().performClick()
         val deviceLocationDetailScreen = Screen.DeviceLocationDetail(uuid = FakeData.deviceLocation.uuid.toString())
         assertEquals(expected = listOf(deviceLocationDetailScreen), actual = router.backStack.toList())
-        waitUntil { store.state.deviceLocations.first().selected }
+        waitUntil { store.state.openDeviceLocationUuid == store.state.deviceLocations.first().deviceLocation.uuid.toString() }
     }
 
     /** Verifies that the selected device location follows the device location detail screen in the backstack, however it got there. */
@@ -146,7 +146,7 @@ class DeviceLocationListScreenTest: TestCase() {
         val [store, _] = setDeviceLocationListScreen(useCases = useCases)
 
         waitUntil { store.state.deviceLocations.size == 2 }
-        fun selectedUuids() = store.state.deviceLocations.filter { it.selected }.map { it.uuid }
+        fun selectedUuids() = store.state.let { state -> state.deviceLocations.map { it.deviceLocation.uuid.toString() }.filter { it == state.openDeviceLocationUuid } }
 
         router.navigate(screen = Screen.DeviceLocationList)
         router.navigate(screen = Screen.DeviceLocationDetail(uuid = otherDeviceLocation.uuid.toString()), option = Router.NavOption.REPLACE_LAST)
@@ -174,7 +174,7 @@ class DeviceLocationListScreenTest: TestCase() {
 
         waitUntil { store.state.deviceLocations.size == 1 }
         onNodeWithTag(testTag = "device_location_row_0").assertIsDisplayed()
-        assertEquals(expected = listOf(FakeData.deviceLocation.uuid.toString()), actual = store.state.deviceLocations.map { it.uuid })
+        assertEquals(expected = listOf(FakeData.deviceLocation.uuid.toString()), actual = store.state.deviceLocations.map { it.deviceLocation.uuid.toString() })
     }
 
     /** Verifies that the record button is hidden when the device can't provide a location. */
@@ -211,7 +211,7 @@ class DeviceLocationListScreenTest: TestCase() {
 
         waitUntil { store.state.userUuid != null }
         onNodeWithTag(testTag = "device_location_record").assertIsDisplayed().performClick()
-        waitUntil { store.state.deviceLocations.map { it.uuid } == listOf(fix.uuid.toString()) }
+        waitUntil { store.state.deviceLocations.map { it.deviceLocation.uuid.toString() } == listOf(fix.uuid.toString()) }
     }
 
     /** Verifies that the record button shows a message when the location permission is denied. */

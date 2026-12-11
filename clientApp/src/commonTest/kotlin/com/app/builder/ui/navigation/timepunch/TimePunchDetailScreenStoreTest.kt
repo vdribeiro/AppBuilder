@@ -70,14 +70,14 @@ class TimePunchDetailScreenStoreTest: TestCase() {
         val useCases = loggedInUseCases()
         useCases.timePunchUseCases.upsertTimePunch(timePunch = stored)
 
-        val state = store(useCases = useCases, timePunchUuid = stored.uuid.toString()).stateFlow.first { it.timePunch != null && it.userNames.isNotEmpty() }
+        val state = store(useCases = useCases, timePunchUuid = stored.uuid.toString()).stateFlow.first { it.item?.userName != null }
 
-        assertEquals(expected = stored.uuid, actual = state.timePunch?.uuid)
-        assertEquals(expected = FakeData.adminUser.name, actual = state.userNames[stored.userUuid])
+        assertEquals(expected = stored.uuid, actual = state.item?.timePunch?.uuid)
+        assertEquals(expected = FakeData.adminUser.name, actual = state.item?.userName)
         assertFalse(actual = state.editing)
     }
 
-    /** Verifies that the store shows the device location recorded with the stored time punch, and opens its detail screen. */
+    /** Verifies that the store shows the coordinates of the device location recorded with the stored time punch, and opens its detail screen. */
     @Test
     fun opensTheRecordedDeviceLocation() = runUnitTest {
         val useCases = loggedInUseCases()
@@ -87,14 +87,15 @@ class TimePunchDetailScreenStoreTest: TestCase() {
         useCases.timePunchUseCases.upsertTimePunch(timePunch = timePunch)
         val store = store(useCases = useCases, timePunchUuid = timePunch.uuid.toString())
 
-        val state = store.stateFlow.first { it.deviceLocation != null }
+        val state = store.stateFlow.first { it.deviceLocation != null && it.item != null }
         store.send(action = TimePunchDetailScreenAction.OpenDeviceLocation)
 
         assertEquals(expected = deviceLocation.uuid, actual = state.deviceLocation?.uuid)
+        assertEquals(expected = "${deviceLocation.latitude}, ${deviceLocation.longitude}", actual = state.item?.location)
         assertEquals(expected = Screen.DeviceLocationDetail(uuid = deviceLocation.uuid.toString()), actual = router.backStack.lastOrNull())
     }
 
-    /** Verifies that a time punch whose device location is not on this device has no device location to open. */
+    /** Verifies that a time punch whose device location is not on this device shows the UUID of the device location and has no device location to open. */
     @Test
     fun missingDeviceLocationCannotBeOpened() = runUnitTest {
         val useCases = loggedInUseCases()
@@ -102,10 +103,11 @@ class TimePunchDetailScreenStoreTest: TestCase() {
         useCases.timePunchUseCases.upsertTimePunch(timePunch = timePunch)
         val store = store(useCases = useCases, timePunchUuid = timePunch.uuid.toString())
 
-        val state = store.stateFlow.first { it.timePunch != null }
+        val state = store.stateFlow.first { it.item != null }
         store.send(action = TimePunchDetailScreenAction.OpenDeviceLocation)
 
         assertNull(actual = state.deviceLocation)
+        assertEquals(expected = timePunch.deviceLocationUuid.toString(), actual = state.item?.location)
         assertNull(actual = router.backStack.lastOrNull())
     }
 
@@ -117,9 +119,9 @@ class TimePunchDetailScreenStoreTest: TestCase() {
         val time = Instant.parse(input = "2021-06-01T18:00:00Z")
         val store = store(useCases = useCases, timePunchUuid = uuid.toString(), new = true)
 
-        val started = store.stateFlow.first { it.timePunch != null }
+        val started = store.stateFlow.first { it.item != null }
         assertTrue(actual = started.editing && started.new)
-        assertEquals(expected = FakeData.adminUser.uuid, actual = started.timePunch?.userUuid)
+        assertEquals(expected = FakeData.adminUser.uuid, actual = started.item?.timePunch?.userUuid)
 
         store.send(action = TimePunchDetailScreenAction.ChangeUser(userUuid = FakeData.user.uuid))
         store.send(action = TimePunchDetailScreenAction.ChangeTime(time = time))
@@ -138,14 +140,14 @@ class TimePunchDetailScreenStoreTest: TestCase() {
         val useCases = loggedInUseCases()
         useCases.timePunchUseCases.upsertTimePunch(timePunch = stored)
         val store = store(useCases = useCases, timePunchUuid = stored.uuid.toString())
-        store.stateFlow.first { it.timePunch != null }
+        store.stateFlow.first { it.item != null }
 
         store.send(action = TimePunchDetailScreenAction.Edit)
         store.send(action = TimePunchDetailScreenAction.ChangeTime(time = Instant.parse(input = "2022-01-01T00:00:00Z")))
-        assertTrue(actual = store.stateFlow.first { it.timePunch?.time != stored.time }.editing)
+        assertTrue(actual = store.stateFlow.first { it.item?.timePunch?.time != stored.time }.editing)
         store.send(action = TimePunchDetailScreenAction.Cancel)
 
         val state = store.stateFlow.first { !it.editing }
-        assertEquals(expected = stored.time, actual = state.timePunch?.time)
+        assertEquals(expected = stored.time, actual = state.item?.timePunch?.time)
     }
 }
