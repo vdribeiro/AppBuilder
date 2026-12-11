@@ -14,6 +14,7 @@ import com.app.builder.ui.component.field.FieldValue
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.getDateTime
+import com.app.builder.ui.getTranslation
 
 /**
  * A read-only registry card, showing only the properties that are not `null`, grouped into the request, the client that made it, and its body.
@@ -56,8 +57,8 @@ fun RegistryCard(
 ) {
     val groups = listOf(
         listOf(
-            "registry_request_type" to requestType,
-            "registry_entity_type" to entityType,
+            "registry_request_type" to requestType?.let { getTranslation(key = "registry_request_type_${it.lowercase()}", default = it) },
+            "registry_entity_type" to entityType?.let { getTranslation(key = "registry_entity_type_${it.lowercase()}", default = it) },
             "registry_entity_uuid" to entityUuid,
             "registry_request_utc" to requestUtc?.let { getDateTime(utc = it) },
             "registry_request_sent_utc" to requestSentUtc?.let { getDateTime(utc = it) },
@@ -102,7 +103,11 @@ private fun RegistryCardPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
             "registry_request_type" to "Request Type",
+            "registry_request_type_post" to "Created",
+            "registry_request_type_get" to "Viewed",
             "registry_entity_type" to "Entity Type",
+            "registry_entity_type_task" to "Task",
+            "registry_entity_type_user" to "User",
             "registry_request_utc" to "Request At",
             "registry_os" to "OS",
             "registry_payload" to "Payload",
