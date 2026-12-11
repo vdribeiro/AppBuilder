@@ -44,7 +44,7 @@ class MaterialListScreenStoreTest: TestCase() {
     )
 
     /** Every [Property] name, so every property is searchable and visible unless a test narrows it. */
-    private val allProperties = Property.entries.map { it.material.name }
+    private val allProperties = Property.entries.map { it.name }
 
     /**
      * Seeds [alpha], [beta] and [gamma], saves [preferences] as the material preferences, and waits for the store to list [count] materials.
@@ -86,7 +86,7 @@ class MaterialListScreenStoreTest: TestCase() {
     private suspend fun search(search: String, vararg searchableProperties: Property): List<String?> = listedMaterials(
         preferences = AppFile.ActionBarData(
             search = search,
-            searchableProperties = searchableProperties.map { it.material.name },
+            searchableProperties = searchableProperties.map { it.name },
             visibleProperties = allProperties,
         ),
         count = 1

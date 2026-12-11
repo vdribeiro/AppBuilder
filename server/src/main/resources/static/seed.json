@@ -2,57 +2,35 @@
   "users": [
     {
       "uuid": "00000000-0000-4000-8000-000100000010",
-      "name": "Guilherme Lopes"
-    },
-    {
-      "uuid": "00000000-0000-4000-8000-000100000011",
-      "name": "Helena Martins"
+      "name": "Adam NoAccount"
     },
     {
       "uuid": "00000000-0000-4000-8000-000100000012",
-      "name": "Inês Pereira",
+      "name": "Richard Deleted",
       "deletedAt": "2026-11-10T09:30:00Z"
     }
   ],
   "registrations": [
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000001",
-        "name": "Ana Silva"
+        "uuid": "00000000-0000-4000-8000-000100000005",
+        "name": "John NoPermissions"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000001",
-        "username": "ana",
-        "permissions": {
-          "CONFIG": "WRITE",
-          "REGISTRY": "WRITE",
-          "NOTIFICATION": "WRITE",
-          "TRANSLATION": "WRITE",
-          "ACCOUNT": "WRITE",
-          "USER": "WRITE",
-          "DEVICE_LOCATION": "WRITE",
-          "NFC": "WRITE",
-          "TASK": "WRITE",
-          "TIME_PUNCH": "WRITE",
-          "EQUIPMENT": "WRITE",
-          "BUILDING": "WRITE",
-          "BUILDING_EQUIPMENT": "WRITE",
-          "MATERIAL": "WRITE",
-          "BUILDING_MATERIAL": "WRITE",
-          "BUILDING_USER": "WRITE",
-          "EQUIPMENT_USER": "WRITE"
-        }
+        "userUuid": "00000000-0000-4000-8000-000100000005",
+        "username": "john",
+        "permissions": {}
       },
       "password": "password"
     },
     {
       "user": {
         "uuid": "00000000-0000-4000-8000-000100000002",
-        "name": "Bruno Costa"
+        "name": "Jane Read"
       },
       "account": {
         "userUuid": "00000000-0000-4000-8000-000100000002",
-        "username": "bruno",
+        "username": "jane",
         "permissions": {
           "CONFIG": "READ",
           "REGISTRY": "READ",
@@ -64,6 +42,7 @@
           "NFC": "READ",
           "TASK": "READ",
           "TIME_PUNCH": "READ",
+          "FILE": "READ",
           "EQUIPMENT": "READ",
           "BUILDING": "READ",
           "BUILDING_EQUIPMENT": "READ",
@@ -77,26 +56,16 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000003",
-        "name": "Carla Mendes"
+        "uuid": "00000000-0000-4000-8000-000100000007",
+        "name": "Paul Links"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000003",
-        "username": "carla",
+        "userUuid": "00000000-0000-4000-8000-000100000007",
+        "username": "paul",
         "permissions": {
-          "CONFIG": "READ",
-          "TRANSLATION": "READ",
-          "ACCOUNT": "READ",
-          "USER": "READ",
-          "DEVICE_LOCATION": "WRITE",
-          "NFC": "READ",
-          "TASK": "WRITE",
-          "EQUIPMENT": "WRITE",
-          "BUILDING": "READ",
           "BUILDING_EQUIPMENT": "WRITE",
-          "MATERIAL": "READ",
-          "BUILDING_MATERIAL": "READ",
-          "BUILDING_USER": "READ",
+          "BUILDING_MATERIAL": "WRITE",
+          "BUILDING_USER": "WRITE",
           "EQUIPMENT_USER": "WRITE"
         }
       },
@@ -104,40 +73,80 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000004",
-        "name": "Diogo Ferreira"
+        "uuid": "00000000-0000-4000-8000-000100000001",
+        "name": "Marcus Domains"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000004",
-        "username": "diogo",
+        "userUuid": "00000000-0000-4000-8000-000100000001",
+        "username": "marcus",
         "permissions": {
-          "CONFIG": "READ",
-          "TRANSLATION": "READ",
-          "TASK": "READ"
+          "USER": "WRITE",
+          "DEVICE_LOCATION": "WRITE",
+          "TASK": "WRITE",
+          "TIME_PUNCH": "WRITE",
+          "EQUIPMENT": "WRITE",
+          "BUILDING": "WRITE",
+          "MATERIAL": "WRITE"
         }
       },
       "password": "password"
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000005",
-        "name": "Eva Rocha"
+        "uuid": "00000000-0000-4000-8000-000100000003",
+        "name": "Kelly DomainsReadLinks"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000005",
-        "username": "eva",
-        "permissions": {}
+        "userUuid": "00000000-0000-4000-8000-000100000003",
+        "username": "kelly",
+        "permissions": {
+          "USER": "WRITE",
+          "DEVICE_LOCATION": "WRITE",
+          "TASK": "WRITE",
+          "TIME_PUNCH": "WRITE",
+          "EQUIPMENT": "WRITE",
+          "BUILDING": "WRITE",
+          "BUILDING_EQUIPMENT": "READ",
+          "MATERIAL": "WRITE",
+          "BUILDING_MATERIAL": "READ",
+          "BUILDING_USER": "READ",
+          "EQUIPMENT_USER": "READ"
+        }
+      },
+      "password": "password"
+    },
+    {
+      "user": {
+        "uuid": "00000000-0000-4000-8000-000100000004",
+        "name": "Sofia LinksReadDomains"
+      },
+      "account": {
+        "userUuid": "00000000-0000-4000-8000-000100000004",
+        "username": "sofia",
+        "permissions": {
+          "USER": "READ",
+          "DEVICE_LOCATION": "READ",
+          "TASK": "READ",
+          "TIME_PUNCH": "READ",
+          "EQUIPMENT": "READ",
+          "BUILDING": "READ",
+          "BUILDING_EQUIPMENT": "WRITE",
+          "MATERIAL": "READ",
+          "BUILDING_MATERIAL": "WRITE",
+          "BUILDING_USER": "WRITE",
+          "EQUIPMENT_USER": "WRITE"
+        }
       },
       "password": "password"
     },
     {
       "user": {
         "uuid": "00000000-0000-4000-8000-000100000006",
-        "name": "Filipe Santos"
+        "name": "Laura Deactivated"
       },
       "account": {
         "userUuid": "00000000-0000-4000-8000-000100000006",
-        "username": "filipe",
+        "username": "laura",
         "permissions": {
           "CONFIG": "READ",
           "TRANSLATION": "READ",
@@ -160,50 +169,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000007",
-        "name": "Marta Nunes"
-      },
-      "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000007",
-        "username": "marta",
-        "permissions": {
-          "CONFIG": "READ",
-          "TRANSLATION": "READ",
-          "USER": "READ",
-          "BUILDING": "READ",
-          "MATERIAL": "WRITE",
-          "BUILDING_MATERIAL": "WRITE"
-        }
-      },
-      "password": "password"
-    },
-    {
-      "user": {
-        "uuid": "00000000-0000-4000-8000-000100000008",
-        "name": "Nuno Pinto"
-      },
-      "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000008",
-        "username": "nuno",
-        "permissions": {
-          "CONFIG": "READ",
-          "TRANSLATION": "READ",
-          "REGISTRY": "READ",
-          "ACCOUNT": "READ",
-          "USER": "READ"
-        }
-      },
-      "password": "password"
-    },
-    {
-      "user": {
         "uuid": "00000000-0000-4000-8000-000100000009",
-        "name": "João Almeida",
+        "name": "Mary DeletedDeactivated",
         "deletedAt": "2026-11-10T09:30:00Z"
       },
       "account": {
         "userUuid": "00000000-0000-4000-8000-000100000009",
-        "username": "joao",
+        "username": "mary",
         "permissions": {
           "CONFIG": "READ",
           "REGISTRY": "READ",
@@ -688,7 +660,7 @@
       "deviceUuid": "00000000-0000-4000-8000-000700000001",
       "entityUuid": "00000000-0000-4000-8000-000100000001",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"00000000-0000-4000-8000-000100000001\",\"modifiedAt\":\"2026-11-02T09:00:00Z\",\"deletedAt\":null,\"username\":\"ana\",\"permissions\":{\"CLIENT_FLAG\":\"WRITE\",\"CLIENT_CONFIG\":\"WRITE\",\"SERVER_FLAG\":\"WRITE\",\"SERVER_CONFIG\":\"WRITE\",\"REGISTRY\":\"WRITE\",\"NOTIFICATION\":\"WRITE\",\"TRANSLATION\":\"WRITE\",\"ACCOUNT\":\"WRITE\",\"USER\":\"WRITE\",\"DEVICE_LOCATION\":\"WRITE\",\"NFC\":\"WRITE\",\"TASK\":\"WRITE\",\"EQUIPMENT\":\"WRITE\",\"BUILDING\":\"WRITE\",\"BUILDING_EQUIPMENT\":\"WRITE\",\"MATERIAL\":\"WRITE\",\"BUILDING_MATERIAL\":\"WRITE\",\"BUILDING_USER\":\"WRITE\",\"EQUIPMENT_USER\":\"WRITE\"}}"
+      "payload": "{\"userUuid\":\"00000000-0000-4000-8000-000100000001\",\"modifiedAt\":\"2026-11-02T09:00:00Z\",\"deletedAt\":null,\"username\":\"marcus\",\"permissions\":{\"USER\":\"WRITE\",\"DEVICE_LOCATION\":\"WRITE\",\"TASK\":\"WRITE\",\"TIME_PUNCH\":\"WRITE\",\"EQUIPMENT\":\"WRITE\",\"BUILDING\":\"WRITE\",\"MATERIAL\":\"WRITE\"}}"
     },
     {
       "requestUuid": "00000000-0000-4000-8000-000600000002",
@@ -749,7 +721,7 @@
       "requestType": "POST",
       "requestUtc": "2026-11-05T16:40:00Z",
       "requestSentUtc": "2026-11-05T16:40:01Z",
-      "userUuid": "00000000-0000-4000-8000-000100000007",
+      "userUuid": "00000000-0000-4000-8000-000100000001",
       "appVersion": "1.0.0",
       "os": {
         "type": "windows"
@@ -767,7 +739,7 @@
       "requestType": "GET",
       "requestUtc": "2026-11-06T10:00:00Z",
       "requestSentUtc": "2026-11-06T10:00:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000008",
+      "userUuid": "00000000-0000-4000-8000-000100000002",
       "appVersion": "1.0.0",
       "os": {
         "type": "linux"
@@ -776,7 +748,7 @@
       "brand": "Lenovo",
       "model": "ThinkPad T14",
       "deviceUuid": "00000000-0000-4000-8000-000700000006",
-      "entityUuid": "00000000-0000-4000-8000-000100000002",
+      "entityUuid": "00000000-0000-4000-8000-000100000003",
       "entityType": "ACCOUNT",
       "payload": null
     },
@@ -785,7 +757,7 @@
       "requestType": "POST",
       "requestUtc": "2026-11-10T09:30:00Z",
       "requestSentUtc": "2026-11-10T09:30:01Z",
-      "userUuid": "00000000-0000-4000-8000-000100000001",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
       "appVersion": "1.0.0",
       "os": {
         "type": "web"
@@ -796,7 +768,7 @@
       "deviceUuid": "00000000-0000-4000-8000-000700000001",
       "entityUuid": "00000000-0000-4000-8000-000100000006",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"00000000-0000-4000-8000-000100000006\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"deletedAt\":\"2026-11-10T09:30:00Z\",\"username\":\"filipe\",\"permissions\":{\"CLIENT_FLAG\":\"READ\",\"CLIENT_CONFIG\":\"READ\",\"TRANSLATION\":\"READ\",\"ACCOUNT\":\"READ\",\"USER\":\"READ\",\"DEVICE_LOCATION\":\"WRITE\",\"NFC\":\"READ\",\"TASK\":\"WRITE\",\"EQUIPMENT\":\"WRITE\",\"BUILDING\":\"READ\",\"BUILDING_EQUIPMENT\":\"WRITE\",\"MATERIAL\":\"READ\",\"BUILDING_MATERIAL\":\"READ\",\"BUILDING_USER\":\"READ\",\"EQUIPMENT_USER\":\"WRITE\"}}"
+      "payload": "{\"userUuid\":\"00000000-0000-4000-8000-000100000006\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"deletedAt\":\"2026-11-10T09:30:00Z\",\"username\":\"laura\",\"permissions\":{\"CONFIG\":\"READ\",\"TRANSLATION\":\"READ\",\"ACCOUNT\":\"READ\",\"USER\":\"READ\",\"DEVICE_LOCATION\":\"WRITE\",\"NFC\":\"READ\",\"TASK\":\"WRITE\",\"EQUIPMENT\":\"WRITE\",\"BUILDING\":\"READ\",\"BUILDING_EQUIPMENT\":\"WRITE\",\"MATERIAL\":\"READ\",\"BUILDING_MATERIAL\":\"READ\",\"BUILDING_USER\":\"READ\",\"EQUIPMENT_USER\":\"WRITE\"}}"
     },
     {
       "requestUuid": "00000000-0000-4000-8000-000600000008",
@@ -814,7 +786,7 @@
       "deviceUuid": "00000000-0000-4000-8000-000700000001",
       "entityUuid": "00000000-0000-4000-8000-000100000012",
       "entityType": "USER",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000100000012\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"deletedAt\":\"2026-11-10T09:30:00Z\",\"name\":\"Inês Pereira\",\"avatar\":null}"
+      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000100000012\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"deletedAt\":\"2026-11-10T09:30:00Z\",\"name\":\"Richard Deleted\",\"avatar\":null}"
     },
     {
       "requestUuid": "00000000-0000-4000-8000-000600000009",
@@ -839,7 +811,7 @@
       "requestType": "POST",
       "requestUtc": "2026-11-12T12:00:00Z",
       "requestSentUtc": "2026-11-12T12:00:01Z",
-      "userUuid": "00000000-0000-4000-8000-000100000001",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
       "appVersion": "1.0.0",
       "os": {
         "type": "mac"
