@@ -19,7 +19,7 @@ class TaskLinkPickerTest: TestCase() {
         ClientFlags.set { it.copy(http = true) }
     }
 
-    /** Verifies that the picker applies the task list filters, searching and leaving out the deleted tasks, and ticks the picked tasks. */
+    /** Verifies that the picker applies the task list filters, searching and leaving out the deleted tasks, and keeps the picked tasks. */
     @Test
     fun pickerAppliesTaskFilters() = runUnitTest {
         val useCases = dependency.get()
@@ -33,11 +33,11 @@ class TaskLinkPickerTest: TestCase() {
         val store = store { taskLinkPickerStore(taskUseCases = useCases.taskUseCases) }
 
         val state = store.stateFlow.first { it.candidates.size == 2 && it.filters.search == "pump" }
-        assertEquals(expected = listOf(other.uuid.toString()), actual = state.items.map { it.uuid })
-        assertEquals(expected = listOf<Boolean?>(false), actual = state.items.map { it.checked })
+        assertEquals(expected = listOf(element = other), actual = state.items.map { it.task })
+        assertEquals(expected = emptySet(), actual = state.picked)
 
         store.send(action = LinkPickerAction.Open(picked = setOf(other.uuid)))
-        assertEquals(expected = listOf<Boolean?>(true), actual = store.state.items.map { it.checked })
+        assertEquals(expected = setOf(element = other.uuid), actual = store.state.picked)
         assertEquals(expected = listOf(element = other), actual = store.state.pickedCandidates)
     }
 }

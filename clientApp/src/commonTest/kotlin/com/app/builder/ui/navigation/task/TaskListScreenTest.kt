@@ -85,9 +85,9 @@ class TaskListScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_count").assertTextEquals("1")
 
         onNodeWithTag(testTag = "task_row_0").assertIsDisplayed().performClick()
-        val taskDetailScreen = Screen.TaskDetail(uuid = taskListScreenStore.state.tasks.first().uuid)
+        val taskDetailScreen = Screen.TaskDetail(uuid = taskListScreenStore.state.tasks.first().task.uuid.toString())
         assertEquals(expected = listOf(taskDetailScreen), actual = router.backStack.toList())
-        waitUntil { taskListScreenStore.state.tasks.first().selected }
+        waitUntil { taskListScreenStore.state.openTaskUuid == taskListScreenStore.state.tasks.first().task.uuid.toString() }
     }
 
     /** Verifies that the selected task follows the task detail screen in the backstack, however it got there. */
@@ -128,7 +128,7 @@ class TaskListScreenTest: TestCase() {
             )
         }
         waitUntil { taskListScreenStore.state.tasks.size == 2 }
-        fun selectedUuids() = taskListScreenStore.state.tasks.filter { it.selected }.map { it.uuid }
+        fun selectedUuids() = taskListScreenStore.state.let { state -> state.tasks.map { it.task.uuid.toString() }.filter { it == state.openTaskUuid } }
 
         router.navigate(screen = Screen.TaskList)
         router.navigate(screen = Screen.TaskDetail(uuid = otherTask.uuid.toString()), option = Router.NavOption.REPLACE_LAST)

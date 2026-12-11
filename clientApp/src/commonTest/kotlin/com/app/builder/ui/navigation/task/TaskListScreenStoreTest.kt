@@ -2,9 +2,6 @@ package com.app.builder.ui.navigation.task
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
@@ -14,7 +11,7 @@ import com.app.builder.domain.Task
 import com.app.builder.domain.Task.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.ui.component.list.TaskItem
+import com.app.builder.ui.feature.task.TaskItem
 import com.app.builder.ui.navigation.Screen
 
 class TaskListScreenStoreTest: TestCase() {
@@ -52,11 +49,11 @@ class TaskListScreenStoreTest: TestCase() {
     /**
      * Seeds [alpha], [beta] and [gamma], saves [preferences] as the task preferences, and waits for the store to list [count] tasks.
      *
-     * @param preferences The action bar data the store filters, sorts and projects with.
+     * @param preferences The action bar data the store filters and sorts with.
      * @param count The number of tasks the store is expected to list.
-     * @return The listed [TaskItem]s, in display order.
+     * @return The state listing them.
      */
-    private suspend fun listedTasks(preferences: AppFile.ActionBarData, count: Int): List<TaskItem> {
+    private suspend fun listedState(preferences: AppFile.ActionBarData, count: Int): TaskListScreenState {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -67,8 +64,17 @@ class TaskListScreenStoreTest: TestCase() {
         AppFile.TaskPreferences.save { preferences }
 
         val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
-        return store.stateFlow.first { it.tasks.size == count }.tasks
+        return store.stateFlow.first { it.tasks.size == count }
     }
+
+    /**
+     * Lists the tasks of [listedState].
+     *
+     * @param preferences The action bar data the store filters and sorts with.
+     * @param count The number of tasks the store is expected to list.
+     * @return The listed [TaskItem]s, in display order.
+     */
+    private suspend fun listedTasks(preferences: AppFile.ActionBarData, count: Int): List<TaskItem> = listedState(preferences = preferences, count = count).tasks
 
     /**
      * Lists the tasks matching [search] within [searchableProperties].
@@ -84,7 +90,7 @@ class TaskListScreenStoreTest: TestCase() {
             visibleProperties = allProperties,
         ),
         count = 1
-    ).map { it.title }
+    ).map { it.task.title }
 
     /**
      * Lists every task sorted by [sortProperty].
@@ -100,7 +106,7 @@ class TaskListScreenStoreTest: TestCase() {
             visibleProperties = allProperties,
         ),
         count = 2
-    ).map { it.title }
+    ).map { it.task.title }
 
     /** Verifies that a search matches the task's title, ignoring case. */
     @Test
@@ -151,27 +157,13 @@ class TaskListScreenStoreTest: TestCase() {
         assertEquals(expected = setOf("Alpha", "Beta"), actual = sort(sortProperty = Property.STATE.name, sortAscending = true).toSet())
     }
 
-    /** Verifies that only the visible properties are projected onto the listed items. */
+    /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed tasks stay whole. */
     @Test
-    fun hiddenPropertiesAreLeftOut() = runUnitTest {
-        val items = listedTasks(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.TITLE.name)), count = 2)
+    fun visiblePropertiesAreReported() = runUnitTest {
+        val state = listedState(preferences = AppFile.ActionBarData(visibleProperties = listOf("UNKNOWN", Property.TITLE.name, Property.STATE.name)), count = 2)
 
-        items.forEach { item ->
-            assertNull(actual = item.modifiedAt)
-            assertNull(actual = item.deletedAt)
-            assertNull(actual = item.description)
-            assertNull(actual = item.completed)
-            assertFalse(actual = item.uuidVisible)
-        }
-        assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.title }.toSet())
-    }
-
-    /** Verifies that the task state is projected onto the listed items once its property is visible. */
-    @Test
-    fun visibleStateIsProjected() = runUnitTest {
-        val items = listedTasks(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.STATE.name)), count = 2)
-
-        items.forEach { item -> assertNotNull(actual = item.completed) }
+        assertEquals(expected = setOf(Property.TITLE, Property.STATE), actual = state.visibleProperties)
+        assertEquals(expected = setOf(alpha.description, beta.description), actual = state.tasks.map { it.task.description }.toSet())
     }
 
     /** Verifies that deleted tasks are not listed. */
@@ -179,7 +171,7 @@ class TaskListScreenStoreTest: TestCase() {
     fun deletedTasksAreLeftOut() = runUnitTest {
         val items = listedTasks(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
 
-        assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.title }.toSet())
+        assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.task.title }.toSet())
     }
 
     /** Verifies that the task of the detail screen in the back stack is reported as the selected task. */

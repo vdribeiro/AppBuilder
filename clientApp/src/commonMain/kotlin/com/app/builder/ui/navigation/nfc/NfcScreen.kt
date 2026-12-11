@@ -52,7 +52,6 @@ import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.list.BuildingItem
 import com.app.builder.ui.component.list.EquipmentItem
 import com.app.builder.ui.component.list.MaterialItem
-import com.app.builder.ui.component.list.TaskItem
 import com.app.builder.ui.component.list.TimePunchItem
 import com.app.builder.ui.component.list.UserItem
 import com.app.builder.ui.component.material.MaterialLinkPicker
@@ -72,6 +71,7 @@ import com.app.builder.ui.core.navigation.Tab
 import com.app.builder.ui.core.navigation.Tabs
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.feature.task.TaskItem
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.authenticatedScreen
