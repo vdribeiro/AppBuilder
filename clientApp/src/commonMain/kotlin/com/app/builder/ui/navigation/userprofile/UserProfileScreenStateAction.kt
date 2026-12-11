@@ -11,8 +11,6 @@ import com.app.builder.ui.core.image.Image
 
 /** The set of user-triggered intents available within the user profile. */
 sealed interface UserProfileScreenAction {
-    /** Requests to open notification settings. */
-    object Notifications: UserProfileScreenAction
     /**
      * Switches a hardware on or off for the current user on this device.
      *

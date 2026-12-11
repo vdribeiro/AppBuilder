@@ -16,6 +16,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.hardware.Hardware
 import com.app.builder.data.theme.CustomTheme
+import com.app.builder.domain.EntityType
 
 /** The index of every file in this module. */
 object AppFile {
@@ -187,6 +188,46 @@ object AppFile {
         }
     }
 
+    /** The entity types whose notifications each user hid on this device, kept for every user in one file and read and written for the current user, or under an empty key for the guest. */
+    data object NotificationPreferences: StorageFile<Map<String, Set<EntityType>>>(path = "notification_preferences") {
+        override val serializer: KSerializer<Map<String, Set<EntityType>>> =
+            MapSerializer(keySerializer = String.serializer(), valueSerializer = SetSerializer(elementSerializer = EntityType.serializer()))
+
+        /**
+         * Shows or hides the notifications of an entity type for the current user and saves the choice.
+         *
+         * @param entityType The entity type to show or hide.
+         * @param shown `true` to show its notifications, `false` to hide them.
+         * @return `true` if the file was saved, `false` otherwise.
+         */
+        suspend fun set(entityType: EntityType, shown: Boolean): Boolean {
+            val key = Preferences.cache().value.currentUserKey()
+            return save { preferences ->
+                val hidden = preferences?.get(key = key).orEmpty()
+                preferences.orEmpty() + (key to if (shown) hidden - entityType else hidden + entityType)
+            }
+        }
+
+        /**
+         * Follows the entity types whose notifications the current user hid, switching when the current user changes.
+         *
+         * @return A flow of the hidden entity types, empty while none is.
+         */
+        suspend fun hidden(): Flow<Set<EntityType>> = combine(flow = Preferences.cache(), flow2 = cache()) { preferences, files ->
+            files?.get(key = preferences.currentUserKey()).orEmpty()
+        }
+
+        /**
+         * Checks whether a user hid the notifications of an entity type.
+         *
+         * @param userUuid The user, or `null` for the guest.
+         * @param entityType The entity type.
+         * @return `true` if the user hid its notifications, `false` otherwise.
+         */
+        suspend fun hides(userUuid: Uuid?, entityType: EntityType): Boolean =
+            entityType in cache().value?.get(key = userUuid?.toString().orEmpty()).orEmpty()
+    }
+
     /**
      * Action bar data mainly used to filter, sort, and shape a list-detail view.
      *
@@ -322,6 +363,7 @@ object AppFile {
         ServerFeatureFlags,
         ServerRemoteConfigs,
         HardwarePreferences,
+        NotificationPreferences,
         GameScores,
         GameMutes,
     ) + preferences.map { it.file }

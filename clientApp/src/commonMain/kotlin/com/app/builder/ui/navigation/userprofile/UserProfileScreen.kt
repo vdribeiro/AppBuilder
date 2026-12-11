@@ -93,8 +93,8 @@ fun UserProfileScreen(
                 }
                 hardware?.let { store.send(action = UserProfileScreenAction.SetHardwareEnabled(hardware = it, enabled = enabled)) }
             },
-            onNotificationsClick = if (flags.notifications) {
-                { store.send(action = UserProfileScreenAction.Notifications) }
+            onNotificationsClick = if (flags.notifications && !state.guest) {
+                { router.navigate(screen = Screen.NotificationPreferences) }
             } else null,
             onLogoutClick = { store.send(action = UserProfileScreenAction.OpenLogoutDialog) },
             onResetClick = { store.send(action = UserProfileScreenAction.OpenResetDialog) },

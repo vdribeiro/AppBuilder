@@ -2,14 +2,17 @@ package com.app.builder.data.storage
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.now
+import com.app.builder.domain.EntityType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -35,10 +38,11 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "translation_preferences", actual = AppFile.TranslationPreferences.path)
         assertEquals(expected = "theme", actual = AppFile.Theme.path)
         assertEquals(expected = "hardware_preferences", actual = AppFile.HardwarePreferences.path)
+        assertEquals(expected = "notification_preferences", actual = AppFile.NotificationPreferences.path)
         assertEquals(expected = "game_scores", actual = AppFile.GameScores.path)
         assertEquals(expected = "game_mutes", actual = AppFile.GameMutes.path)
 
-        assertEquals(expected = 19, actual = AppFile.all.size)
+        assertEquals(expected = 20, actual = AppFile.all.size)
     }
 
     /** Verifies that the latest receipt time is the latest among the earlier one and the page's items, ignoring items without one. */
@@ -145,5 +149,34 @@ class AppFileTest: TestCase() {
         login(userUuid = FakeData.user.uuid.toString())
         file.set(hardware = Hardware.NFC, enabled = true)
         assertEquals(expected = setOf(Hardware.LOCATION), actual = file.disabled().first())
+    }
+
+    /** Verifies that the hidden notification entity types are saved and read for the current user alone, the guest included, and checked for any user. */
+    @Test
+    fun notificationPreferencesOfCurrentUser() = runUnitTest {
+        suspend fun login(userUuid: String?) = AppFile.Preferences.save { preferences ->
+            if (userUuid == null) preferences.orEmpty() - AppFile.Preferences.Key.CURRENT_USER
+            else preferences.orEmpty() + (AppFile.Preferences.Key.CURRENT_USER to userUuid)
+        }
+
+        val file = AppFile.NotificationPreferences
+
+        login(userUuid = FakeData.user.uuid.toString())
+        file.set(entityType = EntityType.TASK, shown = false)
+        file.set(entityType = EntityType.BUILDING, shown = false)
+        assertEquals(expected = setOf(EntityType.TASK, EntityType.BUILDING), actual = file.hidden().first())
+
+        login(userUuid = FakeData.adminUser.uuid.toString())
+        assertEquals(expected = emptySet(), actual = file.hidden().first())
+        assertTrue(actual = file.hides(userUuid = FakeData.user.uuid, entityType = EntityType.TASK))
+        assertFalse(actual = file.hides(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK))
+
+        login(userUuid = null)
+        assertEquals(expected = emptySet(), actual = file.hidden().first())
+
+        login(userUuid = FakeData.user.uuid.toString())
+        file.set(entityType = EntityType.TASK, shown = true)
+        assertEquals(expected = setOf(EntityType.BUILDING), actual = file.hidden().first())
+        assertFalse(actual = file.hides(userUuid = FakeData.user.uuid, entityType = EntityType.TASK))
     }
 }

@@ -36,7 +36,6 @@ class UserProfileScreenStore(
     override fun reducer(state: UserProfileScreenState, action: UserProfileScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            UserProfileScreenAction.Notifications -> {} // TODO
             is UserProfileScreenAction.SetHardwareEnabled -> setHardwareEnabled(action = action)
             UserProfileScreenAction.OpenLogoutDialog -> updateState { it.copy(logoutDialogOpen = true) }
             UserProfileScreenAction.Logout -> logout()

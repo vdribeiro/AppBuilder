@@ -31,6 +31,11 @@ fun EntryProviderScope<NavKey>.userProfileProvider(useCases: UseCases) {
             },
         )
     }
+    entry<Screen.NotificationPreferences> {
+        NotificationPreferencesScreen(
+            store = viewModel { NotificationPreferencesScreenStore(state = NotificationPreferencesScreenState()) },
+        )
+    }
     entry<Screen.ChangePassword> {
         val router = LocalRouter.current
         ChangePasswordScreen(

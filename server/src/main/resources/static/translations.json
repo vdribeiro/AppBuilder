@@ -74,6 +74,10 @@
     "change_password_submit":  { "en": "Submit", "pt": "Submeter" },
     "change_password_failed":  { "en": "Unable to change the password", "pt": "Não foi possível alterar a palavra-passe" }
   },
+  "notification_settings": {
+    "notification_settings_title": { "en": "Notifications", "pt": "Notificações" },
+    "notification_settings_types": { "en": "Show notifications for", "pt": "Mostrar notificações de" }
+  },
   "language_dialog": {
     "language_dialog_title":  { "en": "Language", "pt": "Idioma" },
     "language_dialog_system": { "en": "System", "pt": "Sistema" },

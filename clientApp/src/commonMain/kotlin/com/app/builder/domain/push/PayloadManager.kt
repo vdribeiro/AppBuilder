@@ -17,6 +17,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.runSuspendCatching
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.storage.AppFile
 import com.app.builder.data.translation.TranslationCache
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.PushPayload
@@ -76,7 +77,10 @@ class PayloadManager(
         runSuspendCatching {
             when (payload) {
                 is PushPayload.Notification -> payload.show()
-                is PushPayload.EntityNotification -> payload.show().also { sync(payload = payload) }
+                is PushPayload.EntityNotification -> {
+                    if (!AppFile.NotificationPreferences.hides(userUuid = payload.userUuid, entityType = payload.entityType)) payload.show()
+                    sync(payload = payload)
+                }
                 is PushPayload.Translations -> appGraph.getRepositories(payload = payload).translationRepository.syncTranslations()
                 is PushPayload.Sync -> sync(payload = payload)
                 is PushPayload.Reset -> Application.reset()

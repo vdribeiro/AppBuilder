@@ -314,7 +314,7 @@ class UserProfileScreenTest: TestCase() {
         assertFalse(actual = store.state.guest)
     }
 
-    /** Verifies that a guest gets the notifications row and the NFC switch while their client flags are on, but not the device location. */
+    /** Verifies that a guest gets the NFC switch while its client flag is on, but neither the notifications row nor the device location. */
     @Test
     fun guestHardware() = runUITest {
         val useCases = dependency.get()
@@ -331,9 +331,31 @@ class UserProfileScreenTest: TestCase() {
         }
 
         assertTrue(actual = store.state.guest)
-        onNodeWithTag(testTag = "profile_notifications").performScrollTo().assertIsDisplayed()
+        onNodeWithTag(testTag = "profile_notifications").assertDoesNotExist()
         onNodeWithTag(testTag = "hardware_nfc_switch").performScrollTo().assertIsEnabled().assertIsOn()
         onNodeWithTag(testTag = "hardware_location").assertDoesNotExist()
+    }
+
+    /** Verifies that the notifications row of a logged in user shows while the notifications client flag is on, and opens the notification preferences screen. */
+    @Test
+    fun notificationsOpensNotificationPreferences() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+
+        waitUntil { !store.state.guest }
+        onNodeWithTag(testTag = "profile_notifications").assertDoesNotExist()
+
+        ClientFlags.set { it.copy(notifications = true) }
+        waitForIdle()
+
+        onNodeWithTag(testTag = "profile_notifications").performScrollTo().performClick()
+        assertEquals(expected = listOf<Screen>(Screen.NotificationPreferences), actual = router.backStack.toList())
     }
 
     /** Verifies that the app version opens the easter egg screen only while the easter eggs client flag is enabled. */
