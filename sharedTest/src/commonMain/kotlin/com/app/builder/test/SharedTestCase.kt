@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -44,6 +45,69 @@ import com.app.builder.ui.lifecycle.OverridableLifecycleOwner
 
 /** Class for defining test cases. It provides the shared hermetic testing environment by handling feature flags, configs, telemetry, the clock and coroutine dispatchers. */
 abstract class SharedTestCase {
+
+    /** Owns the stores created with [store], cleared at the end of each test. */
+    private val viewModelStore = ViewModelStore()
+
+    /** The jobs of the scopes of the owned stores, awaited at the end of each test once the stores are cleared. */
+    private val storeJobs = mutableListOf<Job>()
+
+    /** Clears the owned stores and waits for their work to stop. */
+    private suspend fun clearStores() {
+        viewModelStore.clear()
+        storeJobs.joinAll()
+        storeJobs.clear()
+    }
+
+    /** Resets feature flags and configs. */
+    private fun resetConfigs() {
+        ServerFlags.reset()
+        ServerConfigs.reset()
+        ClientFlags.reset()
+        ClientConfigs.reset()
+    }
+
+    /** Resets the dispatchers. */
+    private fun resetDispatchers() {
+        Dispatcher.Main = Dispatchers.Main
+        Dispatcher.Default = Dispatchers.Default
+        Dispatcher.IO = io
+        Dispatchers.resetMain()
+    }
+
+    /**
+     * Resets the test environment.
+     *
+     * @param scope The coroutine scope to cancel.
+     */
+    private suspend fun reset(scope: CoroutineScope) {
+        clearStores()
+        afterTest()
+        resetConfigs()
+        Telemetry.engines = emptyList()
+        scope.cancel()
+        DateTime.clock = Clock.System
+        DateTime.timeSource = TimeSource.Monotonic
+    }
+
+    /**
+     * Sets up the test environment.
+     *
+     * @param dispatcher The dispatcher to set.
+     */
+    private suspend fun setup(dispatcher: TestDispatcher) {
+        Dispatcher.Main = dispatcher
+        Dispatcher.Default = dispatcher
+        Dispatcher.IO = dispatcher
+        Dispatchers.setMain(dispatcher = dispatcher)
+        DateTime.clock = MockClock(scheduler = dispatcher.scheduler)
+        DateTime.timeSource = dispatcher.scheduler.timeSource
+        Telemetry.engines = listOf(MockLogger())
+        resetConfigs()
+        ServerFlags.off()
+        ClientFlags.off()
+        beforeTest()
+    }
 
     /** Invoked before each test. */
     protected abstract suspend fun beforeTest()
@@ -106,7 +170,7 @@ abstract class SharedTestCase {
      */
     protected fun runUITest(timeout: Duration = 60.seconds, block: suspend ComposeUiTest.(TestDispatcher) -> Unit) {
         try {
-            runComposeUiTest(testTimeout = timeout) {
+            runComposeUiTest(config = ComposeUiTestConfig(testTimeout = timeout)) {
                 val testDispatcher = UnconfinedTestDispatcher()
                 val scope = CoroutineScope(context = testDispatcher)
                 try {
@@ -151,12 +215,6 @@ abstract class SharedTestCase {
         waitForIdle()
     }
 
-    /** Owns the stores created with [store], cleared at the end of each test. */
-    private val viewModelStore = ViewModelStore()
-
-    /** The jobs of the scopes of the owned stores, awaited at the end of each test once the stores are cleared. */
-    private val storeJobs = mutableListOf<Job>()
-
     /**
      * Creates a store owned by the test, cleared at the end of the test before [afterTest]. The test ends once the work of the store has stopped.
      *
@@ -177,62 +235,5 @@ abstract class SharedTestCase {
         if (storeJobs.any { it === job }) return
         viewModelStore.put(key = "store_${storeJobs.size}", viewModel = viewModel)
         storeJobs.add(element = job)
-    }
-
-    /** Clears the owned stores and waits for their work to stop. */
-    private suspend fun clearStores() {
-        viewModelStore.clear()
-        storeJobs.joinAll()
-        storeJobs.clear()
-    }
-
-    /** Resets feature flags and configs. */
-    private fun resetConfigs() {
-        ServerFlags.reset()
-        ServerConfigs.reset()
-        ClientFlags.reset()
-        ClientConfigs.reset()
-    }
-
-    /** Resets the dispatchers. */
-    private fun resetDispatchers() {
-        Dispatcher.Main = Dispatchers.Main
-        Dispatcher.Default = Dispatchers.Default
-        Dispatcher.IO = io
-        Dispatchers.resetMain()
-    }
-
-    /**
-     * Resets the test environment.
-     *
-     * @param scope The coroutine scope to cancel.
-     */
-    private suspend fun reset(scope: CoroutineScope) {
-        clearStores()
-        afterTest()
-        resetConfigs()
-        Telemetry.engines = emptyList()
-        scope.cancel()
-        DateTime.clock = Clock.System
-        DateTime.timeSource = TimeSource.Monotonic
-    }
-
-    /**
-     * Sets up the test environment.
-     *
-     * @param dispatcher The dispatcher to set.
-     */
-    private suspend fun setup(dispatcher: TestDispatcher) {
-        Dispatcher.Main = dispatcher
-        Dispatcher.Default = dispatcher
-        Dispatcher.IO = dispatcher
-        Dispatchers.setMain(dispatcher = dispatcher)
-        DateTime.clock = MockClock(scheduler = dispatcher.scheduler)
-        DateTime.timeSource = dispatcher.scheduler.timeSource
-        Telemetry.engines = listOf(MockLogger())
-        resetConfigs()
-        ServerFlags.off()
-        ClientFlags.off()
-        beforeTest()
     }
 }
