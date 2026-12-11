@@ -11,6 +11,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.data.resource.ImageResource
 import com.app.builder.domain.Account
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
@@ -36,6 +37,7 @@ import com.app.builder.ui.store.previewStore
 /**
  * Renders a [TopActionBar] showing the current session, the screen's entity buttons and, when given, the list filters.
  * The status icons are shown only while a user is signed in.
+ * The report button needs the reports client feature flag.
  * The add and delete buttons need write permission on [entityType], the edit and save buttons need it on [entityType] or any of [editEntityTypes].
  *
  * @param sessionStore Store holding the current user, their account and the application status.
@@ -43,6 +45,7 @@ import com.app.builder.ui.store.previewStore
  * @param entityType Entity the write permission is checked against, or `null` when the screen has no entity.
  * @param editEntityTypes Further entities whose write permission also allows editing.
  * @param deleted Whether the current domain is deleted, which turns the delete toggle into restore.
+ * @param onReportClick Called when the report button is clicked, or `null` to hide it.
  * @param onAddClick Called when the add button is clicked, or `null` to hide it.
  * @param onEditClick Called when the edit button is clicked, or `null` to hide it.
  * @param onSaveClick Called when the save button is clicked, or `null` to hide it.
@@ -56,6 +59,7 @@ fun ActionBar(
     entityType: EntityType? = null,
     editEntityTypes: Set<EntityType> = emptySet(),
     deleted: Boolean = false,
+    onReportClick: (() -> Unit)? = null,
     onAddClick: (() -> Unit)? = null,
     onEditClick: (() -> Unit)? = null,
     onSaveClick: (() -> Unit)? = null,
@@ -64,6 +68,7 @@ fun ActionBar(
 ) {
     val router = LocalRouter.current
     val session by sessionStore.stateFlow.collectAsStateWithLifecycle()
+    val flags by ClientFlags.flow.collectAsStateWithLifecycle()
     val filters = filtersStore?.stateFlow?.collectAsStateWithLifecycle()?.value ?: FiltersState()
 
     val account = session.account
@@ -89,6 +94,7 @@ fun ActionBar(
         },
         actions = {
             EntityActions(
+                onReportClick = onReportClick?.takeIf { flags.reports },
                 onAddClick = onAddClick?.takeIf { writable },
                 onEditClick = onEditClick?.takeIf { editable },
                 onSaveClick = onSaveClick?.takeIf { editable },

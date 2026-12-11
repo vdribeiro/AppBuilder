@@ -68,6 +68,7 @@ fun RegistryDetailScreen(
                 model = registry?.model,
                 deviceUuid = registry?.deviceUuid?.toString(),
                 entityUuid = registry?.entityUuid?.toString(),
+                entityName = state.entityName,
                 entityType = registry?.entityType?.name,
                 payload = registry?.payload,
             )
@@ -80,7 +81,7 @@ fun RegistryDetailScreen(
 private fun RegistryDetailScreenPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
-            "registry_request_type" to "Request Type",
+            "registry_request_type" to "Action",
             "registry_entity_type" to "Entity Type",
         )
     )

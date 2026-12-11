@@ -58,4 +58,21 @@ fun EntryProviderScope<NavKey>.timePunchProvider(useCases: UseCases) {
             }
         )
     }
+    entry<Screen.TimePunchReport>(metadata = detail(group = "time_punch")) {
+        WorkingHoursReportScreen(
+            sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
+            filtersStore = timePunchFiltersStore(),
+            userFiltersStore = userFiltersStore(),
+            userPickerStore = viewModel(key = "user_picker") { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) },
+            store = viewModel {
+                WorkingHoursReportScreenStore(
+                    state = WorkingHoursReportScreenState(),
+                    timePunchUseCases = useCases.timePunchUseCases,
+                    deviceLocationUseCases = useCases.deviceLocationUseCases,
+                    userUseCases = useCases.userUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases
+                )
+            }
+        )
+    }
 }

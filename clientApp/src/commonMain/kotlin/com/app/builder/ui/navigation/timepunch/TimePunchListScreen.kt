@@ -35,7 +35,7 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The user-facing Time Punch List Screen, showing the list of time punches and, to a signed-in user, the floating button to punch the clock.
+ * The user-facing Time Punch List Screen, showing the list of time punches, the button that opens the working hours report and, to a signed-in user, the floating button to punch the clock.
  * A punch also asks for the location of this device to be recorded.
  *
  * @param sessionStore The session store shared by every screen.
@@ -59,6 +59,7 @@ fun TimePunchListScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore,
                 entityType = EntityType.TIME_PUNCH,
+                onReportClick = { router.navigate(screen = Screen.TimePunchReport, option = Router.NavOption.REPLACE_LAST) },
                 onAddClick = { router.navigate(screen = Screen.TimePunchDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST) },
             )
         },

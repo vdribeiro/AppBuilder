@@ -68,6 +68,9 @@ fun TimePunchDetailScreen(
                 filtersStore = filtersStore.takeIf { splitScreen },
                 entityType = EntityType.TIME_PUNCH,
                 deleted = deleted,
+                onReportClick = if (splitScreen && !state.editing) {
+                    { router.navigate(screen = Screen.TimePunchReport, option = Router.NavOption.REPLACE_LAST) }
+                } else null,
                 onAddClick = if (splitScreen && !state.editing) {
                     { router.navigate(screen = Screen.TimePunchDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST) }
                 } else null,
