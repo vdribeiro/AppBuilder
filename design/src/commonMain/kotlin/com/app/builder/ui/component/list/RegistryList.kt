@@ -19,10 +19,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.core.security.uuid
+import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.getDateTime
+import com.app.builder.ui.getTranslation
 
 /**
  * Registry list.
@@ -55,11 +57,15 @@ fun RegistryList(
                     .testTag(tag = "registry_row_$index")
                     .clickable { onClick(item) },
                 selected = item.selected,
-                headline = listOfNotNull(item.requestType, item.entityType).joinToString(separator = " "),
+                headline = listOfNotNull(
+                    item.requestType?.let { getTranslation(key = "registry_request_type_${it.lowercase()}", default = it) },
+                    item.entityType?.let { getTranslation(key = "registry_entity_type_${it.lowercase()}", default = it) },
+                ).joinToString(separator = " "),
                 supporting = listOfNotNull(
                     listOfNotNull(item.brand, item.model, item.os, item.osVersion, item.appVersion).joinToString(separator = " · ").takeIf { it.isNotEmpty() },
                     item.payload
                 ).joinToString(separator = "\n"),
+                supportingMaxLines = 3,
                 metadata = listOf(
                     item.uuid.takeIf { item.uuidVisible },
                     item.requestUtc?.let { getDateTime(utc = it) },
@@ -94,7 +100,7 @@ private fun requestIcon(requestType: String?): ImageVector = when (requestType?.
  * @property uuid The request UUID of the registry. Defaults to a random UUID.
  * @property selected Whether the registry is the one currently open.
  * @property uuidVisible Whether the request UUID is shown on the row.
- * @property requestType The HTTP method of the request.
+ * @property requestType The HTTP method of the request, shown as its translated action.
  * @property requestUtc When the request was made on the client, as a UTC ISO-8601 string shown as a localized date-time.
  * @property requestSentUtc When the request was sent by the client, as a UTC ISO-8601 string shown as a localized date-time.
  * @property userName The name of the user that made the request.
@@ -106,8 +112,8 @@ private fun requestIcon(requestType: String?): ImageVector = when (requestType?.
  * @property model The model of the client device.
  * @property deviceUuid The UUID of the device that made the request.
  * @property entityUuid The UUID of the entity targeted by the request.
- * @property entityType The type of the entity targeted by the request.
- * @property payload The request body.
+ * @property entityType The type of the entity targeted by the request, shown as its translated name.
+ * @property payload The request body, truncated when the row's supporting text exceeds three lines.
  */
 @Stable
 data class RegistryItem(
@@ -133,6 +139,14 @@ data class RegistryItem(
 @PreviewLightDark
 @Composable
 private fun RegistryListPreview() = Preview {
+    InjectTranslations(
+        translations = mapOf(
+            "registry_request_type_post" to "Created",
+            "registry_request_type_put" to "Edited",
+            "registry_entity_type_task" to "Task",
+            "registry_entity_type_user" to "User",
+        )
+    )
     RegistryList(
         items = persistentListOf(
             RegistryItem(

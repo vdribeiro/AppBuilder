@@ -26,6 +26,7 @@ import androidx.compose.material3.ListItem as MaterialListItem
  * @param overlineText An optional small text rendered above the headline.
  * @param headlineText The primary text label for the row.
  * @param supportingText An optional secondary text description rendered below the headline.
+ * @param supportingMaxLines The maximum number of lines of [supportingText] before it is truncated.
  * @param leadingContent An optional composable slot rendered at the start of the row, typically an [Icon].
  * @param trailingContent An optional composable slot rendered at the end of the row, typically an [Icon] or [Text].
  */
@@ -37,6 +38,7 @@ fun ListItem(
     overlineText: String? = null,
     headlineText: String? = null,
     supportingText: String? = null,
+    supportingMaxLines: Int = Int.MAX_VALUE,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
@@ -90,6 +92,7 @@ fun ListItem(
                 Text(
                     text = it,
                     textAlign = TextAlign.Start,
+                    maxLines = supportingMaxLines,
                     style = typography.bodyMedium
                 )
             }

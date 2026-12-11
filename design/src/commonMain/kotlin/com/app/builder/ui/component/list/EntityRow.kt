@@ -24,6 +24,7 @@ import com.app.builder.ui.getDateTime
  * @param deleted Whether the deleted icon is shown.
  * @param headline The primary text, shown as given.
  * @param supporting The secondary text, shown as given.
+ * @param supportingMaxLines The maximum number of lines of [supporting] before it is truncated.
  * @param metadata Bookkeeping texts, shown as given, joined into the line above the headline, which is hidden when all are `null`.
  * @param leadingContent An optional composable slot rendered at the start of the row, typically an icon or avatar.
  * @param checked Whether the row's checkbox is ticked, or `null` for a row without a checkbox.
@@ -36,6 +37,7 @@ fun EntityRow(
     deleted: Boolean = false,
     headline: String? = null,
     supporting: String? = null,
+    supportingMaxLines: Int = Int.MAX_VALUE,
     metadata: List<String?> = emptyList(),
     leadingContent: (@Composable () -> Unit)? = null,
     checked: Boolean? = null,
@@ -47,6 +49,7 @@ fun EntityRow(
         overlineText = metadata.filterNotNull().takeIf { it.isNotEmpty() }?.joinToString(separator = " · "),
         headlineText = headline,
         supportingText = supporting?.takeIf { it.isNotBlank() },
+        supportingMaxLines = supportingMaxLines,
         leadingContent = leadingContent,
         trailingContent = when {
             checked != null -> {
