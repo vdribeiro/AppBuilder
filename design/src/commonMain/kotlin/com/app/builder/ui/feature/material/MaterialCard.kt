@@ -1,5 +1,6 @@
-package com.app.builder.ui.component.card
+package com.app.builder.ui.feature.material
 
+import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.domain.Material
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.field.LinkSection
@@ -18,32 +20,26 @@ import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.getDateTime
 
 /**
- * A material card, showing only the properties that are not `null`.
+ * A material card, showing every property of the material, or none while [item] is `null`.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
+ * @param item The material to show, or `null` while it's still loading.
  * @param enabled Whether the material's properties can be edited.
- * @param uuid The UUID of the material.
- * @param modifiedAt The modification timestamp of the material, as a UTC ISO-8601 string shown as a localized date-time.
- * @param deletedAt The deletion timestamp of the material, as a UTC ISO-8601 string shown as a localized date-time.
- * @param name The name of the material.
  * @param onNameChange Callback for when the name changes.
- * @param description The description of the material.
  * @param onDescriptionChange Callback for when the description changes.
  * @param links A slot rendered above the metadata, typically a [LinkSection].
  */
 @Composable
 fun MaterialCard(
     modifier: Modifier = Modifier,
+    item: MaterialItem? = null,
     enabled: Boolean = false,
-    uuid: String? = null,
-    modifiedAt: String? = null,
-    deletedAt: String? = null,
-    name: String? = null,
     onNameChange: (String) -> Unit = {},
-    description: String? = null,
     onDescriptionChange: (String) -> Unit = {},
     links: @Composable () -> Unit = {},
 ) {
+    val material = item?.material
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -54,18 +50,16 @@ fun MaterialCard(
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
         ) {
-            name?.let {
+            if (material != null) {
                 TextField(
                     label = "material_name",
-                    value = it,
+                    value = material.name,
                     editing = enabled,
                     onValueChange = onNameChange
                 )
-            }
-            description?.let {
                 TextField(
                     label = "material_description",
-                    value = it,
+                    value = material.description,
                     editing = enabled,
                     onValueChange = onDescriptionChange,
                     maxLines = Int.MAX_VALUE
@@ -74,9 +68,9 @@ fun MaterialCard(
             links()
             MetadataSection(
                 entries = persistentListOf(
-                    "material_uuid" to uuid,
-                    "material_modified_at" to modifiedAt?.let { getDateTime(utc = it) },
-                    "material_deleted_at" to deletedAt?.let { getDateTime(utc = it) },
+                    "material_uuid" to material?.uuid?.toString(),
+                    "material_modified_at" to material?.modifiedAt?.let { getDateTime(utc = it.toString()) },
+                    "material_deleted_at" to material?.deletedAt?.let { getDateTime(utc = it.toString()) },
                 )
             )
         }
@@ -95,34 +89,18 @@ private fun MaterialCardPreview() = Preview {
     )
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         MaterialCard(
-            enabled = false,
-            modifiedAt = "2026-11-09T10:00:00Z",
-            name = "Copper Cable",
-            description = "2.5 mm² single core"
+            item = MaterialItem(material = Material(modifiedAt = Instant.parse(input = "2026-11-09T10:00:00Z"), name = "Copper Cable", description = "2.5 mm² single core")),
+            enabled = false
         )
         MaterialCard(
-            enabled = true,
-            name = "Copper Cable",
-            description = "2.5 mm² single core"
+            item = MaterialItem(material = Material(name = "Copper Cable", description = "2.5 mm² single core")),
+            enabled = true
         )
     }
 }
 
 @PreviewLightDark
 @Composable
-private fun MaterialCardNullablePreview() = Preview {
-    InjectTranslations(
-        translations = mapOf(
-            "material_name" to "Name",
-            "material_description" to "Description",
-        )
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-        MaterialCard(
-            name = "Material",
-        )
-        MaterialCard(
-            description = "Noice!"
-        )
-    }
+private fun MaterialCardLoadingPreview() = Preview {
+    MaterialCard()
 }

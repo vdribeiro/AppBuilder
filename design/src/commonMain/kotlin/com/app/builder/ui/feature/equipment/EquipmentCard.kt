@@ -1,16 +1,20 @@
-package com.app.builder.ui.component.card
+package com.app.builder.ui.feature.equipment
 
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.domain.Equipment
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.field.ChoiceField
@@ -21,38 +25,31 @@ import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.getDateTime
 
 /**
- * An equipment card, showing only the properties that are not `null`.
+ * An equipment card, showing every property of the equipment, or none while [item] is `null`.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
+ * @param item The equipment to show, or `null` while it's still loading.
  * @param enabled Whether the equipment's properties can be edited.
- * @param uuid The UUID of the equipment.
- * @param modifiedAt The modification timestamp of the equipment, as a UTC ISO-8601 string shown as a localized date-time.
- * @param deletedAt The deletion timestamp of the equipment, as a UTC ISO-8601 string shown as a localized date-time.
- * @param name The name of the equipment.
+ * @param statuses Every status the equipment can be in, in selection order.
  * @param onNameChange Callback for when the name changes.
- * @param description The description of the equipment.
  * @param onDescriptionChange Callback for when the description changes.
- * @param status The equipment's status as a translation key, shown as selected among [statuses].
- * @param statuses Every status the equipment can be in, as translation keys.
  * @param onStatusChange Callback for when a status is selected.
  * @param links A slot rendered above the metadata, typically a [LinkSection].
  */
 @Composable
 fun EquipmentCard(
     modifier: Modifier = Modifier,
+    item: EquipmentItem? = null,
     enabled: Boolean = false,
-    uuid: String? = null,
-    modifiedAt: String? = null,
-    deletedAt: String? = null,
-    name: String? = null,
+    statuses: ImmutableList<Equipment.Status> = persistentListOf(),
     onNameChange: (String) -> Unit = {},
-    description: String? = null,
     onDescriptionChange: (String) -> Unit = {},
-    status: String? = null,
-    statuses: ImmutableList<String> = persistentListOf(),
-    onStatusChange: (String) -> Unit = {},
+    onStatusChange: (Equipment.Status) -> Unit = {},
     links: @Composable () -> Unit = {},
 ) {
+    val equipment = item?.equipment
+    val statusKeys = remember(statuses) { statuses.map { it.translationKey }.toImmutableList() }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -63,39 +60,35 @@ fun EquipmentCard(
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
         ) {
-            name?.let {
+            if (equipment != null) {
                 TextField(
                     label = "equipment_name",
-                    value = it,
+                    value = equipment.name,
                     editing = enabled,
                     onValueChange = onNameChange
                 )
-            }
-            description?.let {
                 TextField(
                     label = "equipment_description",
-                    value = it,
+                    value = equipment.description,
                     editing = enabled,
                     onValueChange = onDescriptionChange,
                     maxLines = Int.MAX_VALUE
                 )
-            }
-            status?.let {
                 ChoiceField(
                     modifier = Modifier.testTag(tag = "equipment_status"),
                     label = "equipment_status",
-                    selected = it,
-                    options = statuses,
+                    selected = equipment.status.translationKey,
+                    options = statusKeys,
                     editing = enabled,
-                    onSelect = onStatusChange
+                    onSelect = { key -> statuses.firstOrNull { it.translationKey == key }?.let(onStatusChange) }
                 )
             }
             links()
             MetadataSection(
                 entries = persistentListOf(
-                    "equipment_uuid" to uuid,
-                    "equipment_modified_at" to modifiedAt?.let { getDateTime(utc = it) },
-                    "equipment_deleted_at" to deletedAt?.let { getDateTime(utc = it) },
+                    "equipment_uuid" to equipment?.uuid?.toString(),
+                    "equipment_modified_at" to equipment?.modifiedAt?.let { getDateTime(utc = it.toString()) },
+                    "equipment_deleted_at" to equipment?.deletedAt?.let { getDateTime(utc = it.toString()) },
                 )
             )
         }
@@ -115,40 +108,23 @@ private fun EquipmentCardPreview() = Preview {
             "equipment_modified_at" to "Modified At",
         )
     )
+    val statuses = Equipment.Status.entries.toImmutableList()
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         EquipmentCard(
+            item = EquipmentItem(equipment = Equipment(modifiedAt = Instant.parse(input = "2026-11-09T10:00:00Z"), name = "Equipment", description = "Noice!")),
             enabled = false,
-            modifiedAt = "2026-11-09T10:00:00Z",
-            name = "Equipment",
-            description = "Noice!",
-            status = "equipment_status_working",
-            statuses = persistentListOf("equipment_status_working", "equipment_status_malfunctioning")
+            statuses = statuses
         )
         EquipmentCard(
+            item = EquipmentItem(equipment = Equipment(name = "Equipment", description = "Noice!", status = Equipment.Status.MALFUNCTIONING)),
             enabled = true,
-            name = "Equipment",
-            description = "Noice!",
-            status = "equipment_status_malfunctioning",
-            statuses = persistentListOf("equipment_status_working", "equipment_status_malfunctioning")
+            statuses = statuses
         )
     }
 }
 
 @PreviewLightDark
 @Composable
-private fun EquipmentCardNullablePreview() = Preview {
-    InjectTranslations(
-        translations = mapOf(
-            "equipment_name" to "Name",
-            "equipment_description" to "Description",
-        )
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-        EquipmentCard(
-            name = "Equipment",
-        )
-        EquipmentCard(
-            description = "Noice!"
-        )
-    }
+private fun EquipmentCardLoadingPreview() = Preview {
+    EquipmentCard()
 }
