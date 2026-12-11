@@ -33,6 +33,7 @@ import com.app.builder.ui.navigation.material.materialProvider
 import com.app.builder.ui.navigation.nfc.nfcProvider
 import com.app.builder.ui.navigation.push.pushProvider
 import com.app.builder.ui.navigation.registry.registryProvider
+import com.app.builder.ui.navigation.report.reportProvider
 import com.app.builder.ui.navigation.splash.SplashScreen
 import com.app.builder.ui.navigation.task.taskProvider
 import com.app.builder.ui.navigation.timepunch.timePunchProvider
@@ -149,6 +150,7 @@ fun AuthenticatedNavigation(
                 if (NavigationRoute.BUILDING.permits(account = account, flags = flags)) buildingProvider(useCases = useCases)
                 if (NavigationRoute.EQUIPMENT.permits(account = account, flags = flags)) equipmentProvider(useCases = useCases)
                 if (NavigationRoute.MATERIAL.permits(account = account, flags = flags)) materialProvider(useCases = useCases)
+                if (NavigationRoute.REPORT.permits(account = account, flags = flags)) reportProvider(useCases = useCases)
             }
         )
     }

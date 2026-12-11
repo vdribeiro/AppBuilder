@@ -34,6 +34,7 @@ import com.app.builder.test.count
 import com.app.builder.ui.LocalApplicationState
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.navigation.easteregg.MiniGame
+import com.app.builder.ui.navigation.report.ReportType
 
 class NavigationTest: TestCase() {
 
@@ -230,10 +231,10 @@ class NavigationTest: TestCase() {
         }
     }
 
-    /** Verifies that the entity, device location, translation and game routes registered by authenticated navigation render without falling back to the error screen. */
+    /** Verifies that the entity, report, device location, translation and game routes registered by authenticated navigation render without falling back to the error screen. */
     @Test
     fun everyEntityRouteRenders() = runUITest {
-        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true) }
+        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true, reports = true) }
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -246,6 +247,8 @@ class NavigationTest: TestCase() {
             Screen.Account(uuid = FakeData.adminUser.uuid.toString()),
             Screen.TimePunchList,
             Screen.TimePunchDetail(uuid = uuid().toString(), new = true),
+            Screen.ReportList,
+            Screen.ReportDetail(report = ReportType.WORKING_HOURS),
             Screen.BuildingList,
             Screen.BuildingDetail(uuid = uuid().toString(), new = true),
             Screen.EquipmentList,

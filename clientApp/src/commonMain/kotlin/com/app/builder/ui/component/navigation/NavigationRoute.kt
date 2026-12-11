@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.AppRegistration
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Colorize
@@ -65,6 +66,7 @@ enum class NavigationRoute(
     USER(text = "navigation_user", icon = Icons.Filled.AccountCircle, screen = Screen.UserList, section = NavigationSection.MAIN, permissionType = PermissionType.USER, enabled = { true }),
     TASK(text = "navigation_task", icon = Icons.Filled.Task, screen = Screen.TaskList, section = NavigationSection.MAIN, permissionType = PermissionType.TASK, enabled = { it.tasks }),
     DEVICE_LOCATION(text = "navigation_device_location", icon = Icons.Filled.GpsFixed, screen = Screen.DeviceLocationList, section = NavigationSection.MAIN, enabled = { it.deviceLocations }),
+    REPORT(text = "navigation_report", icon = Icons.Filled.Assessment, screen = Screen.ReportList, section = NavigationSection.MAIN, enabled = { it.reports }),
     REGISTRY(text = "navigation_registry", icon = Icons.Filled.AppRegistration, screen = Screen.RegistryList, section = NavigationSection.MAIN, enabled = { it.registries }),
 
     CONFIG(text = "navigation_config", icon = Icons.Filled.Settings, screen = Screen.Configs, section = NavigationSection.SYSTEM, permissionType = PermissionType.CONFIG, enabled = { true }),

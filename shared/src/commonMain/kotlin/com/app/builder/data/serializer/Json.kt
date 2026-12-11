@@ -16,6 +16,9 @@ val json = Json {
     allowTrailingComma = true
 }
 
+/** A [json] writing each property on its own indented line. */
+val prettyJson = Json(from = json) { prettyPrint = true }
+
 /**
  * Serializes an object of type [T] into a JSON [String].
  *

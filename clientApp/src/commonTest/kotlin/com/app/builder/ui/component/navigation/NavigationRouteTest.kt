@@ -57,6 +57,18 @@ class NavigationRouteTest: TestCase() {
         assertFalse(actual = NavigationRoute.REGISTRY.permits(account = account, flags = ClientFlags.value))
     }
 
+    /** Verifies that an account without any permission opens the report route while the reports flag is on, and not while it is off. */
+    @Test
+    fun reportNeedsNoPermission() = runUnitTest {
+        val account = FakeData.account.copy(permissions = emptyMap())
+
+        ClientFlags.set { it.copy(reports = true) }
+        assertTrue(actual = NavigationRoute.REPORT.permits(account = account, flags = ClientFlags.value))
+
+        ClientFlags.set { it.copy(reports = false) }
+        assertFalse(actual = NavigationRoute.REPORT.permits(account = account, flags = ClientFlags.value))
+    }
+
     /** Verifies that an account without any permission opens the device location route while the device locations flag is on, and not while it is off. */
     @Test
     fun deviceLocationNeedsNoPermission() = runUnitTest {
