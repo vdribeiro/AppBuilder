@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.game
+package com.app.builder.ui.game
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.test.TestCase
-import com.app.builder.ui.game.SequenceGame
 
 /** The number of cells of the grid. */
 private const val CELLS = 9

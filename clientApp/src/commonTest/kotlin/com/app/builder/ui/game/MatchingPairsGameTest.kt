@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.game
+package com.app.builder.ui.game
 
 import kotlin.math.max
 import kotlin.test.Test
@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.test.TestCase
-import com.app.builder.ui.game.MatchingPairsGame
 
 /** The number of cards on the board. */
 private const val CARDS = 16

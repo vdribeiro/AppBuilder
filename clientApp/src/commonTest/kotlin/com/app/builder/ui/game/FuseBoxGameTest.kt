@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.game
+package com.app.builder.ui.game
 
 import kotlin.math.abs
 import kotlin.test.Test
@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.test.TestCase
-import com.app.builder.ui.game.FuseBoxGame
 
 /** The number of switches on each side of the box. */
 private const val SIDE = 3

@@ -1,85 +1,84 @@
-package com.app.builder.ui.component.game
+package com.app.builder.ui.game
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.test.TestCase
-import com.app.builder.ui.game.PunchClickerGame
 
-class PunchClickerGameTest: TestCase() {
+/** The number of cells of the grid. */
+private const val CELLS = 9
 
-    /** Verifies that the game waits to be started, showing the best score given and the full round time, and ignores punches. */
+class WhackAMoleGameTest: TestCase() {
+
+    /** Verifies that the game waits to be started, showing the best score given and the full round time, with the cells disabled. */
     @Test
     fun waitsToBeStarted() = runUITest {
-        setUI { PunchClickerGame(best = 40) }
+        setUI { WhackAMoleGame(best = 21) }
 
-        onNodeWithText(text = "game_best: 40").assertExists()
-        onNodeWithText(text = "game_time: 10.0").assertExists()
-        onNodeWithText(text = "game_punch_clicker_hint").assertExists()
-
-        onNodeWithTag(testTag = "punch_clicker_button").performClick()
-
-        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
+        onNodeWithText(text = "game_best: 21").assertExists()
+        onNodeWithText(text = "game_time: 30").assertExists()
+        onNodeWithText(text = "game_whack_a_mole_hint").assertExists()
+        onNodeWithTag(testTag = "whack_a_mole_cell_0").assertIsNotEnabled()
     }
 
-    /** Verifies that a round starts after a countdown from three, hiding the punch button meanwhile. */
+    /** Verifies that a round starts after a countdown from three, hiding the grid meanwhile. */
     @Test
     fun roundStartsAfterACountdown() = runUITest {
         mainClock.autoAdvance = false
-        setUI { PunchClickerGame() }
+        setUI { WhackAMoleGame() }
 
         onNodeWithTag(testTag = "game_start").performClick()
         mainClock.advanceTimeBy(milliseconds = 500L)
 
         listOf("3", "2", "1").forEach { count ->
             onNodeWithTag(testTag = "game_countdown").assertTextEquals(count)
-            onNodeWithTag(testTag = "punch_clicker_button").assertDoesNotExist()
-            onNodeWithTag(testTag = "game_stop").assertExists()
+            onNodeWithTag(testTag = "whack_a_mole_cell_0").assertDoesNotExist()
             mainClock.advanceTimeBy(milliseconds = 1000L)
         }
 
         onNodeWithTag(testTag = "game_countdown").assertDoesNotExist()
-        onNodeWithTag(testTag = "punch_clicker_button").assertExists()
+        onNodeWithTag(testTag = "whack_a_mole_cell_0").assertIsEnabled()
         onNodeWithTag(testTag = "game_stop").assertExists()
     }
 
-    /** Verifies that each punch during a round scores a point. */
+    /** Verifies that only the broken cell scores, once, and that the next cell to break scores again. */
     @Test
-    fun punchesScore() = runUITest {
+    fun fixingTheBrokenCellScores() = runUITest {
         mainClock.autoAdvance = false
-        setUI { PunchClickerGame() }
+        setUI { WhackAMoleGame() }
 
         startRound()
-        punch(times = 3)
+        clickEveryCell()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 1")
 
-        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 3")
-        onNodeWithText(text = "game_time: 10.0").assertDoesNotExist()
+        mainClock.advanceTimeBy(milliseconds = 1000L)
+        clickEveryCell()
+        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 2")
     }
 
-    /** Verifies that the round ends after ten seconds, reporting the punches, and ignores punches after it. */
+    /** Verifies that the round ends after thirty seconds, reporting the cells fixed. */
     @Test
-    fun roundEndsAfterTenSeconds() = runUITest {
+    fun roundEndsWhenTimeRunsOut() = runUITest {
         val scores = mutableListOf<Int>()
         mainClock.autoAdvance = false
-        setUI { PunchClickerGame(onScore = { scores.add(element = it) }) }
+        setUI { WhackAMoleGame(onScore = { scores.add(element = it) }) }
 
         startRound()
-        punch(times = 5)
-        mainClock.advanceTimeBy(milliseconds = 10_100L)
+        clickEveryCell()
+        mainClock.advanceTimeBy(milliseconds = 31_000L)
 
-        assertEquals(expected = listOf(5), actual = scores)
-        onNodeWithText(text = "game_time: 0.0").assertExists()
+        assertEquals(expected = listOf(1), actual = scores)
+        onNodeWithText(text = "game_time: 0").assertExists()
         onNodeWithText(text = "game_over").assertExists()
-        onNodeWithText(text = "game_best: 5").assertExists()
+        onNodeWithText(text = "game_best: 1").assertExists()
         onNodeWithTag(testTag = "game_start").assertIsEnabled()
-
-        punch(times = 1)
-        onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 5")
+        onNodeWithTag(testTag = "whack_a_mole_cell_0").assertIsNotEnabled()
     }
 
     /** Verifies that the stop button abandons a countdown and a round being played without reporting a score, leaving the game waiting to be started. */
@@ -87,7 +86,7 @@ class PunchClickerGameTest: TestCase() {
     fun stoppingAbandonsTheRound() = runUITest {
         val scores = mutableListOf<Int>()
         mainClock.autoAdvance = false
-        setUI { PunchClickerGame(onScore = { scores.add(element = it) }) }
+        setUI { WhackAMoleGame(onScore = { scores.add(element = it) }) }
 
         onNodeWithTag(testTag = "game_start").performClick()
         mainClock.advanceTimeBy(milliseconds = 500L)
@@ -104,24 +103,20 @@ class PunchClickerGameTest: TestCase() {
 
         assertEquals(expected = emptyList(), actual = scores)
         onNodeWithTag(testTag = "game_start").assertExists()
-        onNodeWithText(text = "game_punch_clicker_hint").assertExists()
+        onNodeWithText(text = "game_whack_a_mole_hint").assertExists()
         onNodeWithTag(testTag = "game_score", useUnmergedTree = true).assertTextEquals("game_score: 0")
     }
 
-    /** Clicks the start button and advances the clock past the countdown. */
+    /** Clicks the start button and advances the clock past the countdown and the first cell breaking. */
     private fun ComposeUiTest.startRound() {
         onNodeWithTag(testTag = "game_start").performClick()
         mainClock.advanceTimeBy(milliseconds = 3100L)
     }
 
-    /**
-     * Clicks the punch button a number of times.
-     *
-     * @param times The number of clicks.
-     */
-    private fun ComposeUiTest.punch(times: Int) {
-        repeat(times = times) {
-            onNodeWithTag(testTag = "punch_clicker_button").performClick()
+    /** Clicks every cell of the grid once, the clock held still. */
+    private fun ComposeUiTest.clickEveryCell() {
+        (0 until CELLS).forEach { cell ->
+            onNodeWithTag(testTag = "whack_a_mole_cell_$cell").performClick()
             mainClock.advanceTimeByFrame()
         }
     }
