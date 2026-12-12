@@ -3,7 +3,6 @@ package com.app.builder.ui.navigation.translations
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -98,7 +97,7 @@ class TranslationsScreenStoreTest: TestCase() {
      * @return The listed values, in display order.
      */
     private suspend fun TranslationsScreenStore.listedValues(count: Int): List<String?> =
-        stateFlow.first { it.translations.size == count }.translations.map { it.value }
+        stateFlow.first { it.translations.size == count }.translations.map { it.translation.value }
 
     /** Verifies that every language holding translations is listed, and the device language is selected. */
     @Test
@@ -108,7 +107,7 @@ class TranslationsScreenStoreTest: TestCase() {
         val state = store.stateFlow.first { it.languages.size == 2 && it.translations.size == 1 }
         assertEquals(expected = listOf("en", "pt"), actual = state.languages)
         assertEquals(expected = "pt", actual = state.selectedLanguage)
-        assertEquals(expected = listOf("Sim"), actual = state.translations.map { it.value })
+        assertEquals(expected = listOf("Sim"), actual = state.translations.map { it.translation.value })
     }
 
     /** Verifies that the default language is selected when the device language holds no translations. */
@@ -164,15 +163,14 @@ class TranslationsScreenStoreTest: TestCase() {
         assertEquals(expected = listOf("Yes", "No"), actual = descending.listedValues(count = 2))
     }
 
-    /** Verifies that only the visible properties are projected onto the listed items. */
+    /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed translations stay whole. */
     @Test
-    fun hiddenPropertiesAreLeftOut() = runUnitTest {
-        val store = store(preferences = AppFile.ActionBarData(visibleProperties = listOf(Property.VALUE.name)))
+    fun visiblePropertiesAreReported() = runUnitTest {
+        val store = store(preferences = AppFile.ActionBarData(visibleProperties = listOf("UNKNOWN", Property.VALUE.name)))
 
-        store.stateFlow.first { it.translations.size == 2 }.translations.forEach { item ->
-            assertNull(actual = item.key)
-            assertEquals(expected = item.id == "yes", actual = item.value == "Yes")
-        }
+        val state = store.stateFlow.first { it.translations.size == 2 }
+        assertEquals(expected = setOf(Property.VALUE), actual = state.visibleProperties)
+        assertEquals(expected = setOf("yes", "no"), actual = state.translations.map { it.translation.key }.toSet())
     }
 
     /** Verifies that translations are editable for a user with translation write permission, and not for a guest. */
@@ -192,12 +190,12 @@ class TranslationsScreenStoreTest: TestCase() {
 
         store.send(action = TranslationsScreenAction.UpdateValue(key = "yes", value = "Yep"))
 
-        val pending = store.state.translations.single { it.id == "yes" }
-        assertEquals(expected = "Yep", actual = pending.value)
+        val pending = store.state.translations.single { it.translation.key == "yes" }
+        assertEquals(expected = "Yep", actual = pending.translation.value)
         assertTrue(actual = pending.pending)
 
         val state = store.stateFlow.first { state -> state.translations.none { it.pending } }
-        assertEquals(expected = setOf("Yep", "No"), actual = state.translations.map { it.value }.toSet())
+        assertEquals(expected = setOf("Yep", "No"), actual = state.translations.map { it.translation.value }.toSet())
         assertEquals(expected = setOf("Yep", "No"), actual = storedValues(languageIso = "en"))
     }
 
@@ -225,7 +223,7 @@ class TranslationsScreenStoreTest: TestCase() {
         store.send(action = TranslationsScreenAction.UpdateValue(key = "yes", value = "Yep"))
         store.send(action = TranslationsScreenAction.SelectLanguage(languageIso = "pt"))
 
-        val state = store.stateFlow.first { state -> state.selectedLanguage == "pt" && state.translations.map { it.value } == listOf("Sim") }
+        val state = store.stateFlow.first { state -> state.selectedLanguage == "pt" && state.translations.map { it.translation.value } == listOf("Sim") }
         assertFalse(actual = state.translations.single().pending)
 
         testScheduler.advanceUntilIdle()
@@ -242,7 +240,7 @@ class TranslationsScreenStoreTest: TestCase() {
         store.send(action = TranslationsScreenAction.UpdateValue(key = "yes", value = "Yep"))
 
         assertFalse(actual = store.state.editable)
-        assertEquals(expected = setOf("Yes", "No"), actual = store.state.translations.map { it.value }.toSet())
+        assertEquals(expected = setOf("Yes", "No"), actual = store.state.translations.map { it.translation.value }.toSet())
         assertTrue(actual = store.state.translations.none { it.pending })
 
         testScheduler.advanceUntilIdle()

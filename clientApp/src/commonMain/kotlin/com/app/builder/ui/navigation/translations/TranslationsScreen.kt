@@ -1,6 +1,7 @@
 package com.app.builder.ui.navigation.translations
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.collections.immutable.toPersistentList
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.domain.Translation
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
@@ -66,8 +68,9 @@ fun TranslationsScreen(
             }
             TranslationList(
                 items = state.translations,
+                visibleProperties = state.visibleProperties,
                 enabled = state.editable,
-                onValueChange = { item, value -> store.send(action = TranslationsScreenAction.UpdateValue(key = item.id, value = value)) }
+                onValueChange = { item, value -> store.send(action = TranslationsScreenAction.UpdateValue(key = item.translation.key, value = value)) }
             )
         }
     }
@@ -92,9 +95,10 @@ private fun TranslationsScreenPreview() = Preview {
                 languages = persistentListOf("en", "pt"),
                 selectedLanguage = "en",
                 translations = persistentListOf(
-                    TranslationItem(id = "login_app_name", key = "login_app_name", value = "App Builder"),
-                    TranslationItem(id = "login_submit", key = "login_submit", value = "Login"),
-                )
+                    TranslationItem(translation = Translation(languageIso = "en", key = "login_app_name", value = "App Builder")),
+                    TranslationItem(translation = Translation(languageIso = "en", key = "login_submit", value = "Login")),
+                ),
+                visibleProperties = Translation.Property.entries.toImmutableSet()
             )
         )
     )

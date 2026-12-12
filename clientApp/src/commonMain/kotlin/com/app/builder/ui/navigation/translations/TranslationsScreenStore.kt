@@ -21,9 +21,10 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.Translation
-import com.app.builder.domain.Translation.Property
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
+import com.app.builder.ui.component.translation.filtered
+import com.app.builder.ui.component.translation.toTranslationProperties
 import com.app.builder.ui.feature.translation.TranslationItem
 import com.app.builder.ui.store.Store
 
@@ -95,18 +96,13 @@ class TranslationsScreenStore(
             flow = translationsFlow,
             flow2 = actionBarDataFlow,
         ) { translations, actionBarData ->
-            val comparator = translationComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
-            translations
-                .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
-                .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
-                .map { it.toTranslationItem(visibilityProperties = actionBarData.visibleProperties) }
-                .toPersistentList()
+            translations.filtered(actionBarData = actionBarData).map { TranslationItem(translation = it) }.toPersistentList() to actionBarData.visibleProperties.toTranslationProperties()
         }
             .flowOn(context = Dispatcher.Default)
-            .observe(id = "filterTranslations") { translations ->
+            .observe(id = "filterTranslations") { [translations, visibleProperties] ->
                 updateState { state ->
-                    val pending = state.translations.filter { it.pending }.associateBy { it.id }
-                    state.copy(translations = translations.map { pending[it.id] ?: it }.toPersistentList())
+                    val pending = state.translations.filter { it.pending }.associateBy { it.translation.key }
+                    state.copy(translations = translations.map { pending[it.translation.key] ?: it }.toPersistentList(), visibleProperties = visibleProperties)
                 }
                 AppFile.TranslationPreferences.saveCount(count = translations.size)
             }
@@ -142,7 +138,7 @@ class TranslationsScreenStore(
         if (!state.editable || languageIso == null) return null
 
         updateState { current ->
-            current.copy(translations = current.translations.map { if (it.id == action.key) it.copy(value = action.value, pending = true) else it }.toPersistentList())
+            current.copy(translations = current.translations.map { if (it.translation.key == action.key) it.copy(translation = it.translation.copy(value = action.value), pending = true) else it }.toPersistentList())
         }
 
         return launch(id = "update-$languageIso-${action.key}") {
@@ -157,61 +153,11 @@ class TranslationsScreenStore(
                 )
             )
             updateState { current ->
-                current.copy(translations = current.translations.map { if (it.id == action.key) it.copy(pending = false) else it }.toPersistentList())
+                current.copy(translations = current.translations.map { if (it.translation.key == action.key) it.copy(pending = false) else it }.toPersistentList())
             }
             Telemetry.info(tag = TAG, message = "Updated translation $languageIso/${action.key}")
         }
     }
-
-    /**
-     * Gets the displayed text of the given [property].
-     *
-     * @param property Name of the [Property] to read.
-     * @return The property's text, or `null` if it doesn't match a known [Property].
-     */
-    private fun Translation.text(property: String): String? = when (property) {
-        Property.KEY.name -> key
-        Property.VALUE.name -> value
-        else -> null
-    }
-
-    /**
-     * Checks whether this translation's searchable properties contain the given [search] text.
-     *
-     * @param search Search text to look for; an empty or blank value always matches.
-     * @param searchableProperties Names of the [Property] values to search within.
-     * @return `true` if any of the searchable properties contains [search], ignoring case.
-     */
-    private fun Translation.matchesSearch(search: String, searchableProperties: List<String>): Boolean =
-        search.isBlank() || searchableProperties.any { text(property = it)?.contains(other = search, ignoreCase = true) == true }
-
-    /**
-     * Builds a comparator for the given [sortProperty], reversed when [sortAscending] is `false`.
-     *
-     * @param sortProperty Name of the [Property] to sort by.
-     * @param sortAscending Whether the comparator should sort in ascending order.
-     * @return Comparator for the given property, or `null` if it doesn't match a known [Property].
-     */
-    private fun translationComparator(sortProperty: String, sortAscending: Boolean): Comparator<Translation>? {
-        val comparator = when (sortProperty) {
-            Property.KEY.name -> compareBy<Translation> { it.key }
-            Property.VALUE.name -> compareBy { it.value }
-            else -> return null
-        }
-        return if (sortAscending) comparator else comparator.reversed()
-    }
-
-    /**
-     * Converts this translation into a [TranslationItem], including only the properties named in [visibilityProperties].
-     *
-     * @param visibilityProperties Names of the [Property] values that should be visible on the item.
-     * @return Translation item with hidden properties set to `null`.
-     */
-    private fun Translation.toTranslationItem(visibilityProperties: List<String>): TranslationItem = TranslationItem(
-        id = key,
-        key = key.takeIf { Property.KEY.name in visibilityProperties },
-        value = value.takeIf { Property.VALUE.name in visibilityProperties },
-    )
 
     companion object {
         private const val TAG = "TranslationsScreenStore"

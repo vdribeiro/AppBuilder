@@ -25,7 +25,7 @@
         "username": "john",
         "permissions": {}
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -58,7 +58,7 @@
           "EQUIPMENT_USER": "READ"
         }
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -77,7 +77,7 @@
           "EQUIPMENT_USER": "WRITE"
         }
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -99,7 +99,7 @@
           "MATERIAL": "WRITE"
         }
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -125,7 +125,7 @@
           "EQUIPMENT_USER": "READ"
         }
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -151,7 +151,7 @@
           "EQUIPMENT_USER": "WRITE"
         }
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -178,7 +178,7 @@
           "EQUIPMENT_USER": "READ"
         }
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -208,7 +208,7 @@
           "EQUIPMENT_USER": "WRITE"
         }
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -242,7 +242,7 @@
           "EQUIPMENT_USER": "READ"
         }
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -256,7 +256,7 @@
         "username": "olivia",
         "permissions": {}
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -270,7 +270,7 @@
         "username": "liam",
         "permissions": {}
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -284,7 +284,7 @@
         "username": "emma",
         "permissions": {}
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -298,7 +298,7 @@
         "username": "noah",
         "permissions": {}
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -312,7 +312,7 @@
         "username": "ava",
         "permissions": {}
       },
-      "password": "password"
+      "password": "password_1234"
     },
     {
       "user": {
@@ -326,7 +326,7 @@
         "username": "lucas",
         "permissions": {}
       },
-      "password": "password"
+      "password": "password_1234"
     }
   ],
   "tasks": [

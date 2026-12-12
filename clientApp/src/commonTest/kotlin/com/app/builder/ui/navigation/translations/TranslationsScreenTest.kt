@@ -123,11 +123,11 @@ class TranslationsScreenTest: TestCase() {
         setUI { TranslationsScreen(sessionStore = sessionStore, filtersStore = filtersStore(), store = store) }
 
         waitUntil { store.state.editable && store.state.translations.size == 2 }
-        val index = store.state.translations.indexOfFirst { it.id == "yes" }
+        val index = store.state.translations.indexOfFirst { it.translation.key == "yes" }
         waitUntil { onAllNodesWithTag(testTag = "translation_value_$index").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithTag(testTag = "translation_value_$index").assertIsDisplayed().performTextReplacement(text = "Yep")
 
-        waitUntil { store.state.translations.any { it.id == "yes" && it.value == "Yep" } }
+        waitUntil { store.state.translations.any { it.translation.key == "yes" && it.translation.value == "Yep" } }
         dispatcher.scheduler.advanceTimeBy(delayTimeMillis = ClientConfigs.value.inputDebounceMillis)
         dispatcher.scheduler.runCurrent()
         waitUntil { store.state.translations.none { it.pending } }
