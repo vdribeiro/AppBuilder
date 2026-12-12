@@ -557,10 +557,11 @@ Gate every new feature behind a flag, and give it the flag before its first scre
 **Client App**
 
 1. **Components**: `ui/component/{component}` with `{Component}`, `{Component}StateAction` and `{Component}Store`.
-2. **Screen**: `ui/navigation/{feature}` with `{Feature}Screen`, `{Feature}ScreenStateAction`, `{Feature}ScreenStore` and the feature's `{Feature}EntryProvider`.
-3. **Gateway**: `domain/gateway/{feature}` with a `{Feature}Gateway` implementing `{Feature}UseCases` and/or `{Feature}Repository`, mappers between the domain model and the SQLDelight schema, and the `.sq` files under `sqldelight`. Register it in `Gateways`, and its interfaces in `UseCases` and/or `Repositories`.
-4. **Scheduler**: handle the entity in `domain/scheduler/JobProvider`, which switches on `EntityType` and `Job.Type` and delegates to the feature's **`Repository`**.
-5. **Navigation**: add the screen to `Screen`, its route to the feature's entry provider, and link it in `AuthenticatedNavigation`, gated by the flag. For a navigation bar item, add a `NavigationRoute` with its `NavigationSection`, label, icon, screen, flag and permission type, and gate the entry provider by the route's `permits` instead.
+2. **Feature**: `ui/feature/{feature}` with `{Feature}Filters` and, when other features link to it, `{Feature}LinkPicker`.
+3. **Screen**: `ui/navigation/{feature}` with `{Feature}Screen`, `{Feature}ScreenStateAction`, `{Feature}ScreenStore` and the feature's `{Feature}EntryProvider`.
+4. **Gateway**: `domain/gateway/{feature}` with a `{Feature}Gateway` implementing `{Feature}UseCases` and/or `{Feature}Repository`, mappers between the domain model and the SQLDelight schema, and the `.sq` files under `sqldelight`. Register it in `Gateways`, and its interfaces in `UseCases` and/or `Repositories`.
+5. **Scheduler**: handle the entity in `domain/scheduler/JobProvider`, which switches on `EntityType` and `Job.Type` and delegates to the feature's **`Repository`**.
+6. **Navigation**: add the screen to `Screen`, its route to the feature's entry provider, and link it in `AuthenticatedNavigation`, gated by the flag. For a navigation bar item, add a `NavigationRoute` with its `NavigationSection`, label, icon, screen, flag and permission type, and gate the entry provider by the route's `permits` instead.
 
 **Server**
 
@@ -577,13 +578,13 @@ A link between two features is an entity of its own, so one side can be read or 
 * **Design**: `LinkSection` lists the linked entities on a detail card. A `LinkItem` can carry a `LinkExtra`, shown after its name and editable while editing.
 * **Client UI**: `ui/component/link` holds what every link shares.
 
-| Piece                              | Purpose                                                                                                |
-|------------------------------------|--------------------------------------------------------------------------------------------------------|
-| `Link`                             | A linked entity in a detail screen's state: its UUID, name and optional quantity as typed.             |
-| `linkChanges(edited, stored)`      | The links to upsert and to remove when the detail screen is saved.                                     |
-| `linkPermissions`                  | Whether an account can read and edit the links, from the link's flag and both entities' permissions.   |
-| `LinkPickerStore` and `LinkPicker` | The dialog to tick the entities to link, generic over the entity and its list row.                     |
-| `{Feature}LinkPicker`              | In `ui/component/{feature}`: binds the picker to that feature's use cases, list filters and list rows. |
+| Piece                              | Purpose                                                                                              |
+|------------------------------------|------------------------------------------------------------------------------------------------------|
+| `Link`                             | A linked entity in a detail screen's state: its UUID, name and optional quantity as typed.           |
+| `linkChanges(edited, stored)`      | The links to upsert and to remove when the detail screen is saved.                                   |
+| `linkPermissions`                  | Whether an account can read and edit the links, from the link's flag and both entities' permissions. |
+| `LinkPickerStore` and `LinkPicker` | The dialog to tick the entities to link, generic over the entity and its list row.                   |
+| `{Feature}LinkPicker`              | In `ui/feature/{feature}`: binds the picker to that feature's use cases, list filters and list rows. |
 
 A detail store keeps the edited and stored links of its entity and saves them after the entity itself.
 Its state also holds `writable` for the entity and one `LinkPermissions` per link, which the screen uses to show and unlock the card and each `LinkSection`.

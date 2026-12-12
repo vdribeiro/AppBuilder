@@ -33,20 +33,20 @@ import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.LocalNfcController
-import com.app.builder.ui.component.building.buildingLinkPickerStore
-import com.app.builder.ui.component.equipment.equipmentLinkPickerStore
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.LinkPickerStore
-import com.app.builder.ui.component.material.materialLinkPickerStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
-import com.app.builder.ui.component.task.taskLinkPickerStore
-import com.app.builder.ui.component.timepunch.timePunchLinkPickerStore
-import com.app.builder.ui.component.user.accountLinkPickerStore
-import com.app.builder.ui.component.user.userLinkPickerStore
 import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.building.buildingLinkPickerStore
+import com.app.builder.ui.feature.equipment.equipmentLinkPickerStore
+import com.app.builder.ui.feature.material.materialLinkPickerStore
+import com.app.builder.ui.feature.task.taskLinkPickerStore
+import com.app.builder.ui.feature.timepunch.timePunchLinkPickerStore
 import com.app.builder.ui.feature.user.UserItem
+import com.app.builder.ui.feature.user.accountLinkPickerStore
+import com.app.builder.ui.feature.user.userLinkPickerStore
 
 /**
  * Reports the given availability and records what it is asked to write, without reaching any platform NFC API.

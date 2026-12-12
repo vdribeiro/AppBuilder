@@ -22,13 +22,13 @@ import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
-import com.app.builder.ui.component.account.AccountForm
-import com.app.builder.ui.component.account.withPermission
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
 import com.app.builder.ui.component.password.toMessage
-import com.app.builder.ui.component.user.toUserItem
+import com.app.builder.ui.feature.account.AccountForm
+import com.app.builder.ui.feature.account.withPermission
+import com.app.builder.ui.feature.user.toUserItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 

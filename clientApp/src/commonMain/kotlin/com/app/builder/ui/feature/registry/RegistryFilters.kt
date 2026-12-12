@@ -1,0 +1,152 @@
+package com.app.builder.ui.feature.registry
+
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import androidx.compose.runtime.Composable
+import com.app.builder.data.serializer.encode
+import com.app.builder.data.serializer.json
+import com.app.builder.data.serializer.prettyJson
+import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.EntityType
+import com.app.builder.domain.Registry
+import com.app.builder.domain.Registry.Property
+import com.app.builder.domain.gateway.registry.RegistryEntry
+import com.app.builder.ui.component.filters.FiltersStore
+import com.app.builder.ui.lifecycle.hostViewModel
+
+/** The registry properties by key, labeled by their translation keys. */
+internal val registryProperties = Property.entries.associate { entry -> entry.name to entry.translationKey }.toImmutableMap()
+
+/** The registry properties shown by default. */
+internal val registryVisibleProperties = listOf(
+    Property.REQUEST_TYPE,
+    Property.REQUEST_UTC,
+    Property.USER_NAME,
+    Property.ENTITY_TYPE,
+    Property.ENTITY_NAME,
+).map { it.name }
+
+/**
+ * Gets the registry filters store shared by the navigation host, creating it on first use.
+ *
+ * @return The registry filters store.
+ */
+@Composable
+internal fun registryFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.RegistryPreferences)) {
+    FiltersStore.get(
+        properties = registryProperties,
+        storageFile = AppFile.RegistryPreferences,
+        sortProperty = Property.REQUEST_UTC.name,
+        sortAscending = false,
+        showDeletedToggle = false,
+        visibleProperties = registryVisibleProperties
+    )
+}
+
+/**
+ * Gets the registry properties named in this list.
+ *
+ * @return The [Property] values whose names are in this list.
+ */
+internal fun List<String>.toRegistryProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
+
+/**
+ * Converts this registry entry into a [RegistryItem], reading the shown request type and the entity name from the payload.
+ * The shown request type is `DELETE` when a `POST` carries a payload with a `deletedAt` value.
+ * The entity name is the title of a task, the username of an account or the name of a user, building, equipment, material or file.
+ *
+ * @param indented Whether a JSON payload is shown over several indented lines.
+ * @return The registry item.
+ */
+internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryItem {
+    val element: JsonElement? = registry.payload?.let { runCatching { json.parseToJsonElement(string = it) }.getOrNull() }
+    val body = element as? JsonObject
+    val deletedAt = body?.get(key = "deletedAt")
+    val nameKey = when (registry.entityType) {
+        EntityType.TASK -> "title"
+        EntityType.ACCOUNT -> "username"
+        EntityType.USER, EntityType.BUILDING, EntityType.EQUIPMENT, EntityType.MATERIAL, EntityType.FILE -> "name"
+        else -> null
+    }
+    return RegistryItem(
+        registry = registry,
+        userName = userName,
+        entityName = nameKey?.let { (body?.get(key = it) as? JsonPrimitive)?.contentOrNull }?.takeIf { it.isNotBlank() },
+        action = if (registry.requestType.equals(other = "POST", ignoreCase = true) && deletedAt != null && deletedAt !is JsonNull) "DELETE" else registry.requestType,
+        payload = if (indented && element != null) encode(jsonSerializer = prettyJson, value = element) ?: registry.payload else registry.payload,
+    )
+}
+
+/**
+ * Keeps the registries matching [actionBarData]: those matching the search, sorted.
+ *
+ * @param actionBarData The registry filters.
+ * @return The matching registries, sorted.
+ */
+internal fun List<RegistryItem>.filtered(actionBarData: AppFile.ActionBarData): List<RegistryItem> {
+    val comparator = registryComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
+    return filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
+        .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
+}
+
+/**
+ * Gets the text of the given [property].
+ *
+ * @param property Name of the [Property] to read.
+ * @return The property's text, or `null` if it's unset or doesn't match a known [Property].
+ */
+private fun RegistryItem.text(property: String): String? = when (property) {
+    Property.REQUEST_UUID.name -> registry.requestUuid.toString()
+    Property.REQUEST_TYPE.name -> registry.requestType
+    Property.REQUEST_UTC.name -> registry.requestUtc.toString()
+    Property.REQUEST_SENT_UTC.name -> registry.requestSentUtc.toString()
+    Property.USER_UUID.name -> registry.userUuid.toString()
+    Property.USER_NAME.name -> userName
+    Property.APP_VERSION.name -> registry.appVersion
+    Property.OS.name -> registry.os.toString()
+    Property.OS_VERSION.name -> registry.osVersion
+    Property.BRAND.name -> registry.brand
+    Property.MODEL.name -> registry.model
+    Property.DEVICE_UUID.name -> registry.deviceUuid.toString()
+    Property.ENTITY_UUID.name -> registry.entityUuid?.toString()
+    Property.ENTITY_TYPE.name -> registry.entityType?.name
+    Property.ENTITY_NAME.name -> entityName
+    Property.PAYLOAD.name -> registry.payload
+    else -> null
+}
+
+/**
+ * Checks whether this registry's searchable properties contain the given [search] text.
+ *
+ * @param search Search text to look for; an empty or blank value always matches.
+ * @param searchableProperties Names of the [Property] values to search within.
+ * @return `true` if any of the searchable properties contains [search], ignoring case.
+ */
+private fun RegistryItem.matchesSearch(search: String, searchableProperties: List<String>): Boolean {
+    return search.isBlank() || searchableProperties.any { property ->
+        text(property = property)?.contains(other = search, ignoreCase = true) == true
+    }
+}
+
+/**
+ * Builds a comparator for the given [sortProperty], reversed when [sortAscending] is `false`.
+ *
+ * @param sortProperty Name of the [Property] to sort by.
+ * @param sortAscending Whether the comparator should sort in ascending order.
+ * @return Comparator for the given property, or `null` if it doesn't match a known [Property].
+ */
+private fun registryComparator(sortProperty: String, sortAscending: Boolean): Comparator<RegistryItem>? {
+    val comparator = when (sortProperty) {
+        Property.REQUEST_UTC.name -> compareBy<RegistryItem> { it.registry.requestUtc }
+        Property.REQUEST_SENT_UTC.name -> compareBy { it.registry.requestSentUtc }
+        in registryProperties.keys -> compareBy { it.text(property = sortProperty) }
+        else -> return null
+    }
+    return if (sortAscending) comparator else comparator.reversed()
+}

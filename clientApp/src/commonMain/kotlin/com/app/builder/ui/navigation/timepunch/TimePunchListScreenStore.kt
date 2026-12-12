@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
@@ -18,13 +19,12 @@ import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
 import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
-import com.app.builder.ui.component.timepunch.filtered
-import com.app.builder.ui.component.timepunch.named
-import com.app.builder.ui.component.timepunch.toTimePunchProperties
+import com.app.builder.ui.feature.timepunch.filtered
+import com.app.builder.ui.feature.timepunch.named
+import com.app.builder.ui.feature.timepunch.toTimePunchProperties
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
-import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 /**
  * Store backing the time punch list, combining time punches with their users and the shared action bar state to filter, sort, and select them.

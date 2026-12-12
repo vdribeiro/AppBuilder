@@ -24,11 +24,7 @@ import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
-import com.app.builder.ui.component.account.AccountForm
-import com.app.builder.ui.component.account.toPermissionItems
 import com.app.builder.ui.component.actionbar.ActionBar
-import com.app.builder.ui.component.building.BuildingLinkPicker
-import com.app.builder.ui.component.equipment.EquipmentLinkPicker
 import com.app.builder.ui.component.field.LinkItem
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.filters.FiltersAction
@@ -41,8 +37,12 @@ import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.feature.account.AccountDialog
+import com.app.builder.ui.feature.account.AccountForm
+import com.app.builder.ui.feature.account.toPermissionItems
 import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.building.BuildingLinkPicker
 import com.app.builder.ui.feature.equipment.EquipmentItem
+import com.app.builder.ui.feature.equipment.EquipmentLinkPicker
 import com.app.builder.ui.feature.user.UserCard
 import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getTranslation

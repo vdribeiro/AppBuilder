@@ -7,9 +7,9 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.PushPayload
 import com.app.builder.domain.gateway.push.PushUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
-import com.app.builder.ui.component.user.toUserItem
 import com.app.builder.ui.feature.push.PushPayloadType
 import com.app.builder.ui.feature.user.UserItem
+import com.app.builder.ui.feature.user.toUserItem
 import com.app.builder.ui.store.Store
 
 /**

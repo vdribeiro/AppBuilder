@@ -27,8 +27,8 @@ import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.LinkPickerStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
-import com.app.builder.ui.component.user.userLinkPickerStore
 import com.app.builder.ui.feature.user.UserItem
+import com.app.builder.ui.feature.user.userLinkPickerStore
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 

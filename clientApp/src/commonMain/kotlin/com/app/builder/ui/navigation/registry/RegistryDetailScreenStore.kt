@@ -4,7 +4,7 @@ import kotlinx.coroutines.Job
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.gateway.registry.RegistryUseCases
-import com.app.builder.ui.component.registry.toRegistryItem
+import com.app.builder.ui.feature.registry.toRegistryItem
 import com.app.builder.ui.store.Store
 
 /**

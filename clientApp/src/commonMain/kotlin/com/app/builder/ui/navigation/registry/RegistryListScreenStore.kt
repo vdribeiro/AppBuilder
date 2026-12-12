@@ -12,9 +12,9 @@ import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.registry.RegistryUseCases
-import com.app.builder.ui.component.registry.filtered
-import com.app.builder.ui.component.registry.toRegistryItem
-import com.app.builder.ui.component.registry.toRegistryProperties
+import com.app.builder.ui.feature.registry.filtered
+import com.app.builder.ui.feature.registry.toRegistryItem
+import com.app.builder.ui.feature.registry.toRegistryProperties
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store

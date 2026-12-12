@@ -14,9 +14,9 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
-import com.app.builder.ui.component.user.filtered
-import com.app.builder.ui.component.user.toUserItem
-import com.app.builder.ui.component.user.toUserProperties
+import com.app.builder.ui.feature.user.filtered
+import com.app.builder.ui.feature.user.toUserItem
+import com.app.builder.ui.feature.user.toUserProperties
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store

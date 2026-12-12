@@ -23,9 +23,9 @@ import com.app.builder.domain.PermissionType
 import com.app.builder.domain.Translation
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
-import com.app.builder.ui.component.translation.filtered
-import com.app.builder.ui.component.translation.toTranslationProperties
 import com.app.builder.ui.feature.translation.TranslationItem
+import com.app.builder.ui.feature.translation.filtered
+import com.app.builder.ui.feature.translation.toTranslationProperties
 import com.app.builder.ui.store.Store
 
 /**

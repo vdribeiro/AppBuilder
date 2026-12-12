@@ -19,7 +19,6 @@ import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
-import com.app.builder.ui.component.building.BuildingLinkPicker
 import com.app.builder.ui.component.field.LinkExtra
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.component.filters.FiltersAction
@@ -31,6 +30,7 @@ import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.feature.building.BuildingItem
+import com.app.builder.ui.feature.building.BuildingLinkPicker
 import com.app.builder.ui.feature.material.MaterialCard
 import com.app.builder.ui.feature.material.MaterialItem
 import com.app.builder.ui.navigation.LocalRouter

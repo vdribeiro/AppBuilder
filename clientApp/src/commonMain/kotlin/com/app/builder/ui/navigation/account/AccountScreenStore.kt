@@ -10,10 +10,10 @@ import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
-import com.app.builder.ui.component.account.toPermissionItems
-import com.app.builder.ui.component.account.withPermission
-import com.app.builder.ui.component.user.toUserItem
 import com.app.builder.ui.feature.account.AccountItem
+import com.app.builder.ui.feature.account.toPermissionItems
+import com.app.builder.ui.feature.account.withPermission
+import com.app.builder.ui.feature.user.toUserItem
 import com.app.builder.ui.store.Store
 
 /**
