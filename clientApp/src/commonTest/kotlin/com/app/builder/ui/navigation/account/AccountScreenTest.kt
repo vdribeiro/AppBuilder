@@ -128,7 +128,7 @@ class AccountScreenTest: TestCase() {
         store.send(action = AccountScreenAction.TogglePermission(permission = PermissionItem(id = PermissionType.ACCOUNT.name, read = false, write = false)))
         waitForIdle()
 
-        assertEquals(expected = store.state.savedAccount, actual = store.state.account)
+        assertEquals(expected = store.state.savedAccount, actual = store.state.item?.account)
         assertNull(actual = store.state.savedAccount?.deletedAt)
     }
 
@@ -144,9 +144,9 @@ class AccountScreenTest: TestCase() {
         onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.account.username)).assertIsEnabled().performTextReplacement(text = "newuser")
         onNodeWithTag(testTag = "${PermissionType.TASK.name}_write").assertIsEnabled()
         store.send(action = AccountScreenAction.TogglePermission(permission = PermissionItem(id = PermissionType.TASK.name, read = true, write = true)))
-        waitUntil { store.state.account?.permissions?.get(PermissionType.TASK) == Permission.WRITE }
+        waitUntil { store.state.item?.account?.permissions?.get(PermissionType.TASK) == Permission.WRITE }
         store.send(action = AccountScreenAction.TogglePermission(permission = PermissionItem(id = PermissionType.ACCOUNT.name, read = false, write = false)))
-        waitUntil { store.state.account?.permissions?.containsKey(PermissionType.ACCOUNT) == false }
+        waitUntil { store.state.item?.account?.permissions?.containsKey(PermissionType.ACCOUNT) == false }
         onNodeWithTag(testTag = "action_save").performClick()
         waitUntil { !store.state.editing }
 
@@ -167,7 +167,7 @@ class AccountScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
         store.send(action = AccountScreenAction.ChangeUsername(username = "newuser"))
-        waitUntil { store.state.account?.username == "newuser" }
+        waitUntil { store.state.item?.account?.username == "newuser" }
         ClientFlags.set { it.copy(http = false) }
         onNodeWithTag(testTag = "action_save").performClick()
         waitUntil(timeoutMillis = 10_000) { store.state.message == "account_unable_to_save" }
@@ -191,11 +191,11 @@ class AccountScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
         store.send(action = AccountScreenAction.ChangeUsername(username = "newuser"))
-        waitUntil { store.state.account?.username == "newuser" }
+        waitUntil { store.state.item?.account?.username == "newuser" }
         onNodeWithTag(testTag = "action_cancel").performClick()
         waitUntil { !store.state.editing }
 
-        assertEquals(expected = FakeData.account.username, actual = store.state.account?.username)
+        assertEquals(expected = FakeData.account.username, actual = store.state.item?.account?.username)
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
     }
 
@@ -238,10 +238,10 @@ class AccountScreenTest: TestCase() {
     fun toggleUnknownPermission() = runUITest {
         val [store, _] = setAccountScreen(useCases = storedUserUseCases())
 
-        waitUntil { store.state.account != null }
-        val account = store.state.account
+        waitUntil { store.state.item?.account != null }
+        val account = store.state.item?.account
         store.send(action = AccountScreenAction.TogglePermission(permission = PermissionItem(id = "UNKNOWN", name = "unknown", read = true, write = true)))
         waitForIdle()
-        assertEquals(expected = account, actual = store.state.account)
+        assertEquals(expected = account, actual = store.state.item?.account)
     }
 }

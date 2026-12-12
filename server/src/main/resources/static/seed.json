@@ -1,23 +1,27 @@
 {
   "users": [
     {
-      "uuid": "00000000-0000-4000-8000-000100000010",
+      "uuid": "5eed0000-0000-4000-8000-000100000001",
+      "modifiedAt": "2026-11-02T09:40:00Z",
       "name": "Adam NoAccount"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000100000012",
-      "name": "Richard Deleted",
-      "deletedAt": "2026-11-10T09:30:00Z"
+      "uuid": "5eed0000-0000-4000-8000-000100000002",
+      "modifiedAt": "2026-11-10T09:30:00Z",
+      "deletedAt": "2026-11-10T09:30:00Z",
+      "name": "Richard Deleted"
     }
   ],
   "registrations": [
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000005",
+        "uuid": "5eed0000-0000-4000-8000-000100000003",
+        "modifiedAt": "2026-11-02T09:05:00Z",
         "name": "John NoPermissions"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000005",
+        "userUuid": "5eed0000-0000-4000-8000-000100000003",
+        "modifiedAt": "2026-11-02T09:05:00Z",
         "username": "john",
         "permissions": {}
       },
@@ -25,11 +29,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000002",
+        "uuid": "5eed0000-0000-4000-8000-000100000004",
+        "modifiedAt": "2026-11-02T09:10:00Z",
         "name": "Jane Read"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000002",
+        "userUuid": "5eed0000-0000-4000-8000-000100000004",
+        "modifiedAt": "2026-11-02T09:10:00Z",
         "username": "jane",
         "permissions": {
           "CONFIG": "READ",
@@ -56,11 +62,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000007",
+        "uuid": "5eed0000-0000-4000-8000-000100000005",
+        "modifiedAt": "2026-11-02T09:15:00Z",
         "name": "Paul Links"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000007",
+        "userUuid": "5eed0000-0000-4000-8000-000100000005",
+        "modifiedAt": "2026-11-02T09:15:00Z",
         "username": "paul",
         "permissions": {
           "BUILDING_EQUIPMENT": "WRITE",
@@ -73,11 +81,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000001",
+        "uuid": "5eed0000-0000-4000-8000-000100000006",
+        "modifiedAt": "2026-11-02T09:00:00Z",
         "name": "Marcus Domains"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000001",
+        "userUuid": "5eed0000-0000-4000-8000-000100000006",
+        "modifiedAt": "2026-11-02T09:00:00Z",
         "username": "marcus",
         "permissions": {
           "USER": "WRITE",
@@ -93,11 +103,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000003",
+        "uuid": "5eed0000-0000-4000-8000-000100000007",
+        "modifiedAt": "2026-11-02T09:20:00Z",
         "name": "Kelly DomainsReadLinks"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000003",
+        "userUuid": "5eed0000-0000-4000-8000-000100000007",
+        "modifiedAt": "2026-11-02T09:20:00Z",
         "username": "kelly",
         "permissions": {
           "USER": "WRITE",
@@ -117,11 +129,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000004",
+        "uuid": "5eed0000-0000-4000-8000-000100000008",
+        "modifiedAt": "2026-11-02T09:25:00Z",
         "name": "Sofia LinksReadDomains"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000004",
+        "userUuid": "5eed0000-0000-4000-8000-000100000008",
+        "modifiedAt": "2026-11-02T09:25:00Z",
         "username": "sofia",
         "permissions": {
           "USER": "READ",
@@ -141,11 +155,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000013",
+        "uuid": "5eed0000-0000-4000-8000-000100000009",
+        "modifiedAt": "2026-11-02T09:30:00Z",
         "name": "Tom Mixed"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000013",
+        "userUuid": "5eed0000-0000-4000-8000-000100000009",
+        "modifiedAt": "2026-11-02T09:30:00Z",
         "username": "tom",
         "permissions": {
           "CONFIG": "READ",
@@ -166,11 +182,14 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000006",
+        "uuid": "5eed0000-0000-4000-8000-000100000010",
+        "modifiedAt": "2026-11-02T09:35:00Z",
         "name": "Laura Deactivated"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000006",
+        "userUuid": "5eed0000-0000-4000-8000-000100000010",
+        "modifiedAt": "2026-11-10T09:30:00Z",
+        "deletedAt": "2026-11-10T09:30:00Z",
         "username": "laura",
         "permissions": {
           "CONFIG": "READ",
@@ -187,19 +206,21 @@
           "BUILDING_MATERIAL": "READ",
           "BUILDING_USER": "READ",
           "EQUIPMENT_USER": "WRITE"
-        },
-        "deletedAt": "2026-11-10T09:30:00Z"
+        }
       },
       "password": "password"
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000009",
-        "name": "Mary DeletedDeactivated",
-        "deletedAt": "2026-11-10T09:30:00Z"
+        "uuid": "5eed0000-0000-4000-8000-000100000011",
+        "modifiedAt": "2026-11-10T09:30:00Z",
+        "deletedAt": "2026-11-10T09:30:00Z",
+        "name": "Mary DeletedDeactivated"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000009",
+        "userUuid": "5eed0000-0000-4000-8000-000100000011",
+        "modifiedAt": "2026-11-10T09:25:00Z",
+        "deletedAt": "2026-11-10T09:25:00Z",
         "username": "mary",
         "permissions": {
           "CONFIG": "READ",
@@ -219,18 +240,19 @@
           "BUILDING_MATERIAL": "READ",
           "BUILDING_USER": "READ",
           "EQUIPMENT_USER": "READ"
-        },
-        "deletedAt": "2026-11-10T09:30:00Z"
+        }
       },
       "password": "password"
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000014",
+        "uuid": "5eed0000-0000-4000-8000-000100000012",
+        "modifiedAt": "2026-11-27T08:00:00Z",
         "name": "Olivia PerfectPunches"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000014",
+        "userUuid": "5eed0000-0000-4000-8000-000100000012",
+        "modifiedAt": "2026-11-27T08:00:00Z",
         "username": "olivia",
         "permissions": {}
       },
@@ -238,11 +260,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000015",
+        "uuid": "5eed0000-0000-4000-8000-000100000013",
+        "modifiedAt": "2026-11-27T08:05:00Z",
         "name": "Liam ForgetsPunches"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000015",
+        "userUuid": "5eed0000-0000-4000-8000-000100000013",
+        "modifiedAt": "2026-11-27T08:05:00Z",
         "username": "liam",
         "permissions": {}
       },
@@ -250,11 +274,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000016",
+        "uuid": "5eed0000-0000-4000-8000-000100000014",
+        "modifiedAt": "2026-11-27T08:10:00Z",
         "name": "Emma LongShifts"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000016",
+        "userUuid": "5eed0000-0000-4000-8000-000100000014",
+        "modifiedAt": "2026-11-27T08:10:00Z",
         "username": "emma",
         "permissions": {}
       },
@@ -262,11 +288,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000017",
+        "uuid": "5eed0000-0000-4000-8000-000100000015",
+        "modifiedAt": "2026-11-27T08:15:00Z",
         "name": "Noah OngoingShift"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000017",
+        "userUuid": "5eed0000-0000-4000-8000-000100000015",
+        "modifiedAt": "2026-11-27T08:15:00Z",
         "username": "noah",
         "permissions": {}
       },
@@ -274,11 +302,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000018",
+        "uuid": "5eed0000-0000-4000-8000-000100000016",
+        "modifiedAt": "2026-11-27T08:20:00Z",
         "name": "Ava NightShifts"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000018",
+        "userUuid": "5eed0000-0000-4000-8000-000100000016",
+        "modifiedAt": "2026-11-27T08:20:00Z",
         "username": "ava",
         "permissions": {}
       },
@@ -286,11 +316,13 @@
     },
     {
       "user": {
-        "uuid": "00000000-0000-4000-8000-000100000019",
+        "uuid": "5eed0000-0000-4000-8000-000100000017",
+        "modifiedAt": "2026-11-27T08:25:00Z",
         "name": "Lucas DeletedPunches"
       },
       "account": {
-        "userUuid": "00000000-0000-4000-8000-000100000019",
+        "userUuid": "5eed0000-0000-4000-8000-000100000017",
+        "modifiedAt": "2026-11-27T08:25:00Z",
         "username": "lucas",
         "permissions": {}
       },
@@ -299,192 +331,224 @@
   ],
   "tasks": [
     {
-      "uuid": "00000000-0000-4000-8000-000200000001",
+      "uuid": "5eed0000-0000-4000-8000-000200000001",
+      "modifiedAt": "2026-11-13T07:45:00Z",
       "title": "Replace air filters",
       "description": "Scenario: open task with a title and a description.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000002",
+      "uuid": "5eed0000-0000-4000-8000-000200000002",
+      "modifiedAt": "2026-11-04T08:05:00Z",
       "title": "Inspect elevator 1",
       "description": "Scenario: completed task with a title and a description.",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000003",
+      "uuid": "5eed0000-0000-4000-8000-000200000003",
+      "modifiedAt": "2026-11-04T00:33:00Z",
       "title": "Order LED tubes (open, no description, no state)"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000004",
+      "uuid": "5eed0000-0000-4000-8000-000200000004",
+      "modifiedAt": "2026-11-04T07:44:00Z",
       "title": "Check the fire extinguishers (completed, no description)",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000005",
+      "uuid": "5eed0000-0000-4000-8000-000200000005",
+      "modifiedAt": "2026-11-04T14:55:00Z",
       "title": "Long title and description: quarterly maintenance round of the London headquarters, covering every floor, both parking levels, the roof and the plant rooms",
       "description": "Scenario: long title and a long description with line breaks.\n1. Walk every floor and note damaged ceiling tiles, leaks and broken light fixtures.\n2. Test the emergency lighting and the exit signs.\n3. Read the water, gas and electricity meters and compare them with last quarter.\n4. Check the roof drains before the rainy season.\n5. Report anything that needs a contractor.\nThis text is long on purpose so that it wraps over several lines in the list and in the detail screen and shows how each of them truncates it.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000006",
+      "uuid": "5eed0000-0000-4000-8000-000200000006",
+      "modifiedAt": "2026-11-04T21:06:00Z",
       "title": "Special characters: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #",
       "description": "Scenario: title and description with accents, other scripts, emoji and symbols: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000007",
+      "uuid": "5eed0000-0000-4000-8000-000200000007",
+      "modifiedAt": "2026-11-10T09:30:00Z",
       "deletedAt": "2026-11-10T09:30:00Z",
       "title": "Repaint the parking lines",
       "description": "Scenario: deleted open task.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000008",
+      "uuid": "5eed0000-0000-4000-8000-000200000008",
+      "modifiedAt": "2026-11-10T09:30:00Z",
       "deletedAt": "2026-11-10T09:30:00Z",
       "title": "Fix the leaking tap",
       "description": "Scenario: deleted completed task.",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000009",
+      "uuid": "5eed0000-0000-4000-8000-000200000009",
+      "modifiedAt": "2026-11-05T18:39:00Z",
       "title": "Duplicate title",
       "description": "Scenario: first of two open tasks with the same title.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000010",
+      "uuid": "5eed0000-0000-4000-8000-000200000010",
+      "modifiedAt": "2026-11-06T01:50:00Z",
       "title": "Duplicate title",
       "description": "Scenario: second of two tasks with the same title, this one completed.",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000011",
+      "uuid": "5eed0000-0000-4000-8000-000200000011",
+      "modifiedAt": "2026-11-06T08:01:00Z",
       "title": "Unbroken word",
       "description": "Scenario: description with a word that has no place to break: https://example.com/maintenance-report-maintenance-report-maintenance-report-maintenance-report-maintenance-report-maintenance-report-maintenance-report-maintenance-report-final.pdf",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000012",
-      "title": "lowercase title and leading number 2 sorting",
+      "uuid": "5eed0000-0000-4000-8000-000200000012",
+      "modifiedAt": "2026-11-06T15:12:00Z",
+      "title": "lowercase title",
       "description": "Scenario: title starting with a lowercase letter, to check the sort order next to capitalised titles.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000013",
+      "uuid": "5eed0000-0000-4000-8000-000200000013",
+      "modifiedAt": "2026-11-06T22:23:00Z",
       "title": "Routine inspection 01",
       "description": "Scenario: bulk row 1 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000014",
+      "uuid": "5eed0000-0000-4000-8000-000200000014",
+      "modifiedAt": "2026-11-07T05:34:00Z",
       "title": "Routine inspection 02",
       "description": "Scenario: bulk row 2 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000015",
+      "uuid": "5eed0000-0000-4000-8000-000200000015",
+      "modifiedAt": "2026-11-07T12:45:00Z",
       "title": "Routine inspection 03",
       "description": "Scenario: bulk row 3 of 20, for list scrolling, search and count.",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000016",
+      "uuid": "5eed0000-0000-4000-8000-000200000016",
+      "modifiedAt": "2026-11-07T19:56:00Z",
       "title": "Routine inspection 04",
       "description": "Scenario: bulk row 4 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000017",
+      "uuid": "5eed0000-0000-4000-8000-000200000017",
+      "modifiedAt": "2026-11-08T02:07:00Z",
       "title": "Routine inspection 05",
       "description": "Scenario: bulk row 5 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000018",
+      "uuid": "5eed0000-0000-4000-8000-000200000018",
+      "modifiedAt": "2026-11-08T09:18:00Z",
       "title": "Routine inspection 06",
       "description": "Scenario: bulk row 6 of 20, for list scrolling, search and count.",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000019",
+      "uuid": "5eed0000-0000-4000-8000-000200000019",
+      "modifiedAt": "2026-11-08T16:29:00Z",
       "title": "Routine inspection 07",
       "description": "Scenario: bulk row 7 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000020",
+      "uuid": "5eed0000-0000-4000-8000-000200000020",
+      "modifiedAt": "2026-11-08T23:40:00Z",
       "title": "Routine inspection 08",
       "description": "Scenario: bulk row 8 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000021",
+      "uuid": "5eed0000-0000-4000-8000-000200000021",
+      "modifiedAt": "2026-11-09T06:51:00Z",
       "title": "Routine inspection 09",
       "description": "Scenario: bulk row 9 of 20, for list scrolling, search and count.",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000022",
+      "uuid": "5eed0000-0000-4000-8000-000200000022",
+      "modifiedAt": "2026-11-09T13:02:00Z",
       "title": "Routine inspection 10",
       "description": "Scenario: bulk row 10 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000023",
+      "uuid": "5eed0000-0000-4000-8000-000200000023",
+      "modifiedAt": "2026-11-09T20:13:00Z",
       "title": "Routine inspection 11",
       "description": "Scenario: bulk row 11 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000024",
+      "uuid": "5eed0000-0000-4000-8000-000200000024",
+      "modifiedAt": "2026-11-10T03:24:00Z",
       "title": "Routine inspection 12",
       "description": "Scenario: bulk row 12 of 20, for list scrolling, search and count.",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000025",
+      "uuid": "5eed0000-0000-4000-8000-000200000025",
+      "modifiedAt": "2026-11-10T10:35:00Z",
       "title": "Routine inspection 13",
       "description": "Scenario: bulk row 13 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000026",
+      "uuid": "5eed0000-0000-4000-8000-000200000026",
+      "modifiedAt": "2026-11-10T17:46:00Z",
       "title": "Routine inspection 14",
       "description": "Scenario: bulk row 14 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000027",
+      "uuid": "5eed0000-0000-4000-8000-000200000027",
+      "modifiedAt": "2026-11-11T00:57:00Z",
       "title": "Routine inspection 15",
       "description": "Scenario: bulk row 15 of 20, for list scrolling, search and count.",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000028",
+      "uuid": "5eed0000-0000-4000-8000-000200000028",
+      "modifiedAt": "2026-11-11T07:08:00Z",
       "title": "Routine inspection 16",
       "description": "Scenario: bulk row 16 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000029",
+      "uuid": "5eed0000-0000-4000-8000-000200000029",
+      "modifiedAt": "2026-11-11T14:19:00Z",
       "title": "Routine inspection 17",
       "description": "Scenario: bulk row 17 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000030",
+      "uuid": "5eed0000-0000-4000-8000-000200000030",
+      "modifiedAt": "2026-11-11T21:30:00Z",
       "title": "Routine inspection 18",
       "description": "Scenario: bulk row 18 of 20, for list scrolling, search and count.",
       "state": "COMPLETE"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000031",
+      "uuid": "5eed0000-0000-4000-8000-000200000031",
+      "modifiedAt": "2026-11-12T04:41:00Z",
       "title": "Routine inspection 19",
       "description": "Scenario: bulk row 19 of 20, for list scrolling, search and count.",
       "state": "TODO"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000200000032",
+      "uuid": "5eed0000-0000-4000-8000-000200000032",
+      "modifiedAt": "2026-11-12T11:52:00Z",
       "title": "Routine inspection 20",
       "description": "Scenario: bulk row 20 of 20, for list scrolling, search and count.",
       "state": "TODO"
@@ -492,502 +556,575 @@
   ],
   "timePunches": [
     {
-      "uuid": "00000000-0000-4000-8000-001300000001",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000001",
+      "modifiedAt": "2026-12-07T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-07T09:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000001"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000001"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000002",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000002",
+      "modifiedAt": "2026-12-07T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-07T13:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000002"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000002"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000003",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000003",
+      "modifiedAt": "2026-12-07T14:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-07T14:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000003"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000003"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000004",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000004",
+      "modifiedAt": "2026-12-07T18:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-07T18:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000004"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000004"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000005",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000005",
+      "modifiedAt": "2026-12-08T08:58:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-08T08:58:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000005"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000005"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000006",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000006",
+      "modifiedAt": "2026-12-08T13:02:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-08T13:02:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000006"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000006"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000007",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000007",
+      "modifiedAt": "2026-12-08T14:01:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-08T14:01:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000007"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000007"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000008",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000008",
+      "modifiedAt": "2026-12-08T17:59:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-08T17:59:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000008"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000008"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000009",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000009",
+      "modifiedAt": "2026-12-09T09:03:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-09T09:03:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000009"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000009"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000010",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000010",
+      "modifiedAt": "2026-12-09T12:57:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-09T12:57:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000010"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000010"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000011",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000011",
+      "modifiedAt": "2026-12-09T13:58:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-09T13:58:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000011"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000011"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000012",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000012",
+      "modifiedAt": "2026-12-09T18:02:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-09T18:02:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000012"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000012"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000013",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000013",
+      "modifiedAt": "2026-12-10T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-10T09:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000013"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000013"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000014",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000014",
+      "modifiedAt": "2026-12-10T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-10T13:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000014"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000014"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000015",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000015",
+      "modifiedAt": "2026-12-10T14:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-10T14:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000015"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000015"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000016",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001300000016",
+      "modifiedAt": "2026-12-10T18:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "time": "2026-12-10T18:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000016"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000016"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000017",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000017",
+      "modifiedAt": "2026-12-07T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-07T09:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000018",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000018",
+      "modifiedAt": "2026-12-07T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-07T13:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000019",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000019",
+      "modifiedAt": "2026-12-07T14:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-07T14:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000020",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000020",
+      "modifiedAt": "2026-12-07T18:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-07T18:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000021",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000021",
+      "modifiedAt": "2026-12-08T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-08T09:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000022",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000022",
+      "modifiedAt": "2026-12-08T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-08T13:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000023",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000023",
+      "modifiedAt": "2026-12-08T14:05:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-08T14:05:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000024",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000024",
+      "modifiedAt": "2026-12-09T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-09T09:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000025",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000025",
+      "modifiedAt": "2026-12-09T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-09T13:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000026",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000026",
+      "modifiedAt": "2026-12-09T14:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-09T14:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000027",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000027",
+      "modifiedAt": "2026-12-09T18:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-09T18:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000028",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000028",
+      "modifiedAt": "2026-12-10T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-10T09:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000029",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000029",
+      "modifiedAt": "2026-12-10T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-10T13:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000030",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000030",
+      "modifiedAt": "2026-12-10T14:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-10T14:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000031",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000031",
+      "modifiedAt": "2026-12-10T18:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-10T18:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000032",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "uuid": "5eed0000-0000-4000-8000-001300000032",
+      "modifiedAt": "2026-12-11T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "time": "2026-12-11T09:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000033",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000033",
+      "modifiedAt": "2026-12-07T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-07T09:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000017"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000017"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000034",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000034",
+      "modifiedAt": "2026-12-07T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-07T13:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000018"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000018"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000035",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000035",
+      "modifiedAt": "2026-12-07T14:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-07T14:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000019"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000019"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000036",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000036",
+      "modifiedAt": "2026-12-07T18:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-07T18:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000020"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000020"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000037",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000037",
+      "modifiedAt": "2026-12-08T08:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-08T08:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000021"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000021"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000038",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000038",
+      "modifiedAt": "2026-12-08T19:30:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-08T19:30:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000022"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000022"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000039",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000039",
+      "modifiedAt": "2026-12-09T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-09T09:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000023"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000023"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000040",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000040",
+      "modifiedAt": "2026-12-09T17:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-09T17:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000024"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000024"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000041",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000041",
+      "modifiedAt": "2026-12-10T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-10T09:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000025"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000025"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000042",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001300000042",
+      "modifiedAt": "2026-12-10T17:01:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "time": "2026-12-10T17:01:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000026"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000026"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000043",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001300000043",
+      "modifiedAt": "2026-12-10T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "time": "2026-12-10T09:00:00Z",
       "source": "MANUAL",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000027"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000027"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000044",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001300000044",
+      "modifiedAt": "2026-12-10T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "time": "2026-12-10T13:00:00Z",
       "source": "MANUAL",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000028"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000028"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000045",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001300000045",
+      "modifiedAt": "2026-12-10T14:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "time": "2026-12-10T14:00:00Z",
       "source": "MANUAL",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000029"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000029"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000046",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001300000046",
+      "modifiedAt": "2026-12-10T18:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "time": "2026-12-10T18:00:00Z",
       "source": "MANUAL",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000030"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000030"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000047",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001300000047",
+      "modifiedAt": "2026-12-11T08:30:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "time": "2026-12-11T08:30:00Z",
       "source": "MANUAL",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000031"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000031"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000048",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001300000048",
+      "modifiedAt": "2026-11-30T22:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "time": "2026-11-30T22:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000032"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000032"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000049",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001300000049",
+      "modifiedAt": "2026-12-01T06:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "time": "2026-12-01T06:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000033"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000033"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000050",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001300000050",
+      "modifiedAt": "2026-12-07T22:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "time": "2026-12-07T22:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000034"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000034"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000051",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001300000051",
+      "modifiedAt": "2026-12-08T06:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "time": "2026-12-08T06:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000035"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000035"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000052",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001300000052",
+      "modifiedAt": "2026-12-08T22:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "time": "2026-12-08T22:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000036"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000036"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000053",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001300000053",
+      "modifiedAt": "2026-12-09T06:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "time": "2026-12-09T06:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000037"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000037"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000054",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001300000054",
+      "modifiedAt": "2026-12-09T23:30:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "time": "2026-12-09T23:30:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000038"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000038"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000055",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001300000055",
+      "modifiedAt": "2026-12-10T05:15:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "time": "2026-12-10T05:15:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000039"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000039"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000056",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001300000056",
+      "modifiedAt": "2026-12-07T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "time": "2026-12-07T09:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000040"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000040"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000057",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001300000057",
+      "modifiedAt": "2026-12-07T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "time": "2026-12-07T13:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000041"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000041"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000058",
-      "deletedAt": "2026-12-07T13:02:30Z",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001300000058",
+      "modifiedAt": "2026-12-08T10:00:00Z",
+      "deletedAt": "2026-12-08T10:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "time": "2026-12-07T13:02:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000042"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000042"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000059",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001300000059",
+      "modifiedAt": "2026-12-07T14:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "time": "2026-12-07T14:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000043"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000043"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000060",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001300000060",
+      "modifiedAt": "2026-12-07T18:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "time": "2026-12-07T18:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000044"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000044"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000061",
-      "deletedAt": "2026-12-08T09:00:30Z",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001300000061",
+      "modifiedAt": "2026-12-09T10:00:00Z",
+      "deletedAt": "2026-12-09T10:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "time": "2026-12-08T09:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000062",
-      "deletedAt": "2026-12-08T13:00:30Z",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001300000062",
+      "modifiedAt": "2026-12-09T10:00:00Z",
+      "deletedAt": "2026-12-09T10:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "time": "2026-12-08T13:00:00Z",
       "source": "MANUAL"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000063",
-      "userUuid": "00000000-0000-4000-8000-000100000005",
+      "uuid": "5eed0000-0000-4000-8000-001300000063",
+      "modifiedAt": "2026-12-09T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000003",
       "time": "2026-12-09T09:00:00Z",
       "source": "MANUAL",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000045"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000045"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000064",
-      "userUuid": "00000000-0000-4000-8000-000100000005",
+      "uuid": "5eed0000-0000-4000-8000-001300000064",
+      "modifiedAt": "2026-12-09T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000003",
       "time": "2026-12-09T13:00:00Z",
       "source": "MANUAL",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000046"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000046"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000065",
-      "userUuid": "00000000-0000-4000-8000-000100000001",
+      "uuid": "5eed0000-0000-4000-8000-001300000065",
+      "modifiedAt": "2026-12-09T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006",
       "time": "2026-12-09T09:00:00Z",
       "source": "MANUAL",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000047"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000047"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000066",
-      "userUuid": "00000000-0000-4000-8000-000100000001",
+      "uuid": "5eed0000-0000-4000-8000-001300000066",
+      "modifiedAt": "2026-12-09T12:30:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006",
       "time": "2026-12-09T12:30:00Z",
       "source": "MANUAL",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000048"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000048"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000067",
-      "userUuid": "00000000-0000-4000-8000-000100000003",
+      "uuid": "5eed0000-0000-4000-8000-001300000067",
+      "modifiedAt": "2026-12-09T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007",
       "time": "2026-12-09T13:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000049"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000049"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000068",
-      "userUuid": "00000000-0000-4000-8000-000100000003",
+      "uuid": "5eed0000-0000-4000-8000-001300000068",
+      "modifiedAt": "2026-12-09T17:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007",
       "time": "2026-12-09T17:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000050"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000050"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000069",
-      "userUuid": "00000000-0000-4000-8000-000100000006",
-      "time": "2026-11-02T09:00:00Z",
+      "uuid": "5eed0000-0000-4000-8000-001300000069",
+      "modifiedAt": "2026-11-03T09:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000010",
+      "time": "2026-11-03T09:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000051"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000051"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000070",
-      "userUuid": "00000000-0000-4000-8000-000100000006",
-      "time": "2026-11-02T13:00:00Z",
+      "uuid": "5eed0000-0000-4000-8000-001300000070",
+      "modifiedAt": "2026-11-03T13:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000010",
+      "time": "2026-11-03T13:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000052"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000052"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000071",
-      "userUuid": "00000000-0000-4000-8000-000100000009",
-      "time": "2026-11-02T22:00:00Z",
+      "uuid": "5eed0000-0000-4000-8000-001300000071",
+      "modifiedAt": "2026-11-03T22:00:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000011",
+      "time": "2026-11-03T22:00:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000053"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000053"
     },
     {
-      "uuid": "00000000-0000-4000-8000-001300000072",
-      "userUuid": "00000000-0000-4000-8000-000100000009",
-      "time": "2026-11-03T05:30:00Z",
+      "uuid": "5eed0000-0000-4000-8000-001300000072",
+      "modifiedAt": "2026-11-04T05:30:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000011",
+      "time": "2026-11-04T05:30:00Z",
       "source": "NFC",
-      "deviceLocationUuid": "00000000-0000-4000-8000-001400000054"
+      "deviceLocationUuid": "5eed0000-0000-4000-8000-001400000054"
     }
   ],
   "deviceLocations": [
     {
-      "uuid": "00000000-0000-4000-8000-001400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000001",
+      "modifiedAt": "2026-12-07T08:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-07T08:59:55Z",
-      "deviceTime": "2026-12-07T08:59:57Z",
+      "deviceTime": "2026-12-07T08:59:58Z",
       "latitude": 51.52065,
       "longitude": -0.08705,
       "altitude": 21.0,
@@ -996,11 +1133,12 @@
       "speed": 0.2
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000002",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000002",
+      "modifiedAt": "2026-12-07T12:59:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-07T12:59:55Z",
-      "deviceTime": "2026-12-07T12:59:58Z",
+      "deviceTime": "2026-12-07T12:59:57Z",
       "latitude": 51.52085,
       "longitude": -0.08725,
       "altitude": 22.0,
@@ -1009,11 +1147,12 @@
       "speed": 0.4
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000003",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000003",
+      "modifiedAt": "2026-12-07T13:59:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-07T13:59:55Z",
-      "deviceTime": "2026-12-07T13:59:59Z",
+      "deviceTime": "2026-12-07T13:59:56Z",
       "latitude": 51.5205,
       "longitude": -0.0869,
       "altitude": 23.0,
@@ -1022,11 +1161,12 @@
       "speed": 0.6
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000004",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000004",
+      "modifiedAt": "2026-12-07T17:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-07T17:59:55Z",
-      "deviceTime": "2026-12-07T17:59:56Z",
+      "deviceTime": "2026-12-07T17:59:59Z",
       "latitude": 51.5207,
       "longitude": -0.0871,
       "altitude": 24.0,
@@ -1035,11 +1175,12 @@
       "speed": 0.8
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000005",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000005",
+      "modifiedAt": "2026-12-08T08:57:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-08T08:57:55Z",
-      "deviceTime": "2026-12-08T08:57:57Z",
+      "deviceTime": "2026-12-08T08:57:58Z",
       "latitude": 51.5209,
       "longitude": -0.0873,
       "altitude": 25.0,
@@ -1048,11 +1189,12 @@
       "speed": 0.0
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000006",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000006",
+      "modifiedAt": "2026-12-08T13:01:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-08T13:01:55Z",
-      "deviceTime": "2026-12-08T13:01:58Z",
+      "deviceTime": "2026-12-08T13:01:57Z",
       "latitude": 51.52055,
       "longitude": -0.08695,
       "altitude": 26.0,
@@ -1061,11 +1203,12 @@
       "speed": 0.2
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000007",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000007",
+      "modifiedAt": "2026-12-08T14:00:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-08T14:00:55Z",
-      "deviceTime": "2026-12-08T14:00:59Z",
+      "deviceTime": "2026-12-08T14:00:56Z",
       "latitude": 51.52075,
       "longitude": -0.08715,
       "altitude": 27.0,
@@ -1074,11 +1217,12 @@
       "speed": 0.4
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000008",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000008",
+      "modifiedAt": "2026-12-08T17:58:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-08T17:58:55Z",
-      "deviceTime": "2026-12-08T17:58:56Z",
+      "deviceTime": "2026-12-08T17:58:59Z",
       "latitude": 51.52095,
       "longitude": -0.08735,
       "altitude": 28.0,
@@ -1087,11 +1231,12 @@
       "speed": 0.6
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000009",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000009",
+      "modifiedAt": "2026-12-09T09:02:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-09T09:02:55Z",
-      "deviceTime": "2026-12-09T09:02:57Z",
+      "deviceTime": "2026-12-09T09:02:58Z",
       "latitude": 51.5206,
       "longitude": -0.087,
       "altitude": 29.0,
@@ -1100,11 +1245,12 @@
       "speed": 0.8
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000010",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000010",
+      "modifiedAt": "2026-12-09T12:56:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-09T12:56:55Z",
-      "deviceTime": "2026-12-09T12:56:58Z",
+      "deviceTime": "2026-12-09T12:56:57Z",
       "latitude": 51.5208,
       "longitude": -0.0872,
       "altitude": 30.0,
@@ -1113,11 +1259,12 @@
       "speed": 0.0
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000011",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000011",
+      "modifiedAt": "2026-12-09T13:57:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-09T13:57:55Z",
-      "deviceTime": "2026-12-09T13:57:59Z",
+      "deviceTime": "2026-12-09T13:57:56Z",
       "latitude": 51.52045,
       "longitude": -0.08685,
       "altitude": 31.0,
@@ -1126,11 +1273,12 @@
       "speed": 0.2
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000012",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000012",
+      "modifiedAt": "2026-12-09T18:01:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-09T18:01:55Z",
-      "deviceTime": "2026-12-09T18:01:56Z",
+      "deviceTime": "2026-12-09T18:01:59Z",
       "latitude": 51.52065,
       "longitude": -0.08705,
       "altitude": 32.0,
@@ -1139,11 +1287,12 @@
       "speed": 0.4
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000013",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000013",
+      "modifiedAt": "2026-12-10T08:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-10T08:59:55Z",
-      "deviceTime": "2026-12-10T08:59:57Z",
+      "deviceTime": "2026-12-10T08:59:58Z",
       "latitude": 51.52085,
       "longitude": -0.08725,
       "altitude": 33.0,
@@ -1152,11 +1301,12 @@
       "speed": 0.6
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000014",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000014",
+      "modifiedAt": "2026-12-10T12:59:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-10T12:59:55Z",
-      "deviceTime": "2026-12-10T12:59:58Z",
+      "deviceTime": "2026-12-10T12:59:57Z",
       "latitude": 51.5205,
       "longitude": -0.0869,
       "altitude": 34.0,
@@ -1165,11 +1315,12 @@
       "speed": 0.8
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000015",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000015",
+      "modifiedAt": "2026-12-10T13:59:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-10T13:59:55Z",
-      "deviceTime": "2026-12-10T13:59:59Z",
+      "deviceTime": "2026-12-10T13:59:56Z",
       "latitude": 51.5207,
       "longitude": -0.0871,
       "altitude": 20.0,
@@ -1178,11 +1329,12 @@
       "speed": 0.0
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000016",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "uuid": "5eed0000-0000-4000-8000-001400000016",
+      "modifiedAt": "2026-12-10T17:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
       "provider": "gps",
       "fixTime": "2026-12-10T17:59:55Z",
-      "deviceTime": "2026-12-10T17:59:56Z",
+      "deviceTime": "2026-12-10T17:59:59Z",
       "latitude": 51.5209,
       "longitude": -0.0873,
       "altitude": 21.0,
@@ -1191,11 +1343,12 @@
       "speed": 0.2
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000017",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000017",
+      "modifiedAt": "2026-12-07T08:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-07T08:59:55Z",
-      "deviceTime": "2026-12-07T08:59:57Z",
+      "deviceTime": "2026-12-07T08:59:58Z",
       "latitude": 51.52055,
       "longitude": -0.08695,
       "altitude": 22.0,
@@ -1204,11 +1357,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000018",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000018",
+      "modifiedAt": "2026-12-07T12:59:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-07T12:59:55Z",
-      "deviceTime": "2026-12-07T12:59:58Z",
+      "deviceTime": "2026-12-07T12:59:57Z",
       "latitude": 51.52075,
       "longitude": -0.08715,
       "altitude": 23.0,
@@ -1217,11 +1371,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000019",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000019",
+      "modifiedAt": "2026-12-07T13:59:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-07T13:59:55Z",
-      "deviceTime": "2026-12-07T13:59:59Z",
+      "deviceTime": "2026-12-07T13:59:56Z",
       "latitude": 51.52095,
       "longitude": -0.08735,
       "altitude": 24.0,
@@ -1230,11 +1385,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000020",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000020",
+      "modifiedAt": "2026-12-07T17:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-07T17:59:55Z",
-      "deviceTime": "2026-12-07T17:59:56Z",
+      "deviceTime": "2026-12-07T17:59:59Z",
       "latitude": 51.5206,
       "longitude": -0.087,
       "altitude": 25.0,
@@ -1243,11 +1399,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000021",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000021",
+      "modifiedAt": "2026-12-08T07:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-08T07:59:55Z",
-      "deviceTime": "2026-12-08T07:59:57Z",
+      "deviceTime": "2026-12-08T07:59:58Z",
       "latitude": 51.5208,
       "longitude": -0.0872,
       "altitude": 26.0,
@@ -1256,11 +1413,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000022",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000022",
+      "modifiedAt": "2026-12-08T19:29:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-08T19:29:55Z",
-      "deviceTime": "2026-12-08T19:29:58Z",
+      "deviceTime": "2026-12-08T19:29:57Z",
       "latitude": 51.52045,
       "longitude": -0.08685,
       "altitude": 27.0,
@@ -1269,11 +1427,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000023",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000023",
+      "modifiedAt": "2026-12-09T08:59:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-09T08:59:55Z",
-      "deviceTime": "2026-12-09T08:59:59Z",
+      "deviceTime": "2026-12-09T08:59:56Z",
       "latitude": 51.52065,
       "longitude": -0.08705,
       "altitude": 28.0,
@@ -1282,11 +1441,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000024",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000024",
+      "modifiedAt": "2026-12-09T16:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-09T16:59:55Z",
-      "deviceTime": "2026-12-09T16:59:56Z",
+      "deviceTime": "2026-12-09T16:59:59Z",
       "latitude": 51.52085,
       "longitude": -0.08725,
       "altitude": 29.0,
@@ -1295,11 +1455,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000025",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000025",
+      "modifiedAt": "2026-12-10T08:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-10T08:59:55Z",
-      "deviceTime": "2026-12-10T08:59:57Z",
+      "deviceTime": "2026-12-10T08:59:58Z",
       "latitude": 51.5205,
       "longitude": -0.0869,
       "altitude": 30.0,
@@ -1308,11 +1469,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000026",
-      "userUuid": "00000000-0000-4000-8000-000100000016",
+      "uuid": "5eed0000-0000-4000-8000-001400000026",
+      "modifiedAt": "2026-12-10T17:00:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014",
       "provider": "fused",
       "fixTime": "2026-12-10T17:00:55Z",
-      "deviceTime": "2026-12-10T17:00:58Z",
+      "deviceTime": "2026-12-10T17:00:57Z",
       "latitude": 53.4631,
       "longitude": -2.2913,
       "altitude": 31.0,
@@ -1321,11 +1483,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000027",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001400000027",
+      "modifiedAt": "2026-12-10T08:59:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "provider": "network",
       "fixTime": "2026-12-10T08:59:55Z",
-      "deviceTime": "2026-12-10T08:59:59Z",
+      "deviceTime": "2026-12-10T08:59:56Z",
       "latitude": 51.5209,
       "longitude": -0.0873,
       "altitude": null,
@@ -1334,11 +1497,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000028",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001400000028",
+      "modifiedAt": "2026-12-10T12:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "provider": "network",
       "fixTime": "2026-12-10T12:59:55Z",
-      "deviceTime": "2026-12-10T12:59:56Z",
+      "deviceTime": "2026-12-10T12:59:59Z",
       "latitude": 51.52055,
       "longitude": -0.08695,
       "altitude": null,
@@ -1347,11 +1511,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000029",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001400000029",
+      "modifiedAt": "2026-12-10T13:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "provider": "network",
       "fixTime": "2026-12-10T13:59:55Z",
-      "deviceTime": "2026-12-10T13:59:57Z",
+      "deviceTime": "2026-12-10T13:59:58Z",
       "latitude": 51.52075,
       "longitude": -0.08715,
       "altitude": null,
@@ -1360,11 +1525,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000030",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001400000030",
+      "modifiedAt": "2026-12-10T17:59:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "provider": "network",
       "fixTime": "2026-12-10T17:59:55Z",
-      "deviceTime": "2026-12-10T17:59:58Z",
+      "deviceTime": "2026-12-10T17:59:57Z",
       "latitude": 51.52095,
       "longitude": -0.08735,
       "altitude": null,
@@ -1373,11 +1539,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000031",
-      "userUuid": "00000000-0000-4000-8000-000100000017",
+      "uuid": "5eed0000-0000-4000-8000-001400000031",
+      "modifiedAt": "2026-12-11T08:29:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015",
       "provider": "network",
       "fixTime": "2026-12-11T08:29:55Z",
-      "deviceTime": "2026-12-11T08:29:59Z",
+      "deviceTime": "2026-12-11T08:29:56Z",
       "latitude": 51.5206,
       "longitude": -0.087,
       "altitude": null,
@@ -1386,11 +1553,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000032",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001400000032",
+      "modifiedAt": "2026-11-30T21:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "provider": "gps",
       "fixTime": "2026-11-30T21:59:55Z",
-      "deviceTime": "2026-11-30T21:59:56Z",
+      "deviceTime": "2026-11-30T21:59:59Z",
       "latitude": 51.5208,
       "longitude": -0.0872,
       "altitude": 22.0,
@@ -1399,11 +1567,12 @@
       "speed": 0.4
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000033",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001400000033",
+      "modifiedAt": "2026-12-01T05:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "provider": "gps",
       "fixTime": "2026-12-01T05:59:55Z",
-      "deviceTime": "2026-12-01T05:59:57Z",
+      "deviceTime": "2026-12-01T05:59:58Z",
       "latitude": 51.52045,
       "longitude": -0.08685,
       "altitude": 23.0,
@@ -1412,11 +1581,12 @@
       "speed": 0.6
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000034",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001400000034",
+      "modifiedAt": "2026-12-07T21:59:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "provider": "gps",
       "fixTime": "2026-12-07T21:59:55Z",
-      "deviceTime": "2026-12-07T21:59:58Z",
+      "deviceTime": "2026-12-07T21:59:57Z",
       "latitude": 51.52065,
       "longitude": -0.08705,
       "altitude": 24.0,
@@ -1425,11 +1595,12 @@
       "speed": 0.8
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000035",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001400000035",
+      "modifiedAt": "2026-12-08T05:59:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "provider": "gps",
       "fixTime": "2026-12-08T05:59:55Z",
-      "deviceTime": "2026-12-08T05:59:59Z",
+      "deviceTime": "2026-12-08T05:59:56Z",
       "latitude": 51.52085,
       "longitude": -0.08725,
       "altitude": 25.0,
@@ -1438,11 +1609,12 @@
       "speed": 0.0
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000036",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001400000036",
+      "modifiedAt": "2026-12-08T21:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "provider": "gps",
       "fixTime": "2026-12-08T21:59:55Z",
-      "deviceTime": "2026-12-08T21:59:56Z",
+      "deviceTime": "2026-12-08T21:59:59Z",
       "latitude": 51.5205,
       "longitude": -0.0869,
       "altitude": 26.0,
@@ -1451,11 +1623,12 @@
       "speed": 0.2
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000037",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001400000037",
+      "modifiedAt": "2026-12-09T05:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "provider": "gps",
       "fixTime": "2026-12-09T05:59:55Z",
-      "deviceTime": "2026-12-09T05:59:57Z",
+      "deviceTime": "2026-12-09T05:59:58Z",
       "latitude": 51.5207,
       "longitude": -0.0871,
       "altitude": 27.0,
@@ -1464,11 +1637,12 @@
       "speed": 0.4
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000038",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001400000038",
+      "modifiedAt": "2026-12-09T23:29:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "provider": "gps",
       "fixTime": "2026-12-09T23:29:55Z",
-      "deviceTime": "2026-12-09T23:29:58Z",
+      "deviceTime": "2026-12-09T23:29:57Z",
       "latitude": 51.5209,
       "longitude": -0.0873,
       "altitude": 28.0,
@@ -1477,11 +1651,12 @@
       "speed": 0.6
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000039",
-      "userUuid": "00000000-0000-4000-8000-000100000018",
+      "uuid": "5eed0000-0000-4000-8000-001400000039",
+      "modifiedAt": "2026-12-10T05:14:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016",
       "provider": "gps",
       "fixTime": "2026-12-10T05:14:55Z",
-      "deviceTime": "2026-12-10T05:14:59Z",
+      "deviceTime": "2026-12-10T05:14:56Z",
       "latitude": 51.52055,
       "longitude": -0.08695,
       "altitude": 29.0,
@@ -1490,11 +1665,12 @@
       "speed": 0.8
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000040",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001400000040",
+      "modifiedAt": "2026-12-07T08:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "provider": "gps",
       "fixTime": "2026-12-07T08:59:55Z",
-      "deviceTime": "2026-12-07T08:59:56Z",
+      "deviceTime": "2026-12-07T08:59:59Z",
       "latitude": 51.52075,
       "longitude": -0.08715,
       "altitude": 30.0,
@@ -1503,11 +1679,12 @@
       "speed": 0.0
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000041",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001400000041",
+      "modifiedAt": "2026-12-07T12:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "provider": "gps",
       "fixTime": "2026-12-07T12:59:55Z",
-      "deviceTime": "2026-12-07T12:59:57Z",
+      "deviceTime": "2026-12-07T12:59:58Z",
       "latitude": 51.52095,
       "longitude": -0.08735,
       "altitude": 31.0,
@@ -1516,11 +1693,12 @@
       "speed": 0.2
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000042",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001400000042",
+      "modifiedAt": "2026-12-07T13:01:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "provider": "gps",
       "fixTime": "2026-12-07T13:01:55Z",
-      "deviceTime": "2026-12-07T13:01:58Z",
+      "deviceTime": "2026-12-07T13:01:57Z",
       "latitude": 51.5206,
       "longitude": -0.087,
       "altitude": 32.0,
@@ -1529,11 +1707,12 @@
       "speed": 0.4
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000043",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001400000043",
+      "modifiedAt": "2026-12-07T13:59:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "provider": "gps",
       "fixTime": "2026-12-07T13:59:55Z",
-      "deviceTime": "2026-12-07T13:59:59Z",
+      "deviceTime": "2026-12-07T13:59:56Z",
       "latitude": 51.5208,
       "longitude": -0.0872,
       "altitude": 33.0,
@@ -1542,12 +1721,13 @@
       "speed": 0.6
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000044",
-      "deletedAt": "2026-12-07T18:00:45Z",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "uuid": "5eed0000-0000-4000-8000-001400000044",
+      "modifiedAt": "2026-12-08T10:05:00Z",
+      "deletedAt": "2026-12-08T10:05:00Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "provider": "gps",
       "fixTime": "2026-12-07T17:59:55Z",
-      "deviceTime": "2026-12-07T17:59:56Z",
+      "deviceTime": "2026-12-07T17:59:59Z",
       "latitude": 51.52045,
       "longitude": -0.08685,
       "altitude": 34.0,
@@ -1556,11 +1736,12 @@
       "speed": 0.8
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000045",
-      "userUuid": "00000000-0000-4000-8000-000100000005",
+      "uuid": "5eed0000-0000-4000-8000-001400000045",
+      "modifiedAt": "2026-12-09T08:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000003",
       "provider": "network",
       "fixTime": "2026-12-09T08:59:55Z",
-      "deviceTime": "2026-12-09T08:59:57Z",
+      "deviceTime": "2026-12-09T08:59:58Z",
       "latitude": 51.52065,
       "longitude": -0.08705,
       "altitude": null,
@@ -1569,11 +1750,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000046",
-      "userUuid": "00000000-0000-4000-8000-000100000005",
+      "uuid": "5eed0000-0000-4000-8000-001400000046",
+      "modifiedAt": "2026-12-09T12:59:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000003",
       "provider": "network",
       "fixTime": "2026-12-09T12:59:55Z",
-      "deviceTime": "2026-12-09T12:59:58Z",
+      "deviceTime": "2026-12-09T12:59:57Z",
       "latitude": 51.52085,
       "longitude": -0.08725,
       "altitude": null,
@@ -1582,11 +1764,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000047",
-      "userUuid": "00000000-0000-4000-8000-000100000001",
+      "uuid": "5eed0000-0000-4000-8000-001400000047",
+      "modifiedAt": "2026-12-09T08:59:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006",
       "provider": "fused",
       "fixTime": "2026-12-09T08:59:55Z",
-      "deviceTime": "2026-12-09T08:59:59Z",
+      "deviceTime": "2026-12-09T08:59:56Z",
       "latitude": 51.5205,
       "longitude": -0.0869,
       "altitude": 22.0,
@@ -1595,11 +1778,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000048",
-      "userUuid": "00000000-0000-4000-8000-000100000001",
+      "uuid": "5eed0000-0000-4000-8000-001400000048",
+      "modifiedAt": "2026-12-09T12:29:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006",
       "provider": "fused",
       "fixTime": "2026-12-09T12:29:55Z",
-      "deviceTime": "2026-12-09T12:29:56Z",
+      "deviceTime": "2026-12-09T12:29:59Z",
       "latitude": 51.5207,
       "longitude": -0.0871,
       "altitude": 23.0,
@@ -1608,11 +1792,12 @@
       "speed": null
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000049",
-      "userUuid": "00000000-0000-4000-8000-000100000003",
+      "uuid": "5eed0000-0000-4000-8000-001400000049",
+      "modifiedAt": "2026-12-09T12:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007",
       "provider": "gps",
       "fixTime": "2026-12-09T12:59:55Z",
-      "deviceTime": "2026-12-09T12:59:57Z",
+      "deviceTime": "2026-12-09T12:59:58Z",
       "latitude": 55.9535,
       "longitude": -3.1885,
       "altitude": 24.0,
@@ -1621,11 +1806,12 @@
       "speed": 0.8
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000050",
-      "userUuid": "00000000-0000-4000-8000-000100000003",
+      "uuid": "5eed0000-0000-4000-8000-001400000050",
+      "modifiedAt": "2026-12-09T16:59:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007",
       "provider": "gps",
       "fixTime": "2026-12-09T16:59:55Z",
-      "deviceTime": "2026-12-09T16:59:58Z",
+      "deviceTime": "2026-12-09T16:59:57Z",
       "latitude": 55.95315,
       "longitude": -3.18815,
       "altitude": 25.0,
@@ -1634,11 +1820,12 @@
       "speed": 0.0
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000051",
-      "userUuid": "00000000-0000-4000-8000-000100000006",
+      "uuid": "5eed0000-0000-4000-8000-001400000051",
+      "modifiedAt": "2026-11-03T08:59:56Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000010",
       "provider": "gps",
-      "fixTime": "2026-11-02T08:59:55Z",
-      "deviceTime": "2026-11-02T08:59:59Z",
+      "fixTime": "2026-11-03T08:59:55Z",
+      "deviceTime": "2026-11-03T08:59:56Z",
       "latitude": 51.52075,
       "longitude": -0.08715,
       "altitude": 26.0,
@@ -1647,11 +1834,12 @@
       "speed": 0.2
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000052",
-      "userUuid": "00000000-0000-4000-8000-000100000006",
+      "uuid": "5eed0000-0000-4000-8000-001400000052",
+      "modifiedAt": "2026-11-03T12:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000010",
       "provider": "gps",
-      "fixTime": "2026-11-02T12:59:55Z",
-      "deviceTime": "2026-11-02T12:59:56Z",
+      "fixTime": "2026-11-03T12:59:55Z",
+      "deviceTime": "2026-11-03T12:59:59Z",
       "latitude": 51.52095,
       "longitude": -0.08735,
       "altitude": 27.0,
@@ -1660,11 +1848,12 @@
       "speed": 0.4
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000053",
-      "userUuid": "00000000-0000-4000-8000-000100000009",
+      "uuid": "5eed0000-0000-4000-8000-001400000053",
+      "modifiedAt": "2026-11-03T21:59:58Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000011",
       "provider": "gps",
-      "fixTime": "2026-11-02T21:59:55Z",
-      "deviceTime": "2026-11-02T21:59:57Z",
+      "fixTime": "2026-11-03T21:59:55Z",
+      "deviceTime": "2026-11-03T21:59:58Z",
       "latitude": -33.8592,
       "longitude": 151.2132,
       "altitude": 28.0,
@@ -1673,11 +1862,12 @@
       "speed": 0.6
     },
     {
-      "uuid": "00000000-0000-4000-8000-001400000054",
-      "userUuid": "00000000-0000-4000-8000-000100000009",
+      "uuid": "5eed0000-0000-4000-8000-001400000054",
+      "modifiedAt": "2026-11-04T05:29:57Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000011",
       "provider": "gps",
-      "fixTime": "2026-11-03T05:29:55Z",
-      "deviceTime": "2026-11-03T05:29:58Z",
+      "fixTime": "2026-11-04T05:29:55Z",
+      "deviceTime": "2026-11-04T05:29:57Z",
       "latitude": -33.859,
       "longitude": 151.213,
       "altitude": 29.0,
@@ -1688,132 +1878,154 @@
   ],
   "equipments": [
     {
-      "uuid": "00000000-0000-4000-8000-000300000001",
+      "uuid": "5eed0000-0000-4000-8000-000300000001",
+      "modifiedAt": "2026-11-03T11:11:00Z",
       "name": "HVAC Unit A",
       "description": "Scenario: working equipment linked to one building and one user.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000002",
+      "uuid": "5eed0000-0000-4000-8000-000300000002",
+      "modifiedAt": "2026-11-03T14:20:00Z",
       "name": "Elevator 1",
       "description": "Scenario: malfunctioning equipment linked to three buildings (one of them deleted) and three users (one of them without an account).",
       "status": "MALFUNCTIONING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000003",
+      "uuid": "5eed0000-0000-4000-8000-000300000003",
+      "modifiedAt": "2026-11-04T01:33:00Z",
       "name": "Fire Pump",
       "description": "Scenario: equipment linked to one building and to a user whose account is deactivated.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000004",
+      "uuid": "5eed0000-0000-4000-8000-000300000004",
+      "modifiedAt": "2026-11-04T08:44:00Z",
       "name": "Portable Generator",
       "description": "Scenario: equipment linked to users but to no building.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000005",
+      "uuid": "5eed0000-0000-4000-8000-000300000005",
+      "modifiedAt": "2026-11-04T15:55:00Z",
       "name": "Spare Compressor (malfunctioning, no description, no links)",
       "status": "MALFUNCTIONING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000006",
+      "uuid": "5eed0000-0000-4000-8000-000300000006",
+      "modifiedAt": "2026-11-04T22:06:00Z",
       "name": "Forklift",
       "description": "Scenario: equipment without a status in the seed, whose only building link and only user link are deleted."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000007",
+      "uuid": "5eed0000-0000-4000-8000-000300000007",
+      "modifiedAt": "2026-11-10T09:30:00Z",
       "deletedAt": "2026-11-10T09:30:00Z",
       "name": "Old Boiler",
       "description": "Scenario: deleted equipment that is still linked to a building.",
       "status": "MALFUNCTIONING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000008",
+      "uuid": "5eed0000-0000-4000-8000-000300000008",
+      "modifiedAt": "2026-12-02T15:00:00Z",
       "name": "Long name and description: emergency diesel generator set with automatic transfer switch, sound attenuated enclosure and 24 hour base fuel tank",
       "description": "Scenario: long name and long description. This text is long on purpose so that it wraps over several lines in the list and in the detail screen and shows how each of them truncates it.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000009",
+      "uuid": "5eed0000-0000-4000-8000-000300000009",
+      "modifiedAt": "2026-11-05T19:39:00Z",
       "name": "Special characters: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #",
       "description": "Scenario: name and description with accents, other scripts, emoji and symbols: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000010",
+      "uuid": "5eed0000-0000-4000-8000-000300000010",
+      "modifiedAt": "2026-11-06T02:50:00Z",
       "name": "Pressure Washer",
       "description": "Scenario: equipment linked to a deleted user and to a deleted user with a deactivated account.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000011",
+      "uuid": "5eed0000-0000-4000-8000-000300000011",
+      "modifiedAt": "2026-11-06T09:01:00Z",
       "name": "Extractor Fan 01",
       "description": "Scenario: bulk row 1 of 12, for list scrolling, search and count.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000012",
+      "uuid": "5eed0000-0000-4000-8000-000300000012",
+      "modifiedAt": "2026-11-06T16:12:00Z",
       "name": "Extractor Fan 02",
       "description": "Scenario: bulk row 2 of 12, for list scrolling, search and count.",
       "status": "MALFUNCTIONING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000013",
+      "uuid": "5eed0000-0000-4000-8000-000300000013",
+      "modifiedAt": "2026-11-06T23:23:00Z",
       "name": "Extractor Fan 03",
       "description": "Scenario: bulk row 3 of 12, for list scrolling, search and count.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000014",
+      "uuid": "5eed0000-0000-4000-8000-000300000014",
+      "modifiedAt": "2026-11-07T06:34:00Z",
       "name": "Extractor Fan 04",
       "description": "Scenario: bulk row 4 of 12, for list scrolling, search and count.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000015",
+      "uuid": "5eed0000-0000-4000-8000-000300000015",
+      "modifiedAt": "2026-11-07T13:45:00Z",
       "name": "Extractor Fan 05",
       "description": "Scenario: bulk row 5 of 12, for list scrolling, search and count.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000016",
+      "uuid": "5eed0000-0000-4000-8000-000300000016",
+      "modifiedAt": "2026-11-07T20:56:00Z",
       "name": "Extractor Fan 06",
       "description": "Scenario: bulk row 6 of 12, for list scrolling, search and count.",
       "status": "MALFUNCTIONING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000017",
+      "uuid": "5eed0000-0000-4000-8000-000300000017",
+      "modifiedAt": "2026-11-08T03:07:00Z",
       "name": "Extractor Fan 07",
       "description": "Scenario: bulk row 7 of 12, for list scrolling, search and count.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000018",
+      "uuid": "5eed0000-0000-4000-8000-000300000018",
+      "modifiedAt": "2026-11-08T10:18:00Z",
       "name": "Extractor Fan 08",
       "description": "Scenario: bulk row 8 of 12, for list scrolling, search and count.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000019",
+      "uuid": "5eed0000-0000-4000-8000-000300000019",
+      "modifiedAt": "2026-11-08T17:29:00Z",
       "name": "Extractor Fan 09",
       "description": "Scenario: bulk row 9 of 12, for list scrolling, search and count.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000020",
+      "uuid": "5eed0000-0000-4000-8000-000300000020",
+      "modifiedAt": "2026-11-09T00:40:00Z",
       "name": "Extractor Fan 10",
       "description": "Scenario: bulk row 10 of 12, for list scrolling, search and count.",
       "status": "MALFUNCTIONING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000021",
+      "uuid": "5eed0000-0000-4000-8000-000300000021",
+      "modifiedAt": "2026-11-09T07:51:00Z",
       "name": "Extractor Fan 11",
       "description": "Scenario: bulk row 11 of 12, for list scrolling, search and count.",
       "status": "WORKING"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000300000022",
+      "uuid": "5eed0000-0000-4000-8000-000300000022",
+      "modifiedAt": "2026-11-09T14:02:00Z",
       "name": "Extractor Fan 12",
       "description": "Scenario: bulk row 12 of 12, for list scrolling, search and count.",
       "status": "WORKING"
@@ -1821,7 +2033,8 @@
   ],
   "buildings": [
     {
-      "uuid": "00000000-0000-4000-8000-000400000001",
+      "uuid": "5eed0000-0000-4000-8000-000400000001",
+      "modifiedAt": "2026-11-02T09:15:00Z",
       "name": "London Headquarters",
       "description": "Scenario: building with every field filled, linked to equipments, materials and users.",
       "address": "10 Finsbury Square, London EC2A 1AF",
@@ -1829,7 +2042,8 @@
       "longitude": -0.0871
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000002",
+      "uuid": "5eed0000-0000-4000-8000-000400000002",
+      "modifiedAt": "2026-11-03T19:22:00Z",
       "name": "Manchester Warehouse",
       "description": "Scenario: building linked to an equipment shared with other buildings, to a deleted material and to a deleted user.",
       "address": "25 Trafford Park Road, Manchester M17 1AB",
@@ -1837,17 +2051,20 @@
       "longitude": -2.2913
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000003",
+      "uuid": "5eed0000-0000-4000-8000-000400000003",
+      "modifiedAt": "2026-11-04T02:33:00Z",
       "name": "Bristol Office",
       "description": "Scenario: building with an address but no coordinates, and no links.",
       "address": "8 Corn Street, Bristol BS1 1HT"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000004",
+      "uuid": "5eed0000-0000-4000-8000-000400000004",
+      "modifiedAt": "2026-11-04T09:44:00Z",
       "name": "Leeds Clinic (name only, deleted links only)"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000005",
+      "uuid": "5eed0000-0000-4000-8000-000400000005",
+      "modifiedAt": "2026-11-04T16:55:00Z",
       "name": "Edinburgh Hotel",
       "description": "Scenario: building linked to a deleted equipment.",
       "address": "1 Princes Street, Edinburgh EH2 2EQ",
@@ -1855,7 +2072,8 @@
       "longitude": -3.1883
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000006",
+      "uuid": "5eed0000-0000-4000-8000-000400000006",
+      "modifiedAt": "2026-11-04T23:06:00Z",
       "name": "Sydney Branch",
       "description": "Scenario: southern and eastern hemisphere coordinates, another time zone, a material with a very large quantity and a deleted user.",
       "address": "1 Macquarie Street, Sydney NSW 2000",
@@ -1863,7 +2081,8 @@
       "longitude": 151.2131
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000007",
+      "uuid": "5eed0000-0000-4000-8000-000400000007",
+      "modifiedAt": "2026-11-10T09:30:00Z",
       "deletedAt": "2026-11-10T09:30:00Z",
       "name": "Cardiff Old Depot",
       "description": "Scenario: deleted building that is still linked to an equipment.",
@@ -1872,14 +2091,16 @@
       "longitude": -3.1791
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000008",
+      "uuid": "5eed0000-0000-4000-8000-000400000008",
+      "modifiedAt": "2026-11-05T13:28:00Z",
       "name": "North Sea Platform",
       "description": "Scenario: coordinates but no address.",
       "latitude": 57.7215,
       "longitude": 1.7632
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000009",
+      "uuid": "5eed0000-0000-4000-8000-000400000009",
+      "modifiedAt": "2026-11-05T20:39:00Z",
       "name": "Zero Coordinates Test Site",
       "description": "Scenario: latitude and longitude are both zero, which is a valid position.",
       "address": "Gulf of Guinea",
@@ -1887,7 +2108,8 @@
       "longitude": 0.0
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000010",
+      "uuid": "5eed0000-0000-4000-8000-000400000010",
+      "modifiedAt": "2026-11-06T03:50:00Z",
       "name": "Long name, description and address: regional logistics and distribution centre for the north of England, Scotland and Northern Ireland",
       "description": "Scenario: long name, long description and long address. This text is long on purpose so that it wraps over several lines in the list and in the detail screen and shows how each of them truncates it.",
       "address": "Unit 14, Building C, Riverside Industrial Estate, Old Quay Road, off the A19 northbound, Middlesbrough TS2 1AA, United Kingdom",
@@ -1895,7 +2117,8 @@
       "longitude": -1.2339
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000011",
+      "uuid": "5eed0000-0000-4000-8000-000400000011",
+      "modifiedAt": "2026-11-06T10:01:00Z",
       "name": "Special characters: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #",
       "description": "Scenario: name, description and address with accents, other scripts, emoji and symbols: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #",
       "address": "Straße 1 / Calle Ñ 2, São Paulo",
@@ -1903,67 +2126,79 @@
       "longitude": -46.6333
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000012",
+      "uuid": "5eed0000-0000-4000-8000-000400000012",
+      "modifiedAt": "2026-11-06T17:12:00Z",
       "name": "Storage Unit 01",
       "description": "Scenario: bulk row 1 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000013",
+      "uuid": "5eed0000-0000-4000-8000-000400000013",
+      "modifiedAt": "2026-11-07T00:23:00Z",
       "name": "Storage Unit 02",
       "description": "Scenario: bulk row 2 of 12, for list scrolling, search and count.",
       "address": "2 Canal Street, Birmingham B1 2JB"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000014",
+      "uuid": "5eed0000-0000-4000-8000-000400000014",
+      "modifiedAt": "2026-11-07T07:34:00Z",
       "name": "Storage Unit 03",
       "description": "Scenario: bulk row 3 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000015",
+      "uuid": "5eed0000-0000-4000-8000-000400000015",
+      "modifiedAt": "2026-11-07T14:45:00Z",
       "name": "Storage Unit 04",
       "description": "Scenario: bulk row 4 of 12, for list scrolling, search and count.",
       "address": "4 Canal Street, Birmingham B1 2JB"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000016",
+      "uuid": "5eed0000-0000-4000-8000-000400000016",
+      "modifiedAt": "2026-11-07T21:56:00Z",
       "name": "Storage Unit 05",
       "description": "Scenario: bulk row 5 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000017",
+      "uuid": "5eed0000-0000-4000-8000-000400000017",
+      "modifiedAt": "2026-11-08T04:07:00Z",
       "name": "Storage Unit 06",
       "description": "Scenario: bulk row 6 of 12, for list scrolling, search and count.",
       "address": "6 Canal Street, Birmingham B1 2JB"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000018",
+      "uuid": "5eed0000-0000-4000-8000-000400000018",
+      "modifiedAt": "2026-11-08T11:18:00Z",
       "name": "Storage Unit 07",
       "description": "Scenario: bulk row 7 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000019",
+      "uuid": "5eed0000-0000-4000-8000-000400000019",
+      "modifiedAt": "2026-11-08T18:29:00Z",
       "name": "Storage Unit 08",
       "description": "Scenario: bulk row 8 of 12, for list scrolling, search and count.",
       "address": "8 Canal Street, Birmingham B1 2JB"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000020",
+      "uuid": "5eed0000-0000-4000-8000-000400000020",
+      "modifiedAt": "2026-11-09T01:40:00Z",
       "name": "Storage Unit 09",
       "description": "Scenario: bulk row 9 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000021",
+      "uuid": "5eed0000-0000-4000-8000-000400000021",
+      "modifiedAt": "2026-11-09T08:51:00Z",
       "name": "Storage Unit 10",
       "description": "Scenario: bulk row 10 of 12, for list scrolling, search and count.",
       "address": "10 Canal Street, Birmingham B1 2JB"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000022",
+      "uuid": "5eed0000-0000-4000-8000-000400000022",
+      "modifiedAt": "2026-11-09T15:02:00Z",
       "name": "Storage Unit 11",
       "description": "Scenario: bulk row 11 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000400000023",
+      "uuid": "5eed0000-0000-4000-8000-000400000023",
+      "modifiedAt": "2026-11-09T22:13:00Z",
       "name": "Storage Unit 12",
       "description": "Scenario: bulk row 12 of 12, for list scrolling, search and count.",
       "address": "12 Canal Street, Birmingham B1 2JB"
@@ -1971,425 +2206,516 @@
   ],
   "materials": [
     {
-      "uuid": "00000000-0000-4000-8000-000500000001",
+      "uuid": "5eed0000-0000-4000-8000-000500000001",
+      "modifiedAt": "2026-11-05T16:40:00Z",
       "name": "Air Filter G4",
       "description": "Scenario: material stored in two buildings with different quantities."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000002",
+      "uuid": "5eed0000-0000-4000-8000-000500000002",
+      "modifiedAt": "2026-11-03T20:22:00Z",
       "name": "LED Tube T8",
       "description": "Scenario: material with a normal quantity in one building and a very large quantity (10000) in another."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000003",
+      "uuid": "5eed0000-0000-4000-8000-000500000003",
+      "modifiedAt": "2026-11-04T03:33:00Z",
       "name": "Hydraulic Oil",
       "description": "Scenario: material linked without a quantity in the seed, so it gets the default quantity of 1."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000004",
+      "uuid": "5eed0000-0000-4000-8000-000500000004",
+      "modifiedAt": "2026-11-04T10:44:00Z",
       "name": "Copper Pipe",
       "description": "Scenario: material that is in no building."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000005",
+      "uuid": "5eed0000-0000-4000-8000-000500000005",
+      "modifiedAt": "2026-11-04T17:55:00Z",
       "name": "White Paint (no description, deleted link only)"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000006",
+      "uuid": "5eed0000-0000-4000-8000-000500000006",
+      "modifiedAt": "2026-11-10T09:30:00Z",
       "deletedAt": "2026-11-10T09:30:00Z",
       "name": "Halogen Lamp",
       "description": "Scenario: deleted material that is still linked to a building."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000007",
+      "uuid": "5eed0000-0000-4000-8000-000500000007",
+      "modifiedAt": "2026-11-05T07:17:00Z",
       "name": "Long name and description: two component solvent free self levelling epoxy floor coating, light grey, slip resistant, 25 kilogram kit",
       "description": "Scenario: long name and long description. This text is long on purpose so that it wraps over several lines in the list and in the detail screen and shows how each of them truncates it."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000008",
+      "uuid": "5eed0000-0000-4000-8000-000500000008",
+      "modifiedAt": "2026-11-05T14:28:00Z",
       "name": "Special characters: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #",
       "description": "Scenario: name and description with accents, other scripts, emoji and symbols: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #"
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000009",
+      "uuid": "5eed0000-0000-4000-8000-000500000009",
+      "modifiedAt": "2026-11-05T21:39:00Z",
       "name": "Cable Tie Pack 01",
       "description": "Scenario: bulk row 1 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000010",
+      "uuid": "5eed0000-0000-4000-8000-000500000010",
+      "modifiedAt": "2026-11-06T04:50:00Z",
       "name": "Cable Tie Pack 02",
       "description": "Scenario: bulk row 2 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000011",
+      "uuid": "5eed0000-0000-4000-8000-000500000011",
+      "modifiedAt": "2026-11-06T11:01:00Z",
       "name": "Cable Tie Pack 03",
       "description": "Scenario: bulk row 3 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000012",
+      "uuid": "5eed0000-0000-4000-8000-000500000012",
+      "modifiedAt": "2026-11-06T18:12:00Z",
       "name": "Cable Tie Pack 04",
       "description": "Scenario: bulk row 4 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000013",
+      "uuid": "5eed0000-0000-4000-8000-000500000013",
+      "modifiedAt": "2026-11-07T01:23:00Z",
       "name": "Cable Tie Pack 05",
       "description": "Scenario: bulk row 5 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000014",
+      "uuid": "5eed0000-0000-4000-8000-000500000014",
+      "modifiedAt": "2026-11-07T08:34:00Z",
       "name": "Cable Tie Pack 06",
       "description": "Scenario: bulk row 6 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000015",
+      "uuid": "5eed0000-0000-4000-8000-000500000015",
+      "modifiedAt": "2026-11-07T15:45:00Z",
       "name": "Cable Tie Pack 07",
       "description": "Scenario: bulk row 7 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000016",
+      "uuid": "5eed0000-0000-4000-8000-000500000016",
+      "modifiedAt": "2026-11-07T22:56:00Z",
       "name": "Cable Tie Pack 08",
       "description": "Scenario: bulk row 8 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000017",
+      "uuid": "5eed0000-0000-4000-8000-000500000017",
+      "modifiedAt": "2026-11-08T05:07:00Z",
       "name": "Cable Tie Pack 09",
       "description": "Scenario: bulk row 9 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000018",
+      "uuid": "5eed0000-0000-4000-8000-000500000018",
+      "modifiedAt": "2026-11-08T12:18:00Z",
       "name": "Cable Tie Pack 10",
       "description": "Scenario: bulk row 10 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000019",
+      "uuid": "5eed0000-0000-4000-8000-000500000019",
+      "modifiedAt": "2026-11-08T19:29:00Z",
       "name": "Cable Tie Pack 11",
       "description": "Scenario: bulk row 11 of 12, for list scrolling, search and count."
     },
     {
-      "uuid": "00000000-0000-4000-8000-000500000020",
+      "uuid": "5eed0000-0000-4000-8000-000500000020",
+      "modifiedAt": "2026-11-09T02:40:00Z",
       "name": "Cable Tie Pack 12",
       "description": "Scenario: bulk row 12 of 12, for list scrolling, search and count."
     }
   ],
   "buildingEquipments": [
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000001"
+      "modifiedAt": "2026-12-01T10:01:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000001"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000002"
+      "modifiedAt": "2026-12-01T10:02:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000002"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000003"
+      "modifiedAt": "2026-12-01T10:03:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000003"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000008"
+      "modifiedAt": "2026-12-01T10:04:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000008"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000009"
+      "modifiedAt": "2026-12-01T10:05:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000009"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000002"
+      "modifiedAt": "2026-12-01T10:06:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000002"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000010"
+      "modifiedAt": "2026-12-01T10:07:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000010"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000007",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000002"
+      "modifiedAt": "2026-11-09T10:08:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000007",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000002"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000005",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000007"
+      "modifiedAt": "2026-11-09T10:09:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000005",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000007"
     },
     {
+      "modifiedAt": "2026-11-10T09:30:00Z",
       "deletedAt": "2026-11-10T09:30:00Z",
-      "buildingUuid": "00000000-0000-4000-8000-000400000004",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000006"
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000004",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000006"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000011"
+      "modifiedAt": "2026-12-01T10:11:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000011"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000012"
+      "modifiedAt": "2026-12-01T10:12:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000012"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000013"
+      "modifiedAt": "2026-12-01T10:13:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000013"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000014"
+      "modifiedAt": "2026-12-01T10:14:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000014"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000015"
+      "modifiedAt": "2026-12-01T10:15:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000015"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000016"
+      "modifiedAt": "2026-12-01T10:16:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000016"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000017"
+      "modifiedAt": "2026-12-01T10:17:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000017"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000018"
+      "modifiedAt": "2026-12-01T10:18:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000018"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000019"
+      "modifiedAt": "2026-12-01T10:19:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000019"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000020"
+      "modifiedAt": "2026-12-01T10:20:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000020"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000021"
+      "modifiedAt": "2026-12-01T10:21:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000021"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000022"
+      "modifiedAt": "2026-12-01T10:22:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000022"
     }
   ],
   "buildingMaterials": [
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "materialUuid": "00000000-0000-4000-8000-000500000001",
+      "modifiedAt": "2026-12-01T10:23:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000001",
       "quantity": 24
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "materialUuid": "00000000-0000-4000-8000-000500000002",
+      "modifiedAt": "2026-12-01T10:24:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000002",
       "quantity": 120
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "materialUuid": "00000000-0000-4000-8000-000500000003"
+      "modifiedAt": "2026-12-01T10:25:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000003"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "materialUuid": "00000000-0000-4000-8000-000500000007",
+      "modifiedAt": "2026-12-01T10:26:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000007",
       "quantity": 2
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "materialUuid": "00000000-0000-4000-8000-000500000008",
+      "modifiedAt": "2026-12-01T10:27:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000008",
       "quantity": 5
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000001",
+      "modifiedAt": "2026-12-01T10:28:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000001",
       "quantity": 6
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000006",
-      "materialUuid": "00000000-0000-4000-8000-000500000002",
+      "modifiedAt": "2026-12-01T10:29:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000006",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000002",
       "quantity": 10000
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000006",
+      "modifiedAt": "2026-11-09T10:30:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000006",
       "quantity": 3
     },
     {
+      "modifiedAt": "2026-11-10T09:30:00Z",
       "deletedAt": "2026-11-10T09:30:00Z",
-      "buildingUuid": "00000000-0000-4000-8000-000400000004",
-      "materialUuid": "00000000-0000-4000-8000-000500000005",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000004",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000005",
       "quantity": 2
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000009",
+      "modifiedAt": "2026-12-01T10:32:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000009",
       "quantity": 90
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000010",
+      "modifiedAt": "2026-12-01T10:33:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000010",
       "quantity": 100
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000011",
+      "modifiedAt": "2026-12-01T10:34:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000011",
       "quantity": 110
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000012",
+      "modifiedAt": "2026-12-01T10:35:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000012",
       "quantity": 120
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000013",
+      "modifiedAt": "2026-12-01T10:36:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000013",
       "quantity": 130
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000014",
+      "modifiedAt": "2026-12-01T10:37:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000014",
       "quantity": 140
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000015",
+      "modifiedAt": "2026-12-01T10:38:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000015",
       "quantity": 150
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000016",
+      "modifiedAt": "2026-12-01T10:39:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000016",
       "quantity": 160
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000017",
+      "modifiedAt": "2026-12-01T10:40:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000017",
       "quantity": 170
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000018",
+      "modifiedAt": "2026-12-01T10:41:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000018",
       "quantity": 180
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000019",
+      "modifiedAt": "2026-12-01T10:42:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000019",
       "quantity": 190
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "materialUuid": "00000000-0000-4000-8000-000500000020",
+      "modifiedAt": "2026-12-01T10:43:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "materialUuid": "5eed0000-0000-4000-8000-000500000020",
       "quantity": 200
     }
   ],
   "buildingUsers": [
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000001"
+      "modifiedAt": "2026-12-01T10:44:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000003"
+      "modifiedAt": "2026-12-01T10:45:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000010"
+      "modifiedAt": "2026-12-01T10:46:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000001"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000013"
+      "modifiedAt": "2026-12-01T10:47:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000014"
+      "modifiedAt": "2026-12-01T10:48:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000015"
+      "modifiedAt": "2026-12-01T10:49:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000016"
+      "modifiedAt": "2026-12-01T10:50:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000014"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000017"
+      "modifiedAt": "2026-12-01T10:51:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000015"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000018"
+      "modifiedAt": "2026-12-01T10:52:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000016"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000001",
-      "userUuid": "00000000-0000-4000-8000-000100000019"
+      "modifiedAt": "2026-12-01T10:53:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "userUuid": "00000000-0000-4000-8000-000100000002"
+      "modifiedAt": "2026-12-01T10:54:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "userUuid": "5eed0000-0000-4000-8000-000100000004"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "userUuid": "00000000-0000-4000-8000-000100000012"
+      "modifiedAt": "2026-11-09T10:55:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "userUuid": "5eed0000-0000-4000-8000-000100000002"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000002",
-      "userUuid": "00000000-0000-4000-8000-000100000006"
+      "modifiedAt": "2026-11-09T10:56:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000002",
+      "userUuid": "5eed0000-0000-4000-8000-000100000010"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000005",
-      "userUuid": "00000000-0000-4000-8000-000100000003"
+      "modifiedAt": "2026-12-01T10:57:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000005",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000005",
-      "userUuid": "00000000-0000-4000-8000-000100000010"
+      "modifiedAt": "2026-12-01T10:58:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000005",
+      "userUuid": "5eed0000-0000-4000-8000-000100000001"
     },
     {
-      "buildingUuid": "00000000-0000-4000-8000-000400000006",
-      "userUuid": "00000000-0000-4000-8000-000100000009"
+      "modifiedAt": "2026-11-09T10:59:00Z",
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000006",
+      "userUuid": "5eed0000-0000-4000-8000-000100000011"
     },
     {
+      "modifiedAt": "2026-11-10T09:30:00Z",
       "deletedAt": "2026-11-10T09:30:00Z",
-      "buildingUuid": "00000000-0000-4000-8000-000400000004",
-      "userUuid": "00000000-0000-4000-8000-000100000004"
+      "buildingUuid": "5eed0000-0000-4000-8000-000400000004",
+      "userUuid": "5eed0000-0000-4000-8000-000100000008"
     }
   ],
   "equipmentUsers": [
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000001",
-      "userUuid": "00000000-0000-4000-8000-000100000003"
+      "modifiedAt": "2026-12-01T11:01:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007"
     },
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000002",
-      "userUuid": "00000000-0000-4000-8000-000100000002"
+      "modifiedAt": "2026-12-01T11:02:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000002",
+      "userUuid": "5eed0000-0000-4000-8000-000100000004"
     },
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000002",
-      "userUuid": "00000000-0000-4000-8000-000100000003"
+      "modifiedAt": "2026-12-01T11:03:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000002",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007"
     },
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000002",
-      "userUuid": "00000000-0000-4000-8000-000100000010"
+      "modifiedAt": "2026-12-01T11:04:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000002",
+      "userUuid": "5eed0000-0000-4000-8000-000100000001"
     },
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000003",
-      "userUuid": "00000000-0000-4000-8000-000100000006"
+      "modifiedAt": "2026-11-09T11:05:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000003",
+      "userUuid": "5eed0000-0000-4000-8000-000100000010"
     },
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000004",
-      "userUuid": "00000000-0000-4000-8000-000100000001"
+      "modifiedAt": "2026-12-01T11:06:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000004",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000004",
-      "userUuid": "00000000-0000-4000-8000-000100000010"
+      "modifiedAt": "2026-12-01T11:07:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000004",
+      "userUuid": "5eed0000-0000-4000-8000-000100000001"
     },
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000004",
-      "userUuid": "00000000-0000-4000-8000-000100000013"
+      "modifiedAt": "2026-12-01T11:08:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000004",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009"
     },
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000010",
-      "userUuid": "00000000-0000-4000-8000-000100000012"
+      "modifiedAt": "2026-11-09T11:09:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000010",
+      "userUuid": "5eed0000-0000-4000-8000-000100000002"
     },
     {
-      "equipmentUuid": "00000000-0000-4000-8000-000300000010",
-      "userUuid": "00000000-0000-4000-8000-000100000009"
+      "modifiedAt": "2026-11-09T11:10:00Z",
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000010",
+      "userUuid": "5eed0000-0000-4000-8000-000100000011"
     },
     {
+      "modifiedAt": "2026-11-10T09:30:00Z",
       "deletedAt": "2026-11-10T09:30:00Z",
-      "equipmentUuid": "00000000-0000-4000-8000-000300000006",
-      "userUuid": "00000000-0000-4000-8000-000100000004"
+      "equipmentUuid": "5eed0000-0000-4000-8000-000300000006",
+      "userUuid": "5eed0000-0000-4000-8000-000100000008"
     }
   ],
   "registries": [
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000001",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000001",
       "requestType": "POST",
       "requestUtc": "2026-11-02T09:00:00Z",
       "requestSentUtc": "2026-11-02T09:00:01Z",
@@ -2401,17 +2727,17 @@
       "osVersion": "131",
       "brand": "Google",
       "model": "Chrome",
-      "deviceUuid": "00000000-0000-4000-8000-000700000001",
-      "entityUuid": "00000000-0000-4000-8000-000100000001",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "5eed0000-0000-4000-8000-000100000006",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"00000000-0000-4000-8000-000100000001\",\"modifiedAt\":\"2026-11-02T09:00:00Z\",\"deletedAt\":null,\"username\":\"marcus\",\"permissions\":{\"USER\":\"WRITE\",\"DEVICE_LOCATION\":\"WRITE\",\"TASK\":\"WRITE\",\"TIME_PUNCH\":\"WRITE\",\"EQUIPMENT\":\"WRITE\",\"BUILDING\":\"WRITE\",\"MATERIAL\":\"WRITE\"}}"
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000006\",\"modifiedAt\":\"2026-11-02T09:00:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"marcus\",\"permissions\":{\"USER\":\"WRITE\",\"DEVICE_LOCATION\":\"WRITE\",\"TASK\":\"WRITE\",\"TIME_PUNCH\":\"WRITE\",\"EQUIPMENT\":\"WRITE\",\"BUILDING\":\"WRITE\",\"MATERIAL\":\"WRITE\"}}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000002",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000002",
       "requestType": "POST",
       "requestUtc": "2026-11-02T09:15:00Z",
-      "requestSentUtc": "2026-11-02T09:15:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000001",
+      "requestSentUtc": "2026-11-02T09:15:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006",
       "appVersion": "1.0.0",
       "os": {
         "type": "mac"
@@ -2419,35 +2745,35 @@
       "osVersion": "15.1",
       "brand": "Apple",
       "model": "MacBook Pro",
-      "deviceUuid": "00000000-0000-4000-8000-000700000004",
-      "entityUuid": "00000000-0000-4000-8000-000400000001",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000004",
+      "entityUuid": "5eed0000-0000-4000-8000-000400000001",
       "entityType": "BUILDING",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000400000001\",\"modifiedAt\":\"2026-11-02T09:15:00Z\",\"deletedAt\":null,\"name\":\"London Headquarters\",\"description\":\"Scenario: building with every field filled, linked to equipments, materials and users.\",\"address\":\"10 Finsbury Square, London EC2A 1AF\",\"latitude\":51.5207,\"longitude\":-0.0871}"
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-000400000001\",\"modifiedAt\":\"2026-11-02T09:15:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"London Headquarters\",\"description\":\"Scenario: building with every field filled, linked to equipments, materials and users.\",\"address\":\"10 Finsbury Square, London EC2A 1AF\",\"latitude\":51.5207,\"longitude\":-0.0871}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000003",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000003",
       "requestType": "POST",
       "requestUtc": "2026-11-03T14:20:00Z",
-      "requestSentUtc": "2026-11-03T14:20:02Z",
-      "userUuid": "00000000-0000-4000-8000-000100000003",
-      "appVersion": "1.0.0",
+      "requestSentUtc": "2026-11-03T14:20:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007",
+      "appVersion": "1.1.0",
       "os": {
         "type": "android"
       },
       "osVersion": "15",
       "brand": "Google",
       "model": "Pixel 9",
-      "deviceUuid": "00000000-0000-4000-8000-000700000002",
-      "entityUuid": "00000000-0000-4000-8000-000300000002",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000002",
+      "entityUuid": "5eed0000-0000-4000-8000-000300000002",
       "entityType": "EQUIPMENT",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000300000002\",\"modifiedAt\":\"2026-11-03T14:20:00Z\",\"deletedAt\":null,\"name\":\"Elevator 1\",\"description\":\"Scenario: malfunctioning equipment linked to three buildings (one of them deleted) and three users (one of them without an account).\",\"status\":\"MALFUNCTIONING\"}"
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-000300000002\",\"modifiedAt\":\"2026-11-03T14:20:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Elevator 1\",\"description\":\"Scenario: malfunctioning equipment linked to three buildings (one of them deleted) and three users (one of them without an account).\",\"status\":\"MALFUNCTIONING\"}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000004",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000004",
       "requestType": "POST",
       "requestUtc": "2026-11-04T08:05:00Z",
       "requestSentUtc": "2026-11-04T11:47:30Z",
-      "userUuid": "00000000-0000-4000-8000-000100000003",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007",
       "appVersion": "1.1.0",
       "os": {
         "type": "ios"
@@ -2455,17 +2781,17 @@
       "osVersion": "18.1",
       "brand": "Apple",
       "model": "iPhone 16",
-      "deviceUuid": "00000000-0000-4000-8000-000700000003",
-      "entityUuid": "00000000-0000-4000-8000-000200000002",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000003",
+      "entityUuid": "5eed0000-0000-4000-8000-000200000002",
       "entityType": "TASK",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000200000002\",\"modifiedAt\":\"2026-11-04T08:05:00Z\",\"deletedAt\":null,\"title\":\"Inspect elevator 1\",\"description\":\"Scenario: completed task with a title and a description.\",\"state\":\"COMPLETE\"}"
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-000200000002\",\"modifiedAt\":\"2026-11-04T08:05:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"title\":\"Inspect elevator 1\",\"description\":\"Scenario: completed task with a title and a description.\",\"state\":\"COMPLETE\"}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000005",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000005",
       "requestType": "POST",
       "requestUtc": "2026-11-05T16:40:00Z",
       "requestSentUtc": "2026-11-05T16:40:01Z",
-      "userUuid": "00000000-0000-4000-8000-000100000001",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006",
       "appVersion": "1.0.0",
       "os": {
         "type": "windows"
@@ -2473,17 +2799,17 @@
       "osVersion": "11",
       "brand": "Dell",
       "model": "Latitude 7450",
-      "deviceUuid": "00000000-0000-4000-8000-000700000005",
-      "entityUuid": "00000000-0000-4000-8000-000500000001",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000005",
+      "entityUuid": "5eed0000-0000-4000-8000-000500000001",
       "entityType": "MATERIAL",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000500000001\",\"modifiedAt\":\"2026-11-05T16:40:00Z\",\"deletedAt\":null,\"name\":\"Air Filter G4\",\"description\":\"Scenario: material stored in two buildings with different quantities.\"}"
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-000500000001\",\"modifiedAt\":\"2026-11-05T16:40:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Air Filter G4\",\"description\":\"Scenario: material stored in two buildings with different quantities.\"}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000006",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000006",
       "requestType": "GET",
       "requestUtc": "2026-11-06T10:00:00Z",
-      "requestSentUtc": "2026-11-06T10:00:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000002",
+      "requestSentUtc": "2026-11-06T10:00:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000004",
       "appVersion": "1.0.0",
       "os": {
         "type": "linux"
@@ -2491,13 +2817,67 @@
       "osVersion": "6.8",
       "brand": "Lenovo",
       "model": "ThinkPad T14",
-      "deviceUuid": "00000000-0000-4000-8000-000700000006",
-      "entityUuid": "00000000-0000-4000-8000-000100000003",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000006",
+      "entityUuid": "5eed0000-0000-4000-8000-000100000007",
       "entityType": "ACCOUNT",
       "payload": null
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000007",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000007",
+      "requestType": "POST",
+      "requestUtc": "2026-11-09T10:55:00Z",
+      "requestSentUtc": "2026-11-09T10:55:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000008",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "7411ca20-547e-854e-8cdb-ec8ea9393620",
+      "entityType": "BUILDING_USER",
+      "payload": "{\"modifiedAt\":\"2026-11-09T10:55:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"buildingUuid\":\"5eed0000-0000-4000-8000-000400000002\",\"userUuid\":\"5eed0000-0000-4000-8000-000100000002\"}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000008",
+      "requestType": "GET",
+      "requestUtc": "2026-11-09T18:10:00Z",
+      "requestSentUtc": "2026-11-09T18:10:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000011",
+      "appVersion": "1.1.0",
+      "os": {
+        "type": "android"
+      },
+      "osVersion": "15",
+      "brand": "Google",
+      "model": "Pixel 9",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000002",
+      "entityUuid": "5eed0000-0000-4000-8000-000100000004",
+      "entityType": "ACCOUNT",
+      "payload": null
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000009",
+      "requestType": "POST",
+      "requestUtc": "2026-11-10T09:25:00Z",
+      "requestSentUtc": "2026-11-10T09:25:01Z",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "5eed0000-0000-4000-8000-000100000011",
+      "entityType": "ACCOUNT",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000011\",\"modifiedAt\":\"2026-11-10T09:25:00Z\",\"receivedAt\":null,\"deletedAt\":\"2026-11-10T09:25:00Z\",\"username\":\"mary\",\"permissions\":{\"CONFIG\":\"READ\",\"REGISTRY\":\"READ\",\"NOTIFICATION\":\"READ\",\"TRANSLATION\":\"READ\",\"ACCOUNT\":\"READ\",\"USER\":\"READ\",\"DEVICE_LOCATION\":\"READ\",\"NFC\":\"READ\",\"TASK\":\"READ\",\"TIME_PUNCH\":\"READ\",\"EQUIPMENT\":\"READ\",\"BUILDING\":\"READ\",\"BUILDING_EQUIPMENT\":\"READ\",\"MATERIAL\":\"READ\",\"BUILDING_MATERIAL\":\"READ\",\"BUILDING_USER\":\"READ\",\"EQUIPMENT_USER\":\"READ\"}}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000010",
       "requestType": "POST",
       "requestUtc": "2026-11-10T09:30:00Z",
       "requestSentUtc": "2026-11-10T09:30:01Z",
@@ -2509,17 +2889,17 @@
       "osVersion": "131",
       "brand": "Google",
       "model": "Chrome",
-      "deviceUuid": "00000000-0000-4000-8000-000700000001",
-      "entityUuid": "00000000-0000-4000-8000-000100000006",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "5eed0000-0000-4000-8000-000100000010",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"00000000-0000-4000-8000-000100000006\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"deletedAt\":\"2026-11-10T09:30:00Z\",\"username\":\"laura\",\"permissions\":{\"CONFIG\":\"READ\",\"TRANSLATION\":\"READ\",\"ACCOUNT\":\"READ\",\"USER\":\"READ\",\"DEVICE_LOCATION\":\"WRITE\",\"NFC\":\"READ\",\"TASK\":\"WRITE\",\"EQUIPMENT\":\"WRITE\",\"BUILDING\":\"READ\",\"BUILDING_EQUIPMENT\":\"WRITE\",\"MATERIAL\":\"READ\",\"BUILDING_MATERIAL\":\"READ\",\"BUILDING_USER\":\"READ\",\"EQUIPMENT_USER\":\"WRITE\"}}"
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000010\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"receivedAt\":null,\"deletedAt\":\"2026-11-10T09:30:00Z\",\"username\":\"laura\",\"permissions\":{\"CONFIG\":\"READ\",\"TRANSLATION\":\"READ\",\"ACCOUNT\":\"READ\",\"USER\":\"READ\",\"DEVICE_LOCATION\":\"WRITE\",\"NFC\":\"READ\",\"TASK\":\"WRITE\",\"EQUIPMENT\":\"WRITE\",\"BUILDING\":\"READ\",\"BUILDING_EQUIPMENT\":\"WRITE\",\"MATERIAL\":\"READ\",\"BUILDING_MATERIAL\":\"READ\",\"BUILDING_USER\":\"READ\",\"EQUIPMENT_USER\":\"WRITE\"}}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000008",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000011",
       "requestType": "POST",
       "requestUtc": "2026-11-10T09:30:00Z",
-      "requestSentUtc": "2026-11-10T09:30:03Z",
-      "userUuid": "00000000-0000-4000-8000-000100000001",
+      "requestSentUtc": "2026-11-10T09:30:01Z",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
       "appVersion": "1.0.0",
       "os": {
         "type": "web"
@@ -2527,31 +2907,67 @@
       "osVersion": "131",
       "brand": "Google",
       "model": "Chrome",
-      "deviceUuid": "00000000-0000-4000-8000-000700000001",
-      "entityUuid": "00000000-0000-4000-8000-000100000012",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "5eed0000-0000-4000-8000-000100000011",
       "entityType": "USER",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000100000012\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"deletedAt\":\"2026-11-10T09:30:00Z\",\"name\":\"Richard Deleted\",\"avatar\":null}"
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-000100000011\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"receivedAt\":null,\"deletedAt\":\"2026-11-10T09:30:00Z\",\"name\":\"Mary DeletedDeactivated\",\"avatar\":null}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000009",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000012",
       "requestType": "POST",
-      "requestUtc": "2026-11-09T18:10:00Z",
-      "requestSentUtc": "2026-11-09T18:10:01Z",
-      "userUuid": "00000000-0000-4000-8000-000100000009",
-      "appVersion": "0.9.0",
+      "requestUtc": "2026-11-10T09:30:00Z",
+      "requestSentUtc": "2026-11-10T09:30:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "5eed0000-0000-4000-8000-000100000002",
+      "entityType": "USER",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-000100000002\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"receivedAt\":null,\"deletedAt\":\"2026-11-10T09:30:00Z\",\"name\":\"Richard Deleted\",\"avatar\":null}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000013",
+      "requestType": "POST",
+      "requestUtc": "2026-11-10T09:30:00Z",
+      "requestSentUtc": "2026-11-10T09:30:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000007",
+      "appVersion": "1.1.0",
       "os": {
         "type": "android"
       },
       "osVersion": "15",
       "brand": "Google",
       "model": "Pixel 9",
-      "deviceUuid": "00000000-0000-4000-8000-000700000002",
-      "entityUuid": "00000000-0000-4000-8000-000200000007",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000002",
+      "entityUuid": "5eed0000-0000-4000-8000-000200000007",
       "entityType": "TASK",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000200000007\",\"modifiedAt\":\"2026-11-09T18:10:00Z\",\"deletedAt\":\"2026-11-10T09:30:00Z\",\"title\":\"Repaint the parking lines\",\"description\":\"Scenario: deleted open task.\",\"state\":\"TODO\"}"
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-000200000007\",\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"receivedAt\":null,\"deletedAt\":\"2026-11-10T09:30:00Z\",\"title\":\"Repaint the parking lines\",\"description\":\"Scenario: deleted open task.\",\"state\":\"TODO\"}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000010",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000014",
+      "requestType": "POST",
+      "requestUtc": "2026-11-10T09:30:00Z",
+      "requestSentUtc": "2026-11-10T09:30:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000008",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "bc4eb7cf-080a-8036-ac95-ef2c6af6607c",
+      "entityType": "EQUIPMENT_USER",
+      "payload": "{\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"receivedAt\":null,\"deletedAt\":\"2026-11-10T09:30:00Z\",\"equipmentUuid\":\"5eed0000-0000-4000-8000-000300000006\",\"userUuid\":\"5eed0000-0000-4000-8000-000100000008\"}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000015",
       "requestType": "POST",
       "requestUtc": "2026-11-12T12:00:00Z",
       "requestSentUtc": "2026-11-12T12:00:01Z",
@@ -2563,17 +2979,17 @@
       "osVersion": "15.1",
       "brand": "Apple",
       "model": "MacBook Pro",
-      "deviceUuid": "00000000-0000-4000-8000-000700000004",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000004",
       "entityUuid": null,
       "entityType": "TRANSLATION",
       "payload": "{\"languageIso\":\"en\",\"key\":\"task_title\",\"modifiedAt\":\"2026-11-12T12:00:00Z\",\"value\":\"Title\"}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000011",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000016",
       "requestType": "POST",
       "requestUtc": "2026-11-13T07:45:00Z",
-      "requestSentUtc": "2026-11-13T07:45:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000099",
+      "requestSentUtc": "2026-11-13T07:45:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009",
       "appVersion": "0.0.0",
       "os": {
         "type": "unknown"
@@ -2581,17 +2997,215 @@
       "osVersion": "",
       "brand": "",
       "model": "",
-      "deviceUuid": "00000000-0000-4000-8000-000700000007",
-      "entityUuid": "00000000-0000-4000-8000-000200000001",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000007",
+      "entityUuid": "5eed0000-0000-4000-8000-000200000001",
       "entityType": "TASK",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000200000001\",\"modifiedAt\":\"2026-11-13T07:45:00Z\",\"deletedAt\":null,\"title\":\"Replace air filters\",\"description\":\"Scenario: open task with a title and a description.\",\"state\":\"TODO\"}"
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-000200000001\",\"modifiedAt\":\"2026-11-13T07:45:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"title\":\"Replace air filters\",\"description\":\"Scenario: open task with a title and a description.\",\"state\":\"TODO\"}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000012",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000017",
       "requestType": "POST",
-      "requestUtc": "2026-12-07T09:00:00Z",
-      "requestSentUtc": "2026-12-07T09:00:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000014",
+      "requestUtc": "2026-11-20T09:00:00Z",
+      "requestSentUtc": "2026-11-20T09:00:01Z",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": null,
+      "entityType": "CLIENT_FLAG",
+      "payload": "{\"console\":true,\"http\":true,\"scheduler\":true,\"audio\":true,\"camera\":true,\"nfc\":true,\"broadcastStream\":true,\"broadcastFirebase\":true,\"pushSocket\":true,\"pushFirebase\":true,\"pushSync\":true,\"locationCapture\":true,\"scrollBar\":true,\"translations\":true,\"design\":true,\"home\":true,\"login\":true,\"notifications\":true,\"deviceFiles\":true,\"userProfile\":true,\"help\":true,\"easterEggs\":true,\"registries\":true,\"tasks\":true,\"timePunches\":true,\"reports\":true,\"deviceLocations\":true,\"equipments\":true,\"buildings\":true,\"buildingEquipments\":true,\"materials\":true,\"buildingMaterials\":true,\"buildingUsers\":true,\"equipmentUsers\":true}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000018",
+      "requestType": "POST",
+      "requestUtc": "2026-11-20T09:05:00Z",
+      "requestSentUtc": "2026-11-20T09:05:01Z",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": null,
+      "entityType": "CLIENT_CONFIG",
+      "payload": "{\"splitScreenMaximumWidth\":600,\"splitPaneRatio\":60,\"inputDebounceMillis\":2000,\"httpConnectTimeoutMillis\":20000,\"httpSocketTimeoutMillis\":50000,\"httpRequestTimeoutMillis\":120000,\"clockDriftTolerance\":60000,\"clockProbeInterval\":30000,\"schedulerMaxAttempts\":5,\"schedulerRetryDelay\":5000,\"schedulerMaxRetryDelay\":30000,\"schedulerSyncTolerance\":15000,\"syncOverlapMillis\":60000,\"maxHandledPayloads\":500,\"broadcastRetryDelay\":2000,\"broadcastMaxRetryDelay\":30000,\"pushPingInterval\":30000,\"pushRetryDelay\":2000,\"pushMaxRetryDelay\":30000,\"batchSize\":900,\"locationDisplacementMeters\":10.0,\"locationIntervalMillis\":60000,\"locationQueryTimeoutMillis\":2000,\"workingHoursMaxShiftHours\":8}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000019",
+      "requestType": "POST",
+      "requestUtc": "2026-11-20T09:10:00Z",
+      "requestSentUtc": "2026-11-20T09:10:01Z",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": null,
+      "entityType": "SERVER_FLAG",
+      "payload": "{\"translations\":true,\"probe\":true,\"authentication\":true,\"broadcastStream\":true,\"broadcastFirebase\":true,\"pushSocket\":true,\"pushFirebase\":true,\"users\":true,\"accounts\":true,\"deviceLocations\":true,\"tasks\":true,\"timePunches\":true,\"equipments\":true,\"buildings\":true,\"buildingEquipments\":true,\"materials\":true,\"buildingMaterials\":true,\"buildingUsers\":true,\"equipmentUsers\":true,\"files\":false}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000020",
+      "requestType": "POST",
+      "requestUtc": "2026-11-20T09:15:00Z",
+      "requestSentUtc": "2026-11-20T09:15:01Z",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": null,
+      "entityType": "SERVER_CONFIG",
+      "payload": "{\"timestampFutureTolerance\":60000,\"accessTokenValidity\":3600000,\"refreshTokenValidity\":2592000000,\"refreshTokenGracePeriod\":60000,\"deletedAccountSessionValidity\":2592000000,\"maxPasswordAttempts\":3,\"minPasswordLength\":10,\"maxLoginAttempts\":5,\"loginLockDuration\":300000,\"rateLimiterLimit\":200,\"rateLimiterRefillPeriod\":60000,\"rateLimiterProbeLimit\":5,\"rateLimiterProbeRefillPeriod\":30000,\"rateLimiterBroadcastLimit\":10,\"rateLimiterBroadcastRefillPeriod\":60000,\"broadcastPingInterval\":15000,\"broadcastMaxConnections\":10000,\"broadcastMaxAttempts\":3,\"broadcastRetryDelay\":2000,\"pushPingInterval\":15000,\"pushTimeout\":15000,\"pushMaxConnections\":10000,\"pushMaxUserConnections\":10,\"pushMaxAttempts\":3,\"pushRetryDelay\":2000,\"ticketTtl\":30000,\"presenceHeartbeatInterval\":15000,\"presenceTtl\":45000,\"pageSize\":200,\"maxPageSize\":1000,\"maxBodySize\":1048576,\"maxFileSize\":209715200,\"tombstoneRetention\":7776000000,\"tombstonePurgeInterval\":86400000}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000021",
+      "requestType": "POST",
+      "requestUtc": "2026-11-27T08:00:00Z",
+      "requestSentUtc": "2026-11-27T08:00:01Z",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "5eed0000-0000-4000-8000-000100000012",
+      "entityType": "ACCOUNT",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000012\",\"modifiedAt\":\"2026-11-27T08:00:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"olivia\",\"permissions\":{}}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000022",
+      "requestType": "POST",
+      "requestUtc": "2026-11-28T16:00:00Z",
+      "requestSentUtc": "2026-11-28T16:00:01Z",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "5eed0000-0000-4000-8000-000800000001",
+      "entityType": "NOTIFICATION",
+      "payload": "{\"type\":\"notification\",\"uuid\":\"5eed0000-0000-4000-8000-000800000001\",\"userUuid\":null,\"title\":\"Planned maintenance\",\"description\":\"The server restarts on Sunday at 06:00.\"}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000023",
+      "requestType": "POST",
+      "requestUtc": "2026-11-28T16:05:00Z",
+      "requestSentUtc": "2026-11-28T16:05:01Z",
+      "userUuid": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "5eed0000-0000-4000-8000-000800000002",
+      "entityType": "NOTIFICATION",
+      "payload": "{\"type\":\"notification\",\"uuid\":\"5eed0000-0000-4000-8000-000800000002\",\"userUuid\":\"5eed0000-0000-4000-8000-000100000012\",\"title\":\"Welcome\",\"description\":\"Your account is ready.\"}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000024",
+      "requestType": "POST",
+      "requestUtc": "2026-12-01T10:01:00Z",
+      "requestSentUtc": "2026-12-01T10:01:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000008",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "bb781ec4-6e9f-823a-a286-51b5f0893bbd",
+      "entityType": "BUILDING_EQUIPMENT",
+      "payload": "{\"modifiedAt\":\"2026-12-01T10:01:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"buildingUuid\":\"5eed0000-0000-4000-8000-000400000001\",\"equipmentUuid\":\"5eed0000-0000-4000-8000-000300000001\"}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000025",
+      "requestType": "POST",
+      "requestUtc": "2026-12-01T10:23:00Z",
+      "requestSentUtc": "2026-12-01T10:23:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000008",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "3f84ec00-d899-8120-a817-ba635b05a9e0",
+      "entityType": "BUILDING_MATERIAL",
+      "payload": "{\"modifiedAt\":\"2026-12-01T10:23:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"buildingUuid\":\"5eed0000-0000-4000-8000-000400000001\",\"materialUuid\":\"5eed0000-0000-4000-8000-000500000001\",\"quantity\":24}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000026",
+      "requestType": "POST",
+      "requestUtc": "2026-12-01T10:44:00Z",
+      "requestSentUtc": "2026-12-01T10:44:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000008",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "0c5d6e20-6082-8eac-91f6-53f0d0eb251c",
+      "entityType": "BUILDING_USER",
+      "payload": "{\"modifiedAt\":\"2026-12-01T10:44:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"buildingUuid\":\"5eed0000-0000-4000-8000-000400000001\",\"userUuid\":\"5eed0000-0000-4000-8000-000100000006\"}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000027",
+      "requestType": "POST",
+      "requestUtc": "2026-12-01T11:01:00Z",
+      "requestSentUtc": "2026-12-01T11:01:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000008",
+      "appVersion": "1.0.0",
+      "os": {
+        "type": "web"
+      },
+      "osVersion": "131",
+      "brand": "Google",
+      "model": "Chrome",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
+      "entityUuid": "aaeba54c-2624-8754-bad1-1c3a411bfc38",
+      "entityType": "EQUIPMENT_USER",
+      "payload": "{\"modifiedAt\":\"2026-12-01T11:01:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"equipmentUuid\":\"5eed0000-0000-4000-8000-000300000001\",\"userUuid\":\"5eed0000-0000-4000-8000-000100000007\"}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000028",
+      "requestType": "POST",
+      "requestUtc": "2026-12-02T15:00:00Z",
+      "requestSentUtc": "2026-12-02T15:00:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009",
       "appVersion": "1.1.0",
       "os": {
         "type": "android"
@@ -2599,17 +3213,71 @@
       "osVersion": "15",
       "brand": "Google",
       "model": "Pixel 9",
-      "deviceUuid": "00000000-0000-4000-8000-000700000002",
-      "entityUuid": "00000000-0000-4000-8000-001300000001",
-      "entityType": "TIME_PUNCH",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-001300000001\",\"modifiedAt\":\"2026-12-07T09:00:00Z\",\"deletedAt\":null,\"userUuid\":\"00000000-0000-4000-8000-000100000014\",\"time\":\"2026-12-07T09:00:00Z\",\"source\":\"NFC\",\"deviceLocationUuid\":\"00000000-0000-4000-8000-001400000001\"}"
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000002",
+      "entityUuid": "5eed0000-0000-4000-8000-000300000008",
+      "entityType": "EQUIPMENT",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-000300000008\",\"modifiedAt\":\"2026-12-02T15:00:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Long name and description: emergency diesel generator set with automatic transfer switch, sound attenuated enclosure and 24 hour base fuel tank\",\"description\":\"Scenario: long name and long description. This text is long on purpose so that it wraps over several lines in the list and in the detail screen and shows how each of them truncates it.\",\"status\":\"WORKING\"}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000013",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000029",
+      "requestType": "GET",
+      "requestUtc": "2026-12-03T11:00:00Z",
+      "requestSentUtc": "2026-12-03T11:00:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009",
+      "appVersion": "1.1.0",
+      "os": {
+        "type": "android"
+      },
+      "osVersion": "15",
+      "brand": "Google",
+      "model": "Pixel 9",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000002",
+      "entityUuid": "5eed0000-0000-4000-8000-000100000003",
+      "entityType": "ACCOUNT",
+      "payload": null
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000030",
+      "requestType": "POST",
+      "requestUtc": "2026-12-07T08:59:58Z",
+      "requestSentUtc": "2026-12-07T08:59:59Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
+      "appVersion": "1.1.0",
+      "os": {
+        "type": "android"
+      },
+      "osVersion": "15",
+      "brand": "Google",
+      "model": "Pixel 9",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000002",
+      "entityUuid": "5eed0000-0000-4000-8000-001400000001",
+      "entityType": "DEVICE_LOCATION",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001400000001\",\"modifiedAt\":\"2026-12-07T08:59:58Z\",\"receivedAt\":null,\"deletedAt\":null,\"userUuid\":\"5eed0000-0000-4000-8000-000100000012\",\"provider\":\"gps\",\"fixTime\":\"2026-12-07T08:59:55Z\",\"deviceTime\":\"2026-12-07T08:59:58Z\",\"latitude\":51.52065,\"longitude\":-0.08705,\"altitude\":21.0,\"accuracy\":8.0,\"bearing\":23.0,\"speed\":0.2}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000031",
+      "requestType": "POST",
+      "requestUtc": "2026-12-07T09:00:00Z",
+      "requestSentUtc": "2026-12-07T09:00:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012",
+      "appVersion": "1.1.0",
+      "os": {
+        "type": "android"
+      },
+      "osVersion": "15",
+      "brand": "Google",
+      "model": "Pixel 9",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000002",
+      "entityUuid": "5eed0000-0000-4000-8000-001300000001",
+      "entityType": "TIME_PUNCH",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001300000001\",\"modifiedAt\":\"2026-12-07T09:00:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"userUuid\":\"5eed0000-0000-4000-8000-000100000012\",\"time\":\"2026-12-07T09:00:00Z\",\"source\":\"NFC\",\"deviceLocationUuid\":\"5eed0000-0000-4000-8000-001400000001\"}"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600000032",
       "requestType": "POST",
       "requestUtc": "2026-12-07T09:00:00Z",
       "requestSentUtc": "2026-12-07T12:40:10Z",
-      "userUuid": "00000000-0000-4000-8000-000100000015",
+      "userUuid": "5eed0000-0000-4000-8000-000100000013",
       "appVersion": "1.1.0",
       "os": {
         "type": "ios"
@@ -2617,17 +3285,17 @@
       "osVersion": "18.1",
       "brand": "Apple",
       "model": "iPhone 16",
-      "deviceUuid": "00000000-0000-4000-8000-000700000003",
-      "entityUuid": "00000000-0000-4000-8000-001300000017",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000003",
+      "entityUuid": "5eed0000-0000-4000-8000-001300000017",
       "entityType": "TIME_PUNCH",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-001300000017\",\"modifiedAt\":\"2026-12-07T09:00:00Z\",\"deletedAt\":null,\"userUuid\":\"00000000-0000-4000-8000-000100000015\",\"time\":\"2026-12-07T09:00:00Z\",\"source\":\"MANUAL\",\"deviceLocationUuid\":null}"
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001300000017\",\"modifiedAt\":\"2026-12-07T09:00:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"userUuid\":\"5eed0000-0000-4000-8000-000100000013\",\"time\":\"2026-12-07T09:00:00Z\",\"source\":\"MANUAL\",\"deviceLocationUuid\":null}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000014",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000033",
       "requestType": "POST",
-      "requestUtc": "2026-12-07T13:02:30Z",
-      "requestSentUtc": "2026-12-07T13:02:30Z",
-      "userUuid": "00000000-0000-4000-8000-000100000019",
+      "requestUtc": "2026-12-07T13:02:00Z",
+      "requestSentUtc": "2026-12-07T13:02:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000017",
       "appVersion": "1.1.0",
       "os": {
         "type": "android"
@@ -2635,118 +3303,46 @@
       "osVersion": "15",
       "brand": "Google",
       "model": "Pixel 9",
-      "deviceUuid": "00000000-0000-4000-8000-000700000002",
-      "entityUuid": "00000000-0000-4000-8000-001300000058",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000002",
+      "entityUuid": "5eed0000-0000-4000-8000-001300000058",
       "entityType": "TIME_PUNCH",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-001300000058\",\"modifiedAt\":\"2026-12-07T13:02:30Z\",\"deletedAt\":\"2026-12-07T13:02:30Z\",\"userUuid\":\"00000000-0000-4000-8000-000100000019\",\"time\":\"2026-12-07T13:02:00Z\",\"source\":\"NFC\",\"deviceLocationUuid\":\"00000000-0000-4000-8000-001400000042\"}"
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001300000058\",\"modifiedAt\":\"2026-12-07T13:02:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"userUuid\":\"5eed0000-0000-4000-8000-000100000017\",\"time\":\"2026-12-07T13:02:00Z\",\"source\":\"NFC\",\"deviceLocationUuid\":\"5eed0000-0000-4000-8000-001400000042\"}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000015",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000034",
       "requestType": "POST",
-      "requestUtc": "2026-12-01T10:00:00Z",
-      "requestSentUtc": "2026-12-01T10:00:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000004",
-      "appVersion": "1.1.0",
+      "requestUtc": "2026-12-08T10:00:00Z",
+      "requestSentUtc": "2026-12-08T10:00:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006",
+      "appVersion": "1.0.0",
       "os": {
-        "type": "web"
+        "type": "mac"
       },
-      "osVersion": "131",
-      "brand": "Google",
-      "model": "Chrome",
-      "deviceUuid": "00000000-0000-4000-8000-000700000001",
-      "entityUuid": null,
-      "entityType": "BUILDING_EQUIPMENT",
-      "payload": "{\"modifiedAt\":\"2026-12-01T10:00:00Z\",\"deletedAt\":null,\"buildingUuid\":\"00000000-0000-4000-8000-000400000001\",\"equipmentUuid\":\"00000000-0000-4000-8000-000300000001\"}"
-    },
-    {
-      "requestUuid": "00000000-0000-4000-8000-000600000016",
-      "requestType": "POST",
-      "requestUtc": "2026-12-01T10:05:00Z",
-      "requestSentUtc": "2026-12-01T10:05:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000004",
-      "appVersion": "1.1.0",
-      "os": {
-        "type": "web"
-      },
-      "osVersion": "131",
-      "brand": "Google",
-      "model": "Chrome",
-      "deviceUuid": "00000000-0000-4000-8000-000700000001",
-      "entityUuid": null,
-      "entityType": "BUILDING_MATERIAL",
-      "payload": "{\"modifiedAt\":\"2026-12-01T10:05:00Z\",\"deletedAt\":null,\"buildingUuid\":\"00000000-0000-4000-8000-000400000001\",\"materialUuid\":\"00000000-0000-4000-8000-000500000001\",\"quantity\":24}"
-    },
-    {
-      "requestUuid": "00000000-0000-4000-8000-000600000017",
-      "requestType": "POST",
-      "requestUtc": "2026-12-01T10:10:00Z",
-      "requestSentUtc": "2026-12-01T10:10:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000007",
-      "appVersion": "1.1.0",
-      "os": {
-        "type": "ios"
-      },
-      "osVersion": "18.1",
+      "osVersion": "15.1",
       "brand": "Apple",
-      "model": "iPhone 16",
-      "deviceUuid": "00000000-0000-4000-8000-000700000003",
-      "entityUuid": null,
-      "entityType": "BUILDING_USER",
-      "payload": "{\"modifiedAt\":\"2026-12-01T10:10:00Z\",\"deletedAt\":null,\"buildingUuid\":\"00000000-0000-4000-8000-000400000001\",\"userUuid\":\"00000000-0000-4000-8000-000100000001\"}"
+      "model": "MacBook Pro",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000004",
+      "entityUuid": "5eed0000-0000-4000-8000-001300000058",
+      "entityType": "TIME_PUNCH",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001300000058\",\"modifiedAt\":\"2026-12-08T10:00:00Z\",\"receivedAt\":null,\"deletedAt\":\"2026-12-08T10:00:00Z\",\"userUuid\":\"5eed0000-0000-4000-8000-000100000017\",\"time\":\"2026-12-07T13:02:00Z\",\"source\":\"NFC\",\"deviceLocationUuid\":\"5eed0000-0000-4000-8000-001400000042\"}"
     },
     {
-      "requestUuid": "00000000-0000-4000-8000-000600000018",
+      "requestUuid": "5eed0000-0000-4000-8000-000600000035",
       "requestType": "POST",
-      "requestUtc": "2026-11-10T09:30:00Z",
-      "requestSentUtc": "2026-11-10T09:30:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000007",
-      "appVersion": "1.1.0",
+      "requestUtc": "2026-12-08T10:05:00Z",
+      "requestSentUtc": "2026-12-08T10:05:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006",
+      "appVersion": "1.0.0",
       "os": {
-        "type": "ios"
+        "type": "mac"
       },
-      "osVersion": "18.1",
+      "osVersion": "15.1",
       "brand": "Apple",
-      "model": "iPhone 16",
-      "deviceUuid": "00000000-0000-4000-8000-000700000003",
-      "entityUuid": null,
-      "entityType": "EQUIPMENT_USER",
-      "payload": "{\"modifiedAt\":\"2026-11-10T09:30:00Z\",\"deletedAt\":\"2026-11-10T09:30:00Z\",\"equipmentUuid\":\"00000000-0000-4000-8000-000300000006\",\"userUuid\":\"00000000-0000-4000-8000-000100000004\"}"
-    },
-    {
-      "requestUuid": "00000000-0000-4000-8000-000600000019",
-      "requestType": "POST",
-      "requestUtc": "2026-12-02T15:00:00Z",
-      "requestSentUtc": "2026-12-02T15:00:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000013",
-      "appVersion": "1.1.0",
-      "os": {
-        "type": "android"
-      },
-      "osVersion": "15",
-      "brand": "Google",
-      "model": "Pixel 9",
-      "deviceUuid": "00000000-0000-4000-8000-000700000002",
-      "entityUuid": "00000000-0000-4000-8000-000300000008",
-      "entityType": "EQUIPMENT",
-      "payload": "{\"uuid\":\"00000000-0000-4000-8000-000300000008\",\"modifiedAt\":\"2026-12-02T15:00:00Z\",\"deletedAt\":null,\"name\":\"Long name and description: emergency diesel generator set with automatic transfer switch, sound attenuated enclosure and 24 hour base fuel tank\",\"description\":\"Scenario: long name and long description. This text is long on purpose so that it wraps over several lines in the list and in the detail screen and shows how each of them truncates it.\",\"status\":\"WORKING\"}"
-    },
-    {
-      "requestUuid": "00000000-0000-4000-8000-000600000020",
-      "requestType": "GET",
-      "requestUtc": "2026-12-03T11:00:00Z",
-      "requestSentUtc": "2026-12-03T11:00:00Z",
-      "userUuid": "00000000-0000-4000-8000-000100000013",
-      "appVersion": "1.1.0",
-      "os": {
-        "type": "android"
-      },
-      "osVersion": "15",
-      "brand": "Google",
-      "model": "Pixel 9",
-      "deviceUuid": "00000000-0000-4000-8000-000700000002",
-      "entityUuid": "00000000-0000-4000-8000-000100000005",
-      "entityType": "ACCOUNT",
-      "payload": ""
+      "model": "MacBook Pro",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000004",
+      "entityUuid": "5eed0000-0000-4000-8000-001400000044",
+      "entityType": "DEVICE_LOCATION",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001400000044\",\"modifiedAt\":\"2026-12-08T10:05:00Z\",\"receivedAt\":null,\"deletedAt\":\"2026-12-08T10:05:00Z\",\"userUuid\":\"5eed0000-0000-4000-8000-000100000017\",\"provider\":\"gps\",\"fixTime\":\"2026-12-07T17:59:55Z\",\"deviceTime\":\"2026-12-07T17:59:59Z\",\"latitude\":51.52045,\"longitude\":-0.08685,\"altitude\":34.0,\"accuracy\":4.5,\"bearing\":292.0,\"speed\":0.8}"
     }
   ]
 }

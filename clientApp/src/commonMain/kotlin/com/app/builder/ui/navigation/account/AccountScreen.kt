@@ -6,7 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,14 +14,14 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
-import com.app.builder.ui.component.account.toPermissionItems
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
-import com.app.builder.ui.core.image.Image
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.feature.account.AccountCard
+import com.app.builder.ui.feature.account.AccountItem
+import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen
@@ -43,11 +42,9 @@ fun AccountScreen(
     store: Store<AccountScreenState, AccountScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
-    val user = state.user
-    val account = state.account
+    val account = state.item?.account
     val stored = state.savedAccount != null
     val disabled = account?.deletedAt != null
-    val permissions = remember(key1 = account?.permissions) { account?.permissions?.toPermissionItems() }
 
     val router = LocalRouter.current
 
@@ -84,17 +81,12 @@ fun AccountScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {
             AccountCard(
+                user = state.user,
+                item = state.item,
                 enabled = state.editing && state.accountWritable,
                 permissionsEnabled = state.editing && state.accountWritable && !state.own,
-                name = user?.name,
-                avatar = user?.avatar?.let { Image(url = it) },
-                username = account?.username,
                 onUsernameChange = { store.send(action = AccountScreenAction.ChangeUsername(username = it)) },
-                permissions = permissions,
                 onPermissionToggled = { store.send(action = AccountScreenAction.TogglePermission(permission = it)) },
-                userUuid = account?.userUuid?.toString(),
-                modifiedAt = account?.modifiedAt?.toString(),
-                deletedAt = account?.deletedAt?.toString(),
             )
         }
     }
@@ -113,6 +105,6 @@ private fun AccountScreenPreview() = Preview {
     val account = Account(userUuid = user.uuid, username = "vribeiro")
     AccountScreen(
         sessionStore = previewStore(initialState = SessionState()),
-        store = previewStore(initialState = AccountScreenState(user = user, account = account, savedAccount = account))
+        store = previewStore(initialState = AccountScreenState(user = UserItem(user = user), item = AccountItem(account = account), savedAccount = account))
     )
 }

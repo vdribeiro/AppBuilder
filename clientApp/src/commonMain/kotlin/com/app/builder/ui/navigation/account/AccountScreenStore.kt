@@ -4,12 +4,16 @@ import kotlinx.coroutines.Job
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.domain.Account
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.ui.component.account.toPermissionItems
 import com.app.builder.ui.component.account.withPermission
+import com.app.builder.ui.component.user.toUserItem
+import com.app.builder.ui.feature.account.AccountItem
 import com.app.builder.ui.store.Store
 
 /**
@@ -51,11 +55,11 @@ class AccountScreenStore(
         }
 
         userUseCases.observeUser(uuid = uuid).observe(id = "user") { user ->
-            updateState { it.copy(user = user) }
+            updateState { it.copy(user = user?.toUserItem()) }
         }
 
         accountUseCases.observeAccount(userUuid = uuid).observe(id = "account") { account ->
-            updateState { if (it.editing) it.copy(savedAccount = account) else it.copy(account = account, savedAccount = account) }
+            updateState { if (it.editing) it.copy(savedAccount = account) else it.withAccount(account = account).copy(savedAccount = account) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -64,14 +68,14 @@ class AccountScreenStore(
     override fun reducer(state: AccountScreenState, action: AccountScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is AccountScreenAction.ChangeUsername -> updateState { it.copy(account = it.account?.copy(username = action.username)) }
+            is AccountScreenAction.ChangeUsername -> updateState { it.edited { account -> account.copy(username = action.username) } }
             is AccountScreenAction.TogglePermission -> if (!state.own) updateState { current ->
-                current.copy(account = current.account?.let { it.copy(permissions = it.permissions.withPermission(permission = action.permission)) })
+                current.edited { account -> account.copy(permissions = account.permissions.withPermission(permission = action.permission)) }
             }
 
             AccountScreenAction.Edit -> updateState { it.copy(editing = true) }
             AccountScreenAction.Save -> save(state = state)
-            AccountScreenAction.Cancel -> updateState { it.copy(account = it.savedAccount, editing = false) }
+            AccountScreenAction.Cancel -> updateState { it.withAccount(account = it.savedAccount).copy(editing = false) }
             AccountScreenAction.Delete -> setDisabled(state = state, disabled = true)
             AccountScreenAction.Restore -> setDisabled(state = state, disabled = false)
             AccountScreenAction.DismissMessage -> updateState { it.copy(message = null) }
@@ -86,7 +90,7 @@ class AccountScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun save(state: AccountScreenState): Job = launch(id = "save") {
-        val account = state.account ?: return@launch
+        val account = state.item?.account ?: return@launch
         if (!state.accountWritable) return@launch
 
         val saved = when {
@@ -97,7 +101,7 @@ class AccountScreenStore(
 
             else -> account
         }
-        updateState { it.copy(account = saved, savedAccount = saved, editing = false) }
+        updateState { it.withAccount(account = saved).copy(savedAccount = saved, editing = false) }
     }
 
     /**
@@ -116,8 +120,26 @@ class AccountScreenStore(
             updateState { it.copy(message = "account_unable_to_save") }
             return@launch
         }
-        updateState { it.copy(account = saved, savedAccount = saved) }
+        updateState { it.withAccount(account = saved).copy(savedAccount = saved) }
     }
+
+    /**
+     * Applies an edit to the account of this state.
+     *
+     * @param edit Returns the edited account.
+     * @return This state with the edited account, or unchanged when it has no account.
+     */
+    private fun AccountScreenState.edited(edit: (Account) -> Account): AccountScreenState = item?.let { withAccount(account = edit(it.account)) } ?: this
+
+    /**
+     * Sets the account of this state, with its permissions as items.
+     *
+     * @param account The account, or `null` for none.
+     * @return This state with the item of the account.
+     */
+    private fun AccountScreenState.withAccount(account: Account?): AccountScreenState = copy(
+        item = account?.let { AccountItem(account = it, permissions = it.permissions.toPermissionItems()) }
+    )
 
     companion object {
         private const val TAG = "AccountScreenStore"

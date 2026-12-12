@@ -1,8 +1,9 @@
 package com.app.builder.ui.navigation.account
 
 import com.app.builder.domain.Account
-import com.app.builder.domain.User
+import com.app.builder.ui.feature.account.AccountItem
 import com.app.builder.ui.feature.account.PermissionItem
+import com.app.builder.ui.feature.user.UserItem
 
 /** Actions supported by the Account Screen. */
 sealed interface AccountScreenAction {
@@ -36,7 +37,7 @@ sealed interface AccountScreenAction {
  * State of the Account Screen.
  *
  * @property user The user the account belongs to, or `null` while it's still loading.
- * @property account The account being viewed or edited, or `null` while it's still loading or when the user has none.
+ * @property item The account being viewed or edited, or `null` while it's still loading or when the user has none.
  * @property savedAccount The stored account, or `null` while it's still loading or when the user has none.
  * @property accountWritable Whether the current user can edit accounts.
  * @property own Whether the account belongs to the current user, whose permissions and disabled state cannot be changed.
@@ -44,8 +45,8 @@ sealed interface AccountScreenAction {
  * @property message Translation key of the message shown to the user, or null when there is nothing to report.
  */
 data class AccountScreenState(
-    val user: User? = null,
-    val account: Account? = null,
+    val user: UserItem? = null,
+    val item: AccountItem? = null,
     val savedAccount: Account? = null,
     val accountWritable: Boolean = false,
     val own: Boolean = false,
