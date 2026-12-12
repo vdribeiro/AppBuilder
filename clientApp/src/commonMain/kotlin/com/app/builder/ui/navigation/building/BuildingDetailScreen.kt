@@ -215,9 +215,9 @@ private fun BuildingDetailScreenPreview() = Preview {
     val building = Building(
         name = "Big Compressor",
         description = "A description lalala",
-        address = "Avenida dos Aliados, Porto",
-        latitude = 41.1579,
-        longitude = -8.6291
+        address = "10 Finsbury Square, London",
+        latitude = 51.5207,
+        longitude = -0.0871
     )
     BuildingDetailScreen(
         sessionStore = previewStore(initialState = SessionState()),

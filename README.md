@@ -552,7 +552,7 @@ Gate every new feature behind a flag, and give it the flag before its first scre
 
 **Design**
 
-1. Add the UI components it needs.
+1. Add `ui/feature/{feature}` with `{Feature}Item`, `{Feature}List` and `{Feature}Card`.
 
 **Client App**
 
@@ -699,7 +699,8 @@ Stores that several screens share live one level up, in the navigation host, so 
 The `design` module splits into:
 
 * **`core`**: building blocks with no knowledge of the app's domain, which could be lifted into an unrelated project unchanged.
-* **`component`**: composite components built from those blocks, which do know the domain types they render.
+* **`component`**: composite components built from those blocks, which also know nothing about the app's domain.
+* **`feature`**: the UI of each domain entity, one package per entity. Each has an item wrapping the domain object, used by both its list and its card.
 * **`showcase`**: a catalog of every core component, color, shape and typography style, mirroring the `core` package one to one.
 * **`data`**: the theme and translation caches the UI reads from.
 
@@ -1565,7 +1566,7 @@ Declarations that resolve to a distinct implementation per source set:
 * `DateTime`: Composable date-time formatting that follows the selected language.
 * `Theme`: The app theme. Also provides `LocalSplitScreen` and registers the image loader.
 * `Preview`: Applies the theme for accurate previews.
-* **core**, **component**, **showcase**: See [Design System & Showcase](#design-system--showcase).
+* **core**, **component**, **feature**, **showcase**: See [Design System & Showcase](#design-system--showcase).
 
 </details>
 
