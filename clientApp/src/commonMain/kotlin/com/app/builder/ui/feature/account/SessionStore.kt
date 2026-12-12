@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.session
+package com.app.builder.ui.feature.account
 
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine

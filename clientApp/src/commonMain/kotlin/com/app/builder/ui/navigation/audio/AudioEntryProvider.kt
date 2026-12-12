@@ -3,7 +3,7 @@ package com.app.builder.ui.navigation.audio
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.builder.domain.gateway.UseCases
-import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.feature.account.SessionStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.Screen
 

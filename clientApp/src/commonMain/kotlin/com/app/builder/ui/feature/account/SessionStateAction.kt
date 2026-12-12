@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.session
+package com.app.builder.ui.feature.account
 
 import com.app.builder.domain.Account
 import com.app.builder.domain.User

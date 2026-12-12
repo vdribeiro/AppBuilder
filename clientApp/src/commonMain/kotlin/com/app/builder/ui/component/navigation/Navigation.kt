@@ -21,7 +21,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.ui.Preview
-import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.core.navigation.NavigationBar
 import com.app.builder.ui.core.navigation.NavigationItem
 import com.app.builder.ui.getTranslation

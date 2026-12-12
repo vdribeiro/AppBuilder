@@ -10,7 +10,7 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.core.overlay.Dialog
 import com.app.builder.ui.feature.push.PushForm
 import com.app.builder.ui.feature.push.PushPayloadType

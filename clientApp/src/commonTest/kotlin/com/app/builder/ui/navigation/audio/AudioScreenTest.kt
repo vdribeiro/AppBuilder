@@ -27,8 +27,8 @@ import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.LocalMusicPlayer
 import com.app.builder.ui.LocalSoundEffects
-import com.app.builder.ui.component.session.SessionState
-import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.feature.account.SessionState
+import com.app.builder.ui.feature.account.SessionStore
 
 /** Reports itself as available so the screen renders its controls and records the tracks it is asked to skip to, without reaching any platform media API. */
 private class FakeMusicPlayer: MusicPlayer() {

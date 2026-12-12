@@ -10,8 +10,8 @@ import androidx.compose.ui.test.performClick
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.ui.component.session.SessionState
-import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.feature.account.SessionState
+import com.app.builder.ui.feature.account.SessionStore
 import com.app.builder.ui.navigation.Screen
 
 class HomeScreenTest: TestCase() {

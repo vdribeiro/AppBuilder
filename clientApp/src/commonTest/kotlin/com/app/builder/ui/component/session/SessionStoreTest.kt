@@ -16,6 +16,8 @@ import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.status.StatusUseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.ui.feature.account.SessionState
+import com.app.builder.ui.feature.account.SessionStore
 
 class SessionStoreTest: TestCase() {
 

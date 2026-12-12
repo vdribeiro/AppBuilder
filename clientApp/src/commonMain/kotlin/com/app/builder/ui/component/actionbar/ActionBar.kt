@@ -27,7 +27,7 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.StoreFilters
 import com.app.builder.ui.component.filters.StoreFiltersButton
 import com.app.builder.ui.component.image.toImage
-import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.core.image.Image
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen

@@ -4,7 +4,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.builder.domain.gateway.UseCases
-import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.feature.account.SessionStore
 import com.app.builder.ui.feature.timepunch.timePunchFiltersStore
 import com.app.builder.ui.feature.user.userFiltersStore
 import com.app.builder.ui.feature.user.userLinkPickerStore

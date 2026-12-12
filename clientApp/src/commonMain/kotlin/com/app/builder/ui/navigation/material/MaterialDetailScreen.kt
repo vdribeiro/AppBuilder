@@ -28,7 +28,7 @@ import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.link.toLinkItem
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.feature.building.BuildingLinkPicker
 import com.app.builder.ui.feature.material.MaterialCard

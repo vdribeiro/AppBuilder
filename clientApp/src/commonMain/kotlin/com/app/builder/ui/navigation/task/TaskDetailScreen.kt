@@ -20,7 +20,7 @@ import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.task.TaskCard
 import com.app.builder.ui.feature.task.TaskItem
 import com.app.builder.ui.navigation.LocalRouter

@@ -24,7 +24,7 @@ import com.app.builder.ui.component.link.LinkPickerAction
 import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.timepunch.TimePunchCard
 import com.app.builder.ui.feature.timepunch.TimePunchItem
 import com.app.builder.ui.feature.user.UserItem

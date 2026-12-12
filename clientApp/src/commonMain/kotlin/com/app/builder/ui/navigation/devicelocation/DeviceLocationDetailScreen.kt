@@ -22,7 +22,7 @@ import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.devicelocation.DeviceLocationCard
 import com.app.builder.ui.feature.devicelocation.DeviceLocationItem
 import com.app.builder.ui.navigation.LocalRouter

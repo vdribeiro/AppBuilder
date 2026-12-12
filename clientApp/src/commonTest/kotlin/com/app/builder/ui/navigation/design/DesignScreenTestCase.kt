@@ -5,7 +5,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import com.app.builder.data.theme.CustomTheme
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.ui.component.session.SessionState
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.store.Store
 
 /** Base for the design screen tests, holding the stores and rendering helper they share. */

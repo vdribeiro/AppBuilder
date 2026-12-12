@@ -25,8 +25,8 @@ import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.LinkPickerStore
-import com.app.builder.ui.component.session.SessionState
-import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.feature.account.SessionState
+import com.app.builder.ui.feature.account.SessionStore
 import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.feature.user.userLinkPickerStore
 import com.app.builder.ui.navigation.Router

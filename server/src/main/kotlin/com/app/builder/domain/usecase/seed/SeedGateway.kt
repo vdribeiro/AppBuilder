@@ -1,5 +1,7 @@
 package com.app.builder.domain.usecase.seed
 
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
@@ -44,6 +46,8 @@ import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.authentication.AuthenticationUseCases
 import com.app.builder.domain.usecase.authentication.RegisterOutcome
+import com.app.builder.domain.usecase.seed.SeedGateway.Companion.SEED_RESOURCE
+import com.app.builder.domain.usecase.seed.SeedGateway.Companion.TRANSLATIONS_RESOURCE
 
 /**
  * Gateway implementation for seed use cases.
@@ -304,21 +308,34 @@ class SeedGateway(
 
     /**
      * Seeds the entities of the [SEED_RESOURCE] file.
+     * Every time of the file is moved forward by the whole days between its [Seed.referenceTime] and now.
      *
      * @return [Outcome.Success] when persisted, or [Outcome.Error] when the file can't be loaded or the operation failed.
      */
     private suspend fun seedEntitiesResource(): Outcome<Unit> {
         val seed = readResource(path = SEED_RESOURCE)
-            ?.let { decode<Seed>(value = it) }
-            ?: run {
-                Telemetry.error(tag = TAG, message = "Unable to load the seed file")
-                return Outcome.Error
-            }
+            ?.let { resource ->
+                val days = decode<Seed>(value = resource)?.referenceTime?.let { (now() - it).inWholeDays } ?: 0L
+                decode<Seed>(value = resource.shiftTimes(days = days))
+            } ?: run {
+            Telemetry.error(tag = TAG, message = "Unable to load the seed file")
+            return Outcome.Error
+        }
 
         return seedEntities(seed = seed).also {
             if (it is Outcome.Success) Telemetry.info(tag = TAG, message = "Entities seeded")
         }
     }
+
+    /**
+     * Moves every UTC timestamp written in this text, to the second, by a number of days.
+     *
+     * @receiver The text holding the timestamps.
+     * @param days The days to add to each timestamp.
+     * @return The text with each timestamp moved.
+     */
+    private fun String.shiftTimes(days: Long): String =
+        if (days == 0L) this else TIMESTAMP.replace(input = this) { (Instant.parse(input = it.value) + days.days).toString() }
 
     /**
      * Inserts the accounts whose user has no account and whose username is not stored yet.
@@ -381,5 +398,8 @@ class SeedGateway(
 
         /** Classpath location of the entities seeded into the database in development mode. */
         private const val SEED_RESOURCE = "static/seed.json"
+
+        /** Matches a UTC timestamp written to the second. */
+        private val TIMESTAMP = Regex(pattern = """\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z""")
     }
 }

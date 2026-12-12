@@ -1,5 +1,6 @@
 package com.app.builder.domain.usecase.seed
 
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 import com.app.builder.domain.Building
 import com.app.builder.domain.BuildingEquipment
@@ -18,6 +19,7 @@ import com.app.builder.domain.User
 /**
  * The content of a seed file.
  *
+ * @property referenceTime The latest time of the file, or `null` when its times are not moved on seeding.
  * @property users The users without an account.
  * @property registrations The users with an account, each with the account and its login password.
  * @property tasks The tasks.
@@ -34,6 +36,7 @@ import com.app.builder.domain.User
  */
 @Serializable
 data class Seed(
+    val referenceTime: Instant? = null,
     val users: List<User> = emptyList(),
     val registrations: List<RegistrationForm> = emptyList(),
     val tasks: List<Task> = emptyList(),

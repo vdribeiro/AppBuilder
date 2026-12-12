@@ -15,8 +15,8 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.DeviceFile
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.ui.component.session.SessionState
-import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.feature.account.SessionState
+import com.app.builder.ui.feature.account.SessionStore
 
 class DeviceFilesScreenTest: TestCase() {
 
