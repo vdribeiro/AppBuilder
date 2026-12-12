@@ -7,7 +7,7 @@ import com.app.builder.ui.feature.config.ConfigItem
 import com.app.builder.ui.feature.config.ConfigValue
 
 /** Actions dispatched by the config UI. */
-sealed interface ConfigScreenAction {
+sealed interface ConfigsScreenAction {
     /**
      * Updates a single [ConfigItem] to the given [value].
      *
@@ -19,21 +19,21 @@ sealed interface ConfigScreenAction {
         val configType: ConfigType,
         val item: ConfigItem,
         val value: ConfigValue
-    ): ConfigScreenAction
+    ): ConfigsScreenAction
 
     /**
      * Shows the client or the server section of the selected kind.
      *
      * @param kind true for the server sections, false for the client ones.
      */
-    data class SelectKind(val kind: Boolean): ConfigScreenAction
+    data class SelectKind(val kind: Boolean): ConfigsScreenAction
 
     /**
      * Shows the flags or the configs section of the selected side.
      *
      * @param flag Whether the flags section is shown instead of the configs one.
      */
-    data class SelectFlag(val flag: Boolean): ConfigScreenAction
+    data class SelectFlag(val flag: Boolean): ConfigsScreenAction
 }
 
 /**
@@ -42,7 +42,7 @@ sealed interface ConfigScreenAction {
  * @property sections Config sections, in [ConfigType] order, or none when the current user may not read them.
  * @property selected The config type whose section is shown.
  */
-data class ConfigScreenState(
+data class ConfigsScreenState(
     val sections: ImmutableList<ConfigSection> = persistentListOf(),
     val selected: ConfigType = ConfigType.CLIENT_FLAG,
 ) {

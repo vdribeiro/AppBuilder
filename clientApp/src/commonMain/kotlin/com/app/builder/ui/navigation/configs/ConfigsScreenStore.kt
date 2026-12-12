@@ -28,25 +28,25 @@ import com.app.builder.ui.store.Store
 /**
  * Store backing the config screen.
  *
- * @param state The initial [ConfigScreenState].
+ * @param state The initial [ConfigsScreenState].
  * @property configUseCases The use cases used to read and persist flags/configs.
  * @property authenticationUseCases The use cases used to observe the current user and their permissions.
  */
-class ConfigScreenStore(
-    state: ConfigScreenState,
+class ConfigsScreenStore(
+    state: ConfigsScreenState,
     private val configUseCases: ConfigUseCases,
     private val authenticationUseCases: AuthenticationUseCases,
-): Store<ConfigScreenState, ConfigScreenAction>(initialState = state) {
+): Store<ConfigsScreenState, ConfigsScreenAction>(initialState = state) {
     init {
         setup()
     }
 
-    override fun reducer(state: ConfigScreenState, action: ConfigScreenAction) {
+    override fun reducer(state: ConfigsScreenState, action: ConfigsScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is ConfigScreenAction.UpdateValue -> updateValue(state = state, action = action)
-            is ConfigScreenAction.SelectKind -> selectKind(state = state, action = action)
-            is ConfigScreenAction.SelectFlag -> selectFlag(state = state, action = action)
+            is ConfigsScreenAction.UpdateValue -> updateValue(state = state, action = action)
+            is ConfigsScreenAction.SelectKind -> selectKind(state = state, action = action)
+            is ConfigsScreenAction.SelectFlag -> selectFlag(state = state, action = action)
         }
     }
 
@@ -93,7 +93,7 @@ class ConfigScreenStore(
      * @param action Action holding the chosen side.
      * @return The [Job] representing this execution.
      */
-    private fun selectKind(state: ConfigScreenState, action: ConfigScreenAction.SelectKind): Job = launch(id = "selectKind") {
+    private fun selectKind(state: ConfigsScreenState, action: ConfigsScreenAction.SelectKind): Job = launch(id = "selectKind") {
         updateState { it.copy(selected = ConfigType.of(server = action.kind, flag = state.selected.flag)) }
     }
 
@@ -104,7 +104,7 @@ class ConfigScreenStore(
      * @param action Action holding the chosen kind.
      * @return The [Job] representing this execution.
      */
-    private fun selectFlag(state: ConfigScreenState, action: ConfigScreenAction.SelectFlag): Job = launch(id = "selectFlag") {
+    private fun selectFlag(state: ConfigsScreenState, action: ConfigsScreenAction.SelectFlag): Job = launch(id = "selectFlag") {
         updateState { it.copy(selected = ConfigType.of(server = state.selected.server, flag = action.flag)) }
     }
 
@@ -125,10 +125,10 @@ class ConfigScreenStore(
      * Applies the new value to local state immediately, then debounces persistence.
      *
      * @param state The current state.
-     * @param action The [ConfigScreenAction.UpdateValue] action.
+     * @param action The [ConfigsScreenAction.UpdateValue] action.
      * @return The [Job] representing this execution.
      */
-    private fun updateValue(state: ConfigScreenState, action: ConfigScreenAction.UpdateValue): Job = launch(id = "persist-${action.item.uuid}", replace = true) {
+    private fun updateValue(state: ConfigsScreenState, action: ConfigsScreenAction.UpdateValue): Job = launch(id = "persist-${action.item.uuid}", replace = true) {
         Telemetry.info(tag = TAG, message = "Update Value")
 
         val persistable = action.value !is ConfigValue.Form || action.value.value.toDoubleOrNull() != null
@@ -174,7 +174,7 @@ class ConfigScreenStore(
      * @param items The new entries of that section.
      * @return The updated state.
      */
-    private fun ConfigScreenState.withItems(configType: ConfigType, items: ImmutableList<ConfigItem>): ConfigScreenState =
+    private fun ConfigsScreenState.withItems(configType: ConfigType, items: ImmutableList<ConfigItem>): ConfigsScreenState =
         copy(sections = sections.map { if (it.configType == configType) it.copy(items = items) else it }.toPersistentList())
 
     /**
@@ -184,7 +184,7 @@ class ConfigScreenStore(
      * @param items The entries holding the new values.
      * @return The updated state.
      */
-    private fun ConfigScreenState.refreshItems(configType: ConfigType, items: List<ConfigItem>): ConfigScreenState {
+    private fun ConfigsScreenState.refreshItems(configType: ConfigType, items: List<ConfigItem>): ConfigsScreenState {
         val values = items.associate { it.name to it.value }
         return copy(sections = sections.map { section ->
             if (section.configType != configType) section else section.copy(
@@ -230,6 +230,6 @@ class ConfigScreenStore(
         }))
 
     companion object {
-        private const val TAG = "ConfigScreenStore"
+        private const val TAG = "ConfigsScreenStore"
     }
 }

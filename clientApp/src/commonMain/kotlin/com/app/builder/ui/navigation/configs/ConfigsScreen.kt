@@ -38,7 +38,7 @@ import com.app.builder.ui.store.previewStore
 @Composable
 fun ConfigsScreen(
     sessionStore: Store<SessionState, Unit>,
-    store: Store<ConfigScreenState, ConfigScreenAction>
+    store: Store<ConfigsScreenState, ConfigsScreenAction>
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
 
@@ -57,7 +57,7 @@ fun ConfigsScreen(
                     Tab(
                         enabled = state.sections.isNotEmpty(),
                         text = getTranslation(key = if (server) "config_server" else "config_client"),
-                        onClick = { store.send(action = ConfigScreenAction.SelectKind(kind = server)) }
+                        onClick = { store.send(action = ConfigsScreenAction.SelectKind(kind = server)) }
                     )
                 }.toPersistentList()
             )
@@ -68,7 +68,7 @@ fun ConfigsScreen(
                     Tab(
                         enabled = state.sections.isNotEmpty(),
                         text = getTranslation(key = if (flag) "config_flags" else "config_configs"),
-                        onClick = { store.send(action = ConfigScreenAction.SelectFlag(flag = flag)) }
+                        onClick = { store.send(action = ConfigsScreenAction.SelectFlag(flag = flag)) }
                     )
                 }.toPersistentList()
             )
@@ -80,7 +80,7 @@ fun ConfigsScreen(
                             enabled = section.editable,
                             onValueChange = { item, value ->
                                 store.send(
-                                    action = ConfigScreenAction.UpdateValue(
+                                    action = ConfigsScreenAction.UpdateValue(
                                         configType = section.configType,
                                         item = item,
                                         value = value
@@ -101,7 +101,7 @@ private fun ConfigsScreenPreview() = Preview {
     ConfigsScreen(
         sessionStore = previewStore(initialState = SessionState()),
         store = previewStore(
-            initialState = ConfigScreenState(
+            initialState = ConfigsScreenState(
                 sections = ConfigType.entries.map { configType ->
                     ConfigSection(
                         configType = configType,

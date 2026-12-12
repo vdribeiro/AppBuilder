@@ -17,7 +17,7 @@ fun EntryProviderScope<NavKey>.configsProvider(useCases: UseCases) {
     entry<Screen.Configs> {
         ConfigsScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
-            store = viewModel { ConfigScreenStore(state = ConfigScreenState(), configUseCases = useCases.configUseCases, authenticationUseCases = useCases.authenticationUseCases) },
+            store = viewModel { ConfigsScreenStore(state = ConfigsScreenState(), configUseCases = useCases.configUseCases, authenticationUseCases = useCases.authenticationUseCases) },
         )
     }
 }

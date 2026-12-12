@@ -40,15 +40,15 @@ class ConfigsScreenTest: TestCase() {
     /**
      * Logs an admin in and renders the config screen with every store it needs, waiting until every section has loaded.
      *
-     * @return The [ConfigScreenStore] driving the rendered screen.
+     * @return The [ConfigsScreenStore] driving the rendered screen.
      */
-    private suspend fun ComposeUiTest.setUpScreen(): ConfigScreenStore {
+    private suspend fun ComposeUiTest.setUpScreen(): ConfigsScreenStore {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
 
-        val configScreenStore = store { ConfigScreenStore(state = ConfigScreenState(), configUseCases = authenticatedUseCases.configUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val configScreenStore = store { ConfigsScreenStore(state = ConfigsScreenState(), configUseCases = authenticatedUseCases.configUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         setUI { ConfigsScreen(sessionStore = sessionStore, store = configScreenStore) }
@@ -71,7 +71,7 @@ class ConfigsScreenTest: TestCase() {
      * @param name The name of the entry.
      * @return The matching [ConfigItem].
      */
-    private fun ConfigScreenStore.item(configType: ConfigType, name: String): ConfigItem =
+    private fun ConfigsScreenStore.item(configType: ConfigType, name: String): ConfigItem =
         state.sections.first { it.configType == configType }.items.first { it.name == name }
 
     /** Verifies that every section an admin is allowed to browse is stacked on the page, in config type order. */
@@ -115,7 +115,7 @@ class ConfigsScreenTest: TestCase() {
 
         val others = configScreenStore.state.sections.filterNot { it.configType == ConfigType.CLIENT_FLAG }
 
-        configScreenStore.send(action = ConfigScreenAction.UpdateValue(configType = ConfigType.CLIENT_FLAG, item = item, value = ConfigValue.Toggle(value = false)))
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.CLIENT_FLAG, item = item, value = ConfigValue.Toggle(value = false)))
         waitForIdle()
 
         assertEquals(expected = ConfigValue.Toggle(value = false), actual = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = "http").value)
@@ -144,7 +144,7 @@ class ConfigsScreenTest: TestCase() {
         val item = configScreenStore.item(configType = ConfigType.CLIENT_CONFIG, name = "httpConnectTimeoutMillis")
         assertEquals(expected = ConfigValue.Form(value = ClientConfigs.value.httpConnectTimeoutMillis.toString()), actual = item.value)
 
-        configScreenStore.send(action = ConfigScreenAction.UpdateValue(configType = ConfigType.CLIENT_CONFIG, item = item, value = ConfigValue.Form(value = "123")))
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.CLIENT_CONFIG, item = item, value = ConfigValue.Form(value = "123")))
         waitForIdle()
 
         assertEquals(expected = ConfigValue.Form(value = "123"), actual = configScreenStore.item(configType = ConfigType.CLIENT_CONFIG, name = "httpConnectTimeoutMillis").value)
@@ -158,7 +158,7 @@ class ConfigsScreenTest: TestCase() {
         val item = configScreenStore.item(configType = ConfigType.SERVER_FLAG, name = "probe")
         assertEquals(expected = ConfigValue.Toggle(value = ServerFlags.value.probe), actual = item.value)
 
-        configScreenStore.send(action = ConfigScreenAction.UpdateValue(configType = ConfigType.SERVER_FLAG, item = item, value = ConfigValue.Toggle(value = true)))
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.SERVER_FLAG, item = item, value = ConfigValue.Toggle(value = true)))
         waitForIdle()
 
         assertEquals(expected = ConfigValue.Toggle(value = true), actual = configScreenStore.item(configType = ConfigType.SERVER_FLAG, name = "probe").value)
@@ -172,7 +172,7 @@ class ConfigsScreenTest: TestCase() {
         val item = configScreenStore.item(configType = ConfigType.SERVER_CONFIG, name = "accessTokenValidity")
         assertEquals(expected = ConfigValue.Form(value = ServerConfigs.value.accessTokenValidity.toString()), actual = item.value)
 
-        configScreenStore.send(action = ConfigScreenAction.UpdateValue(configType = ConfigType.SERVER_CONFIG, item = item, value = ConfigValue.Form(value = "123")))
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.SERVER_CONFIG, item = item, value = ConfigValue.Form(value = "123")))
         waitForIdle()
 
         assertEquals(expected = ConfigValue.Form(value = "123"), actual = configScreenStore.item(configType = ConfigType.SERVER_CONFIG, name = "accessTokenValidity").value)
@@ -185,7 +185,7 @@ class ConfigsScreenTest: TestCase() {
 
         val item = configScreenStore.item(configType = ConfigType.CLIENT_CONFIG, name = "httpConnectTimeoutMillis")
 
-        configScreenStore.send(action = ConfigScreenAction.UpdateValue(configType = ConfigType.CLIENT_CONFIG, item = item, value = ConfigValue.Form(value = "12a")))
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.CLIENT_CONFIG, item = item, value = ConfigValue.Form(value = "12a")))
         waitForIdle()
 
         val updated = configScreenStore.item(configType = ConfigType.CLIENT_CONFIG, name = "httpConnectTimeoutMillis")
@@ -202,7 +202,7 @@ class ConfigsScreenTest: TestCase() {
             .useCases
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.credentials)
 
-        val configScreenStore = store { ConfigScreenStore(state = ConfigScreenState(), configUseCases = authenticatedUseCases.configUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val configScreenStore = store { ConfigsScreenStore(state = ConfigsScreenState(), configUseCases = authenticatedUseCases.configUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         setUI { ConfigsScreen(sessionStore = sessionStore, store = configScreenStore) }
@@ -215,7 +215,7 @@ class ConfigsScreenTest: TestCase() {
         onAllNodes(matcher = isToggleable()).assertAll(matcher = isNotEnabled())
 
         val item = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = "http")
-        configScreenStore.send(action = ConfigScreenAction.UpdateValue(configType = ConfigType.CLIENT_FLAG, item = item, value = ConfigValue.Toggle(value = !ClientFlags.value.http)))
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.CLIENT_FLAG, item = item, value = ConfigValue.Toggle(value = !ClientFlags.value.http)))
         waitForIdle()
 
         assertEquals(expected = item, actual = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = "http"))
@@ -235,7 +235,7 @@ class ConfigsScreenTest: TestCase() {
         val configScreenStore = setUpScreen()
         val item = configScreenStore.item(configType = ConfigType.CLIENT_CONFIG, name = "httpConnectTimeoutMillis")
 
-        configScreenStore.send(action = ConfigScreenAction.UpdateValue(configType = ConfigType.CLIENT_CONFIG, item = item, value = ConfigValue.Form(value = "123")))
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.CLIENT_CONFIG, item = item, value = ConfigValue.Form(value = "123")))
         dispatcher.scheduler.advanceTimeBy(delayTime = (ClientConfigs.value.inputDebounceMillis + 1).milliseconds)
         waitUntil { !configScreenStore.item(configType = ConfigType.CLIENT_CONFIG, name = "httpConnectTimeoutMillis").pending }
 
