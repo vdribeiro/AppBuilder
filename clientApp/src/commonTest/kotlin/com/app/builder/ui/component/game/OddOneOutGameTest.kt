@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import com.app.builder.test.TestCase
+import com.app.builder.ui.game.OddOneOutGame
 
 /** The number of cells of the board. */
 private const val CELLS = 16

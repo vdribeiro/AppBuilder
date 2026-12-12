@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.password
+package com.app.builder.ui.feature.account
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf

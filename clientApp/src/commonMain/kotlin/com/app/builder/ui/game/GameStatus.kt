@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.game
+package com.app.builder.ui.game
 
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Arrangement

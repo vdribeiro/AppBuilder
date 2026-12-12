@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.game
+package com.app.builder.ui.game
 
 import kotlin.math.PI
 import kotlin.math.abs

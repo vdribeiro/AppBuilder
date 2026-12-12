@@ -25,7 +25,7 @@ import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
-import com.app.builder.ui.component.password.toMessage
+import com.app.builder.ui.feature.account.toMessage
 import com.app.builder.ui.feature.account.AccountForm
 import com.app.builder.ui.feature.account.withPermission
 import com.app.builder.ui.feature.user.toUserItem

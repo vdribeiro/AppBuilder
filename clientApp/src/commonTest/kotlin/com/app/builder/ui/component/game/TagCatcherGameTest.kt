@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.app.builder.test.TestCase
+import com.app.builder.ui.game.TagCatcherGame
 
 /** The longest a round is played for before giving up. */
 private const val MAX_ROUND_MILLIS = 60_000L

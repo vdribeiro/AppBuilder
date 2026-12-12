@@ -5,7 +5,7 @@ import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.authentication.PasswordResult
-import com.app.builder.ui.component.password.toMessage
+import com.app.builder.ui.feature.account.toMessage
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 

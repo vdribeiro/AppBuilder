@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.app.builder.test.TestCase
+import com.app.builder.ui.game.WireConnectGame
 
 /** The number of cells on each side of the board. */
 private const val SIDE = 4

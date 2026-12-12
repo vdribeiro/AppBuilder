@@ -1,7 +1,8 @@
-package com.app.builder.ui.component.game
+package com.app.builder.ui.game
 
-import kotlin.math.abs
 import kotlin.math.max
+import kotlin.random.Random
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,94 +14,103 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.data.resource.AudioResource
 import com.app.builder.ui.LocalMusicPlayer
+import com.app.builder.ui.LocalSoundEffects
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.media.LoopingTrack
+import com.app.builder.ui.media.rememberSound
 
-/** The number of switches on each side of the box. */
+/** The length of a round, in seconds. */
+private const val ROUND_SECONDS = 30
+
+/** The number of cells on each side of the grid. */
 private const val GRID_SIDE = 3
 
-/** The score of a round before any flip. */
-private const val FULL_SCORE = 100
-
-/** The points each flip costs. */
-private const val FLIP_PENALTY = 5
-
-/** The number of switches flipped to scramble the box. */
-private const val SCRAMBLE_FLIPS = 5
-
-/** A box with every light on. */
-private val allOn = List(size = GRID_SIDE * GRID_SIDE) { true }
-
 /**
- * Flips a switch, which changes its light and the lights beside, above and below it.
- *
- * @param cell The cell of the switch.
- * @return The lights after the flip.
- */
-private fun List<Boolean>.flip(cell: Int): List<Boolean> = mapIndexed { index, on ->
-    val distance = abs(n = index % GRID_SIDE - cell % GRID_SIDE) + abs(n = index / GRID_SIDE - cell / GRID_SIDE)
-    if (distance <= 1) !on else on
-}
-
-/**
- * Scrambles a box by flipping random switches of one with every light on, which leaves at least one light off.
- *
- * @return The scrambled lights.
- */
-private fun randomLights(): List<Boolean> = allOn.indices.shuffled().take(n = SCRAMBLE_FLIPS).fold(initial = allOn) { lights, cell -> lights.flip(cell = cell) }
-
-/**
- * A game where each switch of a box changes its own light and the ones next to it, and every light has to be turned on. The round ends when they are, scoring a hundred points less five for each flip.
+ * A game where one cell of a grid breaks at a time and clicking it before the next one breaks fixes it and scores a point. A round starts after a countdown and lasts thirty seconds, and cells break faster as the score grows.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param best The best score so far.
  * @param onScore Callback invoked with the score of a round when it ends.
  */
 @Composable
-fun FuseBoxGame(
+fun WhackAMoleGame(
     modifier: Modifier = Modifier,
     best: Int = 0,
     onScore: (Int) -> Unit = {},
 ) {
     val musicPlayer = LocalMusicPlayer.current
-    var lights by remember { mutableStateOf(value = allOn) }
-    var flips by remember { mutableIntStateOf(value = 0) }
+    val currentOnScore by rememberUpdatedState(newValue = onScore)
+    val soundEffects = LocalSoundEffects.current
+    val playHit = rememberSound(soundEffects = soundEffects, sound = AudioResource.Catch.path)
+    var score by remember { mutableIntStateOf(value = 0) }
+    var remaining by remember { mutableIntStateOf(value = ROUND_SECONDS) }
+    var broken by remember { mutableStateOf<Int?>(value = null) }
+    var countdown by remember { mutableStateOf<Int?>(value = null) }
     var playing by remember { mutableStateOf(value = false) }
     var over by remember { mutableStateOf(value = false) }
-    val score = if (playing || over) max(a = 0, b = FULL_SCORE - flips * FLIP_PENALTY) else 0
 
-    LoopingTrack(musicPlayer = musicPlayer, key = "fuse_box_music", track = AudioResource.Fuse.path, playing = playing)
+    LaunchedEffect(key1 = playing) {
+        if (!playing) return@LaunchedEffect
+        remaining = ROUND_SECONDS
+        while (remaining > 0) {
+            delay(timeMillis = 1000L)
+            remaining--
+        }
+        currentOnScore(score)
+        broken = null
+        over = true
+        playing = false
+    }
+    LaunchedEffect(key1 = playing) {
+        if (!playing) return@LaunchedEffect
+        var previous = -1
+        while (true) {
+            val next = generateSequence { Random.nextInt(until = GRID_SIDE * GRID_SIDE) }.first { it != previous }
+            previous = next
+            broken = next
+            delay(timeMillis = max(a = 350L, b = 900L - score * 20L))
+        }
+    }
+
+    LoopingTrack(musicPlayer = musicPlayer, key = "whack_a_mole_music", track = AudioResource.Mayhem.path, playing = playing)
 
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(space = 16.dp),
     ) {
-        GameStatus(score = score, best = max(a = best, b = if (over) score else 0))
+        GameStatus(score = score, best = max(a = best, b = if (over) score else 0), time = remaining.toString())
         Box(
             modifier = Modifier
                 .weight(weight = 1f)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
+            GameCountdown(
+                count = countdown,
+                onCount = {
+                    countdown = it
+                    if (it == null) playing = true
+                },
+            )
+            if (countdown == null) Column(
                 modifier = Modifier.widthIn(max = 360.dp),
                 verticalArrangement = Arrangement.spacedBy(space = 8.dp),
             ) {
@@ -110,23 +120,20 @@ fun FuseBoxGame(
                             val cell = row * GRID_SIDE + column
                             Card(
                                 modifier = Modifier
-                                    .testTag(tag = "fuse_box_cell_$cell")
+                                    .testTag(tag = "whack_a_mole_cell_$cell")
                                     .weight(weight = 1f)
                                     .aspectRatio(ratio = 1f)
-                                    .semantics { selected = lights[cell] }
                                     .clickable(enabled = playing) {
-                                        lights = lights.flip(cell = cell)
-                                        flips++
-                                        if (lights == allOn) {
-                                            playing = false
-                                            over = true
-                                            onScore(max(a = 0, b = FULL_SCORE - flips * FLIP_PENALTY))
+                                        if (broken == cell) {
+                                            playHit()
+                                            score++
+                                            broken = null
                                         }
                                     },
-                                selected = lights[cell],
+                                selected = broken == cell,
                             ) {
                                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    if (lights[cell]) Icon(modifier = Modifier.size(size = 40.dp), imageVector = Icons.Default.Lightbulb)
+                                    if (broken == cell) Icon(modifier = Modifier.size(size = 40.dp), imageVector = Icons.Default.Build)
                                 }
                             }
                         }
@@ -135,19 +142,21 @@ fun FuseBoxGame(
             }
         }
         GameStart(
-            hint = "game_fuse_box_hint",
+            hint = "game_whack_a_mole_hint",
             over = over,
-            playing = playing,
+            playing = playing || countdown != null,
             onStart = {
-                lights = randomLights()
-                flips = 0
+                score = 0
                 over = false
-                playing = true
+                remaining = ROUND_SECONDS
+                countdown = COUNTDOWN_START
             },
             onStop = {
                 playing = false
-                lights = allOn
-                flips = 0
+                countdown = null
+                broken = null
+                score = 0
+                remaining = ROUND_SECONDS
                 over = false
             },
         )
@@ -156,6 +165,6 @@ fun FuseBoxGame(
 
 @PreviewLightDark
 @Composable
-private fun FuseBoxGamePreview() = Preview {
-    FuseBoxGame()
+private fun WhackAMoleGamePreview() = Preview {
+    WhackAMoleGame()
 }

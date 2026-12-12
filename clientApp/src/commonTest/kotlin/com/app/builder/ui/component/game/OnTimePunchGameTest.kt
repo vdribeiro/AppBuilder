@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.test.TestCase
+import com.app.builder.ui.game.OnTimePunchGame
 
 /** The time the hand takes to sweep from the top of the clock to the first mark, a quarter turn at the starting speed. */
 private const val FIRST_MARK_MILLIS = 600L
