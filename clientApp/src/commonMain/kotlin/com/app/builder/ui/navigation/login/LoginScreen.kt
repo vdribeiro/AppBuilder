@@ -9,8 +9,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
-import com.app.builder.ui.component.container.Login
 import com.app.builder.ui.core.overlay.Snackbar
+import com.app.builder.ui.feature.account.Login
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.modifier.onKeyPress
 import com.app.builder.ui.navigation.LocalRouter
