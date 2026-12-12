@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.overlay
+package com.app.builder.ui.feature.user
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf

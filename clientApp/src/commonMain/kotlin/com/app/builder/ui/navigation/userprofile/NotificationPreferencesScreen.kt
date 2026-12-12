@@ -11,8 +11,8 @@ import com.app.builder.domain.EntityType
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
-import com.app.builder.ui.component.container.NotificationSetting
-import com.app.builder.ui.component.container.NotificationSettings
+import com.app.builder.ui.feature.user.NotificationSetting
+import com.app.builder.ui.feature.user.NotificationSettings
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
