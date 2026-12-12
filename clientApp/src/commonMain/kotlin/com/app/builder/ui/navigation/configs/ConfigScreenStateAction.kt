@@ -3,8 +3,8 @@ package com.app.builder.ui.navigation.configs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.runtime.Stable
-import com.app.builder.ui.component.list.ConfigItem
-import com.app.builder.ui.component.list.ConfigValue
+import com.app.builder.ui.feature.config.ConfigItem
+import com.app.builder.ui.feature.config.ConfigValue
 
 /** Actions dispatched by the config UI. */
 sealed interface ConfigScreenAction {

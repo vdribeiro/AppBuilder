@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.container
+package com.app.builder.ui.feature.user
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

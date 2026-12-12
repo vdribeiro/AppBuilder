@@ -33,7 +33,6 @@ import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.building.buildingLinkPickerStore
-import com.app.builder.ui.component.button.PermissionItem
 import com.app.builder.ui.component.equipment.equipmentLinkPickerStore
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
@@ -42,6 +41,7 @@ import com.app.builder.ui.component.link.LinkPermissions
 import com.app.builder.ui.component.link.LinkPickerStore
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.feature.account.PermissionItem
 import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.feature.equipment.EquipmentItem
 import com.app.builder.ui.navigation.Router

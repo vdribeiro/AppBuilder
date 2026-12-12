@@ -15,13 +15,13 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
-import com.app.builder.ui.component.list.TranslationItem
-import com.app.builder.ui.component.list.TranslationList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.navigation.Tab
 import com.app.builder.ui.core.navigation.Tabs
+import com.app.builder.ui.feature.translation.TranslationItem
+import com.app.builder.ui.feature.translation.TranslationList
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.authenticatedScreen

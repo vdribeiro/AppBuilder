@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.list
+package com.app.builder.ui.feature.config
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf

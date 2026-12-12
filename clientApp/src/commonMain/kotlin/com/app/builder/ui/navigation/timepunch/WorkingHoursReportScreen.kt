@@ -12,8 +12,6 @@ import com.app.builder.domain.User
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
-import com.app.builder.ui.component.container.ShiftItem
-import com.app.builder.ui.component.container.WorkingHoursReport
 import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.link.LinkPickerAction
@@ -22,6 +20,8 @@ import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.user.UserLinkPicker
+import com.app.builder.ui.feature.timepunch.ShiftItem
+import com.app.builder.ui.feature.timepunch.WorkingHoursReport
 import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Router

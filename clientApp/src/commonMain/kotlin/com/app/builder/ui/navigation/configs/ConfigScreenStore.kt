@@ -21,8 +21,8 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.config.ConfigUseCases
-import com.app.builder.ui.component.list.ConfigItem
-import com.app.builder.ui.component.list.ConfigValue
+import com.app.builder.ui.feature.config.ConfigItem
+import com.app.builder.ui.feature.config.ConfigValue
 import com.app.builder.ui.store.Store
 
 /**

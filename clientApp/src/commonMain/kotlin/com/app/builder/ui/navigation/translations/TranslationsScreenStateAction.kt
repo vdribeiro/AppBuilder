@@ -2,7 +2,7 @@ package com.app.builder.ui.navigation.translations
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.ui.component.list.TranslationItem
+import com.app.builder.ui.feature.translation.TranslationItem
 
 /** Actions that can be dispatched to a translations store. */
 sealed interface TranslationsScreenAction {

@@ -11,8 +11,8 @@ import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
-import com.app.builder.ui.component.container.EditProfile
 import com.app.builder.ui.core.image.Image
+import com.app.builder.ui.feature.user.EditProfile
 import com.app.builder.ui.modifier.onKeyPress
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen

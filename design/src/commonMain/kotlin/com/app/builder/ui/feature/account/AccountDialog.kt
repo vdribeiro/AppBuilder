@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.overlay
+package com.app.builder.ui.feature.account
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -15,9 +15,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
-import com.app.builder.ui.component.button.PermissionItem
-import com.app.builder.ui.component.button.PermissionSelector
 import com.app.builder.ui.component.field.TextField
+import com.app.builder.ui.component.overlay.PickerDialog
+import com.app.builder.ui.feature.account.PermissionItem
+import com.app.builder.ui.feature.account.PermissionSelector
 
 /**
  * A dialog taking up the whole screen to fill in a new login account: its username, its password and its permissions.

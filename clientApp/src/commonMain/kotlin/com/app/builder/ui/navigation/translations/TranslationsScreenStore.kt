@@ -24,7 +24,7 @@ import com.app.builder.domain.Translation
 import com.app.builder.domain.Translation.Property
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
-import com.app.builder.ui.component.list.TranslationItem
+import com.app.builder.ui.feature.translation.TranslationItem
 import com.app.builder.ui.store.Store
 
 /**

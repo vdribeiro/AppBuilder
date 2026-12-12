@@ -14,11 +14,11 @@ import com.app.builder.core.hardware.Hardware
 import com.app.builder.ui.LocalNfcController
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
-import com.app.builder.ui.component.container.UserProfile
-import com.app.builder.ui.component.container.UserProfileHardware
 import com.app.builder.ui.component.overlay.LanguageDialog
 import com.app.builder.ui.core.overlay.Dialog
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
+import com.app.builder.ui.feature.user.UserProfile
+import com.app.builder.ui.feature.user.UserProfileHardware
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen

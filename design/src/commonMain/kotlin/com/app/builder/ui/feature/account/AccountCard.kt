@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.card
+package com.app.builder.ui.feature.account
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -15,14 +15,14 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
-import com.app.builder.ui.component.button.PermissionItem
-import com.app.builder.ui.component.button.PermissionSelector
 import com.app.builder.ui.component.field.MetadataSection
 import com.app.builder.ui.component.field.TextField
 import com.app.builder.ui.component.image.Avatar
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.image.Image
+import com.app.builder.ui.feature.account.PermissionItem
+import com.app.builder.ui.feature.account.PermissionSelector
 import com.app.builder.ui.getDateTime
 
 /**

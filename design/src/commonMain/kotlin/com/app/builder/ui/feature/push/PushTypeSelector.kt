@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.button
+package com.app.builder.ui.feature.push
 
 import kotlinx.collections.immutable.toPersistentList
 import androidx.compose.foundation.layout.Column

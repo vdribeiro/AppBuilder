@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.container
+package com.app.builder.ui.feature.push
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -16,15 +16,15 @@ import androidx.compose.ui.unit.dp
 import com.app.builder.domain.User
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
-import com.app.builder.ui.component.button.PushPayloadType
-import com.app.builder.ui.component.button.PushTypeSelector
-import com.app.builder.ui.component.button.UserMultiSelector
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.button.Switch
 import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.text.Input
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.feature.push.PushPayloadType
+import com.app.builder.ui.feature.push.PushTypeSelector
 import com.app.builder.ui.feature.user.UserItem
+import com.app.builder.ui.feature.user.UserMultiSelector
 import com.app.builder.ui.getTranslation
 
 /**

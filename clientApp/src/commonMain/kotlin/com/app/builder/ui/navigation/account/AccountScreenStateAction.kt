@@ -2,7 +2,7 @@ package com.app.builder.ui.navigation.account
 
 import com.app.builder.domain.Account
 import com.app.builder.domain.User
-import com.app.builder.ui.component.button.PermissionItem
+import com.app.builder.ui.feature.account.PermissionItem
 
 /** Actions supported by the Account Screen. */
 sealed interface AccountScreenAction {

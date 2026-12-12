@@ -1,4 +1,4 @@
-package com.app.builder.ui.component.list
+package com.app.builder.ui.feature.translation
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
+import com.app.builder.ui.component.list.EntityRow
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.core.progress.ProgressIndicator
 import com.app.builder.ui.core.text.Input

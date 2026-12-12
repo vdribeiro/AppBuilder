@@ -7,7 +7,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.locale.now
-import com.app.builder.ui.component.container.ShiftItem
+import com.app.builder.ui.feature.timepunch.ShiftItem
 
 /** Actions supported by the Working Hours Report Screen. */
 sealed interface WorkingHoursReportScreenAction {

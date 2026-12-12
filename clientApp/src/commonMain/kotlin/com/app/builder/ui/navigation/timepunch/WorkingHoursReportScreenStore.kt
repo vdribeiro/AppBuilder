@@ -21,7 +21,7 @@ import com.app.builder.domain.gateway.timepunch.Shift
 import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.timepunch.toWorkingHours
 import com.app.builder.domain.gateway.user.UserUseCases
-import com.app.builder.ui.component.container.ShiftItem
+import com.app.builder.ui.feature.timepunch.ShiftItem
 import com.app.builder.ui.store.Store
 
 /**

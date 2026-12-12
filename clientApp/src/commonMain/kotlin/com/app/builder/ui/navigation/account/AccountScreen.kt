@@ -17,12 +17,12 @@ import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.account.toPermissionItems
 import com.app.builder.ui.component.actionbar.ActionBar
-import com.app.builder.ui.component.card.AccountCard
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.core.image.Image
 import com.app.builder.ui.core.overlay.Snackbar
+import com.app.builder.ui.feature.account.AccountCard
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen

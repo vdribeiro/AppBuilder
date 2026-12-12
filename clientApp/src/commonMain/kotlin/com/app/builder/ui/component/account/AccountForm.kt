@@ -6,7 +6,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.grants
 import com.app.builder.toEnumOrNull
-import com.app.builder.ui.component.button.PermissionItem
+import com.app.builder.ui.feature.account.PermissionItem
 
 /**
  * The account a user is given when it is saved.

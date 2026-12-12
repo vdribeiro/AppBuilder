@@ -25,10 +25,10 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
-import com.app.builder.ui.component.list.ConfigItem
-import com.app.builder.ui.component.list.ConfigValue
 import com.app.builder.ui.component.session.SessionState
 import com.app.builder.ui.component.session.SessionStore
+import com.app.builder.ui.feature.config.ConfigItem
+import com.app.builder.ui.feature.config.ConfigValue
 
 class ConfigsScreenTest: TestCase() {
 
