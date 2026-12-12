@@ -90,11 +90,11 @@ fun RegistryList(
                 ).joinToString(separator = "\n"),
                 supportingMaxLines = 3,
                 metadata = listOf(
-                    uuid.takeIf { Property.REQUEST_UUID in visibleProperties },
                     registry.requestUtc.takeIf { Property.REQUEST_UTC in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     registry.requestSentUtc.takeIf { Property.REQUEST_SENT_UTC in visibleProperties }?.let { getDateTime(utc = it.toString()) },
-                    registry.userUuid.toString().takeIf { Property.USER_UUID in visibleProperties },
                     item.userName.takeIf { Property.USER_NAME in visibleProperties },
+                    uuid.takeIf { Property.REQUEST_UUID in visibleProperties },
+                    registry.userUuid.toString().takeIf { Property.USER_UUID in visibleProperties },
                     registry.deviceUuid.toString().takeIf { Property.DEVICE_UUID in visibleProperties },
                     item.entityName.takeIf { Property.ENTITY_NAME in visibleProperties },
                     registry.entityUuid?.toString().takeIf { Property.ENTITY_UUID in visibleProperties },
