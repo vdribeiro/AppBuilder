@@ -104,7 +104,7 @@ sealed interface BuildingDetailScreenAction {
 /**
  * State of the Building Detail Screen.
  *
- * @property item Building being viewed or edited, with its coordinates as typed, or `null` while it's still loading.
+ * @property item Building being viewed or edited, with its coordinates as typed and whether they are invalid, or `null` while it's still loading.
  * @property storedBuilding The building as stored, or `null` while it's new or still loading.
  * @property editing Whether the building is being edited, which stops it from following the stored building.
  * @property new Whether the building is new and not stored yet.
@@ -136,26 +136,4 @@ data class BuildingDetailScreenState(
     val materialLinks: LinkPermissions = LinkPermissions(),
     val userLinks: LinkPermissions = LinkPermissions(),
     val message: String? = null,
-) {
-    /** Whether the typed latitude of [item] is not a number within ±90, or is missing while its typed longitude is set. */
-    val latitudeError: Boolean
-        get() {
-            val latitude = item?.latitude.orEmpty()
-            return !latitude.isCoordinate(limit = 90.0) || (latitude.isBlank() && item?.longitude.orEmpty().isNotBlank())
-        }
-
-    /** Whether the typed longitude of [item] is not a number within ±180, or is missing while its typed latitude is set. */
-    val longitudeError: Boolean
-        get() {
-            val longitude = item?.longitude.orEmpty()
-            return !longitude.isCoordinate(limit = 180.0) || (longitude.isBlank() && item?.latitude.orEmpty().isNotBlank())
-        }
-}
-
-/**
- * Checks whether this text is empty or a number within ±[limit].
- *
- * @param limit The largest absolute value allowed.
- * @return `true` if the text is blank or a valid coordinate.
- */
-private fun String.isCoordinate(limit: Double): Boolean = isBlank() || toDoubleOrNull()?.let { it in -limit..limit } == true
+)

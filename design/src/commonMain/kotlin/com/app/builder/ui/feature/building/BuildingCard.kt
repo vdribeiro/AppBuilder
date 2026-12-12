@@ -30,9 +30,7 @@ import com.app.builder.ui.getDateTime
  * @param onDescriptionChange Callback for when the description changes.
  * @param onAddressChange Callback for when the address changes.
  * @param onLatitudeChange Callback for when the latitude changes.
- * @param latitudeError Whether the latitude is invalid.
  * @param onLongitudeChange Callback for when the longitude changes.
- * @param longitudeError Whether the longitude is invalid.
  * @param onUseLocationClick Callback for filling the coordinates, or `null` to hide it.
  * @param onShowMapClick Callback for showing the building on a map, or `null` to hide it.
  * @param links A slot rendered above the metadata, typically a [LinkSection].
@@ -46,9 +44,7 @@ fun BuildingCard(
     onDescriptionChange: (String) -> Unit = {},
     onAddressChange: (String) -> Unit = {},
     onLatitudeChange: (String) -> Unit = {},
-    latitudeError: Boolean = false,
     onLongitudeChange: (String) -> Unit = {},
-    longitudeError: Boolean = false,
     onUseLocationClick: (() -> Unit)? = null,
     onShowMapClick: (() -> Unit)? = null,
     links: @Composable () -> Unit = {},
@@ -88,11 +84,11 @@ fun BuildingCard(
                 latitudeLabel = "building_latitude",
                 latitude = item?.latitude,
                 onLatitudeChange = onLatitudeChange,
-                latitudeError = latitudeError,
+                latitudeError = item?.latitudeError == true,
                 longitudeLabel = "building_longitude",
                 longitude = item?.longitude,
                 onLongitudeChange = onLongitudeChange,
-                longitudeError = longitudeError,
+                longitudeError = item?.longitudeError == true,
                 useLocationLabel = "building_use_location",
                 onUseLocationClick = onUseLocationClick,
                 showMapLabel = "building_show_map",
@@ -137,10 +133,10 @@ private fun BuildingCardPreview() = Preview {
             item = BuildingItem(
                 building = Building(name = "Building", description = "Noice!", address = "Avenida dos Aliados, Porto"),
                 latitude = "91",
-                longitude = ""
+                longitude = "",
+                latitudeError = true
             ),
             enabled = true,
-            latitudeError = true,
             onUseLocationClick = {}
         )
     }

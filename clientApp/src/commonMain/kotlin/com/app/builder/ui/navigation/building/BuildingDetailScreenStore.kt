@@ -110,8 +110,8 @@ class BuildingDetailScreenStore(
             is BuildingDetailScreenAction.ChangeName -> updateState { it.edited { building -> building.copy(name = action.name) } }
             is BuildingDetailScreenAction.ChangeDescription -> updateState { it.edited { building -> building.copy(description = action.description) } }
             is BuildingDetailScreenAction.ChangeAddress -> updateState { it.edited { building -> building.copy(address = action.address) } }
-            is BuildingDetailScreenAction.ChangeLatitude -> updateState { it.copy(item = it.item?.copy(latitude = action.latitude)) }
-            is BuildingDetailScreenAction.ChangeLongitude -> updateState { it.copy(item = it.item?.copy(longitude = action.longitude)) }
+            is BuildingDetailScreenAction.ChangeLatitude -> updateState { it.copy(item = it.item?.withCoordinates(latitude = action.latitude)) }
+            is BuildingDetailScreenAction.ChangeLongitude -> updateState { it.copy(item = it.item?.withCoordinates(longitude = action.longitude)) }
             BuildingDetailScreenAction.UseLocation -> useLocation()
             BuildingDetailScreenAction.LocationPermissionDenied -> updateState { it.copy(message = "device_location_permission_denied") }
             BuildingDetailScreenAction.DismissMessage -> updateState { it.copy(message = null) }
@@ -153,7 +153,7 @@ class BuildingDetailScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun save(state: BuildingDetailScreenState): Job = launch(id = "save") {
-        if (state.latitudeError || state.longitudeError || state.materials.any { it.quantityError }) return@launch
+        if (state.item?.latitudeError == true || state.item?.longitudeError == true || state.materials.any { it.quantityError }) return@launch
         val edited = state.item?.let {
             it.building.copy(
                 latitude = it.latitude.toDoubleOrNull(),
@@ -285,13 +285,32 @@ class BuildingDetailScreenStore(
      */
     private fun BuildingDetailScreenState.showing(building: Building?): BuildingDetailScreenState = copy(
         item = building?.let {
-            BuildingItem(
-                building = it,
-                latitude = it.latitude?.toString().orEmpty(),
-                longitude = it.longitude?.toString().orEmpty()
-            )
+            BuildingItem(building = it).withCoordinates(latitude = it.latitude?.toString().orEmpty(), longitude = it.longitude?.toString().orEmpty())
         }
     )
+
+    /**
+     * Sets the typed coordinates of this item and whether each one is invalid.
+     * A coordinate is invalid when it is not a number within its limit, ±90 for the latitude and ±180 for the longitude, or when it is missing while the other one is set.
+     *
+     * @param latitude The latitude as typed.
+     * @param longitude The longitude as typed.
+     * @return This item with both coordinates and their errors.
+     */
+    private fun BuildingItem.withCoordinates(latitude: String = this.latitude, longitude: String = this.longitude): BuildingItem = copy(
+        latitude = latitude,
+        longitude = longitude,
+        latitudeError = !latitude.isCoordinate(limit = 90.0) || (latitude.isBlank() && longitude.isNotBlank()),
+        longitudeError = !longitude.isCoordinate(limit = 180.0) || (longitude.isBlank() && latitude.isNotBlank())
+    )
+
+    /**
+     * Checks whether this text is empty or a number within ±[limit].
+     *
+     * @param limit The largest absolute value allowed.
+     * @return `true` if the text is blank or a valid coordinate.
+     */
+    private fun String.isCoordinate(limit: Double): Boolean = isBlank() || toDoubleOrNull()?.let { it in -limit..limit } == true
 
     /**
      * Applies an edit to the building of this state.
@@ -318,7 +337,7 @@ class BuildingDetailScreenStore(
             updateState { it.copy(message = "device_location_unavailable") }
             return@launch
         }
-        updateState { it.copy(item = it.item?.copy(latitude = location.latitude.rounded().toString(), longitude = location.longitude.rounded().toString())) }
+        updateState { it.copy(item = it.item?.withCoordinates(latitude = location.latitude.rounded().toString(), longitude = location.longitude.rounded().toString())) }
     }
 
     companion object {

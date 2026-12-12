@@ -132,9 +132,7 @@ fun BuildingDetailScreen(
                 onDescriptionChange = { store.send(action = BuildingDetailScreenAction.ChangeDescription(description = it)) },
                 onAddressChange = { store.send(action = BuildingDetailScreenAction.ChangeAddress(address = it)) },
                 onLatitudeChange = { store.send(action = BuildingDetailScreenAction.ChangeLatitude(latitude = it)) },
-                latitudeError = state.latitudeError,
                 onLongitudeChange = { store.send(action = BuildingDetailScreenAction.ChangeLongitude(longitude = it)) },
-                longitudeError = state.longitudeError,
                 onUseLocationClick = if (deviceLocationProvider.available) {
                     {
                         coroutineScope.launch {

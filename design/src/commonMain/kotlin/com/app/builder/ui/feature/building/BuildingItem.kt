@@ -9,10 +9,14 @@ import com.app.builder.domain.Building
  * @property building The building.
  * @property latitude The latitude as typed, shown by [BuildingCard], empty when there is none.
  * @property longitude The longitude as typed, shown by [BuildingCard], empty when there is none.
+ * @property latitudeError Whether [latitude] is invalid.
+ * @property longitudeError Whether [longitude] is invalid.
  */
 @Immutable
 data class BuildingItem(
     val building: Building,
     val latitude: String = "",
     val longitude: String = "",
+    val latitudeError: Boolean = false,
+    val longitudeError: Boolean = false,
 )

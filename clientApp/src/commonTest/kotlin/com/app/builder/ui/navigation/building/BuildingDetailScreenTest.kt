@@ -505,7 +505,7 @@ class BuildingDetailScreenTest: TestCase() {
         ).forEach { [coordinates, errors] ->
             store.send(action = BuildingDetailScreenAction.ChangeLatitude(latitude = coordinates.first))
             store.send(action = BuildingDetailScreenAction.ChangeLongitude(longitude = coordinates.second))
-            assertEquals(expected = errors, actual = store.state.latitudeError to store.state.longitudeError, message = "$coordinates")
+            assertEquals(expected = errors, actual = (store.state.item?.latitudeError == true) to (store.state.item?.longitudeError == true), message = "$coordinates")
 
             store.send(action = BuildingDetailScreenAction.Save)
             assertTrue(actual = store.state.editing, message = "$coordinates")
