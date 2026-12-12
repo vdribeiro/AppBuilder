@@ -69,7 +69,7 @@ class TimePunchDetailScreenStore(
         ) { users, currentUser ->
             (users + listOfNotNull(currentUser)).associate { it.uuid to it.name }.toImmutableMap()
         }.observe(id = "userNames") { userNames ->
-            updateState { it.copy(userNames = userNames).edited { timePunch -> timePunch } }
+            updateState { it.copy(userNames = userNames).refreshed() }
         }
 
         if (new) {
@@ -87,7 +87,7 @@ class TimePunchDetailScreenStore(
             .distinctUntilChanged()
             .flatMapLatest { deviceLocationUuid -> deviceLocationUuid?.let { deviceLocationUseCases.observeDeviceLocation(uuid = it) } ?: flowOf(value = null) }
             .observe(id = "deviceLocation") { deviceLocation ->
-                updateState { it.copy(deviceLocation = deviceLocation).edited { timePunch -> timePunch } }
+                updateState { it.copy(deviceLocation = deviceLocation).refreshed() }
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -179,6 +179,13 @@ class TimePunchDetailScreenStore(
     private fun TimePunchDetailScreenState.edited(edit: (TimePunch) -> TimePunch): TimePunchDetailScreenState {
         return item?.let { withTimePunch(timePunch = edit(it.timePunch)) } ?: this
     }
+
+    /**
+     * Builds the item of this state again, with the user name and location text of its current time punch.
+     *
+     * @return This state with its item built again.
+     */
+    private fun TimePunchDetailScreenState.refreshed(): TimePunchDetailScreenState = withTimePunch(timePunch = item?.timePunch)
 
     /**
      * Sets the time punch of this state, naming its user from [TimePunchDetailScreenState.userNames]
