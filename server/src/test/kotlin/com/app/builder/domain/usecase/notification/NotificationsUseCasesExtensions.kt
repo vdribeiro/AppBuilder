@@ -5,7 +5,7 @@ import com.app.builder.domain.PushPayload
 import com.app.builder.test.FakeData
 
 /**
- * Saves [FakeData.adminEntityNotification], which, of the seeded accounts, only the admin can read.
+ * Saves [FakeData.adminEntityNotification] with the admin as its owner, which, of the seeded accounts, only the admin can read.
  *
  * @receiver The notifications use cases that save it.
  * @return The result of [NotificationsUseCases.saveNotification].
@@ -15,7 +15,8 @@ internal suspend fun NotificationsUseCases.saveAdminEntityNotification(): Boolea
         title = title,
         description = description,
         entityType = entityType,
-        entityUuid = requireNotNull(value = entityUuid)
+        entityUuid = requireNotNull(value = entityUuid),
+        ownerUuid = userUuid
     )
 }
 

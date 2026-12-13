@@ -3,6 +3,7 @@ package com.app.builder.domain.usecase.devicetoken
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.domain.DeviceToken
@@ -38,6 +39,22 @@ class DeviceTokenUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.NotFound, actual = deviceTokenUseCases.removeToken(token = deviceToken.token))
         assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.removeToken(token = rotated.token))
         assertTrue(actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().isEmpty())
+    }
+
+    /** Verifies that the tokens of the devices with an excluded operating system are left out. */
+    @Test
+    fun getTokensLeavesOutTheExcludedOs() = runServerTest {
+        val deviceTokenUseCases = dependency.get()
+            .useCases
+            .deviceTokenUseCases
+        val userUuid = FakeData.adminUser.uuid
+        val phone = DeviceToken(deviceUuid = uuid(), token = "phone")
+        val browser = DeviceToken(deviceUuid = uuid(), token = "browser")
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = phone, os = OS.Android))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = browser, os = OS.Web))
+
+        assertEquals(expected = setOf(phone, browser), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().unstamped().toSet())
+        assertEquals(expected = listOf(phone), actual = deviceTokenUseCases.getTokens(userUuid = userUuid, excludedOs = OS.Web).successData().unstamped())
     }
 
     /**

@@ -14,7 +14,8 @@ firebase.messaging().onBackgroundMessage((remoteMessage) => {
         return;
     }
 
-    if (!payload.title) return;
+    const shown = payload.type === 'notification' || (payload.type === 'entity_notification' && !payload.silent);
+    if (!shown || !payload.title) return;
 
     self.registration.showNotification(payload.title, {
         body: payload.description || '',

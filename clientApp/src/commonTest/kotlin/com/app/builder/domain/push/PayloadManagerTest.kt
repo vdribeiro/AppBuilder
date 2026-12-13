@@ -9,6 +9,7 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
+import com.app.builder.data.device.getDeviceUuid
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.PushPayload
 import com.app.builder.domain.scheduler.Job
@@ -127,6 +128,30 @@ class PayloadManagerTest: TestCase() {
         val entityUuid = uuid()
 
         handlePushPayload(payload = FakeData.entityNotification.copy(entityType = EntityType.TASK, entityUuid = entityUuid))
+
+        assertEquals(expected = 0, actual = countJobs(entityType = EntityType.TASK, entityUuid = entityUuid))
+    }
+
+    /** Verifies that handling a silent entity notification still syncs the notified entity. */
+    @Test
+    fun handleSilentEntityNotificationSyncsTheEntity() = runUnitTest {
+        ClientFlags.set { it.copy(pushSync = true) }
+        loginAdmin()
+        val entityUuid = uuid()
+
+        handlePushPayload(payload = FakeData.entityNotification.copy(entityType = EntityType.TASK, entityUuid = entityUuid, silent = true))
+
+        assertEquals(expected = 1, actual = countJobs(entityType = EntityType.TASK, entityUuid = entityUuid))
+    }
+
+    /** Verifies that handling an entity notification of a change made on this device queues no job for the notified entity. */
+    @Test
+    fun handleEntityNotificationOfThisDeviceIsIgnored() = runUnitTest {
+        ClientFlags.set { it.copy(pushSync = true) }
+        loginAdmin()
+        val entityUuid = uuid()
+
+        handlePushPayload(payload = FakeData.entityNotification.copy(entityType = EntityType.TASK, entityUuid = entityUuid, silent = true, authorDeviceUuid = getDeviceUuid()))
 
         assertEquals(expected = 0, actual = countJobs(entityType = EntityType.TASK, entityUuid = entityUuid))
     }

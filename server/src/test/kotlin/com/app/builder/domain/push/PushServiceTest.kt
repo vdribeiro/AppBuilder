@@ -11,12 +11,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.data.http.FakeWebSocketSession
 import com.app.builder.domain.DeviceToken
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.file.NoOpFileStorage
 import com.app.builder.domain.usecase.Gateways
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.domain.usecase.notification.Author
 import com.app.builder.domain.usecase.notification.getAdminEntityNotifications
 import com.app.builder.domain.usecase.notification.saveAdminEntityNotification
 import com.app.builder.test.FakeData
@@ -322,6 +325,35 @@ class PushServiceTest: TestCase() {
 
         assertEquals(expected = listOf("token"), actual = withTimeout(timeMillis = 5_000L) { fakeFcmService.multicasts.receive() })
         assertEquals(expected = listOf(FakeData.adminEntityNotification), actual = useCases.notificationsUseCases.getAdminEntityNotifications())
+        pushService.stop()
+    }
+
+    /** Verifies that a silent notification is not sent via FCM to the device that made the change nor to web devices, while a shown one is sent to every device. */
+    @Test
+    fun silentNotificationSkipsTheAuthorDeviceAndWebDevices() = runServerTest {
+        val useCases = dependency.get().useCases
+        val fakeFcmService = FakeFcmService()
+        val pushService = createOtherInstance(fcmService = fakeFcmService)
+        val authorDeviceUuid = uuid()
+        val adminUuid = FakeData.adminUser.uuid
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = adminUuid, registration = DeviceToken(deviceUuid = authorDeviceUuid, token = "author"), os = OS.Android))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = adminUuid, registration = DeviceToken(deviceUuid = uuid(), token = "phone"), os = OS.Android))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = adminUuid, registration = DeviceToken(deviceUuid = uuid(), token = "web"), os = OS.Web))
+        pushService.start()
+
+        assertTrue(
+            actual = useCases.notificationsUseCases.saveNotification(
+                title = "title",
+                description = "description",
+                entityType = EntityType.NOTIFICATION,
+                entityUuid = uuid(),
+                author = Author(userUuid = adminUuid, deviceUuid = authorDeviceUuid)
+            )
+        )
+        assertEquals(expected = listOf("phone"), actual = withTimeout(timeMillis = 5_000L) { fakeFcmService.multicasts.receive() })
+
+        assertTrue(actual = useCases.notificationsUseCases.saveAdminEntityNotification())
+        assertEquals(expected = setOf("author", "phone", "web"), actual = withTimeout(timeMillis = 5_000L) { fakeFcmService.multicasts.receive() }.toSet())
         pushService.stop()
     }
 

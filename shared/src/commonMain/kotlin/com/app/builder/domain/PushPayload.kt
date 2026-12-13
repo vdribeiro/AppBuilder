@@ -49,6 +49,8 @@ sealed interface PushPayload {
      * @property description The description of the notification.
      * @property entityType The type of the associated entity.
      * @property entityUuid The unique identifier for the associated entity, if any.
+     * @property silent Whether the notification only requests a sync of the entity, without being shown.
+     * @property authorDeviceUuid The unique identifier of the device that made the change, which ignores the notification, if any.
      */
     @Serializable
     @SerialName(value = "entity_notification")
@@ -59,6 +61,8 @@ sealed interface PushPayload {
         override val description: String,
         val entityType: EntityType,
         val entityUuid: Uuid? = null,
+        val silent: Boolean = false,
+        val authorDeviceUuid: Uuid? = null,
     ): PushPayload
 
     /**
