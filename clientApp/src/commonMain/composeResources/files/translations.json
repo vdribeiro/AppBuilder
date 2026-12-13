@@ -438,9 +438,10 @@
     "color_picker_reset":  { "en": "Reset", "pt": "Repor" }
   },
   "shape_picker": {
-    "shape_picker_apply":  { "en": "Apply", "pt": "Aplicar" },
-    "shape_picker_cancel": { "en": "Cancel", "pt": "Cancelar" },
-    "shape_picker_reset":  { "en": "Reset", "pt": "Repor" }
+    "shape_picker_apply":     { "en": "Apply", "pt": "Aplicar" },
+    "shape_picker_cancel":    { "en": "Cancel", "pt": "Cancelar" },
+    "shape_picker_reset":     { "en": "Reset", "pt": "Repor" },
+    "shape_picker_reset_all": { "en": "Reset all", "pt": "Repor tudo" }
   },
   "user": {
     "user_name":                  { "en": "Name", "pt": "Nome" },

@@ -18,7 +18,6 @@ import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.runSuspendCatching
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.device.getDeviceUuid
-import com.app.builder.data.storage.AppFile
 import com.app.builder.data.translation.TranslationCache
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.PushPayload
@@ -79,7 +78,7 @@ class PayloadManager(
             when (payload) {
                 is PushPayload.Notification -> payload.show()
                 is PushPayload.EntityNotification -> if (payload.authorDeviceUuid != getDeviceUuid()) {
-                    if (!payload.silent && !AppFile.NotificationPreferences.hides(userUuid = payload.userUuid, entityType = payload.entityType)) payload.show()
+                    if (!payload.silent) payload.show()
                     sync(payload = payload)
                 }
                 is PushPayload.Translations -> appGraph.getRepositories(payload = payload).translationRepository.syncTranslations()
