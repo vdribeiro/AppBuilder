@@ -1,31 +1,22 @@
 package com.app.builder.data.storage
 
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
+import com.app.builder.data.storage.file.DeviceFile
 
-/** The index of every file in this module. */
+/** The index of every file in this module. Each file is registered as it is created, so [all] holds every one of them. */
 object CoreFile {
 
-    /** Device scoped identity, clock bookkeeping and app language. */
-    data object Device: StorageFile<Map<Device.Key, String>>(path = "device") {
-
-        @Serializable
-        enum class Key {
-            /** The stable identifier generated once per installation. */
-            UUID,
-            /** The measured drift between the device clock and the server clock. */
-            CLOCK_OFFSET,
-            /** The ISO 639-1 code of the language selected for the app, absent while the app follows the device language. */
-            LANGUAGE
-        }
-
-        override val serializer: KSerializer<Map<Key, String>> = MapSerializer(keySerializer = Key.serializer(), valueSerializer = String.serializer())
-    }
-
     /** Every file in this module. */
-    val all: List<StorageFile<*>> = listOf(
-        Device
-    )
+    val all: List<StorageFile<*>>
+        field = mutableListOf<StorageFile<*>>()
+
+    /** Device scoped identity, clock bookkeeping and app language. */
+    val device: DeviceFile = register(file = DeviceFile())
+
+    /**
+     * Registers a file in [all].
+     *
+     * @param file The file to register.
+     * @return The [file].
+     */
+    private fun <F: StorageFile<*>> register(file: F): F = file.also { all += it }
 }

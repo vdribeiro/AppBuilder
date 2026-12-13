@@ -4,6 +4,7 @@ import kotlin.uuid.Uuid
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.CoreFile
+import com.app.builder.data.storage.file.DeviceFile
 
 /**
  * Retrieves the device UUID from local storage.
@@ -12,6 +13,6 @@ import com.app.builder.data.storage.CoreFile
  * @return The unique device identifier.
  */
 suspend fun getDeviceUuid(): Uuid {
-    CoreFile.Device.cache().value.orEmpty()[CoreFile.Device.Key.UUID]?.toUuid()?.let { return it }
-    return uuid().also { uuid -> CoreFile.Device.save { it.orEmpty().plus(pair = (CoreFile.Device.Key.UUID to uuid.toString())) } }
+    CoreFile.device.cache().value.orEmpty()[DeviceFile.Key.UUID]?.toUuid()?.let { return it }
+    return uuid().also { uuid -> CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.UUID to uuid.toString())) } }
 }
