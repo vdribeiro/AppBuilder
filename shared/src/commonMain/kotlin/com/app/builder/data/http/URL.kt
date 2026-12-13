@@ -30,6 +30,8 @@ sealed class URL(val path: String) {
     data object Translations: URL(path = "/api/translations")
     /** Endpoint to register a device's FCM token for push delivery. */
     data object DeviceTokens: URL(path = "/api/device-tokens")
+    /** Endpoint for the notification preferences of the current user. */
+    data object NotificationPreferences: URL(path = "/api/notification-preferences")
     /** Endpoint to subscribe a device's FCM token to the broadcast topic. */
     data object BroadcastSubscribe: URL(path = "/api/broadcast/subscribe")
     /** Endpoint for the public SSE broadcast stream, and for publishing a broadcast to every connected client. */
