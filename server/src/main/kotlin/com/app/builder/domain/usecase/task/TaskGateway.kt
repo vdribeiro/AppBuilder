@@ -12,10 +12,8 @@ import com.app.builder.data.database.table.TaskTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Task
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
 import com.app.builder.toEnumOrNull
 
@@ -23,11 +21,9 @@ import com.app.builder.toEnumOrNull
  * Gateway implementation for tasks use cases.
  *
  * @property database The database instance used to execute transactions.
- * @property notificationsUseCases Used to save a notification for the users that can read tasks whenever a task is upserted.
  */
 class TaskGateway(
-    private val database: R2dbcDatabase,
-    private val notificationsUseCases: NotificationsUseCases
+    private val database: R2dbcDatabase
 ): TaskUseCases {
 
     override suspend fun getTasks(
@@ -70,13 +66,6 @@ class TaskGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert task ${task.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
-
-        notificationsUseCases.saveNotification(
-            title = "notification_task",
-            description = "notification_task_updated",
-            entityType = EntityType.TASK,
-            entityUuid = task.uuid
-        )
 
         return@withContext result
     }

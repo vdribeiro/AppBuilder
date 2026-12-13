@@ -16,7 +16,6 @@ import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.authentication.LoginOutcome
-import com.app.builder.domain.usecase.notification.Author
 import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -237,7 +236,7 @@ class SeedUseCasesTest: TestCase() {
             database = database.get(),
             authenticationUseCases = useCases.authenticationUseCases,
             accountUseCases = object: AccountUseCases by useCases.accountUseCases {
-                override suspend fun upsertAccount(account: Account, author: Author?): Outcome<Unit> = Outcome.Error
+                override suspend fun upsertAccount(account: Account): Outcome<Unit> = Outcome.Error
             }
         )
 

@@ -14,20 +14,16 @@ import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.domain.DeviceLocation
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
 
 /**
  * Gateway implementation for device location use cases.
  *
  * @property database The database instance used to execute transactions.
- * @property notificationsUseCases Used to save a notification for the users that can read a device location whenever it is upserted.
  */
 class DeviceLocationGateway(
-    private val database: R2dbcDatabase,
-    private val notificationsUseCases: NotificationsUseCases
+    private val database: R2dbcDatabase
 ): DeviceLocationUseCases {
 
     override suspend fun getDeviceLocations(
@@ -78,14 +74,6 @@ class DeviceLocationGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert device location ${deviceLocation.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
-
-        notificationsUseCases.saveNotification(
-            title = "notification_device_location",
-            description = "notification_device_location_updated",
-            entityType = EntityType.DEVICE_LOCATION,
-            entityUuid = deviceLocation.uuid,
-            ownerUuid = deviceLocation.userUuid
-        )
 
         return@withContext result
     }

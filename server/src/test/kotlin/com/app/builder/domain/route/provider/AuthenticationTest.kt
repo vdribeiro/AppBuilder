@@ -20,12 +20,14 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.post
 import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -284,5 +286,20 @@ class AuthenticationTest: TestCase() {
         val unknownTime = client.medianLoginTime(credentials = unknown)
 
         assertTrue(actual = unknownTime * 2 >= knownTime, message = "Unknown username: $unknownTime, wrong password: $knownTime")
+    }
+
+    /** Verifies that registering an account shows a notification of the created account to its owner. */
+    @Test
+    fun registerSavesANotification() = runServerTest {
+        ServerFlags.set { it.copy(pushSocket = true) }
+        installRouting()
+        val form = FakeData.registrationForm(username = "notified_user", permissions = emptyMap())
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Register), body = form).status)
+
+        val notification = dependency.get().useCases.notificationsUseCases.getEntityNotifications(userUuid = form.user.uuid, entityType = EntityType.ACCOUNT).single()
+        assertFalse(actual = notification.silent)
+        assertEquals(expected = "notification_account_created", actual = notification.description)
     }
 }

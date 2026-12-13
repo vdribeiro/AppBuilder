@@ -26,12 +26,14 @@ import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.material.MaterialUseCases
+import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
 /**
@@ -42,11 +44,13 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
  * @param permissionService The permission service.
  * @param materialUseCases The collection of use cases handling material logic.
  * @param registryUseCases The registry use cases used to record request telemetry.
+ * @param notificationsUseCases The use cases saving a notification about every written entity.
  */
 fun Route.materialRoutes(
     permissionService: PermissionService,
     materialUseCases: MaterialUseCases,
-    registryUseCases: RegistryUseCases
+    registryUseCases: RegistryUseCases,
+    notificationsUseCases: NotificationsUseCases
 ) {
     authenticate {
         route(path = URL.Materials.path) {
@@ -98,6 +102,12 @@ fun Route.materialRoutes(
 
                 call.respondSafely(status = HttpStatusCode.OK, message = material)
                 Telemetry.info(tag = TAG, message = "Upserted material ${material.uuid} for user $userUuid")
+
+                call.saveNotification(
+                    notificationsUseCases = notificationsUseCases,
+                    entityType = EntityType.MATERIAL,
+                    entityUuid = material.uuid
+                )
 
                 call.toRegistry(
                     entityType = EntityType.MATERIAL,

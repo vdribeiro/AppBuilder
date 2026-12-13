@@ -12,21 +12,17 @@ import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
 
 /**
  * Gateway implementation for equipment users use cases.
  *
  * @property database The database instance used to execute transactions.
- * @property notificationsUseCases Used to save a notification for the users that can read equipment users whenever an equipment user is upserted.
  */
 class EquipmentUserGateway(
-    private val database: R2dbcDatabase,
-    private val notificationsUseCases: NotificationsUseCases
+    private val database: R2dbcDatabase
 ): EquipmentUserUseCases {
 
     override suspend fun getEquipmentUsers(
@@ -68,13 +64,6 @@ class EquipmentUserGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert equipment user ${equipmentUser.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
-
-        notificationsUseCases.saveNotification(
-            title = "notification_equipment_user",
-            description = "notification_equipment_user_updated",
-            entityType = EntityType.EQUIPMENT_USER,
-            entityUuid = equipmentUser.uuid
-        )
 
         return@withContext result
     }

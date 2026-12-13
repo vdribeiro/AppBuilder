@@ -26,11 +26,13 @@ import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
+import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 import com.app.builder.domain.usecase.task.TaskUseCases
 
@@ -42,11 +44,13 @@ import com.app.builder.domain.usecase.task.TaskUseCases
  * @param permissionService The permission service.
  * @param taskUseCases The collection of use cases handling task logic.
  * @param registryUseCases The registry use cases used to record request telemetry.
+ * @param notificationsUseCases The use cases saving a notification about every written entity.
  */
 fun Route.taskRoutes(
     permissionService: PermissionService,
     taskUseCases: TaskUseCases,
-    registryUseCases: RegistryUseCases
+    registryUseCases: RegistryUseCases,
+    notificationsUseCases: NotificationsUseCases
 ) {
     authenticate {
         route(path = URL.Tasks.path) {
@@ -98,6 +102,12 @@ fun Route.taskRoutes(
 
                 call.respondSafely(status = HttpStatusCode.OK, message = task)
                 Telemetry.info(tag = TAG, message = "Upserted task ${task.uuid} for user $userUuid")
+
+                call.saveNotification(
+                    notificationsUseCases = notificationsUseCases,
+                    entityType = EntityType.TASK,
+                    entityUuid = task.uuid
+                )
 
                 call.toRegistry(
                     entityType = EntityType.TASK,

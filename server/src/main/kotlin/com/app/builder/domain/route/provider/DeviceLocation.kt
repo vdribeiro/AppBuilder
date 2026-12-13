@@ -27,6 +27,7 @@ import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
@@ -36,6 +37,7 @@ import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.devicelocation.DeviceLocationUseCases
+import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
 /**
@@ -46,11 +48,13 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
  * @param permissionService The permission service.
  * @param deviceLocationUseCases The use cases handling device location persistence.
  * @param registryUseCases The registry use cases used to record request telemetry.
+ * @param notificationsUseCases The use cases saving a notification about every written entity.
  */
 fun Route.deviceLocationRoutes(
     permissionService: PermissionService,
     deviceLocationUseCases: DeviceLocationUseCases,
-    registryUseCases: RegistryUseCases
+    registryUseCases: RegistryUseCases,
+    notificationsUseCases: NotificationsUseCases
 ) {
     authenticate {
         route(path = URL.DeviceLocations.path) {
@@ -133,6 +137,13 @@ fun Route.deviceLocationRoutes(
 
                 call.respondSafely(status = HttpStatusCode.OK, message = deviceLocation)
                 Telemetry.info(tag = TAG, message = "Upserted device location ${deviceLocation.uuid} for user $userUuid")
+
+                call.saveNotification(
+                    notificationsUseCases = notificationsUseCases,
+                    entityType = EntityType.DEVICE_LOCATION,
+                    entityUuid = deviceLocation.uuid,
+                    ownerUuid = deviceLocation.userUuid
+                )
 
                 call.toRegistry(
                     entityType = EntityType.DEVICE_LOCATION,

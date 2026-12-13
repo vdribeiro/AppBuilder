@@ -12,10 +12,8 @@ import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
 import com.app.builder.toEnumOrNull
 
@@ -23,11 +21,9 @@ import com.app.builder.toEnumOrNull
  * Gateway implementation for equipments use cases.
  *
  * @property database The database instance used to execute transactions.
- * @property notificationsUseCases Used to save a notification for the users that can read equipments whenever an equipment is upserted.
  */
 class EquipmentGateway(
-    private val database: R2dbcDatabase,
-    private val notificationsUseCases: NotificationsUseCases
+    private val database: R2dbcDatabase
 ): EquipmentUseCases {
 
     override suspend fun getEquipments(
@@ -70,13 +66,6 @@ class EquipmentGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert equipment ${equipment.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
-
-        notificationsUseCases.saveNotification(
-            title = "notification_equipment",
-            description = "notification_equipment_updated",
-            entityType = EntityType.EQUIPMENT,
-            entityUuid = equipment.uuid
-        )
 
         return@withContext result
     }

@@ -1,6 +1,8 @@
 package com.app.builder.domain.usecase.notification
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.PushPayload
 import com.app.builder.test.FakeData
 
@@ -30,3 +32,16 @@ internal suspend fun NotificationsUseCases.getAdminEntityNotifications(): List<P
     observeNotifications(userUuid = FakeData.adminUser.uuid).first()
         .filterIsInstance<PushPayload.EntityNotification>()
         .map { it.copy(uuid = FakeData.adminEntityNotification.uuid) }
+
+/**
+ * Gets the pending entity notifications of a user about an entity type.
+ *
+ * @receiver The notifications use cases to read them from.
+ * @param userUuid The UUID of the user.
+ * @param entityType The type of the entities.
+ * @return The pending entity notifications of the user about [entityType].
+ */
+internal suspend fun NotificationsUseCases.getEntityNotifications(userUuid: Uuid, entityType: EntityType): List<PushPayload.EntityNotification> =
+    observeNotifications(userUuid = userUuid).first()
+        .filterIsInstance<PushPayload.EntityNotification>()
+        .filter { it.entityType == entityType }

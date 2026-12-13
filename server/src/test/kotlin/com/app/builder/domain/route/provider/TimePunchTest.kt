@@ -2,6 +2,7 @@ package com.app.builder.domain.route.provider
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -14,14 +15,17 @@ import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.TimePunch
+import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -211,5 +215,26 @@ class TimePunchTest: TestCase() {
         val expired = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes
 
         assertEquals(expected = HttpStatusCode.Gone, actual = client.get(request = HttpRequest(url = URL.TimePunches, queryMap = mapOf(Query.LastSyncUtc to expired.toString()))).status)
+    }
+
+    /** Verifies that upserting a time punch of the own user saves a silent notification for its owner, carrying the device that made the change, and for the users that can read it, but for no other user. */
+    @Test
+    fun upsertTimePunchSavesANotification() = runServerTest {
+        ServerFlags.set { it.copy(pushSocket = true) }
+        installRouting()
+        val deviceUuid = uuid()
+        val notificationsUseCases = dependency.get().useCases.notificationsUseCases
+        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_time_punch_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
+
+        val userClient = createClient(token = bearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = HttpRequest(url = URL.TimePunches, headerMap = mapOf(Header.DeviceUuid to deviceUuid.toString())), body = FakeData.timePunch).status)
+
+        val owner = notificationsUseCases.getEntityNotifications(userUuid = FakeData.user.uuid, entityType = EntityType.TIME_PUNCH).single()
+        assertTrue(actual = owner.silent)
+        assertEquals(expected = deviceUuid, actual = owner.authorDeviceUuid)
+        val reader = notificationsUseCases.getEntityNotifications(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TIME_PUNCH).single()
+        assertTrue(actual = reader.silent)
+        assertNull(actual = reader.authorDeviceUuid)
+        assertTrue(actual = notificationsUseCases.getEntityNotifications(userUuid = other.user.uuid, entityType = EntityType.TIME_PUNCH).isEmpty())
     }
 }

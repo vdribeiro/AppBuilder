@@ -10,15 +10,19 @@ import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -89,5 +93,20 @@ class EquipmentUserTest: TestCase() {
         val expired = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes
 
         assertEquals(expected = HttpStatusCode.Gone, actual = client.get(request = HttpRequest(url = URL.EquipmentUsers, queryMap = mapOf(Query.LastSyncUtc to expired.toString()))).status)
+    }
+
+    /** Verifies that upserting an equipment user saves a silent notification for the users that can read equipment users, carrying the device that made the change. */
+    @Test
+    fun upsertEquipmentUserSavesANotification() = runServerTest {
+        ServerFlags.set { it.copy(pushSocket = true) }
+        installRouting()
+        val deviceUuid = uuid()
+
+        val client = createClient(token = adminBearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.EquipmentUsers, headerMap = mapOf(Header.DeviceUuid to deviceUuid.toString())), body = FakeData.equipmentUser).status)
+
+        val notification = dependency.get().useCases.notificationsUseCases.getEntityNotifications(userUuid = FakeData.adminUser.uuid, entityType = EntityType.EQUIPMENT_USER).single()
+        assertTrue(actual = notification.silent)
+        assertEquals(expected = deviceUuid, actual = notification.authorDeviceUuid)
     }
 }

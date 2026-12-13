@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -15,6 +16,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
@@ -25,6 +27,7 @@ import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -218,5 +221,24 @@ class AccountTest: TestCase() {
 
         assertTrue(actual = deviceTokenUseCases.getTokens(userUuid = FakeData.user.uuid).successData().isEmpty())
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(request = HttpRequest(url = URL.Users)).status)
+    }
+
+    /** Verifies that updating the account of another user shows a notification to its owner, and saves a silent one for the author, carrying the device that made the change. */
+    @Test
+    fun upsertAccountSavesANotification() = runServerTest {
+        ServerFlags.set { it.copy(pushSocket = true) }
+        installRouting()
+        val deviceUuid = uuid()
+        val notificationsUseCases = dependency.get().useCases.notificationsUseCases
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts, headerMap = mapOf(Header.DeviceUuid to deviceUuid.toString())), body = FakeData.account.copy(permissions = emptyMap())).status)
+
+        val owner = notificationsUseCases.getEntityNotifications(userUuid = FakeData.user.uuid, entityType = EntityType.ACCOUNT).single()
+        assertFalse(actual = owner.silent)
+        assertNull(actual = owner.authorDeviceUuid)
+        val author = notificationsUseCases.getEntityNotifications(userUuid = FakeData.adminUser.uuid, entityType = EntityType.ACCOUNT).single()
+        assertTrue(actual = author.silent)
+        assertEquals(expected = deviceUuid, actual = author.authorDeviceUuid)
     }
 }

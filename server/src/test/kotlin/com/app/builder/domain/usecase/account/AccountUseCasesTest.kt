@@ -3,8 +3,6 @@ package com.app.builder.domain.usecase.account
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.firstOrNull
-import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
@@ -38,31 +36,6 @@ class AccountUseCasesTest: TestCase() {
         val missing = FakeData.account.copy(userUuid = uuid(), username = "missing")
         assertEquals(expected = Outcome.NotFound, actual = accountUseCases.upsertAccount(account = missing))
         assertEquals(expected = Outcome.NotFound, actual = accountUseCases.getAccount(userUuid = missing.userUuid))
-    }
-
-    /** Verifies that updating an account saves a notification for its owner and for the users that can read accounts, and that an update of a missing account saves none. */
-    @Test
-    fun upsertAccountSavesANotification() = runServerTest {
-        ServerFlags.set { it.copy(pushSocket = true) }
-        val useCases = dependency.get().useCases
-        val notificationsUseCases = useCases.notificationsUseCases
-
-        assertEquals(expected = Outcome.NotFound, actual = useCases.accountUseCases.upsertAccount(account = FakeData.account.copy(userUuid = uuid(), username = "missing")))
-        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isEmpty())
-
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = FakeData.account.copy(permissions = emptyMap())))
-        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.adminUser.uuid).firstOrNull().orEmpty().isNotEmpty())
-        assertTrue(actual = notificationsUseCases.observeNotifications(userUuid = FakeData.user.uuid).firstOrNull().orEmpty().isNotEmpty())
-    }
-
-    /** Verifies that disabling an account saves a notification for its owner. */
-    @Test
-    fun disablingAccountNotifiesItsOwner() = runServerTest {
-        ServerFlags.set { it.copy(pushSocket = true) }
-        val useCases = dependency.get().useCases
-
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = FakeData.account.copy(deletedAt = now())))
-        assertTrue(actual = useCases.notificationsUseCases.observeNotifications(userUuid = FakeData.user.uuid).firstOrNull().orEmpty().isNotEmpty())
     }
 
     /** Verifies that updating an account leaves its password unchanged. */

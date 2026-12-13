@@ -13,10 +13,8 @@ import com.app.builder.data.database.table.TimePunchTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
 import com.app.builder.toEnumOrNull
 
@@ -24,11 +22,9 @@ import com.app.builder.toEnumOrNull
  * Gateway implementation for time punches use cases.
  *
  * @property database The database instance used to execute transactions.
- * @property notificationsUseCases Used to save a notification for the users that can read a time punch whenever it is upserted.
  */
 class TimePunchGateway(
-    private val database: R2dbcDatabase,
-    private val notificationsUseCases: NotificationsUseCases
+    private val database: R2dbcDatabase
 ): TimePunchUseCases {
 
     override suspend fun getTimePunches(
@@ -73,14 +69,6 @@ class TimePunchGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert time punch ${timePunch.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
-
-        notificationsUseCases.saveNotification(
-            title = "notification_time_punch",
-            description = "notification_time_punch_updated",
-            entityType = EntityType.TIME_PUNCH,
-            entityUuid = timePunch.uuid,
-            ownerUuid = timePunch.userUuid
-        )
 
         return@withContext result
     }
