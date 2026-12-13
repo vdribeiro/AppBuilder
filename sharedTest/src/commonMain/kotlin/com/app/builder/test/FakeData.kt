@@ -80,6 +80,7 @@ object FakeData {
         permissions = PermissionType.entries.mapNotNull { type ->
             when (type) {
                 PermissionType.CONFIG -> Permission.READ
+                PermissionType.DESIGN -> Permission.READ
                 PermissionType.REGISTRY -> null
                 PermissionType.NOTIFICATION -> null
                 PermissionType.TRANSLATION -> Permission.READ

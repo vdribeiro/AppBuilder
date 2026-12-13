@@ -272,7 +272,8 @@
     "permission_material":           { "en": "Materials", "pt": "Materiais" },
     "permission_building_material":  { "en": "Buildings Materials Link", "pt": "Link Edifícios Materiais" },
     "permission_building_user":      { "en": "Buildings Users Link", "pt": "Link Edifícios Utilizadores" },
-    "permission_equipment_user":     { "en": "Equipments Users Link", "pt": "Link Equipamentos Utilizadores" }
+    "permission_equipment_user":     { "en": "Equipments Users Link", "pt": "Link Equipamentos Utilizadores" },
+    "permission_design":             { "en": "Design", "pt": "Design" }
   },
   "config": {
     "config_client":  { "en": "Client", "pt": "Cliente" },

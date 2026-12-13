@@ -34,10 +34,8 @@ data class ClientFlags(
     val scrollBar: Boolean,
     /** Toggles the Translations screen. When false, falls back to the error screen. */
     val translations: Boolean,
-    /** Toggles the design section screens: the colors, shapes and typography of the design system, and with [showcase] its catalogs. When false, the screens are not reachable and their navigation items are hidden. */
+    /** Toggles the design section screens: the colors, shapes and typography of the design system, and the catalogs of its components and of the UI of each feature. When false, the screens are not reachable and their navigation items are hidden. */
     val design: Boolean,
-    /** Toggles the catalog screens of the design section, showcasing the design system's components and the UI of each feature. When false, those screens are not reachable and their navigation items are hidden, while the rest of the design section follows [design]. */
-    val showcase: Boolean,
     /** Toggles the Home screen. When false, falls back to the error screen. */
     val home: Boolean,
     /** Toggles the Login screen. When false, falls back to the error screen. */
@@ -95,7 +93,6 @@ data class ClientFlags(
             scrollBar = true,
             translations = true,
             design = true,
-            showcase = true,
             home = true,
             login = true,
             notifications = true,
@@ -139,7 +136,6 @@ data class ClientFlags(
                 scrollBar = false,
                 translations = false,
                 design = false,
-                showcase = false,
                 home = false,
                 login = false,
                 notifications = false,

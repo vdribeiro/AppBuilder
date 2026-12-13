@@ -191,7 +191,8 @@
           "EQUIPMENT": "WRITE",
           "BUILDING": "READ",
           "BUILDING_EQUIPMENT": "WRITE",
-          "EQUIPMENT_USER": "READ"
+          "EQUIPMENT_USER": "READ",
+          "DESIGN": "WRITE"
         }
       },
       "password": "password_1234"

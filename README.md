@@ -712,7 +712,7 @@ The showcase is a section of the app rather than a separate target, so it runs o
 
 * `DesignComponentsScreen`, `DesignFeaturesScreen`, `DesignColorsScreen`, `DesignShapesScreen` and `DesignTypographyScreen` each have their own `Screen.Design{Section}` key and handle only their own back action, which clears the stack to `Screen.Home`.
 * The colors and shapes screens share `DesignScreenStore`, which persists the customized theme.
-* The `design` client flag turns the whole section on and off; the components and features catalogs also need the `showcase` flag.
+* The `design` client flag turns the whole section on and off, and an account needs read on the `DESIGN` permission to open it.
 * The screens show the design section of the app's navigation bar, whose `App` entry returns to the app's landing screen. Both directions use `NavOption.CLEAR`, like every navigation bar entry.
 
 The theme is configurable at runtime. `ThemeCache` holds a `CustomTheme`: a `ThemeMode` (`SYSTEM`, `LIGHT` or `DARK`) plus per-role color overrides for each scheme and per-role corner radius overrides, applied on top of the defaults by `Colors.kt` and `Shapes.kt`.

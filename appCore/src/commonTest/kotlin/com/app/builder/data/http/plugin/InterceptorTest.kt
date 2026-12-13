@@ -28,6 +28,7 @@ import com.app.builder.data.http.TestEngine
 import com.app.builder.data.http.baseUrl
 import com.app.builder.data.http.respondMock
 import com.app.builder.data.storage.CoreFile
+import com.app.builder.data.storage.file.DeviceFile
 import com.app.builder.test.TestCase
 
 class InterceptorTest: TestCase() {
@@ -150,7 +151,7 @@ class InterceptorTest: TestCase() {
     /** Verifies the clock offset is synchronized from server response headers. */
     @Test
     fun synchronizesClockFromServerHeaders() = runUnitTest {
-        assertNull(actual = CoreFile.Device.cache().value.orEmpty()[CoreFile.Device.Key.CLOCK_OFFSET])
+        assertNull(actual = CoreFile.device.cache().value.orEmpty()[DeviceFile.Key.CLOCK_OFFSET])
 
         val client = HttpClient(engine = TestEngine { request ->
             val sentUtc = request.headers[Header.RequestSentUtc.header].orEmpty()
@@ -169,7 +170,7 @@ class InterceptorTest: TestCase() {
 
         client.get(urlString = baseUrl)
 
-        assertNotNull(actual = CoreFile.Device.cache().value.orEmpty()[CoreFile.Device.Key.CLOCK_OFFSET])
+        assertNotNull(actual = CoreFile.device.cache().value.orEmpty()[DeviceFile.Key.CLOCK_OFFSET])
     }
 
     /** Verifies a failure is reported through telemetry when clock headers are missing from the response. */
@@ -232,7 +233,7 @@ class InterceptorTest: TestCase() {
 
         assertTrue(actual = job.isCancelled)
         assertTrue(actual = messages.isEmpty())
-        assertNull(actual = CoreFile.Device.cache().value.orEmpty()[CoreFile.Device.Key.CLOCK_OFFSET])
+        assertNull(actual = CoreFile.device.cache().value.orEmpty()[DeviceFile.Key.CLOCK_OFFSET])
     }
 
     /** Verifies a failure is reported through telemetry when the clock offset cannot be computed from the server headers. */
@@ -265,6 +266,6 @@ class InterceptorTest: TestCase() {
         client.get(urlString = baseUrl)
 
         assertTrue(actual = "Failed to synchronize clock" in messages)
-        assertNull(actual = CoreFile.Device.cache().value.orEmpty()[CoreFile.Device.Key.CLOCK_OFFSET])
+        assertNull(actual = CoreFile.device.cache().value.orEmpty()[DeviceFile.Key.CLOCK_OFFSET])
     }
 }

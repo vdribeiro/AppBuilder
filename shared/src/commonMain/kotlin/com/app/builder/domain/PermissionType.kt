@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class PermissionType {
     CONFIG,
+    DESIGN,
     REGISTRY,
     NOTIFICATION,
     TRANSLATION,
