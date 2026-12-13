@@ -24,6 +24,7 @@ import io.ktor.websocket.readText
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.platform.platform
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.device.getDeviceUuid
 import com.app.builder.data.http.HttpRequest
@@ -156,6 +157,7 @@ class PushManager(
         val registration = DeviceToken(
             deviceUuid = getDeviceUuid(),
             token = token,
+            os = platform.os,
         )
 
         when (val result = httpClient.post<DeviceToken, Unit>(

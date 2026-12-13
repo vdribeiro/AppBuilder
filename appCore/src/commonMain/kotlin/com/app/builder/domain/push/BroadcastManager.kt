@@ -20,6 +20,7 @@ import io.ktor.client.HttpClient
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.platform.platform
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
@@ -134,7 +135,7 @@ class BroadcastManager(
     private suspend fun subscribeToBroadcast(token: String): Boolean = withContext(context = Dispatcher.IO) {
         when (val result = httpClient.post<DeviceToken, Unit>(
             request = HttpRequest(url = URL.BroadcastSubscribe),
-            body = DeviceToken(token = token),
+            body = DeviceToken(token = token, os = platform.os),
         )) {
             is HttpResult.Error -> {
                 Telemetry.error(tag = TAG, message = "Unable to subscribe to broadcast", throwable = result.error)

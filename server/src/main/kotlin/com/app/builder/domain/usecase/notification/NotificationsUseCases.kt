@@ -26,6 +26,8 @@ interface NotificationsUseCases {
 
     /**
      * Persists a notification to the database about an entity for each user with an active account with at least permission [Permission.READ] on [entityType], or its [ownerUuid].
+     * The notification is shown only to the [ownerUuid] when the [author] is another user or unknown, and is silent for every other user.
+     * The notifications of the [author]'s user carry the [Author.deviceUuid].
      * This emits it on [observeSavedNotifications] and fires the notification observers on every server instance.
      *
      * @param title The translation key of the notification title.
@@ -33,9 +35,10 @@ interface NotificationsUseCases {
      * @param entityType The type of the entity.
      * @param entityUuid The UUID of the entity.
      * @param ownerUuid The UUID of the user that owns the entity or `null` when the entity has no owner.
+     * @param author The user and device that made the change, or `null` when the server made it.
      * @return `true` if every notification was saved, or there was no user to notify, otherise `false` if the push flags are off, the users could not be read, or any notification was not saved.
      */
-    suspend fun saveNotification(title: String, description: String, entityType: EntityType, entityUuid: Uuid, ownerUuid: Uuid? = null): Boolean
+    suspend fun saveNotification(title: String, description: String, entityType: EntityType, entityUuid: Uuid, ownerUuid: Uuid? = null, author: Author? = null): Boolean
 
     /**
      * Deletes a notification in the database.

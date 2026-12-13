@@ -80,29 +80,21 @@ class FcmManager(
         return builder
     }
 
-    /** Adds a visible notification block for user-facing payloads, or marks silent/data-only payloads for background delivery on iOS via APNs' `content-available` flag. */
+    /** Adds a visible notification block to [shown] payloads, or marks the others as data-only for background delivery on iOS via APNs' `content-available` flag. */
     private fun PushPayload.applyNotificationAndApns(builder: Any) {
-        val title = (this as? PushPayload.Notification)?.title ?: (this as? PushPayload.EntityNotification)?.title
-        val description = (this as? PushPayload.Notification)?.description ?: (this as? PushPayload.EntityNotification)?.description
-        val notification = Notification
-            .builder()
-            .apply {
-                if (title != null) setTitle(title)
-                if (description != null) setBody(description)
-            }
-            .build()
+        val notification = if (shown) Notification.builder().setTitle(title).setBody(description).build() else null
         val apnsConfig = ApnsConfig.builder()
             .setAps(Aps.builder().setContentAvailable(true).build())
             .build()
 
         when (builder) {
             is Message.Builder -> {
-                builder.setNotification(notification)
+                if (notification != null) builder.setNotification(notification)
                 builder.setApnsConfig(apnsConfig)
             }
 
             is MulticastMessage.Builder -> {
-                builder.setNotification(notification)
+                if (notification != null) builder.setNotification(notification)
                 builder.setApnsConfig(apnsConfig)
             }
         }

@@ -19,6 +19,7 @@ import io.ktor.websocket.Frame
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.encode
@@ -236,7 +237,8 @@ class PushManager(
 
     /**
      * Delivers to this user's devices via Firebase Cloud Messaging, skipping any device that already has a live WebSocket connection — on any server instance — to avoid delivering the same payload twice.
-     * No device is skipped while the push socket server feature flag is off, and nothing is delivered while the push Firebase server feature flag is off.
+     * No connected device is skipped while the push socket server feature flag is off, and nothing is delivered while the push Firebase server feature flag is off.
+     * The device that made the change of an entity notification is skipped, and so are web devices for payloads that are not [shown].
      *
      * @param userUuid The user to deliver to.
      * @param pushPayload The payload to deliver.
@@ -245,8 +247,11 @@ class PushManager(
         if (!ServerFlags.value.pushFirebase) return
         scope.launch(context = Dispatcher.IO) {
             val connectedDeviceUuids = if (ServerFlags.value.pushSocket) connectionUseCases.getConnectedDeviceUuids(userUuid = userUuid) else emptyList()
+            val authorDeviceUuid = (pushPayload as? PushPayload.EntityNotification)?.authorDeviceUuid
             val registered = deviceTokenUseCases.getTokens(userUuid = userUuid).getOrNull() ?: return@launch
-            val tokens = registered.filterNot { it.deviceUuid in connectedDeviceUuids }.map { it.token }
+            val tokens = registered
+                .filterNot { it.deviceUuid in connectedDeviceUuids || it.deviceUuid == authorDeviceUuid || (!pushPayload.shown && it.os == OS.Web) }
+                .map { it.token }
             if (tokens.isEmpty()) return@launch
 
             fcmService.sendToTokens(

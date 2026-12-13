@@ -62,7 +62,8 @@ class NotificationsGateway(
         description: String,
         entityType: EntityType,
         entityUuid: Uuid,
-        ownerUuid: Uuid?
+        ownerUuid: Uuid?,
+        author: Author?
     ): Boolean = withContext(context = Dispatcher.IO) {
         if (!ServerFlags.value.pushSocket && !ServerFlags.value.pushFirebase) return@withContext false
 
@@ -89,7 +90,9 @@ class NotificationsGateway(
                 title = title,
                 description = description,
                 entityType = entityType,
-                entityUuid = entityUuid
+                entityUuid = entityUuid,
+                silent = userUuid != ownerUuid || author?.userUuid == ownerUuid,
+                authorDeviceUuid = author?.deviceUuid?.takeIf { userUuid == author.userUuid }
             )
             database.safeTransaction {
                 NotificationTable.upsert {
@@ -99,6 +102,8 @@ class NotificationsGateway(
                     it[NotificationTable.description] = notification.description
                     it[NotificationTable.entityType] = notification.entityType.name
                     it[NotificationTable.entityUuid] = notification.entityUuid
+                    it[NotificationTable.silent] = notification.silent
+                    it[NotificationTable.authorDeviceUuid] = notification.authorDeviceUuid
                 }.insertedCount > 0
             }.onFailure {
                 Telemetry.error(tag = TAG, message = "Failed to save notification", throwable = it)
@@ -151,6 +156,8 @@ class NotificationsGateway(
             return null
         },
         entityUuid = this[NotificationTable.entityUuid],
+        silent = this[NotificationTable.silent],
+        authorDeviceUuid = this[NotificationTable.authorDeviceUuid],
     )
 
     companion object {

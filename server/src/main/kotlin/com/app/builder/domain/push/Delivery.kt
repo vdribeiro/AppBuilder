@@ -2,6 +2,7 @@ package com.app.builder.domain.push
 
 import kotlinx.coroutines.delay
 import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.domain.PushPayload
 
 /**
  * Attempts [send] up to [maxAttempts] times, doubling the wait between failed attempts starting from [retryDelay].
@@ -26,3 +27,7 @@ suspend fun sendWithRetry(maxAttempts: Int, retryDelay: Long, send: suspend () -
     }
     return false
 }
+
+/** Whether the payload is shown to the user, rather than only processed by the app: general notifications and entity notifications that are not silent. */
+internal val PushPayload.shown: Boolean
+    get() = this is PushPayload.Notification || (this is PushPayload.EntityNotification && !silent)

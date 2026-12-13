@@ -11,6 +11,7 @@ import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.upsert
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.platform.OS
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.DeviceTokenTable
@@ -36,6 +37,7 @@ class DeviceTokenGateway(
                 it[DeviceTokenTable.deviceUuid] = registration.deviceUuid!!
                 it[DeviceTokenTable.userUuid] = userUuid
                 it[DeviceTokenTable.token] = registration.token
+                it[DeviceTokenTable.os] = registration.os.toString()
             }.insertedCount > 0
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to register device token for user $userUuid", throwable = it)
@@ -48,7 +50,13 @@ class DeviceTokenGateway(
                 .selectAll()
                 .where { DeviceTokenTable.userUuid eq userUuid }
                 .toList()
-                .map { DeviceToken(deviceUuid = it[DeviceTokenTable.deviceUuid], token = it[DeviceTokenTable.token]) }
+                .map {
+                    DeviceToken(
+                        deviceUuid = it[DeviceTokenTable.deviceUuid],
+                        token = it[DeviceTokenTable.token],
+                        os = OS.fromString(value = it[DeviceTokenTable.os])
+                    )
+                }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
             Telemetry.error(tag = TAG, message = "Unable to get device tokens for user $userUuid", throwable = it)
