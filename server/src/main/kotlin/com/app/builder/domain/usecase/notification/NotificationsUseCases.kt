@@ -3,8 +3,11 @@ package com.app.builder.domain.usecase.notification
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PushPayload
+import com.app.builder.domain.notificationShownByDefault
+import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing notification. */
 interface NotificationsUseCases {
@@ -26,7 +29,8 @@ interface NotificationsUseCases {
 
     /**
      * Persists a notification to the database about an entity for each user with an active account with at least permission [Permission.READ] on [entityType], or its [ownerUuid].
-     * The notification is shown only to the [ownerUuid] when the [author] is another user or unknown, and is silent for every other user.
+     * The notification is never shown to the [author]. Otherwise, for an entity with an owner it is shown only to the [ownerUuid], and for an entity without one to every user,
+     * as long as the user's [NotificationPreference] of [entityType] shows it, or, without one, [notificationShownByDefault] does. It is silent for every other user.
      * The notifications of the [author]'s user carry the [Author.deviceUuid].
      * This emits it on [observeSavedNotifications] and fires the notification observers on every server instance.
      *
@@ -39,6 +43,23 @@ interface NotificationsUseCases {
      * @return `true` if every notification was saved, or there was no user to notify, otherise `false` if the push flags are off, the users could not be read, or any notification was not saved.
      */
     suspend fun saveNotification(title: String, description: String, entityType: EntityType, entityUuid: Uuid, ownerUuid: Uuid? = null, author: Author? = null): Boolean
+
+    /**
+     * Gets the notification preferences of a user.
+     *
+     * @param userUuid The UUID of the user.
+     * @return [Outcome.Success] with the preferences the user saved, or [Outcome.Error] when the operation failed.
+     */
+    suspend fun getPreferences(userUuid: Uuid): Outcome<List<NotificationPreference>>
+
+    /**
+     * Saves a notification preference of a user, unless the stored one of its entity type was made later.
+     *
+     * @param userUuid The UUID of the user.
+     * @param preference The preference to save.
+     * @return [Outcome.Success] with the stored preference of the entity type, or [Outcome.Error] when the operation failed.
+     */
+    suspend fun setPreference(userUuid: Uuid, preference: NotificationPreference): Outcome<NotificationPreference>
 
     /**
      * Deletes a notification in the database.

@@ -25,6 +25,7 @@ import com.app.builder.domain.route.provider.equipmentRoutes
 import com.app.builder.domain.route.provider.equipmentUserRoutes
 import com.app.builder.domain.route.provider.fileRoutes
 import com.app.builder.domain.route.provider.materialRoutes
+import com.app.builder.domain.route.provider.notificationPreferenceRoutes
 import com.app.builder.domain.route.provider.probeRoutes
 import com.app.builder.domain.route.provider.pushFirebaseRoutes
 import com.app.builder.domain.route.provider.pushRoutes
@@ -54,6 +55,7 @@ fun Application.installRouting(dependency: Dependency) {
         flag(enabled = { it.broadcastStream }) { broadcastStreamRoutes(broadcastService = dependency.broadcastService) }
         flag(enabled = { it.broadcastFirebase }) { broadcastFirebaseRoutes(fcmService = dependency.fcmService) }
         flag(enabled = { it.pushSocket || it.pushFirebase }) { pushRoutes(permissionService = permissionService, pushService = dependency.pushService, registryUseCases = useCases.registryUseCases) }
+        flag(enabled = { it.pushSocket || it.pushFirebase }) { notificationPreferenceRoutes(permissionService = permissionService, notificationsUseCases = useCases.notificationsUseCases) }
         flag(enabled = { it.pushSocket }) { pushSocketRoutes(permissionService = permissionService, pushService = dependency.pushService) }
         flag(enabled = { it.pushFirebase }) { pushFirebaseRoutes(permissionService = permissionService, deviceTokenUseCases = useCases.deviceTokenUseCases) }
         flag(enabled = { it.users }) { userRoutes(permissionService = permissionService, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, registryUseCases = useCases.registryUseCases) }

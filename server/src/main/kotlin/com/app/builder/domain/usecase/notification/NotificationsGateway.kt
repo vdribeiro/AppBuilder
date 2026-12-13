@@ -5,12 +5,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
@@ -22,15 +25,19 @@ import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
+import com.app.builder.data.database.table.NotificationPreferenceTable
 import com.app.builder.data.database.table.NotificationTable
 import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.signal.InstanceSignal
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.PushPayload
 import com.app.builder.domain.grants
+import com.app.builder.domain.notificationShownByDefault
+import com.app.builder.domain.usecase.Outcome
 import com.app.builder.toEnumOrNull
 
 /**
@@ -67,8 +74,8 @@ class NotificationsGateway(
     ): Boolean = withContext(context = Dispatcher.IO) {
         if (!ServerFlags.value.pushSocket && !ServerFlags.value.pushFirebase) return@withContext false
 
-        val users = database.safeTransaction {
-            UserAccountTable
+        val recipients = database.safeTransaction {
+            val users = UserAccountTable
                 .select(UserAccountTable.userUuid, UserAccountTable.permissions, UserAccountTable.deletedAt)
                 .where { UserAccountTable.deletedAt.isNull() or (UserAccountTable.userUuid eq entityUuid) }
                 .toList()
@@ -79,19 +86,25 @@ class NotificationsGateway(
                     }
                 }
                 .map { it[UserAccountTable.userUuid] }
+            val preferences = NotificationPreferenceTable
+                .select(NotificationPreferenceTable.userUuid, NotificationPreferenceTable.shown)
+                .where { (NotificationPreferenceTable.entityType eq entityType.name) and (NotificationPreferenceTable.userUuid inList users) }
+                .toList()
+                .associate { it[NotificationPreferenceTable.userUuid] to it[NotificationPreferenceTable.shown] }
+            users.associateWith { preferences[it] ?: entityType.notificationShownByDefault }
         }.getOrElse {
             Telemetry.error(tag = TAG, message = "Unable to get the readers of $entityType $entityUuid", throwable = it)
             return@withContext false
         }
 
-        users.map { userUuid ->
+        recipients.entries.map { [userUuid, shown] ->
             val notification = PushPayload.EntityNotification(
                 userUuid = userUuid,
                 title = title,
                 description = description,
                 entityType = entityType,
                 entityUuid = entityUuid,
-                silent = userUuid != ownerUuid || author?.userUuid == ownerUuid,
+                silent = userUuid == author?.userUuid || (ownerUuid != null && userUuid != ownerUuid) || !shown,
                 authorDeviceUuid = author?.deviceUuid?.takeIf { userUuid == author.userUuid }
             )
             database.safeTransaction {
@@ -114,6 +127,42 @@ class NotificationsGateway(
                 }
             }
         }.all { it }
+    }
+
+    override suspend fun getPreferences(userUuid: Uuid): Outcome<List<NotificationPreference>> = withContext(context = Dispatcher.IO) {
+        database.safeTransaction {
+            NotificationPreferenceTable
+                .selectAll()
+                .where { NotificationPreferenceTable.userUuid eq userUuid }
+                .toList()
+                .mapNotNull { it.toPreference() }
+                .let { Outcome.Success(data = it) }
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to get the notification preferences of user $userUuid", throwable = it)
+            Outcome.Error
+        }
+    }
+
+    override suspend fun setPreference(userUuid: Uuid, preference: NotificationPreference): Outcome<NotificationPreference> = withContext(context = Dispatcher.IO) {
+        database.safeTransaction {
+            val stored = NotificationPreferenceTable
+                .selectAll()
+                .where { (NotificationPreferenceTable.userUuid eq userUuid) and (NotificationPreferenceTable.entityType eq preference.entityType.name) }
+                .firstOrNull()
+                ?.toPreference()
+            if (stored != null && stored.modifiedAt > preference.modifiedAt) return@safeTransaction Outcome.Success(data = stored)
+
+            NotificationPreferenceTable.upsert {
+                it[NotificationPreferenceTable.userUuid] = userUuid
+                it[NotificationPreferenceTable.entityType] = preference.entityType.name
+                it[NotificationPreferenceTable.shown] = preference.shown
+                it[NotificationPreferenceTable.modifiedAt] = preference.modifiedAt
+            }
+            Outcome.Success(data = preference)
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to save the notification preference of user $userUuid for ${preference.entityType}", throwable = it)
+            Outcome.Error
+        }
     }
 
     override suspend fun deleteNotification(notificationUuid: Uuid): Boolean = withContext(context = Dispatcher.IO) {
@@ -158,6 +207,21 @@ class NotificationsGateway(
         entityUuid = this[NotificationTable.entityUuid],
         silent = this[NotificationTable.silent],
         authorDeviceUuid = this[NotificationTable.authorDeviceUuid],
+    )
+
+    /**
+     * Maps a database row to a [NotificationPreference] domain model.
+     *
+     * @receiver A row from [NotificationPreferenceTable].
+     * @return The mapped [NotificationPreference], or `null` if the stored entity type is unrecognized.
+     */
+    private fun ResultRow.toPreference(): NotificationPreference? = NotificationPreference(
+        entityType = this[NotificationPreferenceTable.entityType].toEnumOrNull() ?: run {
+            Telemetry.error(tag = TAG, message = "Invalid entity type: ${this[NotificationPreferenceTable.entityType]}")
+            return null
+        },
+        shown = this[NotificationPreferenceTable.shown],
+        modifiedAt = this[NotificationPreferenceTable.modifiedAt],
     )
 
     companion object {

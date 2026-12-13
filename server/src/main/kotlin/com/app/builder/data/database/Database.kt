@@ -19,6 +19,7 @@ import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.FileTable
 import com.app.builder.data.database.table.LoginAttemptTable
 import com.app.builder.data.database.table.MaterialTable
+import com.app.builder.data.database.table.NotificationPreferenceTable
 import com.app.builder.data.database.table.NotificationTable
 import com.app.builder.data.database.table.RegistryTable
 import com.app.builder.data.database.table.TaskTable
@@ -44,6 +45,7 @@ private val tables = listOf(
     TicketTable,
     ConnectionTable,
     NotificationTable,
+    NotificationPreferenceTable,
     TaskTable,
     TimePunchTable,
     EquipmentTable,

@@ -29,6 +29,7 @@ import com.app.builder.data.database.table.DeviceTokenTable
 import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.MaterialTable
+import com.app.builder.data.database.table.NotificationPreferenceTable
 import com.app.builder.data.database.table.NotificationTable
 import com.app.builder.data.database.table.TaskTable
 import com.app.builder.data.database.table.TicketTable
@@ -62,6 +63,7 @@ class TombstoneGateway(
                 ConnectionTable.deleteWhere { ConnectionTable.userUuid inList userUuids }
                 TicketTable.deleteWhere { TicketTable.userUuid inList userUuids }
                 NotificationTable.deleteWhere { NotificationTable.userUuid inList userUuids }
+                NotificationPreferenceTable.deleteWhere { NotificationPreferenceTable.userUuid inList userUuids }
             }
 
             val purged = listOf(
