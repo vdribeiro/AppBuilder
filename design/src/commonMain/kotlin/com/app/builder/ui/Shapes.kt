@@ -1,5 +1,6 @@
 package com.app.builder.ui
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
@@ -33,6 +34,25 @@ enum class ShapeRole(val text: String, val radius: Dp) {
     /** The shape for the largest components. */
     EXTRA_LARGE(text = "Extra large", radius = 28.dp),
 }
+
+/** The largest corner radius a shape can be given, in dp, shown as 100%. */
+internal const val MAXIMUM_SHAPE_RADIUS = 50
+
+/**
+ * Converts a corner radius into its share of [MAXIMUM_SHAPE_RADIUS].
+ *
+ * @param radius The corner radius in dp.
+ * @return The share in percent, rounded to a whole number.
+ */
+internal fun shapePercent(radius: Float): Int = (radius / MAXIMUM_SHAPE_RADIUS * 100).roundToInt()
+
+/**
+ * Converts a share of [MAXIMUM_SHAPE_RADIUS] into a corner radius.
+ *
+ * @param percent The share in percent, from 0 to 100.
+ * @return The corner radius in dp.
+ */
+internal fun shapeRadius(percent: Float): Float = percent / 100 * MAXIMUM_SHAPE_RADIUS
 
 /**
  * Builds the [Shapes] scale, rounding each shape's corners by its replaced radius or its default one.

@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.LocalColorScheme
+import com.app.builder.ui.MAXIMUM_SHAPE_RADIUS
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.button.ButtonStyle
@@ -27,12 +28,11 @@ import com.app.builder.ui.core.overlay.Dialog
 import com.app.builder.ui.core.progress.Slider
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
-
-/** The largest corner radius selectable, in dp. */
-private const val MAXIMUM_RADIUS = 50
+import com.app.builder.ui.shapePercent
+import com.app.builder.ui.shapeRadius
 
 /**
- * A dialog for choosing a shape's corner radius, previewing the shape as it changes.
+ * A dialog for choosing a shape's corner radius as a share of the largest one, from 0% for square to 100% for [MAXIMUM_SHAPE_RADIUS], previewing the shape as it changes.
  *
  * @param modifier The [Modifier] to be applied to the dialog.
  * @param title The heading rendered at the top of the dialog, shown as given.
@@ -51,14 +51,14 @@ fun ShapePickerDialog(
     onDismiss: () -> Unit = {},
 ) {
     val colorScheme = LocalColorScheme.current
-    var selected by remember { mutableFloatStateOf(value = radius.value.roundToInt().toFloat()) }
+    var selected by remember { mutableFloatStateOf(value = shapePercent(radius = radius.value).toFloat()) }
 
     Dialog(
         modifier = modifier.testTag(tag = "shape_picker_dialog"),
         title = title,
         confirmText = getTranslation(key = "shape_picker_apply"),
         dismissText = getTranslation(key = "shape_picker_cancel"),
-        onConfirm = { onConfirm(selected.dp) },
+        onConfirm = { onConfirm(shapeRadius(percent = selected).dp) },
         onDismiss = onDismiss
     ) {
         Column(
@@ -68,15 +68,15 @@ fun ShapePickerDialog(
             Box(
                 modifier = Modifier
                     .size(size = 96.dp)
-                    .background(color = colorScheme.primaryContainer, shape = RoundedCornerShape(size = selected.dp))
+                    .background(color = colorScheme.primaryContainer, shape = RoundedCornerShape(size = shapeRadius(percent = selected).dp))
             )
-            Text(text = "${selected.roundToInt()}dp")
+            Text(text = "${selected.roundToInt()}%")
             Slider(
                 modifier = Modifier.fillMaxWidth().testTag(tag = "shape_picker_radius"),
                 value = selected,
                 onValueChange = { selected = it.roundToInt().toFloat() },
-                valueRange = 0f..MAXIMUM_RADIUS.toFloat(),
-                steps = MAXIMUM_RADIUS - 1
+                valueRange = 0f..100f,
+                steps = 99
             )
             Button(style = ButtonStyle.TEXT, text = getTranslation(key = "shape_picker_reset"), onClick = { onReset() })
         }

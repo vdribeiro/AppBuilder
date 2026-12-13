@@ -27,25 +27,31 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.data.theme.CustomTheme
 import com.app.builder.data.theme.ThemeCache
 import com.app.builder.ui.LocalColorScheme
+import com.app.builder.ui.MAXIMUM_SHAPE_RADIUS
 import com.app.builder.ui.ShapeRole
 import com.app.builder.ui.component.overlay.ShapePickerDialog
+import com.app.builder.ui.core.button.Button
+import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.core.progress.Slider
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.getTranslation
+import com.app.builder.ui.shapePercent
+import com.app.builder.ui.shapeRadius
 
 /**
- * Displays every corner shape scale as a labeled list of filled swatches, below a slider that scales every shape's default corner radius at once.
- * Moving the slider replaces every corner radius in the [ThemeCache] as it moves, and back to the defaults at a scale of 1.
- * Clicking a swatch opens a [ShapePickerDialog] that replaces the shape's corner radius in the [ThemeCache].
+ * Displays every corner shape scale as a labeled list of filled swatches, below a slider that sets every shape's corner radius at once and a button restoring every default.
+ * Radii are shown as a share of [MAXIMUM_SHAPE_RADIUS], from 0% for square to 100%. Moving the slider replaces every corner radius in the [ThemeCache] as it moves.
+ * Clicking a swatch opens a [ShapePickerDialog] that replaces that shape's corner radius in the [ThemeCache].
  *
- * @param onThemeChange Invoked with the updated theme whenever a corner radius is applied or reset, and when the slider is released.
+ * @param onThemeChange Invoked with the updated theme whenever a shape is applied or reset, and when the slider is released.
  */
 @Composable
 fun ShapesShowcase(onThemeChange: (CustomTheme) -> Unit = {}) {
     val colorScheme = LocalColorScheme.current
     val customTheme by ThemeCache.flow.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<ShapeRole?>(value = null) }
-    var scale by remember { mutableFloatStateOf(value = (customTheme.shapes[ShapeRole.MEDIUM.name] ?: ShapeRole.MEDIUM.radius.value) / ShapeRole.MEDIUM.radius.value) }
+    var allPercent by remember { mutableFloatStateOf(value = shapePercent(radius = customTheme.shapes[ShapeRole.MEDIUM.name] ?: ShapeRole.MEDIUM.radius.value).toFloat()) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(all = 16.dp),
@@ -53,19 +59,28 @@ fun ShapesShowcase(onThemeChange: (CustomTheme) -> Unit = {}) {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(space = 4.dp)) {
-                Text(text = "All shapes (${(scale * 100).roundToInt()}%)", color = colorScheme.onSurface)
+                Text(text = "All shapes (${allPercent.roundToInt()}%)", color = colorScheme.onSurface)
                 Slider(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag(tag = "shape_scale"),
-                    value = scale,
-                    onValueChange = {
-                        scale = it
-                        ThemeCache.setShapes(radii = scaledRadii(scale = it))
+                        .testTag(tag = "shape_all_radius"),
+                    value = allPercent,
+                    onValueChange = { value ->
+                        allPercent = value.roundToInt().toFloat()
+                        ThemeCache.setShapes(radii = ShapeRole.entries.associate { it.name to shapeRadius(percent = allPercent) })
                     },
-                    valueRange = 0f..MAXIMUM_SCALE,
-                    steps = SCALE_STEPS,
+                    valueRange = 0f..100f,
+                    steps = 99,
                     onValueChangeFinished = { onThemeChange(ThemeCache.value) }
+                )
+                Button(
+                    modifier = Modifier.testTag(tag = "shape_reset_all"),
+                    style = ButtonStyle.TEXT,
+                    text = getTranslation(key = "shape_picker_reset_all"),
+                    onClick = {
+                        onThemeChange(ThemeCache.setShapes(radii = emptyMap()))
+                        allPercent = shapePercent(radius = ShapeRole.MEDIUM.radius.value).toFloat()
+                    }
                 )
             }
         }
@@ -84,7 +99,7 @@ fun ShapesShowcase(onThemeChange: (CustomTheme) -> Unit = {}) {
                         .size(size = 72.dp)
                         .background(color = colorScheme.primaryContainer, shape = RoundedCornerShape(size = radius))
                 )
-                Text(text = "${role.text} (${radius.value.roundToInt()}dp)", color = colorScheme.onSurface)
+                Text(text = "${role.text} (${shapePercent(radius = radius.value)}%)", color = colorScheme.onSurface)
             }
         }
     }
@@ -105,18 +120,3 @@ fun ShapesShowcase(onThemeChange: (CustomTheme) -> Unit = {}) {
         )
     }
 }
-
-/** The largest scale of the default corner radii the slider reaches. */
-private const val MAXIMUM_SCALE = 2f
-
-/** The stops between the ends of the slider, one every tenth of a scale. */
-private const val SCALE_STEPS = 19
-
-/**
- * Scales the default corner radius of every shape.
- *
- * @param scale The factor applied to each default radius.
- * @return The scaled radii in dp keyed by shape role name, or none at a scale of 1, which leaves every shape at its default.
- */
-private fun scaledRadii(scale: Float): Map<String, Float> =
-    if ((scale * 10).roundToInt() == 10) emptyMap() else ShapeRole.entries.associate { it.name to (it.radius.value * scale).roundToInt().toFloat() }
