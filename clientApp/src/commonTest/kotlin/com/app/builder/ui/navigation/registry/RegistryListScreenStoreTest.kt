@@ -8,7 +8,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.Registry.Property
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.registry.toRegistrySchema
@@ -82,7 +82,7 @@ class RegistryListScreenStoreTest: TestCase() {
         val other = FakeData.registry.copy(requestUuid = Uuid.random())
         listOf(FakeData.registry, other).forEach { dependency.get().database.registryQueries.upsertRegistry(Registry = it.toRegistrySchema()) }
         AppFile.registryPreferences.save {
-            ActionBarData(
+            ActionBarFile.Data(
                 search = other.requestUuid.toString().uppercase(),
                 searchableProperties = listOf("UNKNOWN", Property.REQUEST_UUID.name),
                 sortProperty = Property.REQUEST_UUID.name,

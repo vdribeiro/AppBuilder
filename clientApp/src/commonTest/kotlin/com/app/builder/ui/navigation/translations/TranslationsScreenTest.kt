@@ -13,7 +13,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.Translation
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.translation.toTranslationSchema
@@ -44,7 +44,7 @@ class TranslationsScreenTest: TestCase() {
             Translation(languageIso = "en", key = "no", value = "No"),
             Translation(languageIso = "pt", key = "yes", value = "Sim"),
         ).forEach { translationDao.upsertTranslation(Translation = it.toTranslationSchema()) }
-        AppFile.translationPreferences.save { ActionBarData(searchableProperties = properties, visibleProperties = properties, sortProperty = Translation.Property.KEY.name, sortAscending = true) }
+        AppFile.translationPreferences.save { ActionBarFile.Data(searchableProperties = properties, visibleProperties = properties, sortProperty = Translation.Property.KEY.name, sortAscending = true) }
     }
 
     /**

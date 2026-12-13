@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.Equipment.Property
 import com.app.builder.test.FakeData
@@ -54,7 +54,7 @@ class EquipmentListScreenStoreTest: TestCase() {
      * @param count The number of equipments the store is expected to list.
      * @return The state listing them.
      */
-    private suspend fun listedState(preferences: ActionBarData, count: Int): EquipmentListScreenState {
+    private suspend fun listedState(preferences: ActionBarFile.Data, count: Int): EquipmentListScreenState {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -75,7 +75,7 @@ class EquipmentListScreenStoreTest: TestCase() {
      * @param count The number of equipments the store is expected to list.
      * @return The listed [EquipmentItem]s, in display order.
      */
-    private suspend fun listedEquipments(preferences: ActionBarData, count: Int): List<EquipmentItem> = listedState(preferences = preferences, count = count).equipments
+    private suspend fun listedEquipments(preferences: ActionBarFile.Data, count: Int): List<EquipmentItem> = listedState(preferences = preferences, count = count).equipments
 
     /**
      * Lists the equipments matching [search] within [searchableProperties].
@@ -85,7 +85,7 @@ class EquipmentListScreenStoreTest: TestCase() {
      * @return The titles of the matching equipments.
      */
     private suspend fun search(search: String, vararg searchableProperties: Property): List<String?> = listedEquipments(
-        preferences = ActionBarData(
+        preferences = ActionBarFile.Data(
             search = search,
             searchableProperties = searchableProperties.map { it.name },
             visibleProperties = allProperties,
@@ -101,7 +101,7 @@ class EquipmentListScreenStoreTest: TestCase() {
      * @return The titles of the equipments, in display order.
      */
     private suspend fun sort(sortProperty: String, sortAscending: Boolean): List<String?> = listedEquipments(
-        preferences = ActionBarData(
+        preferences = ActionBarFile.Data(
             sortProperty = sortProperty,
             sortAscending = sortAscending,
             visibleProperties = allProperties,
@@ -161,7 +161,7 @@ class EquipmentListScreenStoreTest: TestCase() {
     /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed equipments stay whole. */
     @Test
     fun visiblePropertiesAreReported() = runUnitTest {
-        val state = listedState(preferences = ActionBarData(visibleProperties = listOf("UNKNOWN", Property.NAME.name, Property.STATUS.name)), count = 2)
+        val state = listedState(preferences = ActionBarFile.Data(visibleProperties = listOf("UNKNOWN", Property.NAME.name, Property.STATUS.name)), count = 2)
 
         assertEquals(expected = setOf(Property.NAME, Property.STATUS), actual = state.visibleProperties)
         assertEquals(expected = setOf(alpha.description, beta.description), actual = state.equipments.map { it.equipment.description }.toSet())
@@ -170,7 +170,7 @@ class EquipmentListScreenStoreTest: TestCase() {
     /** Verifies that deleted equipments are not listed. */
     @Test
     fun deletedEquipmentsAreLeftOut() = runUnitTest {
-        val items = listedEquipments(preferences = ActionBarData(visibleProperties = allProperties), count = 2)
+        val items = listedEquipments(preferences = ActionBarFile.Data(visibleProperties = allProperties), count = 2)
 
         assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.equipment.name }.toSet())
     }

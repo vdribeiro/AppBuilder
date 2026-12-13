@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.Building
 import com.app.builder.domain.Building.Property
 import com.app.builder.test.FakeData
@@ -55,7 +55,7 @@ class BuildingListScreenStoreTest: TestCase() {
      * @param count The number of buildings the store is expected to list.
      * @return The state listing them.
      */
-    private suspend fun listedState(preferences: ActionBarData, count: Int): BuildingListScreenState {
+    private suspend fun listedState(preferences: ActionBarFile.Data, count: Int): BuildingListScreenState {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -76,7 +76,7 @@ class BuildingListScreenStoreTest: TestCase() {
      * @param count The number of buildings the store is expected to list.
      * @return The listed [BuildingItem]s, in display order.
      */
-    private suspend fun listedBuildings(preferences: ActionBarData, count: Int): List<BuildingItem> = listedState(preferences = preferences, count = count).buildings
+    private suspend fun listedBuildings(preferences: ActionBarFile.Data, count: Int): List<BuildingItem> = listedState(preferences = preferences, count = count).buildings
 
     /**
      * Lists the buildings matching [search] within [searchableProperties].
@@ -86,7 +86,7 @@ class BuildingListScreenStoreTest: TestCase() {
      * @return The titles of the matching buildings.
      */
     private suspend fun search(search: String, vararg searchableProperties: Property): List<String?> = listedBuildings(
-        preferences = ActionBarData(
+        preferences = ActionBarFile.Data(
             search = search,
             searchableProperties = searchableProperties.map { it.name },
             visibleProperties = allProperties,
@@ -102,7 +102,7 @@ class BuildingListScreenStoreTest: TestCase() {
      * @return The titles of the buildings, in display order.
      */
     private suspend fun sort(sortProperty: String, sortAscending: Boolean): List<String?> = listedBuildings(
-        preferences = ActionBarData(
+        preferences = ActionBarFile.Data(
             sortProperty = sortProperty,
             sortAscending = sortAscending,
             visibleProperties = allProperties,
@@ -168,7 +168,7 @@ class BuildingListScreenStoreTest: TestCase() {
     /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed buildings stay whole. */
     @Test
     fun visiblePropertiesAreReported() = runUnitTest {
-        val state = listedState(preferences = ActionBarData(visibleProperties = listOf("UNKNOWN", Property.NAME.name, Property.ADDRESS.name)), count = 2)
+        val state = listedState(preferences = ActionBarFile.Data(visibleProperties = listOf("UNKNOWN", Property.NAME.name, Property.ADDRESS.name)), count = 2)
 
         assertEquals(expected = setOf(Property.NAME, Property.ADDRESS), actual = state.visibleProperties)
         assertEquals(expected = setOf(alpha.description, beta.description), actual = state.buildings.map { it.building.description }.toSet())
@@ -177,7 +177,7 @@ class BuildingListScreenStoreTest: TestCase() {
     /** Verifies that deleted buildings are not listed. */
     @Test
     fun deletedBuildingsAreLeftOut() = runUnitTest {
-        val items = listedBuildings(preferences = ActionBarData(visibleProperties = allProperties), count = 2)
+        val items = listedBuildings(preferences = ActionBarFile.Data(visibleProperties = allProperties), count = 2)
 
         assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.building.name }.toSet())
     }

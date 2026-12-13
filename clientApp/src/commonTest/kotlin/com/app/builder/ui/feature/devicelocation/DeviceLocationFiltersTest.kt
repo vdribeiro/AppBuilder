@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.DeviceLocation.Property
 import com.app.builder.test.TestCase
@@ -56,8 +56,8 @@ class DeviceLocationFiltersTest: TestCase() {
     @Test
     fun sortsByEveryProperty() = runUnitTest {
         Property.entries.forEach { property ->
-            val ascending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true))
-            val descending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true))
+            val ascending = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(sortProperty = property.name, sortAscending = true, showDeleted = true))
+            val descending = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(sortProperty = property.name, sortAscending = false, showDeleted = true))
 
             assertEquals(expected = ascending.reversed(), actual = descending, message = property.name)
         }
@@ -66,7 +66,7 @@ class DeviceLocationFiltersTest: TestCase() {
     /** Verifies that an unknown sort property keeps the device locations in their order. */
     @Test
     fun unknownSortPropertyKeepsTheOrder() = runUnitTest {
-        val filtered = listOf(second, first).filtered(actionBarData = ActionBarData(sortProperty = "UNKNOWN", showDeleted = true))
+        val filtered = listOf(second, first).filtered(actionBarData = ActionBarFile.Data(sortProperty = "UNKNOWN", showDeleted = true))
 
         assertEquals(expected = listOf(second, first), actual = filtered)
     }
@@ -76,7 +76,7 @@ class DeviceLocationFiltersTest: TestCase() {
     fun searchMatchingNoPropertyKeepsNothing() = runUnitTest {
         val searchableProperties = Property.entries.map { it.name } + "UNKNOWN"
 
-        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "no match", searchableProperties = searchableProperties, showDeleted = true))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(search = "no match", searchableProperties = searchableProperties, showDeleted = true))
 
         assertEquals(expected = emptyList(), actual = filtered)
     }
@@ -84,7 +84,7 @@ class DeviceLocationFiltersTest: TestCase() {
     /** Verifies that a search keeps the device locations whose searched property contains it, ignoring case. */
     @Test
     fun searchKeepsTheMatchingDeviceLocations() = runUnitTest {
-        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "NETWORK", searchableProperties = listOf(Property.PROVIDER.name), showDeleted = true))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(search = "NETWORK", searchableProperties = listOf(Property.PROVIDER.name), showDeleted = true))
 
         assertEquals(expected = listOf(second), actual = filtered)
     }

@@ -23,7 +23,7 @@ import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.post
-import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
@@ -169,7 +169,7 @@ class AccountGateway(
             job = job,
             database = database,
             url = URL.Accounts,
-            lastSyncKey = if (canReadAccounts) AppFile.Sync.Key.ACCOUNTS_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_ACCOUNTS_LAST_SYNC_UTC,
+            lastSyncKey = if (canReadAccounts) SyncFile.Key.ACCOUNTS_LAST_SYNC_UTC else SyncFile.Key.OWN_ACCOUNTS_LAST_SYNC_UTC,
             lastSyncUserUuid = account.userUuid.takeUnless { canReadAccounts },
             uuidOf = { it.userUuid },
             receivedAtOf = { it.receivedAt },

@@ -15,7 +15,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.Equipment
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -45,7 +45,7 @@ class EquipmentListScreenTest: TestCase() {
 
         // The list store only emits once EquipmentPreferences holds data, and it is the filters store that seeds that file, so it has to be wired up as the provider does.
         val properties = Equipment.Property.entries.map { it.name }.toPersistentList()
-        val defaults = ActionBarData(
+        val defaults = ActionBarFile.Data(
             search = "",
             sortProperty = Equipment.Property.MODIFIED_AT.name,
             sortAscending = false,
@@ -99,7 +99,7 @@ class EquipmentListScreenTest: TestCase() {
 
         // The list store only emits once EquipmentPreferences holds data, and it is the filters store that seeds that file, so it has to be wired up as the provider does.
         val properties = Equipment.Property.entries.map { it.name }.toPersistentList()
-        val defaults = ActionBarData(
+        val defaults = ActionBarFile.Data(
             search = "",
             sortProperty = Equipment.Property.MODIFIED_AT.name,
             sortAscending = false,
@@ -156,7 +156,7 @@ class EquipmentListScreenTest: TestCase() {
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
 
         val properties = Equipment.Property.entries.map { it.name }.toPersistentList()
-        val defaults = ActionBarData(
+        val defaults = ActionBarFile.Data(
             search = "",
             sortProperty = Equipment.Property.MODIFIED_AT.name,
             sortAscending = false,

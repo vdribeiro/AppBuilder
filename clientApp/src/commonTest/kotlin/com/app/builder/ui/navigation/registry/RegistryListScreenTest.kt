@@ -15,7 +15,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.Registry
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.gateway.UseCases
@@ -61,7 +61,7 @@ class RegistryListScreenTest: TestCase() {
      */
     private fun ComposeUiTest.setRegistryListScreen(useCases: UseCases): Triple<RegistryListScreenStore, SessionStore, FiltersStore> {
         val properties = Registry.Property.entries.map { it.name }.toPersistentList()
-        val defaults = ActionBarData(
+        val defaults = ActionBarFile.Data(
             search = "",
             sortProperty = Registry.Property.REQUEST_UTC.name,
             sortAscending = false,

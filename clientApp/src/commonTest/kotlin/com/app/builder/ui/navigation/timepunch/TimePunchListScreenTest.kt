@@ -14,7 +14,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.gateway.UseCases
@@ -58,7 +58,7 @@ class TimePunchListScreenTest: TestCase() {
      */
     private fun ComposeUiTest.setTimePunchListScreen(useCases: UseCases): Pair<TimePunchListScreenStore, SessionStore> {
         val properties = TimePunch.Property.entries.map { it.name }.toPersistentList()
-        val defaults = ActionBarData(
+        val defaults = ActionBarFile.Data(
             search = "",
             sortProperty = TimePunch.Property.TIME.name,
             sortAscending = false,

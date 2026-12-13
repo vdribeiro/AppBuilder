@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.now
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.data.storage.file.PreferencesFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
@@ -99,12 +99,12 @@ class AppFileTest: TestCase() {
         val file = AppFile.taskPreferences
 
         login(userUuid = FakeData.user.uuid.toString())
-        file.save { ActionBarData(search = "user") }
+        file.save { ActionBarFile.Data(search = "user") }
         assertEquals(expected = "user", actual = file.load()?.search)
 
         login(userUuid = FakeData.adminUser.uuid.toString())
         assertNull(actual = file.load())
-        file.save { ActionBarData(search = "admin") }
+        file.save { ActionBarFile.Data(search = "admin") }
         assertEquals(expected = "admin", actual = file.cache().first()?.search)
 
         login(userUuid = null)
@@ -118,14 +118,14 @@ class AppFileTest: TestCase() {
     @Test
     fun actionBarFileSavesCount() = runUnitTest {
         val file = AppFile.taskPreferences
-        file.save { ActionBarData(search = "query") }
+        file.save { ActionBarFile.Data(search = "query") }
 
         file.saveCount(count = 4)
-        assertEquals(expected = ActionBarData(search = "query", count = 4), actual = file.load())
+        assertEquals(expected = ActionBarFile.Data(search = "query", count = 4), actual = file.load())
 
         file.save { it?.copy(search = "other") }
         file.saveCount(count = 4)
-        assertEquals(expected = ActionBarData(search = "other", count = 4), actual = file.load())
+        assertEquals(expected = ActionBarFile.Data(search = "other", count = 4), actual = file.load())
     }
 
     /** Verifies that the hardware switched off is saved and read for the current user alone, the guest included. */

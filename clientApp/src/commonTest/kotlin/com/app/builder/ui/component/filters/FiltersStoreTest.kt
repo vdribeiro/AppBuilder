@@ -11,13 +11,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.test.TestCase
 
 class FiltersStoreTest: TestCase() {
 
     /** Filters the task list seeds its preferences with. */
-    private val defaults = ActionBarData(
+    private val defaults = ActionBarFile.Data(
         search = "",
         searchableProperties = listOf("TITLE", "DESCRIPTION"),
         sortAscending = false,
@@ -68,7 +68,7 @@ class FiltersStoreTest: TestCase() {
     /** Verifies that a partially persisted payload keeps its own values and has only its missing ones backfilled with the defaults. */
     @Test
     fun backfillDefaults() = runUnitTest {
-        AppFile.taskPreferences.save { ActionBarData(search = "query", sortAscending = true) }
+        AppFile.taskPreferences.save { ActionBarFile.Data(search = "query", sortAscending = true) }
 
         val store = taskFiltersStore()
         testScheduler.advanceUntilIdle()
@@ -84,7 +84,7 @@ class FiltersStoreTest: TestCase() {
     /** Verifies that a fully persisted payload is applied as is, without being overwritten by the defaults. */
     @Test
     fun keepPersisted() = runUnitTest {
-        val persisted = ActionBarData(
+        val persisted = ActionBarFile.Data(
             search = "query",
             searchableProperties = listOf("STATE"),
             sortAscending = true,

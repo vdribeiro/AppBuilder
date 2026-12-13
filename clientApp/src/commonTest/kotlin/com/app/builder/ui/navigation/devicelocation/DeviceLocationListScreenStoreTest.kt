@@ -8,7 +8,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.DeviceLocation.Property
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
@@ -86,7 +86,7 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         val useCases = loggedInUseCases()
         listOf(early, late, deleted).forEach { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
         AppFile.deviceLocationPreferences.save {
-            ActionBarData(sortProperty = Property.DEVICE_TIME.name, sortAscending = false, searchableProperties = allProperties, visibleProperties = allProperties)
+            ActionBarFile.Data(sortProperty = Property.DEVICE_TIME.name, sortAscending = false, searchableProperties = allProperties, visibleProperties = allProperties)
         }
 
         val items = store(useCases = useCases).stateFlow.first { state -> state.deviceLocations.size == 2 && state.deviceLocations.all { it.userName != null } }.deviceLocations
@@ -103,7 +103,7 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         val useCases = loggedInUseCases()
         listOf(early, late).forEach { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
         AppFile.deviceLocationPreferences.save {
-            ActionBarData(search = "network", sortProperty = Property.DEVICE_TIME.name, searchableProperties = listOf(Property.PROVIDER.name), visibleProperties = allProperties)
+            ActionBarFile.Data(search = "network", sortProperty = Property.DEVICE_TIME.name, searchableProperties = listOf(Property.PROVIDER.name), visibleProperties = allProperties)
         }
 
         val items = store(useCases = useCases).stateFlow.first { it.deviceLocations.size == 1 }.deviceLocations
@@ -117,7 +117,7 @@ class DeviceLocationListScreenStoreTest: TestCase() {
         val useCases = loggedInUseCases()
         useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = early)
         AppFile.deviceLocationPreferences.save {
-            ActionBarData(sortProperty = Property.DEVICE_TIME.name, searchableProperties = allProperties, visibleProperties = listOf("UNKNOWN", Property.DEVICE_TIME.name, Property.USER_NAME.name))
+            ActionBarFile.Data(sortProperty = Property.DEVICE_TIME.name, searchableProperties = allProperties, visibleProperties = listOf("UNKNOWN", Property.DEVICE_TIME.name, Property.USER_NAME.name))
         }
 
         val state = store(useCases = useCases).stateFlow.first { it.deviceLocations.size == 1 }

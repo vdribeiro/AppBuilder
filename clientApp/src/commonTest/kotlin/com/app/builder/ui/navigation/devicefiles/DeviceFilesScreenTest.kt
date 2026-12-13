@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performClick
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.DeviceFile
-import com.app.builder.data.storage.file.ActionBarData
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.feature.account.SessionState
@@ -33,7 +33,7 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.taskPreferences.save { ActionBarData(search = "query") }
+        AppFile.taskPreferences.save { ActionBarFile.Data(search = "query") }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
@@ -55,7 +55,7 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.taskPreferences.save { ActionBarData(search = "q".repeat(n = 2_048)) }
+        AppFile.taskPreferences.save { ActionBarFile.Data(search = "q".repeat(n = 2_048)) }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
@@ -74,7 +74,7 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.taskPreferences.save { ActionBarData(search = "query") }
+        AppFile.taskPreferences.save { ActionBarFile.Data(search = "query") }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
@@ -124,7 +124,7 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.taskPreferences.save { ActionBarData(search = "query") }
+        AppFile.taskPreferences.save { ActionBarFile.Data(search = "query") }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
@@ -150,7 +150,7 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.taskPreferences.save { ActionBarData(search = "query") }
+        AppFile.taskPreferences.save { ActionBarFile.Data(search = "query") }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
