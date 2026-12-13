@@ -4,9 +4,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import com.app.builder.data.theme.CustomTheme
 import com.app.builder.data.theme.ThemeCache
@@ -22,49 +27,36 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
         waitForIdle()
 
         onNodeWithText(text = "Extra small (8%)").assertIsDisplayed()
+        onNode(matcher = hasScrollToNodeAction()).performScrollToNode(matcher = hasText(text = "Extra large (56%)"))
         onNodeWithText(text = "Extra large (56%)").assertIsDisplayed()
     }
 
-    /** Verifies that applying a share from the shape picker stores its corner radius in dp and reports it. */
+    /** Verifies that a shape's slider stores its corner radius in dp, reporting the theme when released. */
     @Test
-    fun designShapesApplyRadius() = runUITest {
+    fun designShapesSetRadius() = runUITest {
         val store = store { RecordingStore() }
         setShowcase { DesignShapesScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
+        onNodeWithTag(testTag = "shape_reset_${ShapeRole.MEDIUM.name}").assertIsNotEnabled()
 
-        onNodeWithTag(testTag = "shape_swatch_${ShapeRole.MEDIUM.name}").performClick()
-        mainClock.advanceTimeByFrame()
-        onNodeWithTag(testTag = "shape_picker_dialog").assertIsDisplayed()
-
-        onNodeWithTag(testTag = "shape_picker_radius").performSemanticsAction(key = SemanticsActions.SetProgress) { it(40f) }
+        onNodeWithTag(testTag = "shape_radius_${ShapeRole.MEDIUM.name}").performSemanticsAction(key = SemanticsActions.SetProgress) { it(40f) }
         waitForIdle()
-        mainClock.advanceTimeByFrame()
-        onNodeWithText(text = "40%").assertIsDisplayed()
-        onNodeWithText(text = "shape_picker_apply").performClick()
         mainClock.advanceTimeByFrame()
 
         val expected = CustomTheme(shapes = mapOf(ShapeRole.MEDIUM.name to 20f))
         assertEquals(expected = expected, actual = store.savedTheme)
         assertEquals(expected = expected, actual = ThemeCache.value)
         onNodeWithText(text = "Medium (40%)").assertIsDisplayed()
+        onNodeWithTag(testTag = "shape_reset_${ShapeRole.MEDIUM.name}").assertIsEnabled()
     }
 
-    /** Verifies that the slider gives every shape the same corner radius, reports the theme when released, and that resetting all restores every default. */
+    /** Verifies that resetting all restores every default and reports it. */
     @Test
-    fun designShapesSetEveryRadius() = runUITest {
+    fun designShapesResetAll() = runUITest {
+        ThemeCache.setShapes(radii = ShapeRole.entries.associate { it.name to 50f })
         val store = store { RecordingStore() }
         setShowcase { DesignShapesScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
-        onNodeWithText(text = "All shapes (24%)").assertIsDisplayed()
-
-        onNodeWithTag(testTag = "shape_all_radius").performSemanticsAction(key = SemanticsActions.SetProgress) { it(100f) }
-        waitForIdle()
-        mainClock.advanceTimeByFrame()
-
-        val largest = CustomTheme(shapes = ShapeRole.entries.associate { it.name to 50f })
-        assertEquals(expected = largest, actual = ThemeCache.value)
-        assertEquals(expected = largest, actual = store.savedTheme)
-        onNodeWithText(text = "All shapes (100%)").assertIsDisplayed()
         onNodeWithText(text = "Extra small (100%)").assertIsDisplayed()
 
         onNodeWithTag(testTag = "shape_reset_all").performClick()
@@ -72,23 +64,23 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
 
         assertEquals(expected = CustomTheme(), actual = ThemeCache.value)
         assertEquals(expected = CustomTheme(), actual = store.savedTheme)
-        onNodeWithText(text = "Medium (24%)").assertIsDisplayed()
+        onNodeWithText(text = "Extra small (8%)").assertIsDisplayed()
     }
 
-    /** Verifies that resetting a corner radius from the shape picker restores its default. */
+    /** Verifies that a shape's reset button restores its default and is then disabled. */
     @Test
     fun designShapesResetRadius() = runUITest {
         ThemeCache.setShape(role = ShapeRole.MEDIUM.name, radius = 0f)
         val store = store { RecordingStore() }
         setShowcase { DesignShapesScreen(sessionStore = sessionStore, store = store) }
         waitForIdle()
+        onNodeWithText(text = "Medium (0%)").assertIsDisplayed()
 
-        onNodeWithTag(testTag = "shape_swatch_${ShapeRole.MEDIUM.name}").performClick()
-        mainClock.advanceTimeByFrame()
-        onNodeWithText(text = "shape_picker_reset").performClick()
+        onNodeWithTag(testTag = "shape_reset_${ShapeRole.MEDIUM.name}").performClick()
         mainClock.advanceTimeByFrame()
 
         assertEquals(expected = CustomTheme(), actual = store.savedTheme)
         onNodeWithText(text = "Medium (24%)").assertIsDisplayed()
+        onNodeWithTag(testTag = "shape_reset_${ShapeRole.MEDIUM.name}").assertIsNotEnabled()
     }
 }
