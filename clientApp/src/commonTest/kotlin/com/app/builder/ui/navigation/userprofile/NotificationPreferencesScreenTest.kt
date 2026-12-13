@@ -11,7 +11,7 @@ import androidx.compose.ui.test.performClick
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.gateway.notificationpreference.NotificationPreferenceUseCases
+import com.app.builder.domain.gateway.push.PushUseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -22,14 +22,14 @@ class NotificationPreferencesScreenTest: TestCase() {
         ClientFlags.set { it.copy(tasks = true, buildings = true) }
     }
 
-    /** Gets the notification preference use cases of the admin. */
-    private suspend fun adminUseCases(): NotificationPreferenceUseCases =
-        dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.notificationPreferenceUseCases
+    /** Gets the push use cases of the admin. */
+    private suspend fun adminUseCases(): PushUseCases =
+        dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.pushUseCases
 
     /** Verifies that showing an entity type's notifications saves the choice for the user. */
     @Test
     fun setShownSavesTheChoice() = runUnitTest {
-        val store = store { NotificationPreferencesScreenStore(state = NotificationPreferencesScreenState(), notificationPreferenceUseCases = adminUseCases()) }
+        val store = store { NotificationPreferencesScreenStore(state = NotificationPreferencesScreenState(), pushUseCases = adminUseCases()) }
 
         store.send(action = NotificationPreferencesScreenAction.SetShown(entityType = EntityType.TASK, shown = true))
         store.stateFlow.first { it.shown == persistentMapOf(EntityType.TASK to true) }
@@ -38,7 +38,7 @@ class NotificationPreferencesScreenTest: TestCase() {
     /** Verifies that the guest saves no notification preference. */
     @Test
     fun guestSavesNoChoice() = runUnitTest {
-        val useCases = dependency.get().userGraph.useCases.notificationPreferenceUseCases
+        val useCases = dependency.get().userGraph.useCases.pushUseCases
 
         useCases.setNotificationPreference(entityType = EntityType.TASK, shown = true)
 
@@ -48,7 +48,7 @@ class NotificationPreferencesScreenTest: TestCase() {
     /** Verifies that only the entity types whose client feature flag is on get a row, accounts always, that each switch starts at the default of its entity type, and that a switch saves its type. */
     @Test
     fun notificationPreferencesScreen() = runUITest {
-        val store = store { NotificationPreferencesScreenStore(state = NotificationPreferencesScreenState(), notificationPreferenceUseCases = adminUseCases()) }
+        val store = store { NotificationPreferencesScreenStore(state = NotificationPreferencesScreenState(), pushUseCases = adminUseCases()) }
 
         setUI { NotificationPreferencesScreen(store = store) }
 

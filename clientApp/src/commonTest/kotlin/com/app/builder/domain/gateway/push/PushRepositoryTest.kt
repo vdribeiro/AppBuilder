@@ -1,4 +1,4 @@
-package com.app.builder.domain.gateway.notificationpreference
+package com.app.builder.domain.gateway.push
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +15,7 @@ import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
-class NotificationPreferenceRepositoryTest: TestCase() {
+class PushRepositoryTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
@@ -30,9 +30,9 @@ class NotificationPreferenceRepositoryTest: TestCase() {
         val graph = dependency.get().getUserDependency(account = FakeData.adminAccount)
 
         val job = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.NOTIFICATION, type = Job.Type.GET)
-        assertTrue(actual = graph.repositories.notificationPreferenceRepository.executeSyncNotificationPreferences(job = job) is JobResult.Success)
+        assertTrue(actual = graph.repositories.pushRepository.executeSyncNotificationPreferences(job = job) is JobResult.Success)
 
-        assertEquals(expected = listOf(preference), actual = graph.useCases.notificationPreferenceUseCases.observeNotificationPreferences().first())
+        assertEquals(expected = listOf(preference), actual = graph.useCases.pushUseCases.observeNotificationPreferences().first())
     }
 
     /** Verifies that executing a notification preference upsert job fails without a payload and stores the preference the server answers with. */
@@ -40,13 +40,13 @@ class NotificationPreferenceRepositoryTest: TestCase() {
     fun executeUpsertNotificationPreference() = runUnitTest {
         val preference = NotificationPreference(entityType = EntityType.BUILDING, shown = true)
         val graph = dependency.get().getUserDependency(account = FakeData.adminAccount)
-        val repository = graph.repositories.notificationPreferenceRepository
+        val repository = graph.repositories.pushRepository
 
         val job = Job(userUuid = FakeData.adminUser.uuid, entityUuid = FakeData.adminUser.uuid, entityType = EntityType.NOTIFICATION, type = Job.Type.POST)
         assertTrue(actual = repository.executeUpsertNotificationPreference(job = job) is JobResult.Error)
         assertTrue(actual = repository.executeUpsertNotificationPreference(job = job.copy(payload = encode(value = preference))) is JobResult.Success)
 
-        assertEquals(expected = listOf(preference), actual = graph.useCases.notificationPreferenceUseCases.observeNotificationPreferences().first())
+        assertEquals(expected = listOf(preference), actual = graph.useCases.pushUseCases.observeNotificationPreferences().first())
     }
 
     /** Verifies that saving a notification preference stores it for the user and queues a job posting it to the server. */
@@ -54,7 +54,7 @@ class NotificationPreferenceRepositoryTest: TestCase() {
     fun setNotificationPreferenceQueuesThePost() = runUnitTest {
         ClientFlags.set { it.copy(scheduler = true) }
         val graph = dependency.get().getUserDependency(account = FakeData.adminAccount)
-        val useCases = graph.useCases.notificationPreferenceUseCases
+        val useCases = graph.useCases.pushUseCases
 
         useCases.setNotificationPreference(entityType = EntityType.TASK, shown = true)
 

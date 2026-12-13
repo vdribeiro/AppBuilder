@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import io.ktor.client.engine.mock.toByteArray
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.platform.platform
 import com.app.builder.data.http.HttpClientFactory
 import com.app.builder.data.http.TestEngine
 import com.app.builder.data.http.URL
@@ -99,7 +100,7 @@ class BroadcastServiceTest: TestCase() {
         val subscribed = subscribedTokens.first { it.isNotEmpty() }
         broadcastService.stop()
 
-        assertEquals(expected = listOf(DeviceToken(token = "token")), actual = subscribed)
+        assertEquals(expected = listOf(DeviceToken(token = "token", os = platform.os)), actual = subscribed)
     }
 
     /** Verifies that starting an already running service is a no-op, so the push token is subscribed only once. */

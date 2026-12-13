@@ -1,5 +1,6 @@
 package com.app.builder.ui.navigation.design
 
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import androidx.compose.ui.semantics.SemanticsActions
@@ -48,7 +49,7 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
         onNodeWithText(text = "Medium (20dp)").assertIsDisplayed()
     }
 
-    /** Verifies that the shape scale slider scales every default corner radius at once, reports the theme when released, and restores the defaults at a scale of 1. */
+    /** Verifies that the shape scale slider scales every default corner radius at once up to 170%, which keeps every radius within the picker's 50 dp, reports the theme when released, and restores the defaults at a scale of 1. */
     @Test
     fun designShapesScaleEveryRadius() = runUITest {
         val store = store { RecordingStore() }
@@ -60,11 +61,11 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
         waitForIdle()
         mainClock.advanceTimeByFrame()
 
-        val doubled = CustomTheme(shapes = ShapeRole.entries.associate { it.name to it.radius.value * 2 })
-        assertEquals(expected = doubled, actual = ThemeCache.value)
-        assertEquals(expected = doubled, actual = store.savedTheme)
-        onNodeWithText(text = "All shapes (200%)").assertIsDisplayed()
-        onNodeWithText(text = "Medium (24dp)").assertIsDisplayed()
+        val largest = CustomTheme(shapes = ShapeRole.entries.associate { it.name to (it.radius.value * 1.7f).roundToInt().toFloat() })
+        assertEquals(expected = largest, actual = ThemeCache.value)
+        assertEquals(expected = largest, actual = store.savedTheme)
+        onNodeWithText(text = "All shapes (170%)").assertIsDisplayed()
+        onNodeWithText(text = "Extra large (48dp)").assertIsDisplayed()
 
         onNodeWithTag(testTag = "shape_scale").performSemanticsAction(key = SemanticsActions.SetProgress) { it(1f) }
         waitForIdle()
