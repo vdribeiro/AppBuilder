@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.Task
 import com.app.builder.domain.Task.Property
 import com.app.builder.test.FakeData
@@ -53,7 +54,7 @@ class TaskListScreenStoreTest: TestCase() {
      * @param count The number of tasks the store is expected to list.
      * @return The state listing them.
      */
-    private suspend fun listedState(preferences: AppFile.ActionBarData, count: Int): TaskListScreenState {
+    private suspend fun listedState(preferences: ActionBarData, count: Int): TaskListScreenState {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -61,7 +62,7 @@ class TaskListScreenStoreTest: TestCase() {
         authenticatedUseCases.taskUseCases.upsertTask(task = alpha)
         authenticatedUseCases.taskUseCases.upsertTask(task = beta)
         authenticatedUseCases.taskUseCases.upsertTask(task = gamma)
-        AppFile.TaskPreferences.save { preferences }
+        AppFile.taskPreferences.save { preferences }
 
         val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
         return store.stateFlow.first { it.tasks.size == count }
@@ -74,7 +75,7 @@ class TaskListScreenStoreTest: TestCase() {
      * @param count The number of tasks the store is expected to list.
      * @return The listed [TaskItem]s, in display order.
      */
-    private suspend fun listedTasks(preferences: AppFile.ActionBarData, count: Int): List<TaskItem> = listedState(preferences = preferences, count = count).tasks
+    private suspend fun listedTasks(preferences: ActionBarData, count: Int): List<TaskItem> = listedState(preferences = preferences, count = count).tasks
 
     /**
      * Lists the tasks matching [search] within [searchableProperties].
@@ -84,7 +85,7 @@ class TaskListScreenStoreTest: TestCase() {
      * @return The titles of the matching tasks.
      */
     private suspend fun search(search: String, vararg searchableProperties: Property): List<String?> = listedTasks(
-        preferences = AppFile.ActionBarData(
+        preferences = ActionBarData(
             search = search,
             searchableProperties = searchableProperties.map { it.name },
             visibleProperties = allProperties,
@@ -100,7 +101,7 @@ class TaskListScreenStoreTest: TestCase() {
      * @return The titles of the tasks, in display order.
      */
     private suspend fun sort(sortProperty: String, sortAscending: Boolean): List<String?> = listedTasks(
-        preferences = AppFile.ActionBarData(
+        preferences = ActionBarData(
             sortProperty = sortProperty,
             sortAscending = sortAscending,
             visibleProperties = allProperties,
@@ -160,7 +161,7 @@ class TaskListScreenStoreTest: TestCase() {
     /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed tasks stay whole. */
     @Test
     fun visiblePropertiesAreReported() = runUnitTest {
-        val state = listedState(preferences = AppFile.ActionBarData(visibleProperties = listOf("UNKNOWN", Property.TITLE.name, Property.STATE.name)), count = 2)
+        val state = listedState(preferences = ActionBarData(visibleProperties = listOf("UNKNOWN", Property.TITLE.name, Property.STATE.name)), count = 2)
 
         assertEquals(expected = setOf(Property.TITLE, Property.STATE), actual = state.visibleProperties)
         assertEquals(expected = setOf(alpha.description, beta.description), actual = state.tasks.map { it.task.description }.toSet())
@@ -169,7 +170,7 @@ class TaskListScreenStoreTest: TestCase() {
     /** Verifies that deleted tasks are not listed. */
     @Test
     fun deletedTasksAreLeftOut() = runUnitTest {
-        val items = listedTasks(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
+        val items = listedTasks(preferences = ActionBarData(visibleProperties = allProperties), count = 2)
 
         assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.task.title }.toSet())
     }

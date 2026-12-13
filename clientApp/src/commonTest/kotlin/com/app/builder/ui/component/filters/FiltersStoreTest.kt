@@ -11,12 +11,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.test.TestCase
 
 class FiltersStoreTest: TestCase() {
 
     /** Filters the task list seeds its preferences with. */
-    private val defaults = AppFile.ActionBarData(
+    private val defaults = ActionBarData(
         search = "",
         searchableProperties = listOf("TITLE", "DESCRIPTION"),
         sortAscending = false,
@@ -37,7 +38,7 @@ class FiltersStoreTest: TestCase() {
      *
      * @return The [FiltersStore] instance.
      */
-    private fun taskFiltersStore(): FiltersStore = store { FiltersStore(state = FiltersState(), storageFile = AppFile.TaskPreferences, defaults = defaults) }
+    private fun taskFiltersStore(): FiltersStore = store { FiltersStore(state = FiltersState(), storageFile = AppFile.taskPreferences, defaults = defaults) }
 
     /** Verifies that with nothing persisted yet, the defaults are both applied to the state and written to the storage file. */
     @Test
@@ -45,7 +46,7 @@ class FiltersStoreTest: TestCase() {
         val store = taskFiltersStore()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(expected = defaults, actual = AppFile.TaskPreferences.load())
+        assertEquals(expected = defaults, actual = AppFile.taskPreferences.load())
         assertEquals(expected = defaults.searchableProperties, actual = store.state.searchableProperties)
         assertEquals(expected = defaults.sortAscending, actual = store.state.sortAscending)
         assertEquals(expected = defaults.sortProperty, actual = store.state.sortProperty)
@@ -56,24 +57,24 @@ class FiltersStoreTest: TestCase() {
     @Test
     fun getWithVisibleProperties() = runUnitTest {
         val properties = persistentMapOf("UUID" to "task_uuid", "TITLE" to "task_title", "DELETED_AT" to "task_deleted_at")
-        val store = FiltersStore.get(properties = properties, storageFile = AppFile.TaskPreferences, sortProperty = "TITLE", sortAscending = true, visibleProperties = listOf("TITLE"))
+        val store = FiltersStore.get(properties = properties, storageFile = AppFile.taskPreferences, sortProperty = "TITLE", sortAscending = true, visibleProperties = listOf("TITLE"))
         testScheduler.advanceUntilIdle()
 
         assertEquals(expected = listOf("UUID", "TITLE", "DELETED_AT"), actual = store.state.searchableProperties)
         assertEquals(expected = listOf("TITLE"), actual = store.state.visibleProperties)
-        assertEquals(expected = listOf("TITLE"), actual = AppFile.TaskPreferences.load()?.visibleProperties)
+        assertEquals(expected = listOf("TITLE"), actual = AppFile.taskPreferences.load()?.visibleProperties)
     }
 
     /** Verifies that a partially persisted payload keeps its own values and has only its missing ones backfilled with the defaults. */
     @Test
     fun backfillDefaults() = runUnitTest {
-        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "query", sortAscending = true) }
+        AppFile.taskPreferences.save { ActionBarData(search = "query", sortAscending = true) }
 
         val store = taskFiltersStore()
         testScheduler.advanceUntilIdle()
 
         val expected = defaults.copy(search = "query", sortAscending = true)
-        assertEquals(expected = expected, actual = AppFile.TaskPreferences.load())
+        assertEquals(expected = expected, actual = AppFile.taskPreferences.load())
         assertTrue(actual = store.state.sortAscending)
         assertEquals(expected = defaults.sortProperty, actual = store.state.sortProperty)
         assertEquals(expected = defaults.searchableProperties, actual = store.state.searchableProperties)
@@ -83,19 +84,19 @@ class FiltersStoreTest: TestCase() {
     /** Verifies that a fully persisted payload is applied as is, without being overwritten by the defaults. */
     @Test
     fun keepPersisted() = runUnitTest {
-        val persisted = AppFile.ActionBarData(
+        val persisted = ActionBarData(
             search = "query",
             searchableProperties = listOf("STATE"),
             sortAscending = true,
             sortProperty = "TITLE",
             visibleProperties = listOf("TITLE"),
         )
-        AppFile.TaskPreferences.save { persisted }
+        AppFile.taskPreferences.save { persisted }
 
         val store = taskFiltersStore()
         testScheduler.advanceUntilIdle()
 
-        assertEquals(expected = persisted, actual = AppFile.TaskPreferences.load())
+        assertEquals(expected = persisted, actual = AppFile.taskPreferences.load())
         assertEquals(expected = persisted.searchableProperties, actual = store.state.searchableProperties)
         assertEquals(expected = persisted.sortProperty, actual = store.state.sortProperty)
         assertEquals(expected = persisted.visibleProperties, actual = store.state.visibleProperties)
@@ -109,39 +110,39 @@ class FiltersStoreTest: TestCase() {
 
         store.send(action = FiltersAction.Search(search = "query"))
         testScheduler.advanceUntilIdle()
-        assertEquals(expected = "query", actual = AppFile.TaskPreferences.load()?.search)
+        assertEquals(expected = "query", actual = AppFile.taskPreferences.load()?.search)
 
         store.send(action = FiltersAction.SelectSortOrder(ascending = true))
         testScheduler.advanceUntilIdle()
         assertTrue(actual = store.state.sortAscending)
-        assertEquals(expected = true, actual = AppFile.TaskPreferences.load()?.sortAscending)
+        assertEquals(expected = true, actual = AppFile.taskPreferences.load()?.sortAscending)
 
         store.send(action = FiltersAction.SelectSortProperty(property = "TITLE"))
         testScheduler.advanceUntilIdle()
         assertEquals(expected = "TITLE", actual = store.state.sortProperty)
-        assertEquals(expected = "TITLE", actual = AppFile.TaskPreferences.load()?.sortProperty)
+        assertEquals(expected = "TITLE", actual = AppFile.taskPreferences.load()?.sortProperty)
 
         store.send(action = FiltersAction.ToggleSearchableProperty(property = "TITLE"))
         testScheduler.advanceUntilIdle()
         assertEquals(expected = listOf("DESCRIPTION"), actual = store.state.searchableProperties)
-        assertEquals(expected = listOf("DESCRIPTION"), actual = AppFile.TaskPreferences.load()?.searchableProperties)
+        assertEquals(expected = listOf("DESCRIPTION"), actual = AppFile.taskPreferences.load()?.searchableProperties)
 
         store.send(action = FiltersAction.ToggleSearchableProperty(property = "TITLE"))
         testScheduler.advanceUntilIdle()
         assertEquals(expected = listOf("DESCRIPTION", "TITLE"), actual = store.state.searchableProperties)
-        assertEquals(expected = listOf("DESCRIPTION", "TITLE"), actual = AppFile.TaskPreferences.load()?.searchableProperties)
+        assertEquals(expected = listOf("DESCRIPTION", "TITLE"), actual = AppFile.taskPreferences.load()?.searchableProperties)
 
         store.send(action = FiltersAction.ToggleVisibleProperty(property = "STATE"))
         testScheduler.advanceUntilIdle()
         assertEquals(expected = listOf("TITLE", "DESCRIPTION"), actual = store.state.visibleProperties)
-        assertEquals(expected = listOf("TITLE", "DESCRIPTION"), actual = AppFile.TaskPreferences.load()?.visibleProperties)
+        assertEquals(expected = listOf("TITLE", "DESCRIPTION"), actual = AppFile.taskPreferences.load()?.visibleProperties)
 
         store.send(action = FiltersAction.ShowDeleted(showDeleted = true))
         testScheduler.advanceUntilIdle()
         assertTrue(actual = store.state.showDeleted)
-        assertEquals(expected = true, actual = AppFile.TaskPreferences.load()?.showDeleted)
+        assertEquals(expected = true, actual = AppFile.taskPreferences.load()?.showDeleted)
 
-        val persisted = AppFile.TaskPreferences.load()
+        val persisted = AppFile.taskPreferences.load()
         assertEquals(expected = "query", actual = persisted?.search)
         assertEquals(expected = true, actual = persisted?.sortAscending)
         assertEquals(expected = "TITLE", actual = persisted?.sortProperty)
@@ -160,7 +161,7 @@ class FiltersStoreTest: TestCase() {
         store.send(action = FiltersAction.ExpandFilters(expanded = true))
         testScheduler.advanceUntilIdle()
         assertTrue(actual = store.state.filtersExpanded)
-        assertEquals(expected = true, actual = AppFile.TaskPreferences.load()?.filtersExpanded)
+        assertEquals(expected = true, actual = AppFile.taskPreferences.load()?.filtersExpanded)
         assertTrue(actual = otherStore.state.filtersExpanded)
 
         otherStore.send(action = FiltersAction.ExpandFilters(expanded = false))
@@ -182,7 +183,7 @@ class FiltersStoreTest: TestCase() {
         testScheduler.advanceUntilIdle()
         assertTrue(actual = store.state.searchExpanded)
         assertEquals(expected = "query", actual = store.state.search)
-        assertEquals(expected = true, actual = AppFile.TaskPreferences.load()?.searchExpanded)
+        assertEquals(expected = true, actual = AppFile.taskPreferences.load()?.searchExpanded)
         assertTrue(actual = otherStore.state.searchExpanded)
         assertEquals(expected = "query", actual = otherStore.state.search)
 
@@ -200,7 +201,7 @@ class FiltersStoreTest: TestCase() {
         subscribe(store = store)
         testScheduler.advanceUntilIdle()
 
-        AppFile.TaskPreferences.saveCount(count = 3)
+        AppFile.taskPreferences.saveCount(count = 3)
         testScheduler.advanceUntilIdle()
 
         assertEquals(expected = 3, actual = store.state.count)
@@ -219,6 +220,6 @@ class FiltersStoreTest: TestCase() {
         assertFalse(actual = store.state.sortAscending)
         assertEquals(expected = "STATE", actual = store.state.sortProperty)
         assertEquals(expected = listOf("TITLE", "STATE"), actual = store.state.visibleProperties)
-        assertNull(actual = AppFile.TaskPreferences.load())
+        assertNull(actual = AppFile.taskPreferences.load())
     }
 }

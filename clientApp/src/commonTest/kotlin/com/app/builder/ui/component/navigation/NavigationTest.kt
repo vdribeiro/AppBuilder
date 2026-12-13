@@ -35,7 +35,6 @@ class NavigationTest: TestCase() {
                 audio = true,
                 deviceFiles = true,
                 design = true,
-                showcase = true,
                 translations = true,
             )
         }

@@ -29,7 +29,7 @@ class MaterialLinkPickerTest: TestCase() {
         val other = FakeData.material.copy(uuid = uuid(), name = "Pump")
         val deleted = FakeData.material.copy(uuid = uuid(), name = "Pump gone", deletedAt = now())
         listOf(FakeData.material, other, deleted).forEach { useCases.materialUseCases.upsertMaterial(material = it) }
-        AppFile.MaterialPreferences.save { materialFilterDefaults.copy(search = "pump", showDeleted = true) }
+        AppFile.materialPreferences.save { materialFilterDefaults.copy(search = "pump", showDeleted = true) }
         val store = store { materialLinkPickerStore(materialUseCases = useCases.materialUseCases) }
 
         val state = store.stateFlow.first { it.candidates.size == 2 && it.filters.search == "pump" }

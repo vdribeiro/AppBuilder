@@ -13,6 +13,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.Material
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -42,7 +43,7 @@ class MaterialListScreenTest: TestCase() {
 
         // The list store only emits once MaterialPreferences holds data, and it is the filters store that seeds that file, so it has to be wired up as the provider does.
         val properties = Material.Property.entries.map { it.name }.toPersistentList()
-        val defaults = AppFile.ActionBarData(
+        val defaults = ActionBarData(
             search = "",
             sortProperty = Material.Property.MODIFIED_AT.name,
             sortAscending = false,
@@ -53,7 +54,7 @@ class MaterialListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.MaterialPreferences,
+                storageFile = AppFile.materialPreferences,
                 defaults = defaults
             )
         }
@@ -95,7 +96,7 @@ class MaterialListScreenTest: TestCase() {
 
         // The list store only emits once MaterialPreferences holds data, and it is the filters store that seeds that file, so it has to be wired up as the provider does.
         val properties = Material.Property.entries.map { it.name }.toPersistentList()
-        val defaults = AppFile.ActionBarData(
+        val defaults = ActionBarData(
             search = "",
             sortProperty = Material.Property.MODIFIED_AT.name,
             sortAscending = false,
@@ -106,7 +107,7 @@ class MaterialListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.MaterialPreferences,
+                storageFile = AppFile.materialPreferences,
                 defaults = defaults
             )
         }
@@ -152,7 +153,7 @@ class MaterialListScreenTest: TestCase() {
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
 
         val properties = Material.Property.entries.map { it.name }.toPersistentList()
-        val defaults = AppFile.ActionBarData(
+        val defaults = ActionBarData(
             search = "",
             sortProperty = Material.Property.MODIFIED_AT.name,
             sortAscending = false,
@@ -163,7 +164,7 @@ class MaterialListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.MaterialPreferences,
+                storageFile = AppFile.materialPreferences,
                 defaults = defaults
             )
         }

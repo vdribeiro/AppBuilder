@@ -19,6 +19,7 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.gateway.authentication.toUserSchema
@@ -46,13 +47,13 @@ class UserRepositoryTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .repositories
             .userRepository
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.USERS_LAST_SYNC_UTC))
         assertTrue(actual = userUseCases.observeUsers().firstOrNull().orEmpty().isEmpty())
 
         val jobResult = userRepository.executeSyncUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.USERS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(FakeData.adminUser, FakeData.user), actual = userUseCases.observeUsers().firstOrNull().orEmpty())
     }
 
@@ -171,8 +172,8 @@ class UserRepositoryTest: TestCase() {
         val userRepository = userDependency.repositories.userRepository
 
         assertTrue(actual = userRepository.executeSyncUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.GET)) is JobResult.Success)
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.OWN_USERS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.OWN_USERS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.USERS_LAST_SYNC_UTC))
 
         assertEquals(expected = listOf(element = FakeData.user.uuid), actual = userUseCases.observeUsers().firstOrNull().orEmpty().map { it.uuid })
         assertEquals(expected = FakeData.user.uuid, actual = userUseCases.observeUser(uuid = FakeData.user.uuid).firstOrNull()?.uuid)
@@ -265,7 +266,7 @@ class UserRepositoryTest: TestCase() {
         val purged = FakeData.user.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.user, removed, purged).forEach { userDao.upsertUser(User = it.toUserSchema()) }
         val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.USERS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.USERS_LAST_SYNC_UTC) to expired) }
 
         val jobResult = userRepository.executeSyncUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.GET))
 

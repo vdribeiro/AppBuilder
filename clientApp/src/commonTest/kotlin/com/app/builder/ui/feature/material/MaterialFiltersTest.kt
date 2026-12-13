@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.Material
 import com.app.builder.domain.Material.Property
 import com.app.builder.test.TestCase
@@ -33,8 +34,8 @@ class MaterialFiltersTest: TestCase() {
     @Test
     fun sortsByEveryProperty() = runUnitTest {
         Property.entries.forEach { property ->
-            val ascending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true))
-            val descending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true))
+            val ascending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true))
+            val descending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true))
 
             assertEquals(expected = ascending.reversed(), actual = descending, message = property.name)
         }
@@ -43,7 +44,7 @@ class MaterialFiltersTest: TestCase() {
     /** Verifies that an unknown sort property keeps the materials in their order. */
     @Test
     fun unknownSortPropertyKeepsTheOrder() = runUnitTest {
-        val filtered = listOf(second, first).filtered(actionBarData = AppFile.ActionBarData(sortProperty = "UNKNOWN", showDeleted = true))
+        val filtered = listOf(second, first).filtered(actionBarData = ActionBarData(sortProperty = "UNKNOWN", showDeleted = true))
 
         assertEquals(expected = listOf(second, first), actual = filtered)
     }
@@ -53,7 +54,7 @@ class MaterialFiltersTest: TestCase() {
     fun searchMatchingNoPropertyKeepsNothing() = runUnitTest {
         val searchableProperties = Property.entries.map { it.name } + "UNKNOWN"
 
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "no match", searchableProperties = searchableProperties, showDeleted = true))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "no match", searchableProperties = searchableProperties, showDeleted = true))
 
         assertEquals(expected = emptyList(), actual = filtered)
     }
@@ -61,7 +62,7 @@ class MaterialFiltersTest: TestCase() {
     /** Verifies that a search keeps the materials whose searched property contains it, ignoring case. */
     @Test
     fun searchKeepsTheMatchingMaterials() = runUnitTest {
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "SECOND", searchableProperties = listOf(Property.DESCRIPTION.name), showDeleted = true))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "SECOND", searchableProperties = listOf(Property.DESCRIPTION.name), showDeleted = true))
 
         assertEquals(expected = listOf(second), actual = filtered)
     }

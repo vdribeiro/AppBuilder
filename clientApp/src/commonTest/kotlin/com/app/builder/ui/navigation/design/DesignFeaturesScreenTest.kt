@@ -36,7 +36,7 @@ class DesignFeaturesScreenTest: DesignScreenTestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(design = true, showcase = true) }
+        ClientFlags.set { it.copy(design = true) }
     }
 
     /** Verifies that the features screen shows the action bar and the design section of the navigation bar, with its own route selected. */
@@ -51,19 +51,6 @@ class DesignFeaturesScreenTest: DesignScreenTestCase() {
             onNode(matcher = hasText(text = text) and hasAnyAncestor(matcher = hasTestTag(testTag = "navigation_bar"))).assertIsDisplayed()
         }
         onNode(matcher = isSelected() and hasText(text = "navigation_design_features")).assertIsDisplayed()
-    }
-
-    /** Verifies that without the showcase flag the catalog routes are hidden from the navigation bar while the other design routes stay. */
-    @Test
-    fun showcaseFlagHidesTheCatalogRoutes() = runUITest {
-        ClientFlags.set { it.copy(showcase = false) }
-        setShowcase { DesignFeaturesScreen(sessionStore = sessionStore) }
-        waitForIdle()
-
-        listOf("navigation_design_components", "navigation_design_features").forEach { text ->
-            onNode(matcher = hasText(text = text) and hasAnyAncestor(matcher = hasTestTag(testTag = "navigation_bar"))).assertDoesNotExist()
-        }
-        onNode(matcher = hasText(text = "navigation_design_colors") and hasAnyAncestor(matcher = hasTestTag(testTag = "navigation_bar"))).assertIsDisplayed()
     }
 
     /** Verifies that selecting another design route in the navigation bar opens its screen. */

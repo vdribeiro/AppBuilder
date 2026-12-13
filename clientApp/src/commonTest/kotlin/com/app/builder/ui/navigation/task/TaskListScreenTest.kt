@@ -16,6 +16,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.Task
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -45,7 +46,7 @@ class TaskListScreenTest: TestCase() {
 
         // The list store only emits once TaskPreferences holds data, and it is the filters store that seeds that file, so it has to be wired up as the provider does.
         val properties = Task.Property.entries.map { it.name }.toPersistentList()
-        val defaults = AppFile.ActionBarData(
+        val defaults = ActionBarData(
             search = "",
             sortProperty = Task.Property.MODIFIED_AT.name,
             sortAscending = false,
@@ -56,7 +57,7 @@ class TaskListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.TaskPreferences,
+                storageFile = AppFile.taskPreferences,
                 defaults = defaults
             )
         }
@@ -103,7 +104,7 @@ class TaskListScreenTest: TestCase() {
 
         // The list store only emits once TaskPreferences holds data, and it is the filters store that seeds that file, so it has to be wired up as the provider does.
         val properties = Task.Property.entries.map { it.name }.toPersistentList()
-        val defaults = AppFile.ActionBarData(
+        val defaults = ActionBarData(
             search = "",
             sortProperty = Task.Property.MODIFIED_AT.name,
             sortAscending = false,
@@ -114,7 +115,7 @@ class TaskListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.TaskPreferences,
+                storageFile = AppFile.taskPreferences,
                 defaults = defaults
             )
         }
@@ -160,7 +161,7 @@ class TaskListScreenTest: TestCase() {
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
 
         val properties = Task.Property.entries.map { it.name }.toPersistentList()
-        val defaults = AppFile.ActionBarData(
+        val defaults = ActionBarData(
             search = "",
             sortProperty = Task.Property.MODIFIED_AT.name,
             sortAscending = false,
@@ -171,7 +172,7 @@ class TaskListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.TaskPreferences,
+                storageFile = AppFile.taskPreferences,
                 defaults = defaults
             )
         }

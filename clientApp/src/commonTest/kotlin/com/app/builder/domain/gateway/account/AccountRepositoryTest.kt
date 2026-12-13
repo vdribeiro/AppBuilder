@@ -16,6 +16,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
@@ -68,13 +69,13 @@ class AccountRepositoryTest: TestCase() {
 
         val ownDependency = dependency.get().getUserDependency(account = FakeData.account.copy(permissions = emptyMap()))
         assertTrue(actual = ownDependency.repositories.accountRepository.executeSyncAccounts(job = job) is JobResult.Success)
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.OWN_ACCOUNTS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.ACCOUNTS_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.OWN_ACCOUNTS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.ACCOUNTS_LAST_SYNC_UTC))
 
         val readDependency = dependency.get().getUserDependency(account = readOnlyAccount)
         assertTrue(actual = readDependency.repositories.accountRepository.executeSyncAccounts(job = job) is JobResult.Success)
         assertEquals(expected = setOf(FakeData.adminUser.uuid, FakeData.user.uuid), actual = accountDao.getAccountUserUuids().awaitAsList().toSet())
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.ACCOUNTS_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.ACCOUNTS_LAST_SYNC_UTC))
     }
 
     /** Verifies that an accounts sync whose watermark is older than the tombstone retention runs a full sync, keeping the received accounts and deleting the local accounts it didn't receive. */
@@ -88,7 +89,7 @@ class AccountRepositoryTest: TestCase() {
         val removed = FakeData.account.copy(userUuid = uuid(), username = "removed")
         listOf(FakeData.account, removed).forEach { accountDao.upsertAccount(Account = it.toAccountSchema()) }
         val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.ACCOUNTS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.ACCOUNTS_LAST_SYNC_UTC) to expired) }
 
         val jobResult = accountRepository.executeSyncAccounts(job = Job(userUuid = Uuid.NIL, entityType = EntityType.ACCOUNT, type = Job.Type.GET))
 

@@ -49,7 +49,7 @@ class EasterEggScreenTest: TestCase() {
     /** Verifies that a game's cell shows its best score only once the game has one. */
     @Test
     fun gameCellsShowTheirBestScore() = runUITest {
-        AppFile.GameScores.save { mapOf(MiniGame.STACKER.name to 7) }
+        AppFile.gameScores.save { mapOf(MiniGame.STACKER.name to 7) }
         val store = store { EasterEggScreenStore() }
 
         setUI { EasterEggScreen(store = store) }

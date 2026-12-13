@@ -18,6 +18,7 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
@@ -39,12 +40,12 @@ class BuildingEquipmentRepositoryTest: TestCase() {
     fun executeSyncBuildingEquipments() = runUnitTest {
         val graph = dependency.get().getUserDependency(account = FakeData.adminAccount)
         graph.useCases.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC))
 
         val jobResult = graph.repositories.buildingEquipmentRepository.executeSyncBuildingEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_EQUIPMENT, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.equipment), actual = graph.useCases.buildingEquipmentUseCases.observeEquipmentsInBuilding(buildingUuid = FakeData.building.uuid).firstOrNull())
     }
 
@@ -117,7 +118,7 @@ class BuildingEquipmentRepositoryTest: TestCase() {
         val purged = FakeData.buildingEquipment.copy(buildingUuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.buildingEquipment, removed, purged).forEach { buildingEquipmentDao.upsertBuildingEquipment(BuildingEquipment = it.toBuildingEquipmentSchema()) }
         val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC) to expired) }
 
         val jobResult = buildingEquipmentRepository.executeSyncBuildingEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_EQUIPMENT, type = Job.Type.GET))
 

@@ -14,7 +14,7 @@ class NavigationRouteTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true, tasks = true, timePunches = true, registries = true, home = true, design = true, showcase = true, translations = true) }
+        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true, tasks = true, timePunches = true, registries = true, home = true, design = true, translations = true) }
     }
 
     /** Verifies that without an account no route can be opened. */
@@ -83,20 +83,21 @@ class NavigationRouteTest: TestCase() {
         assertTrue(actual = NavigationRoute.entries.filter { it.section == NavigationSection.DESIGN }.none { it.permits(account = account, flags = ClientFlags.value) })
     }
 
-    /** Verifies that the catalog routes of the design section need both the design and the showcase flags, while the other design routes need only the design flag. */
+    /** Verifies that every design route is opened only when the design flag is on and the account is granted read on the design permission, which write also grants. */
     @Test
-    fun catalogRoutesNeedTheShowcaseFlag() = runUnitTest {
-        val account = FakeData.account.copy(permissions = emptyMap())
-        val catalogs = listOf(NavigationRoute.DESIGN_COMPONENTS, NavigationRoute.DESIGN_FEATURES)
-        val others = listOf(NavigationRoute.DESIGN_COLORS, NavigationRoute.DESIGN_SHAPES, NavigationRoute.DESIGN_TYPOGRAPHY)
-        assertTrue(actual = (catalogs + others).all { it.permits(account = account, flags = ClientFlags.value) })
+    fun designRoutesNeedTheDesignPermission() = runUnitTest {
+        val routes = NavigationRoute.entries.filter { it.section == NavigationSection.DESIGN }
+        val without = FakeData.account.copy(permissions = emptyMap())
+        val read = FakeData.account.copy(permissions = mapOf(PermissionType.DESIGN to Permission.READ))
+        val write = FakeData.account.copy(permissions = mapOf(PermissionType.DESIGN to Permission.WRITE))
 
-        ClientFlags.set { it.copy(showcase = false) }
-        assertTrue(actual = catalogs.none { it.permits(account = account, flags = ClientFlags.value) })
-        assertTrue(actual = others.all { it.permits(account = account, flags = ClientFlags.value) })
+        assertEquals(expected = 5, actual = routes.size)
+        assertTrue(actual = routes.none { it.permits(account = without, flags = ClientFlags.value) })
+        assertTrue(actual = routes.all { it.permits(account = read, flags = ClientFlags.value) })
+        assertTrue(actual = routes.all { it.permits(account = write, flags = ClientFlags.value) })
 
-        ClientFlags.set { it.copy(design = false, showcase = true) }
-        assertTrue(actual = (catalogs + others).none { it.permits(account = account, flags = ClientFlags.value) })
+        ClientFlags.set { it.copy(design = false) }
+        assertTrue(actual = routes.none { it.permits(account = write, flags = ClientFlags.value) })
     }
 
     /** Verifies that the camera, audio and device files routes need only their client feature flags. */

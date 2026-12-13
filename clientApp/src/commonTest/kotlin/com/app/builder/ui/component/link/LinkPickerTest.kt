@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
@@ -52,7 +53,7 @@ class LinkPickerTest: TestCase() {
         LinkPickerStore(
             state = LinkPickerState(),
             candidates = MutableStateFlow(value = listOf(first, second)),
-            filters = MutableStateFlow(value = AppFile.ActionBarData()),
+            filters = MutableStateFlow(value = ActionBarData()),
             uuid = { it.uuid },
             toItems = { candidates, _, picked ->
                 candidates.map { CandidateRow(uuid = it.uuid.toString(), text = if (it.uuid in picked) "${it.name}*" else it.name) }

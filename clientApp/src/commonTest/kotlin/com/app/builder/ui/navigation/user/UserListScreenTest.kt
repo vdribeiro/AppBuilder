@@ -17,6 +17,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.User
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
@@ -57,7 +58,7 @@ class UserListScreenTest: TestCase() {
      */
     private fun ComposeUiTest.setUserListScreen(useCases: UseCases): Triple<UserListScreenStore, SessionStore, FiltersStore> {
         val properties = User.Property.entries.map { it.name }.toPersistentList()
-        val defaults = AppFile.ActionBarData(
+        val defaults = ActionBarData(
             search = "",
             sortProperty = User.Property.NAME.name,
             sortAscending = true,
@@ -68,7 +69,7 @@ class UserListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.UserPreferences,
+                storageFile = AppFile.userPreferences,
                 defaults = defaults
             )
         }

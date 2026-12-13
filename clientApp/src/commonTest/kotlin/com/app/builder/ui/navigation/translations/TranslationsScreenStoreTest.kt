@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.flowOf
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.Account
 import com.app.builder.domain.Translation
 import com.app.builder.domain.Translation.Property
@@ -42,14 +43,14 @@ class TranslationsScreenStoreTest: TestCase() {
      * @return The [TranslationsScreenStore].
      */
     private suspend fun store(
-        preferences: AppFile.ActionBarData = AppFile.ActionBarData(searchableProperties = allProperties, visibleProperties = allProperties),
+        preferences: ActionBarData = ActionBarData(searchableProperties = allProperties, visibleProperties = allProperties),
         locale: String = "en"
     ): TranslationsScreenStore {
         val translationDao = dependency.get()
             .database
             .translationQueries
         translations.forEach { translationDao.upsertTranslation(Translation = it.toTranslationSchema()) }
-        AppFile.TranslationPreferences.save { preferences }
+        AppFile.translationPreferences.save { preferences }
 
         return store {
             TranslationsScreenStore(
@@ -78,7 +79,7 @@ class TranslationsScreenStoreTest: TestCase() {
             .getUserDependency(account = account)
             .useCases
         useCases.authenticationUseCases.login(credentials = credentials)
-        AppFile.TranslationPreferences.save { AppFile.ActionBarData(searchableProperties = allProperties, visibleProperties = allProperties) }
+        AppFile.translationPreferences.save { ActionBarData(searchableProperties = allProperties, visibleProperties = allProperties) }
 
         return store {
             TranslationsScreenStore(
@@ -132,7 +133,7 @@ class TranslationsScreenStoreTest: TestCase() {
     /** Verifies that a search matches the translation's key, ignoring case. */
     @Test
     fun searchMatchesKey() = runUnitTest {
-        val store = store(preferences = AppFile.ActionBarData(search = "YE", searchableProperties = listOf(Property.KEY.name), visibleProperties = allProperties))
+        val store = store(preferences = ActionBarData(search = "YE", searchableProperties = listOf(Property.KEY.name), visibleProperties = allProperties))
 
         assertEquals(expected = listOf("Yes"), actual = store.listedValues(count = 1))
     }
@@ -140,7 +141,7 @@ class TranslationsScreenStoreTest: TestCase() {
     /** Verifies that a search matches the translation's value, and only within the searchable properties. */
     @Test
     fun searchMatchesValue() = runUnitTest {
-        val store = store(preferences = AppFile.ActionBarData(search = "no", searchableProperties = listOf(Property.VALUE.name), visibleProperties = allProperties))
+        val store = store(preferences = ActionBarData(search = "no", searchableProperties = listOf(Property.VALUE.name), visibleProperties = allProperties))
 
         assertEquals(expected = listOf("No"), actual = store.listedValues(count = 1))
     }
@@ -148,7 +149,7 @@ class TranslationsScreenStoreTest: TestCase() {
     /** Verifies that a search skips an unknown searchable property and still matches the known ones. */
     @Test
     fun searchSkipsUnknownProperties() = runUnitTest {
-        val store = store(preferences = AppFile.ActionBarData(search = "yes", searchableProperties = listOf("UNKNOWN", Property.VALUE.name), visibleProperties = allProperties))
+        val store = store(preferences = ActionBarData(search = "yes", searchableProperties = listOf("UNKNOWN", Property.VALUE.name), visibleProperties = allProperties))
 
         assertEquals(expected = listOf("Yes"), actual = store.listedValues(count = 1))
     }
@@ -156,17 +157,17 @@ class TranslationsScreenStoreTest: TestCase() {
     /** Verifies that translations are sorted by value in both directions. */
     @Test
     fun sortByValue() = runUnitTest {
-        val ascending = store(preferences = AppFile.ActionBarData(sortProperty = Property.VALUE.name, sortAscending = true, visibleProperties = allProperties))
+        val ascending = store(preferences = ActionBarData(sortProperty = Property.VALUE.name, sortAscending = true, visibleProperties = allProperties))
         assertEquals(expected = listOf("No", "Yes"), actual = ascending.listedValues(count = 2))
 
-        val descending = store(preferences = AppFile.ActionBarData(sortProperty = Property.VALUE.name, sortAscending = false, visibleProperties = allProperties))
+        val descending = store(preferences = ActionBarData(sortProperty = Property.VALUE.name, sortAscending = false, visibleProperties = allProperties))
         assertEquals(expected = listOf("Yes", "No"), actual = descending.listedValues(count = 2))
     }
 
     /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed translations stay whole. */
     @Test
     fun visiblePropertiesAreReported() = runUnitTest {
-        val store = store(preferences = AppFile.ActionBarData(visibleProperties = listOf("UNKNOWN", Property.VALUE.name)))
+        val store = store(preferences = ActionBarData(visibleProperties = listOf("UNKNOWN", Property.VALUE.name)))
 
         val state = store.stateFlow.first { it.translations.size == 2 }
         assertEquals(expected = setOf(Property.VALUE), actual = state.visibleProperties)

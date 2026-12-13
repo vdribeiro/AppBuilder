@@ -19,6 +19,7 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.Job
@@ -45,13 +46,13 @@ class BuildingRepositoryTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .repositories
             .buildingRepository
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.BUILDINGS_LAST_SYNC_UTC))
         assertTrue(actual = buildingUseCases.observeBuildings().firstOrNull().orEmpty().isEmpty())
 
         val jobResult = buildingRepository.executeSyncBuildings(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.BUILDINGS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.building), actual = buildingUseCases.observeBuildings().firstOrNull().orEmpty())
     }
 
@@ -221,7 +222,7 @@ class BuildingRepositoryTest: TestCase() {
         val purged = FakeData.building.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.building, removed, purged).forEach { buildingDao.upsertBuilding(Building = it.toBuildingSchema()) }
         val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.BUILDINGS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.BUILDINGS_LAST_SYNC_UTC) to expired) }
 
         val jobResult = buildingRepository.executeSyncBuildings(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING, type = Job.Type.GET))
 

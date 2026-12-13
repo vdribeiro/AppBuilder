@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.Material
 import com.app.builder.domain.Material.Property
 import com.app.builder.test.FakeData
@@ -53,7 +54,7 @@ class MaterialListScreenStoreTest: TestCase() {
      * @param count The number of materials the store is expected to list.
      * @return The state listing them.
      */
-    private suspend fun listedState(preferences: AppFile.ActionBarData, count: Int): MaterialListScreenState {
+    private suspend fun listedState(preferences: ActionBarData, count: Int): MaterialListScreenState {
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -61,7 +62,7 @@ class MaterialListScreenStoreTest: TestCase() {
         authenticatedUseCases.materialUseCases.upsertMaterial(material = alpha)
         authenticatedUseCases.materialUseCases.upsertMaterial(material = beta)
         authenticatedUseCases.materialUseCases.upsertMaterial(material = gamma)
-        AppFile.MaterialPreferences.save { preferences }
+        AppFile.materialPreferences.save { preferences }
 
         val store = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases) }
         return store.stateFlow.first { it.materials.size == count }
@@ -74,7 +75,7 @@ class MaterialListScreenStoreTest: TestCase() {
      * @param count The number of materials the store is expected to list.
      * @return The listed [MaterialItem]s, in display order.
      */
-    private suspend fun listedMaterials(preferences: AppFile.ActionBarData, count: Int): List<MaterialItem> = listedState(preferences = preferences, count = count).materials
+    private suspend fun listedMaterials(preferences: ActionBarData, count: Int): List<MaterialItem> = listedState(preferences = preferences, count = count).materials
 
     /**
      * Lists the materials matching [search] within [searchableProperties].
@@ -84,7 +85,7 @@ class MaterialListScreenStoreTest: TestCase() {
      * @return The titles of the matching materials.
      */
     private suspend fun search(search: String, vararg searchableProperties: Property): List<String?> = listedMaterials(
-        preferences = AppFile.ActionBarData(
+        preferences = ActionBarData(
             search = search,
             searchableProperties = searchableProperties.map { it.name },
             visibleProperties = allProperties,
@@ -100,7 +101,7 @@ class MaterialListScreenStoreTest: TestCase() {
      * @return The titles of the materials, in display order.
      */
     private suspend fun sort(sortProperty: String, sortAscending: Boolean): List<String?> = listedMaterials(
-        preferences = AppFile.ActionBarData(
+        preferences = ActionBarData(
             sortProperty = sortProperty,
             sortAscending = sortAscending,
             visibleProperties = allProperties,
@@ -154,7 +155,7 @@ class MaterialListScreenStoreTest: TestCase() {
     /** Verifies that only the visible properties are reported, ignoring unknown names, while the listed materials stay whole. */
     @Test
     fun visiblePropertiesAreReported() = runUnitTest {
-        val state = listedState(preferences = AppFile.ActionBarData(visibleProperties = listOf("UNKNOWN", Property.NAME.name, Property.UUID.name)), count = 2)
+        val state = listedState(preferences = ActionBarData(visibleProperties = listOf("UNKNOWN", Property.NAME.name, Property.UUID.name)), count = 2)
 
         assertEquals(expected = setOf(Property.NAME, Property.UUID), actual = state.visibleProperties)
         assertEquals(expected = setOf(alpha.description, beta.description), actual = state.materials.map { it.material.description }.toSet())
@@ -163,7 +164,7 @@ class MaterialListScreenStoreTest: TestCase() {
     /** Verifies that deleted materials are not listed. */
     @Test
     fun deletedMaterialsAreLeftOut() = runUnitTest {
-        val items = listedMaterials(preferences = AppFile.ActionBarData(visibleProperties = allProperties), count = 2)
+        val items = listedMaterials(preferences = ActionBarData(visibleProperties = allProperties), count = 2)
 
         assertEquals(expected = setOf("Alpha", "Beta"), actual = items.map { it.material.name }.toSet())
     }

@@ -32,7 +32,7 @@ class DesignComponentsScreenTest: DesignScreenTestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(design = true, showcase = true) }
+        ClientFlags.set { it.copy(design = true) }
     }
 
     /** Verifies that the design screens show the action bar and the design section of the navigation bar, with every design route and the app item. */

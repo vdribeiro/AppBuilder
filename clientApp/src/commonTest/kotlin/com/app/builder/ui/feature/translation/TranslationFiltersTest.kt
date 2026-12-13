@@ -3,6 +3,7 @@ package com.app.builder.ui.feature.translation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.Translation
 import com.app.builder.domain.Translation.Property
 import com.app.builder.test.TestCase
@@ -45,7 +46,7 @@ class TranslationFiltersTest: TestCase() {
     /** Verifies that a blank search keeps every translation, whatever the searchable properties. */
     @Test
     fun blankSearchKeepsEverything() = runUnitTest {
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = " ", searchableProperties = emptyList()))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = " ", searchableProperties = emptyList()))
 
         assertEquals(expected = listOf(first, second), actual = filtered)
     }
@@ -53,7 +54,7 @@ class TranslationFiltersTest: TestCase() {
     /** Verifies that a search by key keeps the translations whose key contains it, ignoring case. */
     @Test
     fun searchByKeyKeepsTheMatchingTranslations() = runUnitTest {
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "BETA", searchableProperties = listOf(Property.KEY.name)))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "BETA", searchableProperties = listOf(Property.KEY.name)))
 
         assertEquals(expected = listOf(second), actual = filtered)
     }
@@ -61,7 +62,7 @@ class TranslationFiltersTest: TestCase() {
     /** Verifies that a search by value keeps the translations whose value contains it, ignoring case. */
     @Test
     fun searchByValueKeepsTheMatchingTranslations() = runUnitTest {
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "zulu", searchableProperties = listOf(Property.VALUE.name)))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "zulu", searchableProperties = listOf(Property.VALUE.name)))
 
         assertEquals(expected = listOf(first), actual = filtered)
     }
@@ -69,7 +70,7 @@ class TranslationFiltersTest: TestCase() {
     /** Verifies that a search looks only at the searchable properties, so text found in another property keeps nothing. */
     @Test
     fun searchLooksOnlyAtTheSearchableProperties() = runUnitTest {
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "zulu", searchableProperties = listOf(Property.KEY.name)))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "zulu", searchableProperties = listOf(Property.KEY.name)))
 
         assertEquals(expected = emptyList(), actual = filtered)
     }
@@ -77,7 +78,7 @@ class TranslationFiltersTest: TestCase() {
     /** Verifies that an unknown searchable property never matches, even when the search is in the key and the value. */
     @Test
     fun unknownSearchablePropertyNeverMatches() = runUnitTest {
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "e", searchableProperties = listOf("UNKNOWN")))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "e", searchableProperties = listOf("UNKNOWN")))
 
         assertEquals(expected = emptyList(), actual = filtered)
     }
@@ -85,8 +86,8 @@ class TranslationFiltersTest: TestCase() {
     /** Verifies that sorting by key orders the translations by their key, in ascending and in descending order. */
     @Test
     fun sortsByKeyInBothDirections() = runUnitTest {
-        val ascending = listOf(second, first).filtered(actionBarData = AppFile.ActionBarData(sortProperty = Property.KEY.name, sortAscending = true))
-        val descending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = Property.KEY.name, sortAscending = false))
+        val ascending = listOf(second, first).filtered(actionBarData = ActionBarData(sortProperty = Property.KEY.name, sortAscending = true))
+        val descending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = Property.KEY.name, sortAscending = false))
 
         assertEquals(expected = listOf(first, second), actual = ascending)
         assertEquals(expected = listOf(second, first), actual = descending)
@@ -95,8 +96,8 @@ class TranslationFiltersTest: TestCase() {
     /** Verifies that sorting by value orders the translations by their value, in ascending and in descending order. */
     @Test
     fun sortsByValueInBothDirections() = runUnitTest {
-        val ascending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = Property.VALUE.name, sortAscending = true))
-        val descending = listOf(second, first).filtered(actionBarData = AppFile.ActionBarData(sortProperty = Property.VALUE.name, sortAscending = false))
+        val ascending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = Property.VALUE.name, sortAscending = true))
+        val descending = listOf(second, first).filtered(actionBarData = ActionBarData(sortProperty = Property.VALUE.name, sortAscending = false))
 
         assertEquals(expected = listOf(second, first), actual = ascending)
         assertEquals(expected = listOf(first, second), actual = descending)
@@ -105,7 +106,7 @@ class TranslationFiltersTest: TestCase() {
     /** Verifies that an unknown sort property keeps the translations in their order. */
     @Test
     fun unknownSortPropertyKeepsTheOrder() = runUnitTest {
-        val filtered = listOf(second, first).filtered(actionBarData = AppFile.ActionBarData(sortProperty = "UNKNOWN", sortAscending = true))
+        val filtered = listOf(second, first).filtered(actionBarData = ActionBarData(sortProperty = "UNKNOWN", sortAscending = true))
 
         assertEquals(expected = listOf(second, first), actual = filtered)
     }

@@ -18,6 +18,7 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
@@ -39,12 +40,12 @@ class EquipmentUserRepositoryTest: TestCase() {
     fun executeSyncEquipmentUsers() = runUnitTest {
         val graph = dependency.get().getUserDependency(account = FakeData.adminAccount)
         graph.useCases.userUseCases.upsertUser(user = FakeData.user)
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.EQUIPMENT_USERS_LAST_SYNC_UTC))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.EQUIPMENT_USERS_LAST_SYNC_UTC))
 
         val jobResult = graph.repositories.equipmentUserRepository.executeSyncEquipmentUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT_USER, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.EQUIPMENT_USERS_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.EQUIPMENT_USERS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.user), actual = graph.useCases.equipmentUserUseCases.observeUsersOfEquipment(equipmentUuid = FakeData.equipment.uuid).firstOrNull())
     }
 
@@ -116,7 +117,7 @@ class EquipmentUserRepositoryTest: TestCase() {
         val purged = FakeData.equipmentUser.copy(equipmentUuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.equipmentUser, removed, purged).forEach { equipmentUserDao.upsertEquipmentUser(EquipmentUser = it.toEquipmentUserSchema()) }
         val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.EQUIPMENT_USERS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.EQUIPMENT_USERS_LAST_SYNC_UTC) to expired) }
 
         val jobResult = equipmentUserRepository.executeSyncEquipmentUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT_USER, type = Job.Type.GET))
 

@@ -60,7 +60,7 @@ class UserListScreenStoreTest: TestCase() {
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
         useCases.accountUseCases.createAccount(registrationForm = FakeData.registrationForm)
-        AppFile.UserPreferences.save { userFilterDefaults }
+        AppFile.userPreferences.save { userFilterDefaults }
         router.navigate(screen = Screen.UserList)
 
         val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases) }
@@ -77,7 +77,7 @@ class UserListScreenStoreTest: TestCase() {
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
         useCases.userUseCases.upsertUser(user = FakeData.user)
-        AppFile.UserPreferences.save { userFilterDefaults.copy(visibleProperties = listOf("UNKNOWN", Property.UUID.name, Property.ACCOUNT.name)) }
+        AppFile.userPreferences.save { userFilterDefaults.copy(visibleProperties = listOf("UNKNOWN", Property.UUID.name, Property.ACCOUNT.name)) }
         router.navigate(screen = Screen.UserList)
 
         val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases) }

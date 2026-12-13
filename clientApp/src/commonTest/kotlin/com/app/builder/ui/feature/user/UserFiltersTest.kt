@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.Account
 import com.app.builder.domain.User
 import com.app.builder.domain.User.Property
@@ -38,7 +39,7 @@ class UserFiltersTest: TestCase() {
     @Test
     fun searchesAndShowsTheAccount() = runUnitTest {
         val filtered = listOf(first, second).filtered(
-            actionBarData = AppFile.ActionBarData(search = "BOB.ACC", searchableProperties = listOf(Property.ACCOUNT.name), showDeleted = true),
+            actionBarData = ActionBarData(search = "BOB.ACC", searchableProperties = listOf(Property.ACCOUNT.name), showDeleted = true),
             accounts = accounts
         )
 
@@ -52,8 +53,8 @@ class UserFiltersTest: TestCase() {
     @Test
     fun sortsByEveryProperty() = runUnitTest {
         Property.entries.forEach { property ->
-            val ascending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true), accounts = accounts)
-            val descending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true), accounts = accounts)
+            val ascending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true), accounts = accounts)
+            val descending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true), accounts = accounts)
 
             assertEquals(expected = ascending.reversed(), actual = descending, message = property.name)
         }
@@ -62,7 +63,7 @@ class UserFiltersTest: TestCase() {
     /** Verifies that an unknown sort property keeps the users in their order. */
     @Test
     fun unknownSortPropertyKeepsTheOrder() = runUnitTest {
-        val filtered = listOf(second, first).filtered(actionBarData = AppFile.ActionBarData(sortProperty = "UNKNOWN", showDeleted = true))
+        val filtered = listOf(second, first).filtered(actionBarData = ActionBarData(sortProperty = "UNKNOWN", showDeleted = true))
 
         assertEquals(expected = listOf(second, first), actual = filtered)
     }
@@ -72,7 +73,7 @@ class UserFiltersTest: TestCase() {
     fun searchMatchingNoPropertyKeepsNothing() = runUnitTest {
         val searchableProperties = Property.entries.map { it.name } + "UNKNOWN"
 
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "no match", searchableProperties = searchableProperties, showDeleted = true))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "no match", searchableProperties = searchableProperties, showDeleted = true))
 
         assertEquals(expected = emptyList(), actual = filtered)
     }
@@ -80,7 +81,7 @@ class UserFiltersTest: TestCase() {
     /** Verifies that a search keeps the users whose searched property contains it, ignoring case. */
     @Test
     fun searchKeepsTheMatchingUsers() = runUnitTest {
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "BOB", searchableProperties = listOf(Property.NAME.name), showDeleted = true))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "BOB", searchableProperties = listOf(Property.NAME.name), showDeleted = true))
 
         assertEquals(expected = listOf(second), actual = filtered)
     }

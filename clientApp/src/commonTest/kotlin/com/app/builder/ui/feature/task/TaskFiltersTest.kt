@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.Task
 import com.app.builder.domain.Task.Property
 import com.app.builder.test.TestCase
@@ -35,8 +36,8 @@ class TaskFiltersTest: TestCase() {
     @Test
     fun sortsByEverySortableProperty() = runUnitTest {
         (Property.entries - Property.STATE).forEach { property ->
-            val ascending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true))
-            val descending = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true))
+            val ascending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = property.name, sortAscending = true, showDeleted = true))
+            val descending = listOf(first, second).filtered(actionBarData = ActionBarData(sortProperty = property.name, sortAscending = false, showDeleted = true))
 
             assertEquals(expected = ascending.reversed(), actual = descending, message = property.name)
         }
@@ -45,7 +46,7 @@ class TaskFiltersTest: TestCase() {
     /** Verifies that sorting by the state, which is not sortable, keeps the tasks in their order. */
     @Test
     fun stateSortKeepsTheOrder() = runUnitTest {
-        val filtered = listOf(second, first).filtered(actionBarData = AppFile.ActionBarData(sortProperty = Property.STATE.name, showDeleted = true))
+        val filtered = listOf(second, first).filtered(actionBarData = ActionBarData(sortProperty = Property.STATE.name, showDeleted = true))
 
         assertEquals(expected = listOf(second, first), actual = filtered)
     }
@@ -53,7 +54,7 @@ class TaskFiltersTest: TestCase() {
     /** Verifies that an unknown sort property keeps the tasks in their order. */
     @Test
     fun unknownSortPropertyKeepsTheOrder() = runUnitTest {
-        val filtered = listOf(second, first).filtered(actionBarData = AppFile.ActionBarData(sortProperty = "UNKNOWN", showDeleted = true))
+        val filtered = listOf(second, first).filtered(actionBarData = ActionBarData(sortProperty = "UNKNOWN", showDeleted = true))
 
         assertEquals(expected = listOf(second, first), actual = filtered)
     }
@@ -63,7 +64,7 @@ class TaskFiltersTest: TestCase() {
     fun searchMatchingNoPropertyKeepsNothing() = runUnitTest {
         val searchableProperties = Property.entries.map { it.name } + "UNKNOWN"
 
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "no match", searchableProperties = searchableProperties, showDeleted = true))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "no match", searchableProperties = searchableProperties, showDeleted = true))
 
         assertEquals(expected = emptyList(), actual = filtered)
     }
@@ -71,7 +72,7 @@ class TaskFiltersTest: TestCase() {
     /** Verifies that a search keeps the tasks whose searched property contains it, ignoring case. */
     @Test
     fun searchKeepsTheMatchingTasks() = runUnitTest {
-        val filtered = listOf(first, second).filtered(actionBarData = AppFile.ActionBarData(search = "SECOND", searchableProperties = listOf(Property.DESCRIPTION.name), showDeleted = true))
+        val filtered = listOf(first, second).filtered(actionBarData = ActionBarData(search = "SECOND", searchableProperties = listOf(Property.DESCRIPTION.name), showDeleted = true))
 
         assertEquals(expected = listOf(second), actual = filtered)
     }

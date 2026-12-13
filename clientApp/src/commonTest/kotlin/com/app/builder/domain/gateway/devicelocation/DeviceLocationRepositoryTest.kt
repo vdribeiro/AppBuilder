@@ -19,6 +19,7 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -44,13 +45,13 @@ class DeviceLocationRepositoryTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .repositories
             .deviceLocationRepository
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC))
         assertTrue(actual = deviceLocationUseCases.observeDeviceLocations().firstOrNull().orEmpty().isEmpty())
 
         val jobResult = deviceLocationRepository.executeSyncDeviceLocations(job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.deviceLocation), actual = deviceLocationUseCases.observeDeviceLocations().firstOrNull().orEmpty())
     }
 
@@ -149,8 +150,8 @@ class DeviceLocationRepositoryTest: TestCase() {
 
         val job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET)
         assertTrue(actual = deviceLocationRepository.executeSyncDeviceLocations(job = job) is JobResult.Success)
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC, userUuid = FakeData.account.userUuid))
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC, userUuid = FakeData.account.userUuid))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC))
 
         assertEquals(expected = listOf(element = FakeData.deviceLocation), actual = deviceLocationUseCases.observeDeviceLocations().firstOrNull().orEmpty())
         assertEquals(expected = FakeData.deviceLocation, actual = deviceLocationUseCases.observeDeviceLocation(uuid = FakeData.deviceLocation.uuid).firstOrNull())
@@ -233,7 +234,7 @@ class DeviceLocationRepositoryTest: TestCase() {
         val purged = FakeData.deviceLocation.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.deviceLocation, removed, purged).forEach { deviceLocationDao.upsertDeviceLocation(DeviceLocation = it.toDeviceLocationSchema()) }
         val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC) to expired) }
 
         val jobResult = deviceLocationRepository.executeSyncDeviceLocations(job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET))
 
@@ -253,7 +254,7 @@ class DeviceLocationRepositoryTest: TestCase() {
         val otherUser = FakeData.deviceLocation.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
         listOf(ownRemoved, otherUser).forEach { deviceLocationDao.upsertDeviceLocation(DeviceLocation = it.toDeviceLocationSchema()) }
         val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.Sync.save { mapOf(AppFile.Sync.name(key = AppFile.Sync.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC, userUuid = FakeData.account.userUuid) to expired) }
+        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC, userUuid = FakeData.account.userUuid) to expired) }
 
         val jobResult = deviceLocationRepository.executeSyncDeviceLocations(job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET))
 

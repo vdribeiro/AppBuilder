@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.DeviceFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.feature.account.SessionState
@@ -32,7 +33,7 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "query") }
+        AppFile.taskPreferences.save { ActionBarData(search = "query") }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
@@ -41,8 +42,8 @@ class DeviceFilesScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
 
-        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
-        val file = store.state.systemFiles.first { it.name == AppFile.TaskPreferences.path }
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.taskPreferences.path } }
+        val file = store.state.systemFiles.first { it.name == AppFile.taskPreferences.path }
         val size = assertNotNull(actual = file.size)
         assertTrue(actual = Regex(pattern = """^\d+\.\d B$""").matches(input = size), message = size)
     }
@@ -54,15 +55,15 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "q".repeat(n = 2_048)) }
+        AppFile.taskPreferences.save { ActionBarData(search = "q".repeat(n = 2_048)) }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
 
         setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
 
-        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
-        val size = assertNotNull(actual = store.state.systemFiles.first { it.name == AppFile.TaskPreferences.path }.size)
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.taskPreferences.path } }
+        val size = assertNotNull(actual = store.state.systemFiles.first { it.name == AppFile.taskPreferences.path }.size)
         assertTrue(actual = Regex(pattern = """^\d+\.\d KB$""").matches(input = size), message = size)
     }
 
@@ -73,15 +74,15 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "query") }
+        AppFile.taskPreferences.save { ActionBarData(search = "query") }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
 
         setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
 
-        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
-        val file = store.state.systemFiles.first { it.name == AppFile.TaskPreferences.path }
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.taskPreferences.path } }
+        val file = store.state.systemFiles.first { it.name == AppFile.taskPreferences.path }
 
         store.send(action = DeviceFilesScreenAction.OpenFile(path = file.path))
         waitUntil { store.state.message != null }
@@ -123,17 +124,17 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "query") }
+        AppFile.taskPreferences.save { ActionBarData(search = "query") }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
 
         setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
-        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.taskPreferences.path } }
 
         assertEquals(expected = DeviceFilesTab.FILES, actual = store.state.tab)
-        assertTrue(actual = store.state.files.none { it.name == AppFile.TaskPreferences.path })
-        onNodeWithText(text = AppFile.TaskPreferences.path).assertDoesNotExist()
+        assertTrue(actual = store.state.files.none { it.name == AppFile.taskPreferences.path })
+        onNodeWithText(text = AppFile.taskPreferences.path).assertDoesNotExist()
 
         onNodeWithText(text = "device_file_tab_system").performClick()
         waitUntil { store.state.tab == DeviceFilesTab.SYSTEM }
@@ -149,14 +150,14 @@ class DeviceFilesScreenTest: TestCase() {
             .userGraph
             .useCases
             .authenticationUseCases
-        AppFile.TaskPreferences.save { AppFile.ActionBarData(search = "query") }
+        AppFile.taskPreferences.save { ActionBarData(search = "query") }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticationUseCases) }
         val store = store { DeviceFilesScreenStore(state = DeviceFilesScreenState()) }
 
         setUI { DeviceFilesScreen(sessionStore = sessionStore, store = store) }
-        waitUntil { store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path } }
-        val file = store.state.systemFiles.first { it.name == AppFile.TaskPreferences.path }
+        waitUntil { store.state.systemFiles.any { it.name == AppFile.taskPreferences.path } }
+        val file = store.state.systemFiles.first { it.name == AppFile.taskPreferences.path }
 
         store.send(action = DeviceFilesScreenAction.ChangeDeleting(file = file))
         waitUntil { store.state.deleting == file }
@@ -175,7 +176,7 @@ class DeviceFilesScreenTest: TestCase() {
         assertNull(actual = store.state.deleting)
         store.send(action = DeviceFilesScreenAction.Refresh)
         waitForIdle()
-        assertTrue(actual = store.state.systemFiles.any { it.name == AppFile.TaskPreferences.path })
+        assertTrue(actual = store.state.systemFiles.any { it.name == AppFile.taskPreferences.path })
     }
 
     /** Verifies that only the photos and videos of the camera count as files saved for the user, and that what libraries keep in the cache directory does not. */

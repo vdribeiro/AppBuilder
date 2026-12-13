@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.test.TestCase
 
 class LinkPickerStoreTest: TestCase() {
@@ -24,7 +25,7 @@ class LinkPickerStoreTest: TestCase() {
     private val first = Candidate(name = "First")
     private val second = Candidate(name = "Second")
     private val candidates = MutableStateFlow(value = listOf(first, second))
-    private val filters = MutableStateFlow(value = AppFile.ActionBarData())
+    private val filters = MutableStateFlow(value = ActionBarData())
 
     /**
      * Creates a picker store over [candidates] and [filters], whose rows are the names of the candidates containing the search, ticked ones marked with a star.
@@ -73,7 +74,7 @@ class LinkPickerStoreTest: TestCase() {
         store.stateFlow.first { it.candidates.size == 2 }
         store.send(action = LinkPickerAction.Open(picked = setOf(first.uuid)))
 
-        filters.value = AppFile.ActionBarData(search = "Sec")
+        filters.value = ActionBarData(search = "Sec")
         assertEquals(expected = listOf(element = "Second"), actual = store.stateFlow.first { it.filters.search == "Sec" }.items)
         assertEquals(expected = listOf(element = first), actual = store.state.pickedCandidates)
 

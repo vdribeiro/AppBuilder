@@ -15,6 +15,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
@@ -65,7 +66,7 @@ class DeviceLocationListScreenTest: TestCase() {
         lastKnownLocation: DeviceLocationFix? = null,
     ): Pair<DeviceLocationListScreenStore, SessionStore> {
         val properties = DeviceLocation.Property.entries.map { it.name }.toPersistentList()
-        val defaults = AppFile.ActionBarData(
+        val defaults = ActionBarData(
             search = "",
             sortProperty = DeviceLocation.Property.DEVICE_TIME.name,
             sortAscending = false,
@@ -76,7 +77,7 @@ class DeviceLocationListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.DeviceLocationPreferences,
+                storageFile = AppFile.deviceLocationPreferences,
                 defaults = defaults
             )
         }

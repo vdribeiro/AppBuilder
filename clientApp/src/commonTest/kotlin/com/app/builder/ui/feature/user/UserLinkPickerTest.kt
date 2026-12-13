@@ -30,7 +30,7 @@ class UserLinkPickerTest: TestCase() {
         val other = FakeData.user.copy(uuid = uuid(), name = "Jane Doe")
         val deleted = FakeData.user.copy(uuid = uuid(), name = "Jane Gone", deletedAt = now())
         listOf(FakeData.user, other, deleted).forEach { useCases.userUseCases.upsertUser(user = it) }
-        AppFile.UserPreferences.save { userFilterDefaults.copy(search = "jane", showDeleted = true) }
+        AppFile.userPreferences.save { userFilterDefaults.copy(search = "jane", showDeleted = true) }
         val store = store { userLinkPickerStore(userUseCases = useCases.userUseCases) }
 
         val state = store.stateFlow.first { state -> state.candidates.any { it.uuid == other.uuid } && state.filters.search == "jane" }

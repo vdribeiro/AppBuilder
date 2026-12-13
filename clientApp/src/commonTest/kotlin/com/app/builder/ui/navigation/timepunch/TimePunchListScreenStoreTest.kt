@@ -10,6 +10,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.DeviceLocation
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarData
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.TimePunch.Property
 import com.app.builder.domain.gateway.UseCases
@@ -84,8 +85,8 @@ class TimePunchListScreenStoreTest: TestCase() {
     fun listsTimePunchesNewestFirst() = runUnitTest {
         val useCases = loggedInUseCases()
         listOf(early, late, deleted).forEach { useCases.timePunchUseCases.upsertTimePunch(timePunch = it) }
-        AppFile.TimePunchPreferences.save {
-            AppFile.ActionBarData(sortProperty = Property.TIME.name, sortAscending = false, searchableProperties = allProperties, visibleProperties = allProperties)
+        AppFile.timePunchPreferences.save {
+            ActionBarData(sortProperty = Property.TIME.name, sortAscending = false, searchableProperties = allProperties, visibleProperties = allProperties)
         }
 
         val items = store(useCases = useCases).stateFlow.first { state -> state.timePunches.size == 2 && state.timePunches.all { it.userName != null } }.timePunches
@@ -101,8 +102,8 @@ class TimePunchListScreenStoreTest: TestCase() {
     fun visiblePropertiesAreReported() = runUnitTest {
         val useCases = loggedInUseCases()
         useCases.timePunchUseCases.upsertTimePunch(timePunch = early)
-        AppFile.TimePunchPreferences.save {
-            AppFile.ActionBarData(sortProperty = Property.TIME.name, searchableProperties = allProperties, visibleProperties = listOf("UNKNOWN", Property.TIME.name, Property.SOURCE.name))
+        AppFile.timePunchPreferences.save {
+            ActionBarData(sortProperty = Property.TIME.name, searchableProperties = allProperties, visibleProperties = listOf("UNKNOWN", Property.TIME.name, Property.SOURCE.name))
         }
 
         val state = store(useCases = useCases).stateFlow.first { state -> state.timePunches.size == 1 && state.timePunches.all { it.userName != null } }

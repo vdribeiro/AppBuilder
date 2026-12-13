@@ -17,6 +17,7 @@ import com.app.builder.core.locale.Language
 import com.app.builder.core.locale.now
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.CoreFile
+import com.app.builder.data.storage.file.DeviceFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Translation
 import com.app.builder.domain.scheduler.Job
@@ -318,18 +319,18 @@ class TranslationGatewayTest: TestCase() {
             .userGraph
             .useCases
             .translationUseCases
-        CoreFile.Device.save { it.orEmpty().plus(pair = (CoreFile.Device.Key.CLOCK_OFFSET to "1")) }
+        CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.CLOCK_OFFSET to "1")) }
 
         translationUseCases.selectLanguage(languageIso = "pt")
 
         assertEquals(expected = "pt", actual = Language.value)
-        assertEquals(expected = "pt", actual = CoreFile.Device.load().orEmpty()[CoreFile.Device.Key.LANGUAGE])
+        assertEquals(expected = "pt", actual = CoreFile.device.load().orEmpty()[DeviceFile.Key.LANGUAGE])
 
         translationUseCases.selectLanguage(languageIso = null)
 
         assertNull(actual = Language.value)
-        assertNull(actual = CoreFile.Device.load().orEmpty()[CoreFile.Device.Key.LANGUAGE])
-        assertEquals(expected = "1", actual = CoreFile.Device.load().orEmpty()[CoreFile.Device.Key.CLOCK_OFFSET])
+        assertNull(actual = CoreFile.device.load().orEmpty()[DeviceFile.Key.LANGUAGE])
+        assertEquals(expected = "1", actual = CoreFile.device.load().orEmpty()[DeviceFile.Key.CLOCK_OFFSET])
     }
 
     /**

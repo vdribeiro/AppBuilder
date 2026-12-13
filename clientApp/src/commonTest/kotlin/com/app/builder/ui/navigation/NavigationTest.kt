@@ -48,7 +48,6 @@ class NavigationTest: TestCase() {
                 help = true,
                 easterEggs = true,
                 design = true,
-                showcase = true,
                 locationCapture = true,
                 deviceLocations = true,
                 nfc = true,
@@ -372,7 +371,7 @@ class NavigationTest: TestCase() {
         authenticatedUseCases.taskUseCases.upsertTask(task = FakeData.task)
         router.navigate(screen = Screen.TaskList)
         router.navigate(screen = Screen.TaskDetail(uuid = FakeData.task.uuid.toString()))
-        AppFile.TaskPreferences.cache()
+        AppFile.taskPreferences.cache()
 
         setUI {
             CompositionLocalProvider(value = LocalSplitScreen provides true) {
@@ -384,7 +383,7 @@ class NavigationTest: TestCase() {
         onNodeWithTag(testTag = "action_expand").performClick()
         onNodeWithTag(testTag = "action_search").performClick()
         onNodeWithTag(testTag = "action_search_input").performTextInput(text = "query")
-        waitUntil { AppFile.TaskPreferences.cachedValue?.search == "query" }
+        waitUntil { AppFile.taskPreferences.cachedValue?.search == "query" }
 
         router.back()
         waitForIdle()
@@ -393,7 +392,7 @@ class NavigationTest: TestCase() {
 
         onNodeWithTag(testTag = "action_search_close").performClick()
         onNodeWithTag(testTag = "action_search").assertIsDisplayed()
-        waitUntil { AppFile.TaskPreferences.cachedValue?.search == "" }
+        waitUntil { AppFile.taskPreferences.cachedValue?.search == "" }
     }
 
     /** Verifies that, on a split screen, the registry detail's top bar keeps the list filters and that they apply to the list beside it. */

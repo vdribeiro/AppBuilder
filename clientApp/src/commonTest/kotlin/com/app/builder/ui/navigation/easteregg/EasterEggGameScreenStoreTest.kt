@@ -26,12 +26,12 @@ class EasterEggGameScreenStoreTest: TestCase() {
 
         store.send(action = EasterEggGameScreenAction.SaveScore(score = 7))
         testScheduler.advanceUntilIdle()
-        assertEquals(expected = mapOf(MiniGame.STACKER.name to 7), actual = AppFile.GameScores.load())
+        assertEquals(expected = mapOf(MiniGame.STACKER.name to 7), actual = AppFile.gameScores.load())
         assertEquals(expected = 7, actual = store.state.best)
 
         store.send(action = EasterEggGameScreenAction.SaveScore(score = 3))
         testScheduler.advanceUntilIdle()
-        assertEquals(expected = mapOf(MiniGame.STACKER.name to 7), actual = AppFile.GameScores.load())
+        assertEquals(expected = mapOf(MiniGame.STACKER.name to 7), actual = AppFile.gameScores.load())
         assertEquals(expected = 7, actual = store.state.best)
     }
 
@@ -61,13 +61,13 @@ class EasterEggGameScreenStoreTest: TestCase() {
 
         stacker.send(action = EasterEggGameScreenAction.ToggleMute)
         testScheduler.advanceUntilIdle()
-        assertEquals(expected = setOf(MiniGame.STACKER.name), actual = AppFile.GameMutes.load())
+        assertEquals(expected = setOf(MiniGame.STACKER.name), actual = AppFile.gameMutes.load())
         assertEquals(expected = true, actual = stacker.state.muted)
         assertEquals(expected = false, actual = clicker.state.muted)
 
         stacker.send(action = EasterEggGameScreenAction.ToggleMute)
         testScheduler.advanceUntilIdle()
-        assertEquals(expected = emptySet(), actual = AppFile.GameMutes.load())
+        assertEquals(expected = emptySet(), actual = AppFile.gameMutes.load())
         assertEquals(expected = false, actual = stacker.state.muted)
     }
 }

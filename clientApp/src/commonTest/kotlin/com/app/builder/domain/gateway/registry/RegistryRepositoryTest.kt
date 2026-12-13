@@ -12,6 +12,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -70,13 +71,13 @@ class RegistryRepositoryTest: TestCase() {
         val registryDao = dependency.get()
             .database
             .registryQueries
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.REGISTRIES_LAST_SYNC_UTC))
         assertTrue(actual = registryDao.getRegistries(canReadUsers = false, currentUserUuid = FakeData.adminUser.uuid).awaitAsList().isEmpty())
 
         val jobResult = registryRepository.executeSyncRegistries(job = Job(userUuid = Uuid.NIL, entityType = EntityType.REGISTRY, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.REGISTRIES_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = FakeData.registry), actual = registryDao.getRegistries(canReadUsers = false, currentUserUuid = FakeData.adminUser.uuid, mapper = ::toRegistryEntry).awaitAsList().map { it.registry })
     }
 
@@ -92,8 +93,8 @@ class RegistryRepositoryTest: TestCase() {
         val jobResult = registryRepository.executeSyncRegistries(job = Job(userUuid = Uuid.NIL, entityType = EntityType.REGISTRY, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Success)
 
-        assertNotNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.OWN_REGISTRIES_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC))
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.OWN_REGISTRIES_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.REGISTRIES_LAST_SYNC_UTC))
         assertEquals(expected = listOf(element = ownRegistry.requestUuid), actual = registryUseCases.observeRegistries().firstOrNull().orEmpty().map { it.registry.requestUuid })
         assertNotNull(actual = registryUseCases.observeRegistry(uuid = ownRegistry.requestUuid).firstOrNull())
         assertNull(actual = registryUseCases.observeRegistry(uuid = FakeData.registry.requestUuid).firstOrNull())
@@ -110,6 +111,6 @@ class RegistryRepositoryTest: TestCase() {
 
         val jobResult = registryRepository.executeSyncRegistries(job = Job(userUuid = Uuid.NIL, entityType = EntityType.REGISTRY, type = Job.Type.GET))
         assertTrue(actual = jobResult is JobResult.Error)
-        assertNull(actual = AppFile.Sync.watermark(key = AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.REGISTRIES_LAST_SYNC_UTC))
     }
 }
