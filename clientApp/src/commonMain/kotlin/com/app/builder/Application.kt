@@ -55,6 +55,7 @@ import com.app.builder.data.http.createHttpEngine
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.CoreFile
 import com.app.builder.data.storage.clearCache
+import com.app.builder.data.storage.file.DeviceFile
 import com.app.builder.data.storage.files
 import com.app.builder.data.storage.logFiles
 import com.app.builder.data.theme.CustomTheme
@@ -275,17 +276,17 @@ object Application {
             Telemetry.info(tag = TAG, message = "Setting app path: $appDataPath")
             Telemetry.info(tag = TAG, message = logFiles())
             Telemetry.info(tag = TAG, message = "Loading theme")
-            val customTheme = AppFile.Theme.load() ?: CustomTheme()
+            val customTheme = AppFile.theme.load() ?: CustomTheme()
             ThemeCache.set { customTheme }
             Telemetry.info(tag = TAG, message = "Loading language")
-            val language = CoreFile.Device.cache().value.orEmpty()[CoreFile.Device.Key.LANGUAGE]
+            val language = CoreFile.device.cache().value.orEmpty()[DeviceFile.Key.LANGUAGE]
             Language.set { language }
             Telemetry.info(tag = TAG, message = "Loading list filters")
-            AppFile.preferences.forEach { it.load() }
+            AppFile.actionBarFiles.forEach { it.load() }
             Telemetry.info(tag = TAG, message = "Loading disabled hardware")
-            val disabledHardware = AppFile.HardwarePreferences.disabled().first()
+            val disabledHardware = AppFile.hardwarePreferences.disabled().first()
             DisabledHardware.set { disabledHardware }
-            launch { AppFile.HardwarePreferences.disabled().collect { disabled -> DisabledHardware.set { disabled } } }
+            launch { AppFile.hardwarePreferences.disabled().collect { disabled -> DisabledHardware.set { disabled } } }
 
             Telemetry.info(tag = TAG, message = "Initializing dependencies")
             val dependency = appGraph.get().apply { start(); observeCurrentAccount(scope = this@launch) }
