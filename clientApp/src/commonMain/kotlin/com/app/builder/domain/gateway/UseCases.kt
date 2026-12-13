@@ -21,7 +21,7 @@ import com.app.builder.domain.gateway.user.UserUseCases
 
 /** A central interface that groups together all the use cases of the application. */
 interface UseCases {
-    /** The use cases for sending push notifications. */
+    /** The use cases for sending push notifications and for the notification preferences of the current user. */
     val pushUseCases: PushUseCases
     /** The use cases for managing feature flags and remote configs. */
     val configUseCases: ConfigUseCases

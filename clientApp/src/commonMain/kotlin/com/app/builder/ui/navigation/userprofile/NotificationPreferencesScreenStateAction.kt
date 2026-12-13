@@ -1,7 +1,7 @@
 package com.app.builder.ui.navigation.userprofile
 
-import kotlinx.collections.immutable.ImmutableSet
-import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
 
@@ -19,10 +19,10 @@ sealed interface NotificationPreferencesScreenAction {
 /**
  * State of the Notification Preferences Screen.
  *
- * @property hidden The entity types whose notifications the current user hid.
+ * @property shown Whether the notifications of each entity type the current user made a choice for are shown.
  */
 data class NotificationPreferencesScreenState(
-    val hidden: ImmutableSet<EntityType> = persistentSetOf(),
+    val shown: ImmutableMap<EntityType, Boolean> = persistentMapOf(),
 )
 
 /** The entity types that send notifications, in the order their switches are shown. */

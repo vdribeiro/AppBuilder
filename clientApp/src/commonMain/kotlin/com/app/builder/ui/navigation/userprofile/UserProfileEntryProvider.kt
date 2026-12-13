@@ -33,7 +33,7 @@ fun EntryProviderScope<NavKey>.userProfileProvider(useCases: UseCases) {
     }
     entry<Screen.NotificationPreferences> {
         NotificationPreferencesScreen(
-            store = viewModel { NotificationPreferencesScreenStore(state = NotificationPreferencesScreenState()) },
+            store = viewModel { NotificationPreferencesScreenStore(state = NotificationPreferencesScreenState(), pushUseCases = useCases.pushUseCases) },
         )
     }
     entry<Screen.ChangePassword> {

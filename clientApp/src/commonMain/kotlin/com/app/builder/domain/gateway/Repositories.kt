@@ -11,6 +11,7 @@ import com.app.builder.domain.gateway.devicelocation.DeviceLocationRepository
 import com.app.builder.domain.gateway.equipment.EquipmentRepository
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserRepository
 import com.app.builder.domain.gateway.material.MaterialRepository
+import com.app.builder.domain.gateway.push.PushRepository
 import com.app.builder.domain.gateway.registry.RegistryRepository
 import com.app.builder.domain.gateway.task.TaskRepository
 import com.app.builder.domain.gateway.timepunch.TimePunchRepository
@@ -21,6 +22,8 @@ import com.app.builder.domain.gateway.user.UserRepository
 interface Repositories {
     /**The repository for managing translations. */
     val translationRepository: TranslationRepository
+    /** The repository for push: the notification preferences of the current user. */
+    val pushRepository: PushRepository
     /**The repository for delivering recorded device locations. */
     val deviceLocationRepository: DeviceLocationRepository
     /**The repository for managing feature flags and remote configs. */

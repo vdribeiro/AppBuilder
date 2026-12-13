@@ -1,6 +1,6 @@
 package com.app.builder.ui.navigation.userprofile
 
-import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -8,6 +8,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.notificationShownByDefault
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
@@ -19,7 +20,7 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The user-facing Notification Preferences Screen: a switch per entity type that sends notifications and whose client feature flag is on.
+ * The user-facing Notification Preferences Screen: a switch per entity type that sends notifications and whose client feature flag is on, set to the default of the entity type until the user changes it.
  *
  * @param store Provides the notification preferences screen state and receives its actions.
  */
@@ -41,7 +42,7 @@ fun NotificationPreferencesScreen(store: Store<NotificationPreferencesScreenStat
         },
     ) {
         NotificationSettings(
-            settings = entityTypes.map { NotificationSetting(name = it.notificationKey, shown = it !in state.hidden) }.toImmutableList(),
+            settings = entityTypes.map { NotificationSetting(name = it.notificationKey, shown = state.shown[it] ?: it.notificationShownByDefault) }.toImmutableList(),
             onSettingChange = { name, shown ->
                 entityTypes.firstOrNull { it.notificationKey == name }?.let { store.send(action = NotificationPreferencesScreenAction.SetShown(entityType = it, shown = shown)) }
             },
@@ -60,6 +61,6 @@ private fun NotificationPreferencesScreenPreview() = Preview {
         )
     )
     NotificationPreferencesScreen(
-        store = previewStore(initialState = NotificationPreferencesScreenState(hidden = persistentSetOf(EntityType.TASK)))
+        store = previewStore(initialState = NotificationPreferencesScreenState(shown = persistentMapOf(EntityType.TASK to true)))
     )
 }

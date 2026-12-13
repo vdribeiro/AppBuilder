@@ -432,7 +432,7 @@ object Application {
             repositories.userRepository.syncUsers()
             repositories.accountRepository.syncAccounts()
         }
-        if (flags.notifications && previous?.notifications != true) repositories.notificationPreferenceRepository.syncNotificationPreferences()
+        if (flags.notifications && previous?.notifications != true) repositories.pushRepository.syncNotificationPreferences()
         if (flags.registries && previous?.registries != true) repositories.registryRepository.syncRegistries()
         if (flags.tasks && previous?.tasks != true) repositories.taskRepository.syncTasks()
         if (flags.timePunches && previous?.timePunches != true) repositories.timePunchRepository.syncTimePunches()

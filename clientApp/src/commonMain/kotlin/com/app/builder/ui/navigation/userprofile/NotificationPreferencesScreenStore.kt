@@ -1,18 +1,20 @@
 package com.app.builder.ui.navigation.userprofile
 
-import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.push.PushUseCases
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the Notification Preferences Screen, saving each switch change to the current user's notification preferences on this device.
+ * Store backing the Notification Preferences Screen, saving each switch change to the current user's notification preferences.
  *
  * @param state The initial [NotificationPreferencesScreenState].
+ * @property pushUseCases Use cases used to observe and save the notification preferences of the current user.
  */
 class NotificationPreferencesScreenStore(
     state: NotificationPreferencesScreenState,
+    private val pushUseCases: PushUseCases,
 ): Store<NotificationPreferencesScreenState, NotificationPreferencesScreenAction>(initialState = state) {
     init {
         setup()
@@ -26,15 +28,15 @@ class NotificationPreferencesScreenStore(
     }
 
     /**
-     * Observes the entity types whose notifications the current user hid.
+     * Observes the notification preferences of the current user.
      *
      * @return The [Job] representing this execution.
      */
     private fun setup(): Job = launch(id = "setup") {
         Telemetry.info(tag = TAG, message = "Setup")
 
-        AppFile.NotificationPreferences.hidden().observe(id = "hidden") { hidden ->
-            updateState { it.copy(hidden = hidden.toPersistentSet()) }
+        pushUseCases.observeNotificationPreferences().observe(id = "preferences") { preferences ->
+            updateState { it.copy(shown = preferences.associate { preference -> preference.entityType to preference.shown }.toPersistentMap()) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -49,9 +51,7 @@ class NotificationPreferencesScreenStore(
     private fun setShown(action: NotificationPreferencesScreenAction.SetShown): Job = launch(id = "setShown_${action.entityType}") {
         Telemetry.info(tag = TAG, message = "Set ${action.entityType} notifications shown as ${action.shown}")
 
-        if (!AppFile.NotificationPreferences.set(entityType = action.entityType, shown = action.shown)) {
-            Telemetry.error(tag = TAG, message = "Unable to save ${action.entityType} notifications shown as ${action.shown}")
-        }
+        pushUseCases.setNotificationPreference(entityType = action.entityType, shown = action.shown)
     }
 
     companion object {

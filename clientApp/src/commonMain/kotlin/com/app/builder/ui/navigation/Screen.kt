@@ -40,6 +40,10 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_design_components")
     data object DesignComponents: Screen
+    /** The design section's feature catalog. */
+    @Serializable
+    @SerialName(value = "screen_design_features")
+    data object DesignFeatures: Screen
     /** The design section's color catalog. */
     @Serializable
     @SerialName(value = "screen_design_colors")
