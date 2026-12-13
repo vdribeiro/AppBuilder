@@ -16,6 +16,7 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.platform.platform
 import com.app.builder.data.device.getDeviceUuid
 import com.app.builder.data.http.HttpClientFactory
 import com.app.builder.data.http.Query
@@ -167,7 +168,7 @@ class PushServiceTest: TestCase() {
         val registered = registeredTokens.first { it.isNotEmpty() }
         pushService.stop()
 
-        assertEquals(expected = listOf(DeviceToken(deviceUuid = getDeviceUuid(), token = "token")), actual = registered)
+        assertEquals(expected = listOf(DeviceToken(deviceUuid = getDeviceUuid(), token = "token", os = platform.os)), actual = registered)
     }
 
     /** Verifies that starting an already running service is a no-op, so the push token is registered only once. */

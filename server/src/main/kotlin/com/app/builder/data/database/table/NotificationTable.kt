@@ -16,6 +16,10 @@ object NotificationTable: Table(name = "notification") {
     val entityType = text(name = "entity_type")
     /** The unique identifier of the entity the notification is about, if any. */
     val entityUuid = uuid(name = "entity_uuid").nullable()
+    /** Whether the notification only requests a sync of the entity, without being shown. */
+    val silent = bool(name = "silent").default(defaultValue = false)
+    /** The unique identifier of the device that made the change, if any. */
+    val authorDeviceUuid = uuid(name = "author_device_uuid").nullable()
 
     override val primaryKey = PrimaryKey(firstColumn = uuid)
 }

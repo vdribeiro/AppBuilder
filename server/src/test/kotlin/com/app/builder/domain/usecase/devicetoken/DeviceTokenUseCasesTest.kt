@@ -41,20 +41,19 @@ class DeviceTokenUseCasesTest: TestCase() {
         assertTrue(actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().isEmpty())
     }
 
-    /** Verifies that the tokens of the devices with an excluded operating system are left out. */
+    /** Verifies that a registered device token keeps the operating system of its device. */
     @Test
-    fun getTokensLeavesOutTheExcludedOs() = runServerTest {
+    fun registerTokenKeepsTheOs() = runServerTest {
         val deviceTokenUseCases = dependency.get()
             .useCases
             .deviceTokenUseCases
         val userUuid = FakeData.adminUser.uuid
-        val phone = DeviceToken(deviceUuid = uuid(), token = "phone")
-        val browser = DeviceToken(deviceUuid = uuid(), token = "browser")
-        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = phone, os = OS.Android))
-        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = browser, os = OS.Web))
+        val phone = DeviceToken(deviceUuid = uuid(), token = "phone", os = OS.Android)
+        val browser = DeviceToken(deviceUuid = uuid(), token = "browser", os = OS.Web)
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = phone))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = browser))
 
         assertEquals(expected = setOf(phone, browser), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().unstamped().toSet())
-        assertEquals(expected = listOf(phone), actual = deviceTokenUseCases.getTokens(userUuid = userUuid, excludedOs = OS.Web).successData().unstamped())
     }
 
     /**

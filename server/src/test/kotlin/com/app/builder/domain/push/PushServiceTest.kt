@@ -336,9 +336,9 @@ class PushServiceTest: TestCase() {
         val pushService = createOtherInstance(fcmService = fakeFcmService)
         val authorDeviceUuid = uuid()
         val adminUuid = FakeData.adminUser.uuid
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = adminUuid, registration = DeviceToken(deviceUuid = authorDeviceUuid, token = "author"), os = OS.Android))
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = adminUuid, registration = DeviceToken(deviceUuid = uuid(), token = "phone"), os = OS.Android))
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = adminUuid, registration = DeviceToken(deviceUuid = uuid(), token = "web"), os = OS.Web))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = adminUuid, registration = DeviceToken(deviceUuid = authorDeviceUuid, token = "author", os = OS.Android)))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = adminUuid, registration = DeviceToken(deviceUuid = uuid(), token = "phone", os = OS.Android)))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = adminUuid, registration = DeviceToken(deviceUuid = uuid(), token = "web", os = OS.Web)))
         pushService.start()
 
         assertTrue(

@@ -10,6 +10,8 @@ object DeviceTokenTable: Table(name = "device_token") {
     val userUuid = reference(name = "user_uuid", refColumn = UserTable.uuid)
     /** The FCM registration token for the device. */
     val token = text(name = "token").index()
+    /** The operating system of the device. */
+    val os = text(name = "os")
 
     override val primaryKey = PrimaryKey(userUuid, deviceUuid)
 }
