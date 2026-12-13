@@ -18,7 +18,7 @@ import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
-import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.Building
 import com.app.builder.domain.BuildingUser
@@ -128,7 +128,7 @@ class BuildingUserGateway(
             job = job,
             database = database,
             url = URL.BuildingUsers,
-            lastSyncKey = AppFile.Sync.Key.BUILDING_USERS_LAST_SYNC_UTC,
+            lastSyncKey = SyncFile.Key.BUILDING_USERS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncBuildingUsersInDatabase,

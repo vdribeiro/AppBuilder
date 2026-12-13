@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.User
 import com.app.builder.domain.User.Property
@@ -28,10 +29,10 @@ internal val userVisibleProperties = listOf(
  * @return The user filters store.
  */
 @Composable
-internal fun userFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.UserPreferences)) {
+internal fun userFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.userPreferences)) {
     FiltersStore.get(
         properties = userProperties,
-        storageFile = AppFile.UserPreferences,
+        storageFile = AppFile.userPreferences,
         sortProperty = Property.NAME.name,
         sortAscending = true,
         visibleProperties = userVisibleProperties
@@ -41,7 +42,7 @@ internal fun userFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore
 /**
  * The default user filters, the same [userFiltersStore] starts with.
  */
-internal val userFilterDefaults: AppFile.ActionBarData = AppFile.ActionBarData(
+internal val userFilterDefaults: ActionBarFile.Data = ActionBarFile.Data(
     searchableProperties = userProperties.keys.toList(),
     sortAscending = true,
     sortProperty = Property.NAME.name,
@@ -55,7 +56,7 @@ internal val userFilterDefaults: AppFile.ActionBarData = AppFile.ActionBarData(
  * @param accounts The accounts of the users, by the UUID of their user.
  * @return The matching users, sorted.
  */
-internal fun List<User>.filtered(actionBarData: AppFile.ActionBarData, accounts: Map<Uuid, Account> = emptyMap()): List<User> {
+internal fun List<User>.filtered(actionBarData: ActionBarFile.Data, accounts: Map<Uuid, Account> = emptyMap()): List<User> {
     val comparator = userComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending, accounts = accounts)
     return filter { actionBarData.showDeleted || it.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties, account = accounts[it.uuid]) }

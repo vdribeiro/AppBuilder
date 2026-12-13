@@ -51,7 +51,7 @@ class MaterialListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val materialsFlow = materialUseCases.observeMaterials().toStateFlow(initialValue = emptyList())
-        val actionBarDataFlow = AppFile.MaterialPreferences.cache()
+        val actionBarDataFlow = AppFile.materialPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.MaterialDetail } as? Screen.MaterialDetail)?.uuid }
@@ -71,7 +71,7 @@ class MaterialListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterMaterials") { [materials, visibleProperties] ->
                 updateState { it.copy(materials = materials, visibleProperties = visibleProperties) }
-                AppFile.MaterialPreferences.saveCount(count = materials.size)
+                AppFile.materialPreferences.saveCount(count = materials.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

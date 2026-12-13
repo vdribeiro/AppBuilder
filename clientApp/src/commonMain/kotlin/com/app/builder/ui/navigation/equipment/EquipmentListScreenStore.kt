@@ -51,7 +51,7 @@ class EquipmentListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val equipmentsFlow = equipmentUseCases.observeEquipments().toStateFlow(initialValue = emptyList())
-        val actionBarDataFlow = AppFile.EquipmentPreferences.cache()
+        val actionBarDataFlow = AppFile.equipmentPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.EquipmentDetail } as? Screen.EquipmentDetail)?.uuid }
@@ -71,7 +71,7 @@ class EquipmentListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterEquipments") { [equipments, visibleProperties] ->
                 updateState { it.copy(equipments = equipments, visibleProperties = visibleProperties) }
-                AppFile.EquipmentPreferences.saveCount(count = equipments.size)
+                AppFile.equipmentPreferences.saveCount(count = equipments.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

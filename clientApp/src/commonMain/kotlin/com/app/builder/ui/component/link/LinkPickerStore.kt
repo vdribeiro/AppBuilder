@@ -6,7 +6,7 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.ui.store.Store
 
 /**
@@ -24,10 +24,10 @@ import com.app.builder.ui.store.Store
 class LinkPickerStore<T, Item>(
     state: LinkPickerState<T, Item>,
     private val candidates: Flow<List<T>>,
-    private val filters: Flow<AppFile.ActionBarData>,
+    private val filters: Flow<ActionBarFile.Data>,
     private val uuid: (T) -> Uuid,
     private val single: Boolean = false,
-    private val toItems: (candidates: List<T>, filters: AppFile.ActionBarData, picked: Set<Uuid>) -> List<Item>,
+    private val toItems: (candidates: List<T>, filters: ActionBarFile.Data, picked: Set<Uuid>) -> List<Item>,
 ): Store<LinkPickerState<T, Item>, LinkPickerAction>(initialState = state) {
     init {
         setup()

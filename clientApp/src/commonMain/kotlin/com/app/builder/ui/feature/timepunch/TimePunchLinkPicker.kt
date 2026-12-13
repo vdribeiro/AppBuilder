@@ -58,7 +58,7 @@ internal fun timePunchLinkPickerStore(
     ) { timePunches, users, currentUser ->
         timePunches.filter { it.deletedAt == null }.named(users = users, currentUser = currentUser)
     },
-    filters = flow { emitAll(flow = AppFile.TimePunchPreferences.cache().map { it ?: timePunchFilterDefaults }) },
+    filters = flow { emitAll(flow = AppFile.timePunchPreferences.cache().map { it ?: timePunchFilterDefaults }) },
     uuid = { it.timePunch.uuid },
     single = single,
     toItems = { candidates, filters, _ ->

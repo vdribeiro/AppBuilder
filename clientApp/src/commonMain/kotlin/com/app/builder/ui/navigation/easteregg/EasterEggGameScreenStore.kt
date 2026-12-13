@@ -15,8 +15,8 @@ import com.app.builder.ui.store.Store
  */
 class EasterEggGameScreenStore(
     state: EasterEggGameScreenState,
-    private val storageFile: StorageFile<Map<String, Int>> = AppFile.GameScores,
-    private val mutesFile: StorageFile<Set<String>> = AppFile.GameMutes,
+    private val storageFile: StorageFile<Map<String, Int>> = AppFile.gameScores,
+    private val mutesFile: StorageFile<Set<String>> = AppFile.gameMutes,
 ): Store<EasterEggGameScreenState, EasterEggGameScreenAction>(initialState = state) {
     init {
         setup(state = state)

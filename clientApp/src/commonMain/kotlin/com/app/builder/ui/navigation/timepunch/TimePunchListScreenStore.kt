@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
-import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
@@ -25,6 +24,7 @@ import com.app.builder.ui.feature.timepunch.toTimePunchProperties
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 /**
  * Store backing the time punch list, combining time punches with their users and the shared action bar state to filter, sort, and select them.
@@ -73,7 +73,7 @@ class TimePunchListScreenStore(
 
         val timePunchesFlow = timePunchUseCases.observeTimePunches().toStateFlow(initialValue = emptyList())
         val usersFlow = userUseCases.observeUsers().toStateFlow(initialValue = emptyList())
-        val actionBarDataFlow = AppFile.TimePunchPreferences.cache()
+        val actionBarDataFlow = AppFile.timePunchPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.TimePunchDetail } as? Screen.TimePunchDetail)?.uuid }
@@ -101,7 +101,7 @@ class TimePunchListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterTimePunches") { [timePunches, visibleProperties] ->
                 updateState { it.copy(timePunches = timePunches, visibleProperties = visibleProperties) }
-                AppFile.TimePunchPreferences.saveCount(count = timePunches.size)
+                AppFile.timePunchPreferences.saveCount(count = timePunches.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

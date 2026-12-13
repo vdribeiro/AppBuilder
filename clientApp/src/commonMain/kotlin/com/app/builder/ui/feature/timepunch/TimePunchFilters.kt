@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.TimePunch.Property
 import com.app.builder.domain.User
@@ -27,10 +28,10 @@ internal val timePunchVisibleProperties = listOf(
  * @return The time punch filters store.
  */
 @Composable
-internal fun timePunchFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.TimePunchPreferences)) {
+internal fun timePunchFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.timePunchPreferences)) {
     FiltersStore.get(
         properties = timePunchProperties,
-        storageFile = AppFile.TimePunchPreferences,
+        storageFile = AppFile.timePunchPreferences,
         sortProperty = Property.TIME.name,
         sortAscending = false,
         visibleProperties = timePunchVisibleProperties
@@ -40,7 +41,7 @@ internal fun timePunchFiltersStore(): FiltersStore = hostViewModel(key = Filters
 /**
  * The default time punch filters, the same [timePunchFiltersStore] starts with.
  */
-internal val timePunchFilterDefaults: AppFile.ActionBarData = AppFile.ActionBarData(
+internal val timePunchFilterDefaults: ActionBarFile.Data = ActionBarFile.Data(
     searchableProperties = timePunchProperties.keys.toList(),
     sortAscending = false,
     sortProperty = Property.TIME.name,
@@ -65,7 +66,7 @@ internal fun List<TimePunch>.named(users: List<User>, currentUser: User?): List<
  * @param actionBarData The time punch filters.
  * @return The matching time punches, sorted.
  */
-internal fun List<TimePunchItem>.filtered(actionBarData: AppFile.ActionBarData): List<TimePunchItem> {
+internal fun List<TimePunchItem>.filtered(actionBarData: ActionBarFile.Data): List<TimePunchItem> {
     val comparator = timePunchComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
     return filter { actionBarData.showDeleted || it.timePunch.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }

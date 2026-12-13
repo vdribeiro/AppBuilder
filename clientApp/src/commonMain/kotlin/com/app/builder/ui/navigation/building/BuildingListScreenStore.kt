@@ -51,7 +51,7 @@ class BuildingListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val buildingsFlow = buildingUseCases.observeBuildings().toStateFlow(initialValue = emptyList())
-        val actionBarDataFlow = AppFile.BuildingPreferences.cache()
+        val actionBarDataFlow = AppFile.buildingPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.BuildingDetail } as? Screen.BuildingDetail)?.uuid }
@@ -71,7 +71,7 @@ class BuildingListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterBuildings") { [buildings, visibleProperties] ->
                 updateState { it.copy(buildings = buildings, visibleProperties = visibleProperties) }
-                AppFile.BuildingPreferences.saveCount(count = buildings.size)
+                AppFile.buildingPreferences.saveCount(count = buildings.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

@@ -20,6 +20,7 @@ import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 
@@ -50,14 +51,14 @@ internal suspend inline fun <reified T> HttpClient.syncCollection(
     job: Job,
     database: SuspendingTransacter,
     url: URL,
-    lastSyncKey: AppFile.Sync.Key,
+    lastSyncKey: SyncFile.Key,
     lastSyncUserUuid: Uuid? = null,
     noinline uuidOf: (T) -> Uuid,
     noinline receivedAtOf: (T) -> Instant?,
     noinline savePage: suspend (List<T>) -> Unit,
     noinline deleteStale: suspend (receivedUuids: Set<Uuid>?) -> Unit
 ): JobResult {
-    val lastSync = AppFile.Sync.watermark(key = lastSyncKey, userUuid = lastSyncUserUuid)
+    val lastSync = AppFile.sync.watermark(key = lastSyncKey, userUuid = lastSyncUserUuid)
     var latestReceivedAt: Instant? = null
     val receivedUuids = mutableSetOf<Uuid>()
     var fullSync = false
@@ -73,7 +74,7 @@ internal suspend inline fun <reified T> HttpClient.syncCollection(
             pageSize = ServerConfigs.value.pageSize,
             cursorOf = { receivedAtOf(it).toString() to uuidOf(it).toString() }
         ) { items ->
-            latestReceivedAt = AppFile.Sync.latestReceivedAt(latest = latestReceivedAt, items = items, receivedAt = receivedAtOf)
+            latestReceivedAt = AppFile.sync.latestReceivedAt(latest = latestReceivedAt, items = items, receivedAt = receivedAtOf)
             receivedUuids += items.map(transform = uuidOf)
             database.safeTransaction { savePage(items) }
                 .fold(onSuccess = { HttpResult.Success(data = Unit) }, onFailure = { HttpResult.Error(error = it) })
@@ -94,7 +95,7 @@ internal suspend inline fun <reified T> HttpClient.syncCollection(
                 Telemetry.error(tag = tag, message = "Unable to delete stale $name", throwable = it)
                 return it.toJobResult()
             }
-            AppFile.Sync.saveWatermark(key = lastSyncKey, userUuid = lastSyncUserUuid, latestReceivedAt = latestReceivedAt)
+            AppFile.sync.saveWatermark(key = lastSyncKey, userUuid = lastSyncUserUuid, latestReceivedAt = latestReceivedAt)
             Telemetry.info(tag = tag, message = "Successfully fetched $name")
             JobResult.Success
         }

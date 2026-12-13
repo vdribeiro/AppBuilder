@@ -39,7 +39,7 @@ import com.app.builder.ui.store.previewStore
 internal fun materialLinkPickerStore(materialUseCases: MaterialUseCases, single: Boolean = false): LinkPickerStore<Material, MaterialItem> = LinkPickerStore(
     state = LinkPickerState(filters = materialFilterDefaults),
     candidates = materialUseCases.observeMaterials().map { materials -> materials.filter { it.deletedAt == null } },
-    filters = flow { emitAll(flow = AppFile.MaterialPreferences.cache().map { it ?: materialFilterDefaults }) },
+    filters = flow { emitAll(flow = AppFile.materialPreferences.cache().map { it ?: materialFilterDefaults }) },
     uuid = { it.uuid },
     single = single,
     toItems = { candidates, filters, _ ->

@@ -39,7 +39,7 @@ import com.app.builder.ui.store.previewStore
 internal fun buildingLinkPickerStore(buildingUseCases: BuildingUseCases, single: Boolean = false): LinkPickerStore<Building, BuildingItem> = LinkPickerStore(
     state = LinkPickerState(filters = buildingFilterDefaults),
     candidates = buildingUseCases.observeBuildings().map { buildings -> buildings.filter { it.deletedAt == null } },
-    filters = flow { emitAll(flow = AppFile.BuildingPreferences.cache().map { it ?: buildingFilterDefaults }) },
+    filters = flow { emitAll(flow = AppFile.buildingPreferences.cache().map { it ?: buildingFilterDefaults }) },
     uuid = { it.uuid },
     single = single,
     toItems = { candidates, filters, _ ->

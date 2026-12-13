@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.Building
 import com.app.builder.domain.Building.Property
 import com.app.builder.ui.component.filters.FiltersStore
@@ -26,10 +27,10 @@ internal val buildingVisibleProperties = listOf(
  * @return The building filters store.
  */
 @Composable
-internal fun buildingFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.BuildingPreferences)) {
+internal fun buildingFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.buildingPreferences)) {
     FiltersStore.get(
         properties = buildingProperties,
-        storageFile = AppFile.BuildingPreferences,
+        storageFile = AppFile.buildingPreferences,
         sortProperty = Property.MODIFIED_AT.name,
         sortAscending = false,
         visibleProperties = buildingVisibleProperties
@@ -39,7 +40,7 @@ internal fun buildingFiltersStore(): FiltersStore = hostViewModel(key = FiltersS
 /**
  * The default building filters, the same [buildingFiltersStore] starts with.
  */
-internal val buildingFilterDefaults: AppFile.ActionBarData = AppFile.ActionBarData(
+internal val buildingFilterDefaults: ActionBarFile.Data = ActionBarFile.Data(
     searchableProperties = buildingProperties.keys.toList(),
     sortAscending = false,
     sortProperty = Property.MODIFIED_AT.name,
@@ -52,7 +53,7 @@ internal val buildingFilterDefaults: AppFile.ActionBarData = AppFile.ActionBarDa
  * @param actionBarData The building filters.
  * @return The matching buildings, sorted.
  */
-internal fun List<Building>.filtered(actionBarData: AppFile.ActionBarData): List<Building> {
+internal fun List<Building>.filtered(actionBarData: ActionBarFile.Data): List<Building> {
     val comparator = buildingComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
     return filter { actionBarData.showDeleted || it.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }

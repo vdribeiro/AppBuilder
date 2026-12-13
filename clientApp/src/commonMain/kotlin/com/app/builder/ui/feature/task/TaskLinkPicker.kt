@@ -39,7 +39,7 @@ import com.app.builder.ui.store.previewStore
 internal fun taskLinkPickerStore(taskUseCases: TaskUseCases, single: Boolean = false): LinkPickerStore<Task, TaskItem> = LinkPickerStore(
     state = LinkPickerState(filters = taskFilterDefaults),
     candidates = taskUseCases.observeTasks().map { tasks -> tasks.filter { it.deletedAt == null } },
-    filters = flow { emitAll(flow = AppFile.TaskPreferences.cache().map { it ?: taskFilterDefaults }) },
+    filters = flow { emitAll(flow = AppFile.taskPreferences.cache().map { it ?: taskFilterDefaults }) },
     uuid = { it.uuid },
     single = single,
     toItems = { candidates, filters, _ ->

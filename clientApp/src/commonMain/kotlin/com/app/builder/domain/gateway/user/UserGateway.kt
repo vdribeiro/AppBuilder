@@ -17,7 +17,7 @@ import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
-import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
@@ -127,7 +127,7 @@ class UserGateway(
             job = job,
             database = database,
             url = URL.Users,
-            lastSyncKey = if (canReadUsers) AppFile.Sync.Key.USERS_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_USERS_LAST_SYNC_UTC,
+            lastSyncKey = if (canReadUsers) SyncFile.Key.USERS_LAST_SYNC_UTC else SyncFile.Key.OWN_USERS_LAST_SYNC_UTC,
             lastSyncUserUuid = account.userUuid.takeUnless { canReadUsers },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },

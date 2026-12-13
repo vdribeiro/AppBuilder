@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.DeviceLocation.Property
 import com.app.builder.domain.User
@@ -28,10 +29,10 @@ internal val deviceLocationVisibleProperties = listOf(
  * @return The device location filters store.
  */
 @Composable
-internal fun deviceLocationFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.DeviceLocationPreferences)) {
+internal fun deviceLocationFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.deviceLocationPreferences)) {
     FiltersStore.get(
         properties = deviceLocationProperties,
-        storageFile = AppFile.DeviceLocationPreferences,
+        storageFile = AppFile.deviceLocationPreferences,
         sortProperty = Property.DEVICE_TIME.name,
         sortAscending = false,
         visibleProperties = deviceLocationVisibleProperties
@@ -41,7 +42,7 @@ internal fun deviceLocationFiltersStore(): FiltersStore = hostViewModel(key = Fi
 /**
  * The default device location filters, the same [deviceLocationFiltersStore] starts with.
  */
-internal val deviceLocationFilterDefaults: AppFile.ActionBarData = AppFile.ActionBarData(
+internal val deviceLocationFilterDefaults: ActionBarFile.Data = ActionBarFile.Data(
     searchableProperties = deviceLocationProperties.keys.toList(),
     sortAscending = false,
     sortProperty = Property.DEVICE_TIME.name,
@@ -74,7 +75,7 @@ internal fun List<DeviceLocation>.named(users: List<User>, currentUser: User?): 
  * @param actionBarData The device location filters.
  * @return The matching device locations, sorted.
  */
-internal fun List<NamedDeviceLocation>.filtered(actionBarData: AppFile.ActionBarData): List<NamedDeviceLocation> {
+internal fun List<NamedDeviceLocation>.filtered(actionBarData: ActionBarFile.Data): List<NamedDeviceLocation> {
     val comparator = deviceLocationComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
     return filter { actionBarData.showDeleted || it.deviceLocation.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }

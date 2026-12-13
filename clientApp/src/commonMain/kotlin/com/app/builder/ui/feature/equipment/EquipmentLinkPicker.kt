@@ -39,7 +39,7 @@ import com.app.builder.ui.store.previewStore
 internal fun equipmentLinkPickerStore(equipmentUseCases: EquipmentUseCases, single: Boolean = false): LinkPickerStore<Equipment, EquipmentItem> = LinkPickerStore(
     state = LinkPickerState(filters = equipmentFilterDefaults),
     candidates = equipmentUseCases.observeEquipments().map { equipments -> equipments.filter { it.deletedAt == null } },
-    filters = flow { emitAll(flow = AppFile.EquipmentPreferences.cache().map { it ?: equipmentFilterDefaults }) },
+    filters = flow { emitAll(flow = AppFile.equipmentPreferences.cache().map { it ?: equipmentFilterDefaults }) },
     uuid = { it.uuid },
     single = single,
     toItems = { candidates, filters, _ ->

@@ -13,7 +13,7 @@ import com.app.builder.ui.store.Store
  * @property storageFile File the theme is persisted to.
  */
 class DesignScreenStore(
-    private val storageFile: StorageFile<CustomTheme> = AppFile.Theme,
+    private val storageFile: StorageFile<CustomTheme> = AppFile.theme,
 ): Store<Unit, DesignScreenAction>(initialState = Unit) {
 
     override fun reducer(state: Unit, action: DesignScreenAction) {

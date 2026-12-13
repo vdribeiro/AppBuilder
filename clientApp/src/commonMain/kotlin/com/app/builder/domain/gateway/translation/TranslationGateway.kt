@@ -25,6 +25,7 @@ import com.app.builder.data.resource.loadResource
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.CoreFile
+import com.app.builder.data.storage.file.DeviceFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
@@ -98,10 +99,10 @@ class TranslationGateway(
     }
 
     override suspend fun selectLanguage(languageIso: String?) = withContext(context = Dispatcher.IO) {
-        val saved = CoreFile.Device.save { device ->
+        val saved = CoreFile.device.save { device ->
             when (languageIso) {
-                null -> device.orEmpty().minus(key = CoreFile.Device.Key.LANGUAGE)
-                else -> device.orEmpty().plus(pair = (CoreFile.Device.Key.LANGUAGE to languageIso))
+                null -> device.orEmpty().minus(key = DeviceFile.Key.LANGUAGE)
+                else -> device.orEmpty().plus(pair = (DeviceFile.Key.LANGUAGE to languageIso))
             }
         }
         if (!saved) return@withContext Telemetry.error(tag = TAG, message = "Unable to save language $languageIso")

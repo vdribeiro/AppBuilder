@@ -51,7 +51,7 @@ class TaskListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val tasksFlow = taskUseCases.observeTasks().toStateFlow(initialValue = emptyList())
-        val actionBarDataFlow = AppFile.TaskPreferences.cache()
+        val actionBarDataFlow = AppFile.taskPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.TaskDetail } as? Screen.TaskDetail)?.uuid }
@@ -71,7 +71,7 @@ class TaskListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterTasks") { [tasks, visibleProperties] ->
                 updateState { it.copy(tasks = tasks, visibleProperties = visibleProperties) }
-                AppFile.TaskPreferences.saveCount(count = tasks.size)
+                AppFile.taskPreferences.saveCount(count = tasks.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

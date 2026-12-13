@@ -1,11 +1,11 @@
 package com.app.builder.ui.component.link
 
+import com.app.builder.data.storage.file.ActionBarFile
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import com.app.builder.data.storage.AppFile
 
 /** Actions supported by a link picker. */
 sealed interface LinkPickerAction {
@@ -41,7 +41,7 @@ data class LinkPickerState<T, Item>(
     val open: Boolean = false,
     val picked: ImmutableSet<Uuid> = persistentSetOf(),
     val candidates: ImmutableList<T> = persistentListOf(),
-    val filters: AppFile.ActionBarData = AppFile.ActionBarData(),
+    val filters: ActionBarFile.Data = ActionBarFile.Data(),
     val items: ImmutableList<Item> = persistentListOf(),
     val pickedCandidates: ImmutableList<T> = persistentListOf(),
 )

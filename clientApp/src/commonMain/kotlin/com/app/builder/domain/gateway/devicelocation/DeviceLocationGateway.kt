@@ -18,7 +18,7 @@ import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
-import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.EntityType
@@ -124,7 +124,7 @@ class DeviceLocationGateway(
             job = job,
             database = database,
             url = URL.DeviceLocations,
-            lastSyncKey = if (canReadDeviceLocations) AppFile.Sync.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC,
+            lastSyncKey = if (canReadDeviceLocations) SyncFile.Key.DEVICE_LOCATIONS_LAST_SYNC_UTC else SyncFile.Key.OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC,
             lastSyncUserUuid = account.userUuid.takeUnless { canReadDeviceLocations },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },

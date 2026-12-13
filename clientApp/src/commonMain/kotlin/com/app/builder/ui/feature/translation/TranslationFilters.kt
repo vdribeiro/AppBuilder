@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.Translation
 import com.app.builder.domain.Translation.Property
 import com.app.builder.ui.component.filters.FiltersStore
@@ -19,10 +20,10 @@ internal val translationProperties = Property.entries.associate { entry -> entry
  * @return The translation filters store.
  */
 @Composable
-internal fun translationFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.TranslationPreferences)) {
+internal fun translationFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.translationPreferences)) {
     FiltersStore.get(
         properties = translationProperties,
-        storageFile = AppFile.TranslationPreferences,
+        storageFile = AppFile.translationPreferences,
         sortProperty = Property.KEY.name,
         sortAscending = true,
         showDeletedToggle = false
@@ -42,7 +43,7 @@ internal fun List<String>.toTranslationProperties(): ImmutableSet<Property> = Pr
  * @param actionBarData The translation filters.
  * @return The matching translations, sorted.
  */
-internal fun List<Translation>.filtered(actionBarData: AppFile.ActionBarData): List<Translation> {
+internal fun List<Translation>.filtered(actionBarData: ActionBarFile.Data): List<Translation> {
     val comparator = translationComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
     return filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }

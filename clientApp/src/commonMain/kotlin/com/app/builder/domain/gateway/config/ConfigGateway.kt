@@ -74,7 +74,7 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.ClientFeatureFlags.save { result.data }
+                AppFile.clientFlags.save { result.data }
                 ClientFlags.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully updated client feature flags: ${result.data}")
                 result.data
@@ -92,7 +92,7 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.ClientRemoteConfigs.save { result.data }
+                AppFile.clientConfigs.save { result.data }
                 ClientConfigs.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully updated client configs: ${result.data}")
                 result.data
@@ -110,7 +110,7 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.ServerFeatureFlags.save { result.data }
+                AppFile.serverFlags.save { result.data }
                 ServerFlags.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully updated server feature flags: ${result.data}")
                 result.data
@@ -128,7 +128,7 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.ServerRemoteConfigs.save { result.data }
+                AppFile.serverConfigs.save { result.data }
                 ServerConfigs.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully updated server configs: ${result.data}")
                 result.data
@@ -137,10 +137,10 @@ class ConfigGateway(
     }
 
     override suspend fun load() = withContext(context = Dispatcher.IO) {
-        AppFile.ClientFeatureFlags.load()?.run { ClientFlags.set { this } }
-        AppFile.ClientRemoteConfigs.load()?.run { ClientConfigs.set { this } }
-        AppFile.ServerFeatureFlags.load()?.run { ServerFlags.set { this } }
-        AppFile.ServerRemoteConfigs.load()?.run { ServerConfigs.set { this } }
+        AppFile.clientFlags.load()?.run { ClientFlags.set { this } }
+        AppFile.clientConfigs.load()?.run { ClientConfigs.set { this } }
+        AppFile.serverFlags.load()?.run { ServerFlags.set { this } }
+        AppFile.serverConfigs.load()?.run { ServerConfigs.set { this } }
         Unit
     }
 
@@ -175,7 +175,7 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.ClientFeatureFlags.save { result.data }
+                AppFile.clientFlags.save { result.data }
                 ClientFlags.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully fetched client feature flags: ${result.data}")
                 JobResult.Success
@@ -196,7 +196,7 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.ClientRemoteConfigs.save { result.data }
+                AppFile.clientConfigs.save { result.data }
                 ClientConfigs.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully fetched client configs: ${result.data}")
                 JobResult.Success

@@ -76,11 +76,11 @@ enum class NavigationRoute(
     AUDIO(text = "navigation_audio", icon = Icons.Filled.MusicNote, screen = Screen.Audio, section = NavigationSection.SYSTEM, enabled = { it.audio }),
     DEVICE_FILE(text = "navigation_device_file", icon = Icons.Filled.Folder, screen = Screen.DeviceFiles, section = NavigationSection.SYSTEM, enabled = { it.deviceFiles }),
 
-    DESIGN_COLORS(text = "navigation_design_colors", icon = Icons.Filled.Colorize, screen = Screen.DesignColors, section = NavigationSection.DESIGN, enabled = { it.design }),
-    DESIGN_SHAPES(text = "navigation_design_shapes", icon = Icons.Filled.FormatShapes, screen = Screen.DesignShapes, section = NavigationSection.DESIGN, enabled = { it.design }),
-    DESIGN_TYPOGRAPHY(text = "navigation_design_typography", icon = Icons.Filled.FontDownload, screen = Screen.DesignTypography, section = NavigationSection.DESIGN, enabled = { it.design }),
-    DESIGN_COMPONENTS(text = "navigation_design_components", icon = Icons.Filled.SettingsInputComponent, screen = Screen.DesignComponents, section = NavigationSection.DESIGN, enabled = { it.design && it.showcase }),
-    DESIGN_FEATURES(text = "navigation_design_features", icon = Icons.Filled.Widgets, screen = Screen.DesignFeatures, section = NavigationSection.DESIGN, enabled = { it.design && it.showcase });
+    DESIGN_COLORS(text = "navigation_design_colors", icon = Icons.Filled.Colorize, screen = Screen.DesignColors, section = NavigationSection.DESIGN, permissionType = PermissionType.DESIGN, enabled = { it.design }),
+    DESIGN_SHAPES(text = "navigation_design_shapes", icon = Icons.Filled.FormatShapes, screen = Screen.DesignShapes, section = NavigationSection.DESIGN, permissionType = PermissionType.DESIGN, enabled = { it.design }),
+    DESIGN_TYPOGRAPHY(text = "navigation_design_typography", icon = Icons.Filled.FontDownload, screen = Screen.DesignTypography, section = NavigationSection.DESIGN, permissionType = PermissionType.DESIGN, enabled = { it.design }),
+    DESIGN_COMPONENTS(text = "navigation_design_components", icon = Icons.Filled.SettingsInputComponent, screen = Screen.DesignComponents, section = NavigationSection.DESIGN, permissionType = PermissionType.DESIGN, enabled = { it.design }),
+    DESIGN_FEATURES(text = "navigation_design_features", icon = Icons.Filled.Widgets, screen = Screen.DesignFeatures, section = NavigationSection.DESIGN, permissionType = PermissionType.DESIGN, enabled = { it.design });
 
     /**
      * Checks if the given account can open this route: the [enabled] flags must allow it and, when the route has a [permissionType], the account must be granted [Permission.READ] on it, which [Permission.WRITE] also grants.

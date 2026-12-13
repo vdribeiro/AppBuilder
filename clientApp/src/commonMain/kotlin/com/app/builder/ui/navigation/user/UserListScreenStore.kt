@@ -56,7 +56,7 @@ class UserListScreenStore(
 
         val usersFlow = userUseCases.observeUsers().toStateFlow(initialValue = emptyList())
         val accountsFlow = accountUseCases.observeAccounts().map { accounts -> accounts.associateBy { it.userUuid } }
-        val actionBarDataFlow = AppFile.UserPreferences.cache()
+        val actionBarDataFlow = AppFile.userPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.UserDetail } as? Screen.UserDetail)?.uuid }
@@ -79,7 +79,7 @@ class UserListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterUsers") { [users, visibleProperties] ->
                 updateState { it.copy(users = users, visibleProperties = visibleProperties) }
-                AppFile.UserPreferences.saveCount(count = users.size)
+                AppFile.userPreferences.saveCount(count = users.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

@@ -88,7 +88,7 @@ class TranslationsScreenStore(
             .flatMapLatest { languageIso ->
                 languageIso?.let { translationUseCases.observeTranslations(languageIso = it) } ?: flowOf(value = emptyList())
             }
-        val actionBarDataFlow = AppFile.TranslationPreferences.cache()
+        val actionBarDataFlow = AppFile.translationPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
 
@@ -104,7 +104,7 @@ class TranslationsScreenStore(
                     val pending = state.translations.filter { it.pending }.associateBy { it.translation.key }
                     state.copy(translations = translations.map { pending[it.translation.key] ?: it }.toPersistentList(), visibleProperties = visibleProperties)
                 }
-                AppFile.TranslationPreferences.saveCount(count = translations.size)
+                AppFile.translationPreferences.saveCount(count = translations.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

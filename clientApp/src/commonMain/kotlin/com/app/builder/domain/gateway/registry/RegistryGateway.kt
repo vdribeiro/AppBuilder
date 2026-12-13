@@ -13,7 +13,7 @@ import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.http.URL
-import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
@@ -103,7 +103,7 @@ class RegistryGateway(
             job = job,
             database = database,
             url = URL.Registries,
-            lastSyncKey = if (canReadRegistries) AppFile.Sync.Key.REGISTRIES_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_REGISTRIES_LAST_SYNC_UTC,
+            lastSyncKey = if (canReadRegistries) SyncFile.Key.REGISTRIES_LAST_SYNC_UTC else SyncFile.Key.OWN_REGISTRIES_LAST_SYNC_UTC,
             lastSyncUserUuid = account.userUuid.takeUnless { canReadRegistries },
             uuidOf = { it.requestUuid },
             receivedAtOf = { it.receivedAt },

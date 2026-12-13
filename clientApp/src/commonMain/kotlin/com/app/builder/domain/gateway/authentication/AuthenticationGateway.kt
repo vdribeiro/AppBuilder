@@ -37,6 +37,7 @@ import com.app.builder.data.http.plugin.UnauthorizedException
 import com.app.builder.data.http.plugin.UnsuccessfulStatusException
 import com.app.builder.data.http.post
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.PreferencesFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
@@ -513,8 +514,8 @@ class AuthenticationGateway(
      * @return A [Flow] emitting the authenticated user's UUID, or null when no user is authenticated.
      */
     private fun observeCurrentUserUuid(): Flow<Uuid?> =
-        flow { emitAll(flow = AppFile.Preferences.cache()) }
-            .map { cache -> cache.orEmpty()[AppFile.Preferences.Key.CURRENT_USER] }
+        flow { emitAll(flow = AppFile.preferences.cache()) }
+            .map { cache -> cache.orEmpty()[PreferencesFile.Key.CURRENT_USER] }
             .distinctUntilChanged()
             .map { it?.toUuid() }
 
@@ -525,15 +526,15 @@ class AuthenticationGateway(
      * @return The previous authenticated user UUID, or `null` if no user was previously authenticated.
      */
     private suspend fun swapUser(userUuid: String?): String? {
-        val previousUser = AppFile.Preferences.cache().value.orEmpty()[AppFile.Preferences.Key.CURRENT_USER]
+        val previousUser = AppFile.preferences.cache().value.orEmpty()[PreferencesFile.Key.CURRENT_USER]
         when (userUuid) {
             null -> {
-                AppFile.Preferences.save { it.orEmpty().minus(key = AppFile.Preferences.Key.CURRENT_USER) }
+                AppFile.preferences.save { it.orEmpty().minus(key = PreferencesFile.Key.CURRENT_USER) }
                 Telemetry.info(tag = TAG, message = "Cleared authenticated user")
             }
 
             else -> {
-                AppFile.Preferences.save { it.orEmpty().plus(pair = (AppFile.Preferences.Key.CURRENT_USER to userUuid)) }
+                AppFile.preferences.save { it.orEmpty().plus(pair = (PreferencesFile.Key.CURRENT_USER to userUuid)) }
                 Telemetry.info(tag = TAG, message = "Set authenticated user: $userUuid")
             }
         }

@@ -51,7 +51,7 @@ class RegistryListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val registriesFlow = registryUseCases.observeRegistries().toStateFlow(initialValue = emptyList())
-        val actionBarDataFlow = AppFile.RegistryPreferences.cache()
+        val actionBarDataFlow = AppFile.registryPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
         val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.RegistryDetail } as? Screen.RegistryDetail)?.uuid }
@@ -71,7 +71,7 @@ class RegistryListScreenStore(
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterRegistries") { [registries, visibleProperties] ->
                 updateState { it.copy(registries = registries, visibleProperties = visibleProperties) }
-                AppFile.RegistryPreferences.saveCount(count = registries.size)
+                AppFile.registryPreferences.saveCount(count = registries.size)
             }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

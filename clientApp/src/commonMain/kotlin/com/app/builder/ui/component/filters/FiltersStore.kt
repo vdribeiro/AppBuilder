@@ -6,7 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.plusOrMinus
 import com.app.builder.ui.store.Store
 
@@ -20,8 +20,8 @@ import com.app.builder.ui.store.Store
  */
 class FiltersStore(
     state: FiltersState,
-    private val storageFile: AppFile.ActionBarFile? = null,
-    private val defaults: AppFile.ActionBarData = AppFile.ActionBarData(),
+    private val storageFile: ActionBarFile? = null,
+    private val defaults: ActionBarFile.Data = ActionBarFile.Data(),
 ): Store<FiltersState, FiltersAction>(initialState = state) {
     init {
         storageFile?.cachedValue?.let { persisted -> updateState { it.withData(data = persisted.withDefaults()) } }
@@ -69,7 +69,7 @@ class FiltersStore(
      *
      * @return The persisted payload completed with the [defaults], or the [defaults] when nothing is persisted yet.
      */
-    private fun AppFile.ActionBarData?.withDefaults(): AppFile.ActionBarData = when (this) {
+    private fun ActionBarFile.Data?.withDefaults(): ActionBarFile.Data = when (this) {
         null -> defaults
         else -> copy(
             searchableProperties = searchableProperties.ifEmpty { defaults.searchableProperties },
@@ -84,7 +84,7 @@ class FiltersStore(
      * @param data The persisted filters.
      * @return This state with the search, sorting, property filters and expansions of [data].
      */
-    private fun FiltersState.withData(data: AppFile.ActionBarData): FiltersState = copy(
+    private fun FiltersState.withData(data: ActionBarFile.Data): FiltersState = copy(
         search = data.search,
         searchExpanded = data.searchExpanded,
         searchableProperties = data.searchableProperties.toPersistentList(),
@@ -197,7 +197,7 @@ class FiltersStore(
          * @param storageFile File the filters are persisted to.
          * @return The key, unique per file.
          */
-        fun key(storageFile: AppFile.ActionBarFile): String = "filters_${storageFile.path}"
+        fun key(storageFile: ActionBarFile): String = "filters_${storageFile.path}"
 
         /**
          * Creates a filters store over [properties], searching all of them by default.
@@ -212,7 +212,7 @@ class FiltersStore(
          */
         fun get(
             properties: ImmutableMap<String, String>,
-            storageFile: AppFile.ActionBarFile,
+            storageFile: ActionBarFile,
             sortProperty: String,
             sortAscending: Boolean,
             showDeletedToggle: Boolean = true,
@@ -230,7 +230,7 @@ class FiltersStore(
                     showDeletedToggle = showDeletedToggle,
                 ),
                 storageFile = storageFile,
-                defaults = AppFile.ActionBarData(
+                defaults = ActionBarFile.Data(
                     search = "",
                     searchableProperties = keys,
                     sortAscending = sortAscending,

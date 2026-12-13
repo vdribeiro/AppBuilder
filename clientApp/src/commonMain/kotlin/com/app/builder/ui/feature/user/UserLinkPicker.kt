@@ -70,7 +70,7 @@ internal fun accountLinkPickerStore(userUseCases: UserUseCases, accountUseCases:
 private fun userLinkPickerStore(candidates: Flow<List<User>>, single: Boolean): LinkPickerStore<User, UserItem> = LinkPickerStore(
     state = LinkPickerState(filters = userFilterDefaults),
     candidates = candidates,
-    filters = flow { emitAll(flow = AppFile.UserPreferences.cache().map { it ?: userFilterDefaults }) },
+    filters = flow { emitAll(flow = AppFile.userPreferences.cache().map { it ?: userFilterDefaults }) },
     uuid = { it.uuid },
     single = single,
     toItems = { candidates, filters, _ ->

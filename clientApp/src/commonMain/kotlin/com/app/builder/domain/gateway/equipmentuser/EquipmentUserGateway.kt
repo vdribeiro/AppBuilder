@@ -18,7 +18,7 @@ import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
-import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
@@ -128,7 +128,7 @@ class EquipmentUserGateway(
             job = job,
             database = database,
             url = URL.EquipmentUsers,
-            lastSyncKey = AppFile.Sync.Key.EQUIPMENT_USERS_LAST_SYNC_UTC,
+            lastSyncKey = SyncFile.Key.EQUIPMENT_USERS_LAST_SYNC_UTC,
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncEquipmentUsersInDatabase,

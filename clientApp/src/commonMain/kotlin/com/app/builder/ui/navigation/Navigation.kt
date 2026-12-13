@@ -21,7 +21,6 @@ import com.app.builder.ui.navigation.building.buildingProvider
 import com.app.builder.ui.navigation.camera.cameraProvider
 import com.app.builder.ui.navigation.configs.configsProvider
 import com.app.builder.ui.navigation.design.designProvider
-import com.app.builder.ui.navigation.design.showcaseProvider
 import com.app.builder.ui.navigation.devicefiles.deviceFilesProvider
 import com.app.builder.ui.navigation.devicelocation.deviceLocationProvider
 import com.app.builder.ui.navigation.easteregg.easterEggProvider
@@ -134,8 +133,7 @@ fun AuthenticatedNavigation(
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
                 if (flags.easterEggs) easterEggProvider()
                 if (flags.help) helpProvider()
-                if (flags.design) designProvider(useCases = useCases)
-                if (flags.design && flags.showcase) showcaseProvider(useCases = useCases)
+                if (NavigationRoute.DESIGN_COLORS.permits(account = account, flags = flags)) designProvider(useCases = useCases)
                 userProvider(useCases = useCases)
                 if (NavigationRoute.CONFIG.permits(account = account, flags = flags)) configsProvider(useCases = useCases)
                 if (NavigationRoute.TRANSLATION.permits(account = account, flags = flags)) translationsProvider(useCases = useCases)

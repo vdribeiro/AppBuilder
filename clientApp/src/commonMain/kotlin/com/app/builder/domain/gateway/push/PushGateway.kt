@@ -61,7 +61,7 @@ class PushGateway(
     }
 
     override fun observeNotificationPreferences(): Flow<List<NotificationPreference>> = flow {
-        emitAll(AppFile.NotificationPreferences.observe(userUuid = account.userUuid))
+        emitAll(AppFile.notificationPreferences.observe(userUuid = account.userUuid))
     }
         .flowOn(context = Dispatcher.IO)
         .catch {
@@ -73,7 +73,7 @@ class PushGateway(
         if (guest) return@withContext
 
         val preference = NotificationPreference(entityType = entityType, shown = shown)
-        if (!AppFile.NotificationPreferences.merge(userUuid = account.userUuid, preferences = listOf(preference))) {
+        if (!AppFile.notificationPreferences.merge(userUuid = account.userUuid, preferences = listOf(preference))) {
             Telemetry.error(tag = TAG, message = "Unable to save the $entityType notification preference")
         }
         val job = Job(
@@ -100,7 +100,7 @@ class PushGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.NotificationPreferences.merge(userUuid = job.userUuid, preferences = result.data)
+                AppFile.notificationPreferences.merge(userUuid = job.userUuid, preferences = result.data)
                 Telemetry.info(tag = TAG, message = "Successfully fetched notification preferences")
                 JobResult.Success
             }
@@ -114,7 +114,7 @@ class PushGateway(
             job = job,
             database = database,
             url = URL.NotificationPreferences,
-            save = { AppFile.NotificationPreferences.merge(userUuid = job.userUuid, preferences = listOf(it)) }
+            save = { AppFile.notificationPreferences.merge(userUuid = job.userUuid, preferences = listOf(it)) }
         )
     }
 

@@ -18,7 +18,7 @@ import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
-import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
@@ -124,7 +124,7 @@ class TimePunchGateway(
             job = job,
             database = database,
             url = URL.TimePunches,
-            lastSyncKey = if (canReadTimePunches) AppFile.Sync.Key.TIME_PUNCHES_LAST_SYNC_UTC else AppFile.Sync.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC,
+            lastSyncKey = if (canReadTimePunches) SyncFile.Key.TIME_PUNCHES_LAST_SYNC_UTC else SyncFile.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC,
             lastSyncUserUuid = account.userUuid.takeUnless { canReadTimePunches },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },

@@ -13,8 +13,8 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.data.serializer.json
 import com.app.builder.data.serializer.prettyJson
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Registry
 import com.app.builder.domain.Registry.Property
 import com.app.builder.domain.gateway.registry.RegistryEntry
 import com.app.builder.ui.component.filters.FiltersStore
@@ -38,10 +38,10 @@ internal val registryVisibleProperties = listOf(
  * @return The registry filters store.
  */
 @Composable
-internal fun registryFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.RegistryPreferences)) {
+internal fun registryFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.registryPreferences)) {
     FiltersStore.get(
         properties = registryProperties,
-        storageFile = AppFile.RegistryPreferences,
+        storageFile = AppFile.registryPreferences,
         sortProperty = Property.REQUEST_UTC.name,
         sortAscending = false,
         showDeletedToggle = false,
@@ -89,7 +89,7 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
  * @param actionBarData The registry filters.
  * @return The matching registries, sorted.
  */
-internal fun List<RegistryItem>.filtered(actionBarData: AppFile.ActionBarData): List<RegistryItem> {
+internal fun List<RegistryItem>.filtered(actionBarData: ActionBarFile.Data): List<RegistryItem> {
     val comparator = registryComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
     return filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
