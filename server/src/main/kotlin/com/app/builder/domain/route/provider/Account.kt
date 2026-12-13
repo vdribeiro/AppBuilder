@@ -29,12 +29,14 @@ import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondFailure
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.account.AccountUseCases
+import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
 /**
@@ -43,11 +45,13 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
  * @param permissionService The permission service, updated whenever an account changes.
  * @param accountUseCases The collection of use cases handling account logic.
  * @param registryUseCases The registry use cases used to record request telemetry.
+ * @param notificationsUseCases The use cases saving a notification about every written entity.
  */
 fun Route.accountRoutes(
     permissionService: PermissionService,
     accountUseCases: AccountUseCases,
-    registryUseCases: RegistryUseCases
+    registryUseCases: RegistryUseCases,
+    notificationsUseCases: NotificationsUseCases
 ) {
     authenticate {
         route(path = URL.Accounts.path) {
@@ -136,6 +140,13 @@ fun Route.accountRoutes(
 
                 call.respondSafely(status = HttpStatusCode.OK, message = account)
                 Telemetry.info(tag = TAG, message = "Upserted the account of user ${account.userUuid}")
+
+                call.saveNotification(
+                    notificationsUseCases = notificationsUseCases,
+                    entityType = EntityType.ACCOUNT,
+                    entityUuid = account.userUuid,
+                    ownerUuid = account.userUuid
+                )
 
                 call.toRegistry(
                     entityType = EntityType.ACCOUNT,

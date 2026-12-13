@@ -18,6 +18,7 @@ import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondFailure
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
@@ -25,6 +26,7 @@ import com.app.builder.domain.usecase.authentication.AuthenticationUseCases
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.domain.usecase.authentication.PasswordChangeOutcome
 import com.app.builder.domain.usecase.authentication.RegisterOutcome
+import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
 /**
@@ -35,11 +37,13 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
  * @param permissionService The permission service.
  * @param authenticationUseCases The collection of use cases handling authentication logic.
  * @param registryUseCases The registry use cases used to record request telemetry.
+ * @param notificationsUseCases The use cases saving a notification about every written entity.
  */
 fun Route.authenticationRoutes(
     permissionService: PermissionService,
     authenticationUseCases: AuthenticationUseCases,
-    registryUseCases: RegistryUseCases
+    registryUseCases: RegistryUseCases,
+    notificationsUseCases: NotificationsUseCases
 ) {
     authenticate {
         post(path = URL.Register.path) {
@@ -62,6 +66,14 @@ fun Route.authenticationRoutes(
 
             call.respondSafely(status = HttpStatusCode.OK, message = account)
             Telemetry.info(tag = TAG, message = "Successful registration for user ${account.userUuid}")
+
+            call.saveNotification(
+                notificationsUseCases = notificationsUseCases,
+                entityType = EntityType.ACCOUNT,
+                entityUuid = account.userUuid,
+                ownerUuid = account.userUuid,
+                description = "notification_account_created"
+            )
 
             call.toRegistry(
                 entityType = EntityType.ACCOUNT,

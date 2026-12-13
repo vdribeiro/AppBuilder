@@ -22,21 +22,17 @@ import com.app.builder.data.database.table.getPage
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.notification.NotificationsUseCases
 
 /**
  * Gateway implementation for accounts use cases. Password hashes are never read.
  *
  * @property database The database instance used to execute transactions.
- * @property notificationsUseCases Used to save a notification for the owner of an account and the users that can read accounts whenever an account is updated.
  */
 class AccountGateway(
-    private val database: R2dbcDatabase,
-    private val notificationsUseCases: NotificationsUseCases
+    private val database: R2dbcDatabase
 ): AccountUseCases {
 
     override suspend fun getAccounts(
@@ -96,16 +92,6 @@ class AccountGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert the account of user ${account.userUuid}", throwable = it)
         }.getOrDefault(defaultValue = Outcome.Error)
-
-        if (result is Outcome.Success) {
-            notificationsUseCases.saveNotification(
-                title = "notification_account",
-                description = "notification_account_updated",
-                entityType = EntityType.ACCOUNT,
-                entityUuid = account.userUuid,
-                ownerUuid = account.userUuid
-            )
-        }
 
         return@withContext result
     }

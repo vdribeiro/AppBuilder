@@ -13,20 +13,16 @@ import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.domain.BuildingUser
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
 
 /**
  * Gateway implementation for building users use cases.
  *
  * @property database The database instance used to execute transactions.
- * @property notificationsUseCases Used to save a notification for the users that can read building users whenever a building user is upserted.
  */
 class BuildingUserGateway(
-    private val database: R2dbcDatabase,
-    private val notificationsUseCases: NotificationsUseCases
+    private val database: R2dbcDatabase
 ): BuildingUserUseCases {
 
     override suspend fun getBuildingUsers(
@@ -68,13 +64,6 @@ class BuildingUserGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert building user ${buildingUser.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
-
-        notificationsUseCases.saveNotification(
-            title = "notification_building_user",
-            description = "notification_building_user_updated",
-            entityType = EntityType.BUILDING_USER,
-            entityUuid = buildingUser.uuid
-        )
 
         return@withContext result
     }

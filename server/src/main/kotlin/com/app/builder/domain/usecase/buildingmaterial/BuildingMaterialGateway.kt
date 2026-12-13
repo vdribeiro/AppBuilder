@@ -13,20 +13,16 @@ import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.domain.BuildingMaterial
-import com.app.builder.domain.EntityType
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.toOutcome
 
 /**
  * Gateway implementation for building materials use cases.
  *
  * @property database The database instance used to execute transactions.
- * @property notificationsUseCases Used to save a notification for the users that can read building materials whenever a building material is upserted.
  */
 class BuildingMaterialGateway(
-    private val database: R2dbcDatabase,
-    private val notificationsUseCases: NotificationsUseCases
+    private val database: R2dbcDatabase
 ): BuildingMaterialUseCases {
 
     override suspend fun getBuildingMaterials(
@@ -69,13 +65,6 @@ class BuildingMaterialGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert building material ${buildingMaterial.uuid}", throwable = it)
         }.getOrDefault(defaultValue = false).toOutcome()
-
-        notificationsUseCases.saveNotification(
-            title = "notification_building_material",
-            description = "notification_building_material_updated",
-            entityType = EntityType.BUILDING_MATERIAL,
-            entityUuid = buildingMaterial.uuid
-        )
 
         return@withContext result
     }
