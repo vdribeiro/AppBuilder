@@ -37,4 +37,12 @@ object ThemeCache: StateHolder<CustomTheme>(initialValue = CustomTheme()) {
      */
     fun setShape(role: String, radius: Float?): CustomTheme =
         set { theme -> theme.copy(shapes = if (radius == null) theme.shapes - role else theme.shapes + (role to radius)) }
+
+    /**
+     * Replaces every shape's corner radius at once.
+     *
+     * @param radii The corner radii in dp to assign, keyed by shape role name; a role left out uses its default one.
+     * @return The updated theme.
+     */
+    fun setShapes(radii: Map<String, Float>): CustomTheme = set { theme -> theme.copy(shapes = radii) }
 }
