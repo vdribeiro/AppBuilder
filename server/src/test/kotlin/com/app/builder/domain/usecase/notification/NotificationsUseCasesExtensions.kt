@@ -3,16 +3,18 @@ package com.app.builder.domain.usecase.notification
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.PushPayload
 import com.app.builder.test.FakeData
 
 /**
- * Saves [FakeData.adminEntityNotification] with the admin as its owner, which, of the seeded accounts, only the admin can read.
+ * Saves [FakeData.adminEntityNotification] with the admin as its owner, shown by the admin's preference, which, of the seeded accounts, only the admin can read.
  *
  * @receiver The notifications use cases that save it.
  * @return The result of [NotificationsUseCases.saveNotification].
  */
 internal suspend fun NotificationsUseCases.saveAdminEntityNotification(): Boolean = with(receiver = FakeData.adminEntityNotification) {
+    setPreference(userUuid = userUuid, preference = NotificationPreference(entityType = entityType, shown = true))
     saveNotification(
         title = title,
         description = description,

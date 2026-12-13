@@ -7,6 +7,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -16,14 +17,17 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeout
 import org.jetbrains.exposed.v1.r2dbc.update
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.NotificationTable
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.PushPayload
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
 
 class NotificationsUseCasesTest: TestCase() {
 
@@ -148,5 +152,51 @@ class NotificationsUseCasesTest: TestCase() {
         save(author = null)
         assertFalse(actual = latest(userUuid = FakeData.user.uuid).silent)
         assertTrue(actual = latest(userUuid = FakeData.adminUser.uuid).silent)
+    }
+
+    /** Verifies that a saved notification preference is read back, and that an older one does not replace a newer one. */
+    @Test
+    fun setPreferenceKeepsTheLatest() = runServerTest {
+        val notificationsUseCases = dependency.get()
+            .useCases
+            .notificationsUseCases
+        val userUuid = FakeData.adminUser.uuid
+        val earlier = now()
+        val preference = NotificationPreference(entityType = EntityType.TASK, shown = true, modifiedAt = earlier)
+
+        assertEquals(expected = emptyList(), actual = notificationsUseCases.getPreferences(userUuid = userUuid).successData())
+        assertEquals(expected = preference, actual = notificationsUseCases.setPreference(userUuid = userUuid, preference = preference).successData())
+
+        val later = preference.copy(shown = false, modifiedAt = earlier + 1.minutes)
+        assertEquals(expected = later, actual = notificationsUseCases.setPreference(userUuid = userUuid, preference = later).successData())
+        assertEquals(expected = later, actual = notificationsUseCases.setPreference(userUuid = userUuid, preference = preference).successData())
+        assertEquals(expected = listOf(later), actual = notificationsUseCases.getPreferences(userUuid = userUuid).successData())
+    }
+
+    /** Verifies that a notification about an entity without an owner is shown to the users that chose to see its entity type, and one about an owned entity is not shown to an owner that chose not to. */
+    @Test
+    fun saveNotificationFollowsThePreferences() = runServerTest {
+        val notificationsUseCases = dependency.get()
+            .useCases
+            .notificationsUseCases
+
+        suspend fun save(entityType: EntityType, ownerUuid: Uuid?) = assertTrue(
+            actual = notificationsUseCases.saveNotification(title = "title", description = "description", entityType = entityType, entityUuid = uuid(), ownerUuid = ownerUuid)
+        )
+        suspend fun latest(userUuid: Uuid, entityType: EntityType) = notificationsUseCases.observeNotifications(userUuid = userUuid).first()
+            .filterIsInstance<PushPayload.EntityNotification>()
+            .filter { it.entityType == entityType }
+            .also { pending -> pending.forEach { notificationsUseCases.deleteNotification(notificationUuid = it.uuid) } }
+            .single()
+
+        save(entityType = EntityType.TASK, ownerUuid = null)
+        assertTrue(actual = latest(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK).silent)
+        notificationsUseCases.setPreference(userUuid = FakeData.adminUser.uuid, preference = NotificationPreference(entityType = EntityType.TASK, shown = true))
+        save(entityType = EntityType.TASK, ownerUuid = null)
+        assertFalse(actual = latest(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK).silent)
+
+        notificationsUseCases.setPreference(userUuid = FakeData.user.uuid, preference = NotificationPreference(entityType = EntityType.TIME_PUNCH, shown = false))
+        save(entityType = EntityType.TIME_PUNCH, ownerUuid = FakeData.user.uuid)
+        assertTrue(actual = latest(userUuid = FakeData.user.uuid, entityType = EntityType.TIME_PUNCH).silent)
     }
 }

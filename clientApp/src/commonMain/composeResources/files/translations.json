@@ -20,6 +20,7 @@
     "navigation_translation":       { "en": "Translations", "pt": "Traduções" },
     "navigation_design":            { "en": "Design", "pt": "Design" },
     "navigation_design_components": { "en": "Components", "pt": "Componentes" },
+    "navigation_design_features":   { "en": "Features", "pt": "Funcionalidades" },
     "navigation_design_colors":     { "en": "Colors", "pt": "Cores" },
     "navigation_design_shapes":     { "en": "Shapes", "pt": "Formas" },
     "navigation_design_typography": { "en": "Typography", "pt": "Tipografia" }

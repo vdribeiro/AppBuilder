@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsInputComponent
 import androidx.compose.material.icons.filled.Task
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.app.builder.core.config.ClientFlags
@@ -78,7 +79,8 @@ enum class NavigationRoute(
     DESIGN_COLORS(text = "navigation_design_colors", icon = Icons.Filled.Colorize, screen = Screen.DesignColors, section = NavigationSection.DESIGN, enabled = { it.design }),
     DESIGN_SHAPES(text = "navigation_design_shapes", icon = Icons.Filled.FormatShapes, screen = Screen.DesignShapes, section = NavigationSection.DESIGN, enabled = { it.design }),
     DESIGN_TYPOGRAPHY(text = "navigation_design_typography", icon = Icons.Filled.FontDownload, screen = Screen.DesignTypography, section = NavigationSection.DESIGN, enabled = { it.design }),
-    DESIGN_COMPONENTS(text = "navigation_design_components", icon = Icons.Filled.SettingsInputComponent, screen = Screen.DesignComponents, section = NavigationSection.DESIGN, enabled = { it.design });
+    DESIGN_COMPONENTS(text = "navigation_design_components", icon = Icons.Filled.SettingsInputComponent, screen = Screen.DesignComponents, section = NavigationSection.DESIGN, enabled = { it.design && it.showcase }),
+    DESIGN_FEATURES(text = "navigation_design_features", icon = Icons.Filled.Widgets, screen = Screen.DesignFeatures, section = NavigationSection.DESIGN, enabled = { it.design && it.showcase });
 
     /**
      * Checks if the given account can open this route: the [enabled] flags must allow it and, when the route has a [permissionType], the account must be granted [Permission.READ] on it, which [Permission.WRITE] also grants.

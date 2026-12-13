@@ -5,8 +5,10 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
@@ -16,7 +18,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.hardware.Hardware
 import com.app.builder.data.theme.CustomTheme
-import com.app.builder.domain.EntityType
+import com.app.builder.domain.NotificationPreference
 
 /** The index of every file in this module. */
 object AppFile {
@@ -188,44 +190,33 @@ object AppFile {
         }
     }
 
-    /** The entity types whose notifications each user hid on this device, kept for every user in one file and read and written for the current user, or under an empty key for the guest. */
-    data object NotificationPreferences: StorageFile<Map<String, Set<EntityType>>>(path = "notification_preferences") {
-        override val serializer: KSerializer<Map<String, Set<EntityType>>> =
-            MapSerializer(keySerializer = String.serializer(), valueSerializer = SetSerializer(elementSerializer = EntityType.serializer()))
+    /** The notification preferences of each user, keyed by user UUID. */
+    data object NotificationPreferences: StorageFile<Map<String, List<NotificationPreference>>>(path = "notification_preferences") {
+        override val serializer: KSerializer<Map<String, List<NotificationPreference>>> =
+            MapSerializer(keySerializer = String.serializer(), valueSerializer = ListSerializer(elementSerializer = NotificationPreference.serializer()))
 
         /**
-         * Shows or hides the notifications of an entity type for the current user and saves the choice.
+         * Saves notification preferences of a user, keeping for each entity type the preference made last.
          *
-         * @param entityType The entity type to show or hide.
-         * @param shown `true` to show its notifications, `false` to hide them.
+         * @param userUuid The UUID of the user.
+         * @param preferences The preferences to save.
          * @return `true` if the file was saved, `false` otherwise.
          */
-        suspend fun set(entityType: EntityType, shown: Boolean): Boolean {
-            val key = Preferences.cache().value.currentUserKey()
-            return save { preferences ->
-                val hidden = preferences?.get(key = key).orEmpty()
-                preferences.orEmpty() + (key to if (shown) hidden - entityType else hidden + entityType)
-            }
+        suspend fun merge(userUuid: Uuid, preferences: List<NotificationPreference>): Boolean = save { files ->
+            val key = userUuid.toString()
+            val merged = (files?.get(key = key).orEmpty() + preferences)
+                .groupBy { it.entityType }
+                .map { [_, choices] -> choices.maxBy { it.modifiedAt } }
+            files.orEmpty() + (key to merged)
         }
 
         /**
-         * Follows the entity types whose notifications the current user hid, switching when the current user changes.
+         * Follows the notification preferences of a user.
          *
-         * @return A flow of the hidden entity types, empty while none is.
+         * @param userUuid The UUID of the user.
+         * @return A flow of the preferences of the user, empty while there is none.
          */
-        suspend fun hidden(): Flow<Set<EntityType>> = combine(flow = Preferences.cache(), flow2 = cache()) { preferences, files ->
-            files?.get(key = preferences.currentUserKey()).orEmpty()
-        }
-
-        /**
-         * Checks whether a user hid the notifications of an entity type.
-         *
-         * @param userUuid The user, or `null` for the guest.
-         * @param entityType The entity type.
-         * @return `true` if the user hid its notifications, `false` otherwise.
-         */
-        suspend fun hides(userUuid: Uuid?, entityType: EntityType): Boolean =
-            entityType in cache().value?.get(key = userUuid?.toString().orEmpty()).orEmpty()
+        suspend fun observe(userUuid: Uuid): Flow<List<NotificationPreference>> = cache().map { it?.get(key = userUuid.toString()).orEmpty() }
     }
 
     /**

@@ -48,6 +48,33 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
         onNodeWithText(text = "Medium (20dp)").assertIsDisplayed()
     }
 
+    /** Verifies that the shape scale slider scales every default corner radius at once, reports the theme when released, and restores the defaults at a scale of 1. */
+    @Test
+    fun designShapesScaleEveryRadius() = runUITest {
+        val store = store { RecordingStore() }
+        setShowcase { DesignShapesScreen(sessionStore = sessionStore, store = store) }
+        waitForIdle()
+        onNodeWithText(text = "All shapes (100%)").assertIsDisplayed()
+
+        onNodeWithTag(testTag = "shape_scale").performSemanticsAction(key = SemanticsActions.SetProgress) { it(2f) }
+        waitForIdle()
+        mainClock.advanceTimeByFrame()
+
+        val doubled = CustomTheme(shapes = ShapeRole.entries.associate { it.name to it.radius.value * 2 })
+        assertEquals(expected = doubled, actual = ThemeCache.value)
+        assertEquals(expected = doubled, actual = store.savedTheme)
+        onNodeWithText(text = "All shapes (200%)").assertIsDisplayed()
+        onNodeWithText(text = "Medium (24dp)").assertIsDisplayed()
+
+        onNodeWithTag(testTag = "shape_scale").performSemanticsAction(key = SemanticsActions.SetProgress) { it(1f) }
+        waitForIdle()
+        mainClock.advanceTimeByFrame()
+
+        assertEquals(expected = CustomTheme(), actual = ThemeCache.value)
+        assertEquals(expected = CustomTheme(), actual = store.savedTheme)
+        onNodeWithText(text = "Medium (12dp)").assertIsDisplayed()
+    }
+
     /** Verifies that resetting a corner radius from the shape picker restores its default. */
     @Test
     fun designShapesResetRadius() = runUITest {

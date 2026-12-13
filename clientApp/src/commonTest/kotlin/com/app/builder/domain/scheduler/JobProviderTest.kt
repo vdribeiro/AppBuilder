@@ -43,6 +43,7 @@ class JobProviderTest: TestCase() {
         val jobs = listOf(
             guestJob(type = Job.Type.GET, entityType = EntityType.CLIENT_FLAG),
             guestJob(type = Job.Type.GET, entityType = EntityType.CLIENT_CONFIG),
+            guestJob(type = Job.Type.GET, entityType = EntityType.NOTIFICATION),
             guestJob(type = Job.Type.GET, entityType = EntityType.REGISTRY),
             guestJob(type = Job.Type.GET, entityType = EntityType.TRANSLATION),
             guestJob(type = Job.Type.GET, entityType = EntityType.USER),
@@ -69,6 +70,7 @@ class JobProviderTest: TestCase() {
             guestJob(type = Job.Type.GET, entityType = EntityType.BUILDING_USER, entityUuid = Uuid.random()),
             guestJob(type = Job.Type.GET, entityType = EntityType.EQUIPMENT_USER, entityUuid = Uuid.random()),
             guestJob(type = Job.Type.POST, entityType = EntityType.TRANSLATION),
+            guestJob(type = Job.Type.POST, entityType = EntityType.NOTIFICATION),
             guestJob(type = Job.Type.POST, entityType = EntityType.USER),
             guestJob(type = Job.Type.POST, entityType = EntityType.TASK),
             guestJob(type = Job.Type.POST, entityType = EntityType.TIME_PUNCH),
@@ -109,7 +111,7 @@ class JobProviderTest: TestCase() {
     @Test
     fun unhandledJobsAreNoOps() = runUnitTest {
         val jobs = listOf(
-            guestJob(type = Job.Type.GET, entityType = EntityType.NOTIFICATION),
+            guestJob(type = Job.Type.GET, entityType = EntityType.FILE),
             guestJob(type = Job.Type.GET, entityType = EntityType.REGISTRY, entityUuid = Uuid.random()),
             guestJob(type = Job.Type.POST, entityType = EntityType.REGISTRY),
             guestJob(type = Job.Type.POST, entityType = EntityType.ACCOUNT),

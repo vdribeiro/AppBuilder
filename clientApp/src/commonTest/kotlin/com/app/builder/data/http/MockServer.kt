@@ -10,6 +10,7 @@ import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Material
+import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.PushPayload
 import com.app.builder.domain.Registry
 import com.app.builder.domain.Task
@@ -37,6 +38,7 @@ import com.app.builder.domain.UserCredentials
  * @property buildingMaterials The rows of [URL.BuildingMaterials].
  * @property buildingUsers The rows of [URL.BuildingUsers].
  * @property equipmentUsers The rows of [URL.EquipmentUsers].
+ * @property notificationPreferences The rows of [URL.NotificationPreferences].
  */
 class MockServer {
     var logins: Map<UserCredentials, Authentication> = emptyMap()
@@ -56,4 +58,5 @@ class MockServer {
     var buildingMaterials: List<BuildingMaterial> = emptyList()
     var buildingUsers: List<BuildingUser> = emptyList()
     var equipmentUsers: List<EquipmentUser> = emptyList()
+    var notificationPreferences: List<NotificationPreference> = emptyList()
 }

@@ -63,6 +63,7 @@ class JobProvider(
         when (job.entityType) {
             EntityType.CLIENT_FLAG -> configRepository.executeSyncFeatureFlags(job = job)
             EntityType.CLIENT_CONFIG -> configRepository.executeSyncConfigs(job = job)
+            EntityType.NOTIFICATION -> notificationPreferenceRepository.executeSyncNotificationPreferences(job = job)
             EntityType.REGISTRY -> registryRepository.executeSyncRegistries(job = job)
             EntityType.TRANSLATION -> translationRepository.executeSyncTranslations(job = job)
             EntityType.DEVICE_LOCATION -> deviceLocationRepository.executeSyncDeviceLocations(job = job)
@@ -114,6 +115,7 @@ class JobProvider(
     private suspend fun handlePost(job: Job): JobResult = appGraph.getRepositories(job = job)?.run {
         when (job.entityType) {
             EntityType.TRANSLATION -> translationRepository.executeUpdateTranslation(job = job)
+            EntityType.NOTIFICATION -> notificationPreferenceRepository.executeUpsertNotificationPreference(job = job)
             EntityType.USER -> userRepository.executeUpsertUser(job = job)
             EntityType.TASK -> taskRepository.executeUpsertTask(job = job)
             EntityType.TIME_PUNCH -> timePunchRepository.executeUpsertTimePunch(job = job)

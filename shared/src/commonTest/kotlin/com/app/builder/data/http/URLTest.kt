@@ -24,6 +24,7 @@ class URLTest: TestCase() {
         assertEquals(expected = "/api/registry", actual = URL.Registries.path)
         assertEquals(expected = "/api/translations", actual = URL.Translations.path)
         assertEquals(expected = "/api/device-tokens", actual = URL.DeviceTokens.path)
+        assertEquals(expected = "/api/notification-preferences", actual = URL.NotificationPreferences.path)
         assertEquals(expected = "/api/broadcast/subscribe", actual = URL.BroadcastSubscribe.path)
         assertEquals(expected = "/api/broadcast", actual = URL.Broadcast.path)
         assertEquals(expected = "/api/tickets", actual = URL.Tickets.path)

@@ -48,6 +48,7 @@ class NavigationTest: TestCase() {
                 help = true,
                 easterEggs = true,
                 design = true,
+                showcase = true,
                 locationCapture = true,
                 deviceLocations = true,
                 nfc = true,
@@ -199,6 +200,7 @@ class NavigationTest: TestCase() {
             Screen.Configs,
             Screen.Home,
             Screen.DesignComponents,
+            Screen.DesignFeatures,
             Screen.DesignColors,
             Screen.DesignShapes,
             Screen.DesignTypography,
@@ -445,6 +447,7 @@ class NavigationTest: TestCase() {
             "navigation_design_shapes" to Screen.DesignShapes,
             "navigation_design_typography" to Screen.DesignTypography,
             "navigation_design_components" to Screen.DesignComponents,
+            "navigation_design_features" to Screen.DesignFeatures,
             "navigation_app" to authenticatedScreen,
         ).forEach { (text, screen) ->
             onNodeWithText(text = text).performClick()

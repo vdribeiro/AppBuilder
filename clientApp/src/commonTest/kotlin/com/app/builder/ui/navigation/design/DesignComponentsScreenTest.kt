@@ -32,7 +32,7 @@ class DesignComponentsScreenTest: DesignScreenTestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(design = true) }
+        ClientFlags.set { it.copy(design = true, showcase = true) }
     }
 
     /** Verifies that the design screens show the action bar and the design section of the navigation bar, with every design route and the app item. */
@@ -43,7 +43,7 @@ class DesignComponentsScreenTest: DesignScreenTestCase() {
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
-        listOf("navigation_app", "navigation_design_components", "navigation_design_colors", "navigation_design_shapes", "navigation_design_typography").forEach { text ->
+        listOf("navigation_app", "navigation_design_components", "navigation_design_features", "navigation_design_colors", "navigation_design_shapes", "navigation_design_typography").forEach { text ->
             onNode(matcher = hasText(text = text) and hasAnyAncestor(matcher = hasTestTag(testTag = "navigation_bar"))).assertIsDisplayed()
         }
         onNode(matcher = isSelected() and hasText(text = "navigation_design_components")).assertIsDisplayed()

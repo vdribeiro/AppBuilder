@@ -37,6 +37,9 @@ import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.gateway.material.MaterialGateway
 import com.app.builder.domain.gateway.material.MaterialRepository
 import com.app.builder.domain.gateway.material.MaterialUseCases
+import com.app.builder.domain.gateway.notificationpreference.NotificationPreferenceGateway
+import com.app.builder.domain.gateway.notificationpreference.NotificationPreferenceRepository
+import com.app.builder.domain.gateway.notificationpreference.NotificationPreferenceUseCases
 import com.app.builder.domain.gateway.push.PushGateway
 import com.app.builder.domain.gateway.push.PushUseCases
 import com.app.builder.domain.gateway.registry.RegistryGateway
@@ -108,6 +111,15 @@ class Gateways(
     )
     override val configUseCases: ConfigUseCases = configGateway
     override val configRepository: ConfigRepository = configGateway
+
+    private val notificationPreferenceGateway: NotificationPreferenceGateway = NotificationPreferenceGateway(
+        currentAccount = currentAccount,
+        database = database,
+        httpClient = httpClient,
+        scheduler = scheduler
+    )
+    override val notificationPreferenceUseCases: NotificationPreferenceUseCases = notificationPreferenceGateway
+    override val notificationPreferenceRepository: NotificationPreferenceRepository = notificationPreferenceGateway
 
     private val registryGateway: RegistryGateway = RegistryGateway(
         currentAccount = currentAccount,

@@ -553,6 +553,7 @@ Gate every new feature behind a flag, and give it the flag before its first scre
 **Design**
 
 1. Add `ui/feature/{feature}` with `{Feature}Item`, `{Feature}List` and `{Feature}Card`.
+2. Add `ui/showcase/feature/{feature}/{Feature}Showcase` and list it in `FeaturesShowcase`.
 
 **Client App**
 
@@ -702,15 +703,16 @@ The `design` module splits into:
 * **`core`**: building blocks with no knowledge of the app's domain, which could be lifted into an unrelated project unchanged.
 * **`component`**: composite components built from those blocks, which also know nothing about the app's domain.
 * **`feature`**: the UI of each domain entity, one package per entity. Each has an item wrapping the domain object, used by both its list and its card.
-* **`showcase`**: a catalog of every core component, color, shape and typography style, mirroring the `core` package one to one.
+* **`showcase`**: a catalog of every core component, color, shape and typography style, mirroring the `core` package one to one, and of each feature's UI, one showcase per feature.
 * **`data`**: the theme and translation caches the UI reads from.
 
 Apart from those caches, nothing in the module holds state or talks to a gateway: components take data and callbacks as parameters, which is why the whole module is previewable.
 
-The showcase is a section of the app rather than a separate target, so it runs on every platform. `ui/navigation/design` in `clientApp` hosts it as four screens, one per catalog, like any other screen.
+The showcase is a section of the app rather than a separate target, so it runs on every platform.
 
-* `DesignComponentsScreen`, `DesignColorsScreen`, `DesignShapesScreen` and `DesignTypographyScreen` each have their own `Screen.Design{Section}` key and handle only their own back action, which clears the stack to `Screen.Home`.
+* `DesignComponentsScreen`, `DesignFeaturesScreen`, `DesignColorsScreen`, `DesignShapesScreen` and `DesignTypographyScreen` each have their own `Screen.Design{Section}` key and handle only their own back action, which clears the stack to `Screen.Home`.
 * The colors and shapes screens share `DesignScreenStore`, which persists the customized theme.
+* The `design` client flag turns the whole section on and off; the components and features catalogs also need the `showcase` flag.
 * The screens show the design section of the app's navigation bar, whose `App` entry returns to the app's landing screen. Both directions use `NavOption.CLEAR`, like every navigation bar entry.
 
 The theme is configurable at runtime. `ThemeCache` holds a `CustomTheme`: a `ThemeMode` (`SYSTEM`, `LIGHT` or `DARK`) plus per-role color overrides for each scheme and per-role corner radius overrides, applied on top of the defaults by `Colors.kt` and `Shapes.kt`.

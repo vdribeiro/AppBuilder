@@ -25,6 +25,7 @@ import com.app.builder.domain.DeviceLocation
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Material
+import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.RegistrationForm
@@ -89,6 +90,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 path == URL.BuildingUsers.path -> respondMock(content = encode(value = mockServer.buildingUsers.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.EquipmentUsers) -> respondItem(request = request, rows = mockServer.equipmentUsers.map { it.copy(receivedAt = now()) }) { it.uuid }
                 path == URL.EquipmentUsers.path -> respondMock(content = encode(value = mockServer.equipmentUsers.map { it.copy(receivedAt = now()) }))
+                path == URL.NotificationPreferences.path -> respondMock(content = encode(value = mockServer.notificationPreferences))
                 else -> notFound(request = request)
             }
 
@@ -171,6 +173,11 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 URL.Push.path -> respondMock(content = encode(value = "sent"))
                 URL.Broadcast.path -> respondMock(content = encode(value = "sent"))
                 URL.BroadcastSubscribe.path -> respondMock(content = encode(value = "sent"))
+                URL.NotificationPreferences.path -> {
+                    val preference = request.decodeBody<NotificationPreference>() ?: return@TestEngine badRequest(request = request)
+                    respondMock(content = encode(value = preference))
+                }
+
                 URL.Tasks.path -> {
                     val task = request.decodeBody<Task>() ?: return@TestEngine badRequest(request = request)
                     respondMock(content = encode(value = task))
