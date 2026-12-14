@@ -7,6 +7,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.hardware.Hardware
@@ -172,5 +174,29 @@ class AppFileTest: TestCase() {
         assertTrue(actual = file.merge(userUuid = FakeData.user.uuid, preferences = listOf(laterTask)))
         assertTrue(actual = file.merge(userUuid = FakeData.user.uuid, preferences = listOf(task)))
         assertEquals(expected = setOf(laterTask, building), actual = file.observe(userUuid = FakeData.user.uuid).first().toSet())
+    }
+
+    /** Verifies that a list preferences file reads and writes the entry of whichever user its current user key supplies, without reading any other file. */
+    @Test
+    fun actionBarFileFollowsItsCurrentUserKey() = runUnitTest {
+        val user = MutableStateFlow(value = "first")
+        val currentUserKey = object: CurrentUserKey {
+            override val cachedKey: String get() = user.value
+            override suspend fun key(): Flow<String> = user
+        }
+        val file = ActionBarFile(path = "current_user_key_test", currentUserKey = currentUserKey)
+
+        assertTrue(actual = file.save { ActionBarFile.Data(search = "first search") })
+        assertEquals(expected = "first search", actual = file.cachedValue?.search)
+
+        user.value = "second"
+        assertNull(actual = file.cachedValue)
+        assertNull(actual = file.cache().first())
+        assertTrue(actual = file.save { ActionBarFile.Data(search = "second search") })
+        assertEquals(expected = "second search", actual = file.load()?.search)
+
+        user.value = "first"
+        assertEquals(expected = "first search", actual = file.cache().first()?.search)
+        file.file.reset()
     }
 }

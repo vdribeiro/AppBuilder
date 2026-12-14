@@ -39,7 +39,7 @@ object AppFile {
     /** Server configs. */
     val serverConfigs: ServerConfigsFile = register(file = ServerConfigsFile())
     /** The hardware each user switched off on this device. */
-    val hardwarePreferences: HardwarePreferencesFile = register(file = HardwarePreferencesFile())
+    val hardwarePreferences: HardwarePreferencesFile = register(file = HardwarePreferencesFile(currentUserKey = preferences))
     /** The notification preferences of each user. */
     val notificationPreferences: NotificationPreferencesFile = register(file = NotificationPreferencesFile())
     /** The best score of each mini-game. */
@@ -47,23 +47,23 @@ object AppFile {
     /** The muted mini-games. */
     val gameMutes: GameMutesFile = register(file = GameMutesFile())
     /** Translation preferences. */
-    val translationPreferences: ActionBarFile = register(file = ActionBarFile(path = "translation_preferences"))
+    val translationPreferences: ActionBarFile = register(file = ActionBarFile(path = "translation_preferences", currentUserKey = preferences))
     /** Registry preferences. */
-    val registryPreferences: ActionBarFile = register(file = ActionBarFile(path = "registry_preferences"))
+    val registryPreferences: ActionBarFile = register(file = ActionBarFile(path = "registry_preferences", currentUserKey = preferences))
     /** User preferences. */
-    val userPreferences: ActionBarFile = register(file = ActionBarFile(path = "user_preferences"))
+    val userPreferences: ActionBarFile = register(file = ActionBarFile(path = "user_preferences", currentUserKey = preferences))
     /** Time punch preferences. */
-    val timePunchPreferences: ActionBarFile = register(file = ActionBarFile(path = "time_punch_preferences"))
+    val timePunchPreferences: ActionBarFile = register(file = ActionBarFile(path = "time_punch_preferences", currentUserKey = preferences))
     /** Device location preferences. */
-    val deviceLocationPreferences: ActionBarFile = register(file = ActionBarFile(path = "device_location_preferences"))
+    val deviceLocationPreferences: ActionBarFile = register(file = ActionBarFile(path = "device_location_preferences", currentUserKey = preferences))
     /** Task preferences. */
-    val taskPreferences: ActionBarFile = register(file = ActionBarFile(path = "task_preferences"))
+    val taskPreferences: ActionBarFile = register(file = ActionBarFile(path = "task_preferences", currentUserKey = preferences))
     /** Building preferences. */
-    val buildingPreferences: ActionBarFile = register(file = ActionBarFile(path = "building_preferences"))
+    val buildingPreferences: ActionBarFile = register(file = ActionBarFile(path = "building_preferences", currentUserKey = preferences))
     /** Equipment preferences. */
-    val equipmentPreferences: ActionBarFile = register(file = ActionBarFile(path = "equipment_preferences"))
+    val equipmentPreferences: ActionBarFile = register(file = ActionBarFile(path = "equipment_preferences", currentUserKey = preferences))
     /** Material preferences. */
-    val materialPreferences: ActionBarFile = register(file = ActionBarFile(path = "material_preferences"))
+    val materialPreferences: ActionBarFile = register(file = ActionBarFile(path = "material_preferences", currentUserKey = preferences))
 
     /**
      * Registers a file in [all].
