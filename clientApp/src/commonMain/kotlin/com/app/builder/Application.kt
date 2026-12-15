@@ -277,18 +277,15 @@ object Application {
             Telemetry.info(tag = TAG, message = "Platform: $platform")
             Telemetry.info(tag = TAG, message = "Setting app path: $appDataPath")
             Telemetry.info(tag = TAG, message = logFiles())
-            Telemetry.info(tag = TAG, message = "Loading theme")
-            val customTheme = AppFile.theme.load() ?: CustomTheme()
+            Telemetry.info(tag = TAG, message = "Loading files")
+            files.forEach { it.load() }
+            Telemetry.info(tag = TAG, message = "Setting theme")
+            val customTheme = AppFile.theme.cacheFlow.value ?: CustomTheme()
             ThemeCache.set { customTheme }
-            Telemetry.info(tag = TAG, message = "Loading language")
-            val language = CoreFile.device.load().orEmpty()[DeviceFile.Key.LANGUAGE]
+            Telemetry.info(tag = TAG, message = "Setting language")
+            val language = CoreFile.device.cacheFlow.value.orEmpty()[DeviceFile.Key.LANGUAGE]
             Language.set { language }
-            Telemetry.info(tag = TAG, message = "Loading current user")
-            AppFile.preferences.load()
-            Telemetry.info(tag = TAG, message = "Loading list filters")
-            AppFile.actionBarFiles.forEach { it.load() }
-            Telemetry.info(tag = TAG, message = "Loading disabled hardware")
-            AppFile.hardwarePreferences.load()
+            Telemetry.info(tag = TAG, message = "Setting disabled hardware")
             AppFile.hardwarePreferences.disabled()
                 .onEach { disabled -> DisabledHardware.set { disabled } }
                 .stateIn(scope = this)
