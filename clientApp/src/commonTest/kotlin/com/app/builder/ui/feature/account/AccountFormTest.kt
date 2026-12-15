@@ -97,4 +97,13 @@ class AccountFormTest: TestCase() {
         assertEquals(expected = permissions, actual = permissions.withPermission(permission = PermissionItem(id = "UNKNOWN", read = true, write = true)))
         assertEquals(expected = permissions, actual = permissions.withPermission(permission = PermissionItem(id = "", read = false, write = false)))
     }
+
+    /** Verifies that an account form prints without its password. */
+    @Test
+    fun toStringMasksThePassword() = runUnitTest {
+        val form = AccountForm(username = "jane", password = "secret_password")
+
+        assertFalse(actual = form.toString().contains(other = "secret_password"))
+        assertTrue(actual = form.toString().contains(other = "jane"))
+    }
 }

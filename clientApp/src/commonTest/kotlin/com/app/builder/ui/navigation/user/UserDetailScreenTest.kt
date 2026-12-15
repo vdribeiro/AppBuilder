@@ -613,4 +613,10 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
         onNodeWithText(text = FakeData.user.uuid.toString()).assertDoesNotExist()
     }
+
+    /** Verifies that the action changing the account password prints without the password. */
+    @Test
+    fun changeAccountPasswordMasksThePassword() = runUnitTest {
+        assertFalse(actual = UserDetailScreenAction.ChangeAccountPassword(password = "secret_password").toString().contains(other = "secret_password"))
+    }
 }

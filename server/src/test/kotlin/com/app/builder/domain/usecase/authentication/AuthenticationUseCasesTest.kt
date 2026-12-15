@@ -2,6 +2,8 @@ package com.app.builder.domain.usecase.authentication
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.time.Duration.Companion.milliseconds
@@ -23,6 +25,7 @@ import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.getAccess
@@ -414,5 +417,93 @@ class AuthenticationUseCasesTest: TestCase() {
         val payload = createVerifier().verify(bearer.accessToken)
         assertEquals(expected = FakeData.user.uuid.toString(), actual = payload.subject)
         assertEquals(expected = UserAccess(permissions = updatedAccount.permissions, deletedAt = updatedAccount.deletedAt), actual = payload.getAccess())
+    }
+
+    /** Verifies that a reset ends every session of the account and clears the lock of its username, and that its temporary password opens no session but asks for its replacement. */
+    @Test
+    fun resetPasswordEndsSessionsAndAsksForAChange() = runServerTest {
+        ServerConfigs.set { it.copy(maxLoginAttempts = 3, loginLockDuration = 60_000L) }
+        val authenticationUseCases = dependency.get().useCases.authenticationUseCases
+        val form = FakeData.registrationForm(username = "reset_user", permissions = emptyMap())
+        val session = seedUser(registrationForm = form)
+        val wrong = UserCredentials(username = form.account.username, password = "wrong_password")
+        repeat(times = 3) { authenticationUseCases.login(credentials = wrong) }
+        assertEquals(expected = LoginOutcome.Locked, actual = authenticationUseCases.login(credentials = form.credentials))
+
+        val reset = assertIs<PasswordResetOutcome.Success>(value = authenticationUseCases.resetPassword(userUuid = form.user.uuid))
+        assertEquals(expected = form.user.uuid, actual = reset.userUuid)
+        assertTrue(actual = reset.temporaryPassword.length >= maxOf(12, ServerConfigs.value.minPasswordLength))
+        assertTrue(actual = reset.temporaryPassword.none { it in "0Oo1IlL" })
+        assertFalse(actual = reset.toString().contains(other = reset.temporaryPassword))
+
+        assertEquals(expected = Outcome.Rejected, actual = authenticationUseCases.refreshTokens(refreshToken = session.bearer.refreshToken))
+        assertEquals(expected = LoginOutcome.Rejected, actual = authenticationUseCases.login(credentials = form.credentials))
+        assertEquals(expected = LoginOutcome.PasswordChangeRequired, actual = authenticationUseCases.login(credentials = UserCredentials(username = form.credentials.username, password = reset.temporaryPassword)))
+        assertEquals(expected = 0L, actual = database.get().safeTransaction { UserSessionTable.selectAll().where { UserSessionTable.userUuid eq form.user.uuid }.count() }.getOrThrow())
+    }
+
+    /** Verifies that resetting the password of a user without an account is not found. */
+    @Test
+    fun resetPasswordWithoutAccount() = runServerTest {
+        assertEquals(expected = PasswordResetOutcome.NotFound, actual = dependency.get().useCases.authenticationUseCases.resetPassword(userUuid = uuid()))
+    }
+
+    /** Verifies that replacing the temporary password logs in with the new one only, and that it cannot be replaced twice. */
+    @Test
+    fun changeTemporaryPassword() = runServerTest {
+        val authenticationUseCases = dependency.get().useCases.authenticationUseCases
+        val form = FakeData.registrationForm(username = "temporary_user", permissions = emptyMap())
+        seedUser(registrationForm = form)
+        val temporaryPassword = assertIs<PasswordResetOutcome.Success>(value = authenticationUseCases.resetPassword(userUuid = form.user.uuid)).temporaryPassword
+        val change = TemporaryPasswordChange(username = form.account.username, temporaryPassword = temporaryPassword, newPassword = "a_new_password")
+
+        assertEquals(expected = TemporaryPasswordChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changeTemporaryPassword(temporaryPasswordChange = change))
+        assertIs<LoginOutcome.Success>(value = authenticationUseCases.login(credentials = UserCredentials(username = form.credentials.username, password = "a_new_password")))
+        assertEquals(expected = LoginOutcome.Rejected, actual = authenticationUseCases.login(credentials = UserCredentials(username = form.credentials.username, password = temporaryPassword)))
+        assertEquals(expected = TemporaryPasswordChangeOutcome.Rejected, actual = authenticationUseCases.changeTemporaryPassword(temporaryPasswordChange = change.copy(temporaryPassword = "a_new_password", newPassword = "another_password")))
+        assertFalse(actual = change.toString().contains(other = temporaryPassword))
+    }
+
+    /** Verifies that a temporary password is refused once expired, both to log in and to be replaced. */
+    @Test
+    fun expiredTemporaryPasswordIsRejected() = runServerTest {
+        ServerConfigs.set { it.copy(temporaryPasswordValidity = -1_000L) }
+        val authenticationUseCases = dependency.get().useCases.authenticationUseCases
+        val form = FakeData.registrationForm(username = "expired_temporary_user", permissions = emptyMap())
+        seedUser(registrationForm = form)
+        val temporaryPassword = assertIs<PasswordResetOutcome.Success>(value = authenticationUseCases.resetPassword(userUuid = form.user.uuid)).temporaryPassword
+
+        assertEquals(expected = LoginOutcome.Rejected, actual = authenticationUseCases.login(credentials = UserCredentials(username = form.credentials.username, password = temporaryPassword)))
+        val change = TemporaryPasswordChange(username = form.account.username, temporaryPassword = temporaryPassword, newPassword = "a_new_password")
+        assertEquals(expected = TemporaryPasswordChangeOutcome.Rejected, actual = authenticationUseCases.changeTemporaryPassword(temporaryPasswordChange = change))
+    }
+
+    /** Verifies that replacing a temporary password refuses an invalid new password, a wrong temporary password counted as a failed login, a password that is not temporary, a disabled account and a locked username. */
+    @Test
+    fun changeTemporaryPasswordFailures() = runServerTest {
+        ServerConfigs.set { it.copy(maxLoginAttempts = 3, loginLockDuration = 60_000L) }
+        val useCases = dependency.get().useCases
+        val authenticationUseCases = useCases.authenticationUseCases
+        val form = FakeData.registrationForm(username = "temporary_failures_user", permissions = emptyMap())
+        seedUser(registrationForm = form)
+
+        val notTemporary = TemporaryPasswordChange(username = form.account.username, temporaryPassword = form.password, newPassword = "a_new_password")
+        assertEquals(expected = TemporaryPasswordChangeOutcome.Rejected, actual = authenticationUseCases.changeTemporaryPassword(temporaryPasswordChange = notTemporary))
+
+        val temporaryPassword = assertIs<PasswordResetOutcome.Success>(value = authenticationUseCases.resetPassword(userUuid = form.user.uuid)).temporaryPassword
+        val change = TemporaryPasswordChange(username = form.account.username, temporaryPassword = temporaryPassword, newPassword = "a_new_password")
+        assertEquals(
+            expected = TemporaryPasswordChangeOutcome.InvalidPassword(failure = PasswordFailure.TooShort(minLength = ServerConfigs.value.minPasswordLength)),
+            actual = authenticationUseCases.changeTemporaryPassword(temporaryPasswordChange = change.copy(newPassword = "short"))
+        )
+
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = form.account.copy(deletedAt = now(), modifiedAt = now())))
+        assertEquals(expected = TemporaryPasswordChangeOutcome.Disabled, actual = authenticationUseCases.changeTemporaryPassword(temporaryPasswordChange = change))
+
+        repeat(times = 3) {
+            assertEquals(expected = TemporaryPasswordChangeOutcome.Rejected, actual = authenticationUseCases.changeTemporaryPassword(temporaryPasswordChange = change.copy(temporaryPassword = "wrong_password")))
+        }
+        assertEquals(expected = TemporaryPasswordChangeOutcome.Locked, actual = authenticationUseCases.changeTemporaryPassword(temporaryPasswordChange = change))
+        assertEquals(expected = LoginOutcome.Locked, actual = authenticationUseCases.login(credentials = UserCredentials(username = form.credentials.username, password = temporaryPassword)))
     }
 }

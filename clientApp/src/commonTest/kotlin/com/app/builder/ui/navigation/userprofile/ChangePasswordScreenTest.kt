@@ -144,4 +144,17 @@ class ChangePasswordScreenTest: TestCase() {
         waitForIdle()
         assertEquals(expected = listOf(Screen.UserProfile), actual = router.backStack.toList())
     }
+
+    /** Verifies that the change password state and the password actions print without any password. */
+    @Test
+    fun toStringMasksThePasswords() = runUnitTest {
+        val printed = listOf(
+            ChangePasswordScreenState(currentPassword = "secret_1", newPassword = "secret_2", confirmPassword = "secret_3").toString(),
+            ChangePasswordScreenAction.UpdateCurrentPassword(password = "secret_1").toString(),
+            ChangePasswordScreenAction.UpdateNewPassword(password = "secret_2").toString(),
+            ChangePasswordScreenAction.UpdateConfirmPassword(password = "secret_3").toString(),
+        )
+
+        printed.forEach { text -> assertFalse(actual = text.contains(other = "secret_"), message = text) }
+    }
 }

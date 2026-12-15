@@ -16,6 +16,8 @@ object UserAccountTable: PagedTable(name = "user_account") {
     val username = text(name = "username").uniqueIndex()
     /** The hashed password used to authenticate the account. */
     val passwordHash = text(name = "password_hash")
+    /** The timestamp after which the temporary password set by a password reset stops working, or null while the password was chosen by the user. */
+    val temporaryPasswordExpiresAt = timestamp(name = "temporary_password_expires_at").nullable()
     /** The permissions granted to this account, stored as JSON-encoded text and keyed by entity type. */
     val permissions = text(name = "permissions")
 

@@ -25,6 +25,7 @@ import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.notification.getEntityNotifications
@@ -228,6 +229,54 @@ class AuthenticationTest: TestCase() {
             expected = HttpStatusCode.OK,
             actual = client.post(request = HttpRequest(url = URL.Login), body = UserCredentials(username = form.account.username, password = passwordChange.newPassword)).status
         )
+    }
+
+    /** Verifies that a user with account write permission resets another user's password, receiving the temporary password, which asks for its replacement at login, and that the replaced password logs in. */
+    @Test
+    fun resetAndSetPassword() = runServerTest {
+        installRouting()
+        val client = createClient(token = null)
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = adminClient.post(request = HttpRequest(url = URL.ResetPassword), body = "not a uuid").status)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = adminClient.post(request = HttpRequest(url = URL.ResetPassword), body = uuid().toString()).status)
+
+        val reset = adminClient.post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.user.uuid.toString())
+        assertEquals(expected = HttpStatusCode.OK, actual = reset.status)
+        val temporaryPassword = reset.bodyAsText()
+
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.RefreshTokens), body = bearerToken.refreshToken).status)
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Login), body = FakeData.credentials).status)
+        val temporaryCredentials = UserCredentials(username = FakeData.credentials.username, password = temporaryPassword)
+        assertEquals(expected = HttpStatusCode.Conflict, actual = client.post(request = HttpRequest(url = URL.Login), body = temporaryCredentials).status)
+
+        val change = TemporaryPasswordChange(username = FakeData.credentials.username, temporaryPassword = temporaryPassword, newPassword = "a_new_password")
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.SetPassword), body = "No change").status)
+        val refused = client.post(request = HttpRequest(url = URL.SetPassword), body = change.copy(newPassword = "short"))
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = refused.status)
+        assertEquals(expected = PasswordFailure.TooShort(minLength = ServerConfigs.value.minPasswordLength), actual = refused.body<PasswordFailure>().unstamped())
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.SetPassword), body = change.copy(temporaryPassword = "wrong_password")).status)
+
+        val set = client.post(request = HttpRequest(url = URL.SetPassword), body = change)
+        assertEquals(expected = HttpStatusCode.OK, actual = set.status)
+        assertEquals(expected = FakeData.user.uuid, actual = set.body<Uuid>().unstamped())
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Login), body = UserCredentials(username = FakeData.credentials.username, password = change.newPassword)).status)
+    }
+
+    /** Verifies that resetting a password needs account write permission, and is refused on the own account and on the super user even with it. */
+    @Test
+    fun resetPasswordRefusals() = runServerTest {
+        installRouting()
+
+        // FakeData.account only has ACCOUNT -> READ.
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = bearerToken.accessToken).post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.adminUser.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.user.uuid.toString()).status)
+
+        val accountWriter = seedUser(registrationForm = FakeData.registrationForm(username = "account_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
+        val writerClient = createClient(token = accountWriter.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = writerClient.post(request = HttpRequest(url = URL.ResetPassword), body = accountWriter.user.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = writerClient.post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.adminUser.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.user.uuid.toString()).status)
     }
 
     /** Verifies that registering requires authentication. */

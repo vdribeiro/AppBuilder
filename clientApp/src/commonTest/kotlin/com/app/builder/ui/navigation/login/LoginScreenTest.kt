@@ -190,4 +190,19 @@ class LoginScreenTest: TestCase() {
         store.send(action = LoginScreenAction.Submit)
         store.stateFlow.first { !it.loading && it.message == "login_no_connection" }
     }
+
+    /** Verifies that the login state and the password actions print without any password. */
+    @Test
+    fun toStringMasksThePasswords() = runUnitTest {
+        val state = LoginScreenState(username = "jane", password = "secret_1", passwordChangeRequired = true, newPassword = "secret_2", confirmPassword = "secret_3")
+        val printed = listOf(
+            state.toString(),
+            LoginScreenAction.UpdatePassword(password = "secret_1").toString(),
+            LoginScreenAction.UpdateNewPassword(newPassword = "secret_2").toString(),
+            LoginScreenAction.UpdateConfirmPassword(confirmPassword = "secret_3").toString(),
+        )
+
+        printed.forEach { text -> assertFalse(actual = text.contains(other = "secret_"), message = text) }
+        assertTrue(actual = state.toString().contains(other = "jane"))
+    }
 }

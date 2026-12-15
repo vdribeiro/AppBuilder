@@ -50,6 +50,10 @@ sealed class URL(val path: String) {
     data object RefreshTokens: URL(path = "/api/refresh-tokens")
     /** Endpoint to change the password of the account a session belongs to. */
     data object ChangePassword: URL(path = "/api/change-password")
+    /** Endpoint to replace the password of another user's account with a temporary one. */
+    data object ResetPassword: URL(path = "/api/reset-password")
+    /** Endpoint to replace a temporary password with one chosen by the user, without a session. */
+    data object SetPassword: URL(path = "/api/set-password")
     /** Endpoint for accounts. */
     data object Accounts: URL(path = "/api/accounts")
     /** Endpoint for users. */
