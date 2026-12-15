@@ -81,6 +81,7 @@ class PayloadManager(
                     if (!payload.silent) payload.show()
                     sync(payload = payload)
                 }
+
                 is PushPayload.Translations -> appGraph.getRepositories(payload = payload).translationRepository.syncTranslations()
                 is PushPayload.Sync -> sync(payload = payload)
                 is PushPayload.Reset -> Application.reset()

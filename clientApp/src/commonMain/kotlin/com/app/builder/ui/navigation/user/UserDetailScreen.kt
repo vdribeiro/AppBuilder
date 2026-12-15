@@ -34,10 +34,10 @@ import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.link.toLinkItem
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.feature.account.AccountDialog
 import com.app.builder.ui.feature.account.AccountForm
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.account.toPermissionItems
 import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.feature.building.BuildingLinkPicker

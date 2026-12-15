@@ -9,9 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.resource.ImageResource
 import com.app.builder.domain.Account
-import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
@@ -27,8 +27,8 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.StoreFilters
 import com.app.builder.ui.component.filters.StoreFiltersButton
 import com.app.builder.ui.component.image.toImage
-import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.core.image.Image
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store

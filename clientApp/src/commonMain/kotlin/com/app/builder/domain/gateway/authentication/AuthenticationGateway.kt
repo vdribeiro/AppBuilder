@@ -36,9 +36,9 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.plugin.UnauthorizedException
 import com.app.builder.data.http.plugin.UnsuccessfulStatusException
 import com.app.builder.data.http.post
+import com.app.builder.data.serializer.decode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.PreferencesFile
-import com.app.builder.data.serializer.decode
 import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
@@ -179,7 +179,8 @@ class AuthenticationGateway(
             body = TemporaryPasswordChange(
                 username = credentials.username,
                 temporaryPassword = credentials.password,
-                newPassword = newPassword)
+                newPassword = newPassword
+            )
         )) {
             is HttpResult.Error -> {
                 Telemetry.error(tag = TAG, message = "Unable to replace the temporary password", throwable = result.error)

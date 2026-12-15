@@ -89,6 +89,7 @@ private fun LoginResult.toMessage(): Pair<String?, ImmutableList<String>> = when
         PasswordFailure.TooLong -> "password_too_long" to persistentListOf()
         is PasswordFailure.WrongPassword -> "login_wrong_credentials" to persistentListOf()
     }
+
     LoginResult.TooManyAttempts -> "login_too_many_attempts" to persistentListOf()
     LoginResult.NoConnection -> "login_no_connection" to persistentListOf()
     LoginResult.Failed -> "login_failed" to persistentListOf()

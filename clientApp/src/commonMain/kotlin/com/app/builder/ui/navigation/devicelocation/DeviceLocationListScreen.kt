@@ -22,13 +22,13 @@ import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.core.button.Fab
 import com.app.builder.ui.core.button.FloatingActionButtonPadding
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.overlay.Tooltip
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
+import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.devicelocation.DeviceLocationItem
 import com.app.builder.ui.feature.devicelocation.DeviceLocationList
 import com.app.builder.ui.getTranslation
