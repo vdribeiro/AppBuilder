@@ -56,7 +56,14 @@ sealed interface UserDetailScreenAction {
      *
      * @param password The new password value.
      */
-    data class ChangeAccountPassword(val password: String): UserDetailScreenAction
+    data class ChangeAccountPassword(val password: String): UserDetailScreenAction {
+        /**
+         * Returns a string representation of the action with the password masked.
+         *
+         * @return A sanitized string excluding the raw password value.
+         */
+        override fun toString(): String = "ChangeAccountPassword(password=********)"
+    }
     /**
      * Updates the permission granted to a single entity in the account dialog.
      *

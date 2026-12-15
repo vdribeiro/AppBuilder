@@ -18,7 +18,14 @@ data class AccountForm(
     val username: String = "",
     val password: String = "",
     val permissions: Map<PermissionType, Permission> = emptyMap(),
-)
+) {
+    /**
+     * Returns a string representation of the form with the password masked.
+     *
+     * @return A sanitized string excluding the raw password value.
+     */
+    override fun toString(): String = "AccountForm(username=$username, password=********, permissions=$permissions)"
+}
 
 /**
  * Converts these permissions into one permission item per [PermissionType].

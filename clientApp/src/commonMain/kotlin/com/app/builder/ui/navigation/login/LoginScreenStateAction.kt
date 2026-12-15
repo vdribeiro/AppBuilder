@@ -16,19 +16,40 @@ sealed interface LoginScreenAction {
      *
      * @param password The new password value.
      */
-    data class UpdatePassword(val password: String): LoginScreenAction
+    data class UpdatePassword(val password: String): LoginScreenAction {
+        /**
+         * Returns a string representation of the action with the password masked.
+         *
+         * @return A sanitized string excluding the raw password value.
+         */
+        override fun toString(): String = "UpdatePassword(password=********)"
+    }
     /**
      * Updates the new password input field, shown while the password is a temporary one.
      *
      * @param newPassword The new password value.
      */
-    data class UpdateNewPassword(val newPassword: String): LoginScreenAction
+    data class UpdateNewPassword(val newPassword: String): LoginScreenAction {
+        /**
+         * Returns a string representation of the action with the password masked.
+         *
+         * @return A sanitized string excluding the raw password value.
+         */
+        override fun toString(): String = "UpdateNewPassword(newPassword=********)"
+    }
     /**
      * Updates the confirmation of the new password, shown while the password is a temporary one.
      *
      * @param confirmPassword The new confirmation value.
      */
-    data class UpdateConfirmPassword(val confirmPassword: String): LoginScreenAction
+    data class UpdateConfirmPassword(val confirmPassword: String): LoginScreenAction {
+        /**
+         * Returns a string representation of the action with the password masked.
+         *
+         * @return A sanitized string excluding the raw password value.
+         */
+        override fun toString(): String = "UpdateConfirmPassword(confirmPassword=********)"
+    }
     /** Triggers the login submission process, replacing the temporary password first while one has to be replaced. */
     data object Submit: LoginScreenAction
     /** Dismisses the message currently shown to the user. */
@@ -56,4 +77,12 @@ data class LoginScreenState(
     val confirmPassword: String = "",
     val message: String? = null,
     val messageArgs: ImmutableList<String> = persistentListOf(),
-)
+) {
+    /**
+     * Returns a string representation of the state with the passwords masked.
+     *
+     * @return A sanitized string excluding the raw password values.
+     */
+    override fun toString(): String =
+        "LoginScreenState(loading=$loading, username=$username, password=********, passwordChangeRequired=$passwordChangeRequired, newPassword=********, confirmPassword=********, message=$message, messageArgs=$messageArgs)"
+}

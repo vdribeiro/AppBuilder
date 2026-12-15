@@ -23,7 +23,7 @@ import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 
 /**
- * A login form.
+ * A login form. While [passwordChangeRequired], it also asks for a new password and its confirmation, and the submit button sets the new password.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param loading Whether the login is currently loading.
@@ -31,6 +31,11 @@ import com.app.builder.ui.getTranslation
  * @param onUsernameValueChange Callback invoked with the edited username when the user makes a change.
  * @param password The current password.
  * @param onPasswordValueChange Callback invoked with the edited password when the user makes a change.
+ * @param passwordChangeRequired Whether the password is a temporary one that has to be replaced, which shows the new password fields.
+ * @param newPassword The new password.
+ * @param onNewPasswordValueChange Callback invoked with the edited new password when the user makes a change.
+ * @param confirmPassword The confirmation of the new password, in an error state while it is filled and differs from [newPassword].
+ * @param onConfirmPasswordValueChange Callback invoked with the edited confirmation when the user makes a change.
  * @param onSubmit Callback invoked when the user submits the form.
  */
 @Composable
@@ -41,6 +46,11 @@ fun Login(
     onUsernameValueChange: (String) -> Unit = {},
     password: String = "",
     onPasswordValueChange: (String) -> Unit = {},
+    passwordChangeRequired: Boolean = false,
+    newPassword: String = "",
+    onNewPasswordValueChange: (String) -> Unit = {},
+    confirmPassword: String = "",
+    onConfirmPasswordValueChange: (String) -> Unit = {},
     onSubmit: () -> Unit = {},
 ) {
     val typography = LocalTypography.current
@@ -78,7 +88,7 @@ fun Login(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                text = getTranslation(key = "login_password"),
+                text = getTranslation(key = if (passwordChangeRequired) "login_temporary_password" else "login_password"),
                 style = typography.labelMedium
             )
             TextField(
@@ -91,6 +101,35 @@ fun Login(
             )
         }
 
+        if (passwordChangeRequired) {
+            Text(
+                modifier = Modifier
+                    .testTag(tag = "password_change_required")
+                    .padding(horizontal = 16.dp),
+                text = getTranslation(key = "login_password_change_required"),
+                style = typography.bodyMedium
+            )
+            TextField(
+                modifier = Modifier.testTag(tag = "new_password"),
+                value = newPassword,
+                editing = true,
+                keyboardType = KeyboardType.Password,
+                enabled = !loading,
+                onValueChange = onNewPasswordValueChange,
+                label = "change_password_new",
+            )
+            TextField(
+                modifier = Modifier.testTag(tag = "confirm_password"),
+                value = confirmPassword,
+                editing = true,
+                keyboardType = KeyboardType.Password,
+                enabled = !loading,
+                onValueChange = onConfirmPasswordValueChange,
+                label = "change_password_confirm",
+                isError = confirmPassword.isNotEmpty() && confirmPassword != newPassword,
+            )
+        }
+
         Spacer(modifier = Modifier.height(height = 16.dp))
 
         // Submit Button
@@ -99,9 +138,9 @@ fun Login(
                 .testTag(tag = "login")
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            text = getTranslation(key = "login_submit"),
+            text = getTranslation(key = if (passwordChangeRequired) "login_set_password" else "login_submit"),
             loading = loading,
-            enabled = !loading && username.isNotBlank() && password.isNotBlank(),
+            enabled = !loading && username.isNotBlank() && password.isNotBlank() && (!passwordChangeRequired || (newPassword.isNotBlank() && confirmPassword == newPassword)),
             onClick = { onSubmit() }
         )
     }
@@ -122,5 +161,29 @@ private fun LoginPreview() = Preview {
         loading = true,
         username = "test@example.com",
         password = "password123"
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun LoginPasswordChangeRequiredPreview() = Preview {
+    InjectTranslations(
+        translations = mapOf(
+            "login_app_name" to "App Builder",
+            "login_username" to "Username",
+            "login_temporary_password" to "Temporary password",
+            "login_password_change_required" to "Your password was reset. Choose a new password to log in.",
+            "change_password_new" to "New Password",
+            "change_password_confirm" to "Confirm Password",
+            "login_set_password" to "Set password and log in"
+        )
+    )
+    Login(
+        loading = false,
+        username = "jane",
+        password = "Kx7mPq2RtV9a",
+        passwordChangeRequired = true,
+        newPassword = "a new password",
+        confirmPassword = "a new passw"
     )
 }
