@@ -6,8 +6,8 @@ import com.app.builder.core.flow.StateHolder
 /** Centralized config container to change system capabilities dynamically. */
 @Serializable
 data class ClientConfigs(
-    /** Maximum width that determines if a screen is split. */
-    val splitScreenMaximumWidth: Int,
+    /** Minimum window width in dp from which a list and its detail are shown side by side. */
+    val splitScreenMinimumWidth: Int,
     /** Default fraction of split-screen width given to the end pane versus the start pane from 1 to 99 percent. */
     val splitPaneRatio: Int,
     /** Time in milliseconds an inline edit must stay unchanged before it is saved. */
@@ -58,7 +58,7 @@ data class ClientConfigs(
     /** Holds the client configs. */
     companion object: StateHolder<ClientConfigs>(
         initialValue = ClientConfigs(
-            splitScreenMaximumWidth = 600,
+            splitScreenMinimumWidth = 600,
             splitPaneRatio = 60,
             inputDebounceMillis = 2_000L,
             httpConnectTimeoutMillis = 20_000L,

@@ -29,7 +29,7 @@ fun AppTheme(
 ) = BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     RegisterImageLoader()
     val configs by ClientConfigs.flow.collectAsState()
-    val splitScreen = maxWidth >= configs.splitScreenMaximumWidth.dp
+    val splitScreen = maxWidth >= configs.splitScreenMinimumWidth.dp
     val windowSize = DpSize(width = maxWidth, height = maxHeight)
     val translationMap = getTranslationState()
     val colorScheme = getColorScheme()

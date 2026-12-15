@@ -5015,7 +5015,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
       "entityUuid": null,
       "entityType": "CLIENT_CONFIG",
-      "payload": "{\"splitScreenMaximumWidth\":600,\"splitPaneRatio\":60,\"inputDebounceMillis\":2000,\"httpConnectTimeoutMillis\":20000,\"httpSocketTimeoutMillis\":50000,\"httpRequestTimeoutMillis\":120000,\"clockDriftTolerance\":60000,\"clockProbeInterval\":30000,\"schedulerMaxAttempts\":5,\"schedulerRetryDelay\":5000,\"schedulerMaxRetryDelay\":30000,\"schedulerSyncTolerance\":15000,\"syncOverlapMillis\":60000,\"maxHandledPayloads\":500,\"broadcastRetryDelay\":2000,\"broadcastMaxRetryDelay\":30000,\"pushPingInterval\":30000,\"pushRetryDelay\":2000,\"pushMaxRetryDelay\":30000,\"batchSize\":900,\"locationDisplacementMeters\":10.0,\"locationIntervalMillis\":60000,\"locationQueryTimeoutMillis\":2000,\"workingHoursMaxShiftHours\":8}"
+      "payload": "{\"splitScreenMinimumWidth\":600,\"splitPaneRatio\":60,\"inputDebounceMillis\":2000,\"httpConnectTimeoutMillis\":20000,\"httpSocketTimeoutMillis\":50000,\"httpRequestTimeoutMillis\":120000,\"clockDriftTolerance\":60000,\"clockProbeInterval\":30000,\"schedulerMaxAttempts\":5,\"schedulerRetryDelay\":5000,\"schedulerMaxRetryDelay\":30000,\"schedulerSyncTolerance\":15000,\"syncOverlapMillis\":60000,\"maxHandledPayloads\":500,\"broadcastRetryDelay\":2000,\"broadcastMaxRetryDelay\":30000,\"pushPingInterval\":30000,\"pushRetryDelay\":2000,\"pushMaxRetryDelay\":30000,\"batchSize\":900,\"locationDisplacementMeters\":10.0,\"locationIntervalMillis\":60000,\"locationQueryTimeoutMillis\":2000,\"workingHoursMaxShiftHours\":8}"
     },
     {
       "requestUuid": "5eed0000-0000-4000-8000-000600000128",

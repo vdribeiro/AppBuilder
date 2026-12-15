@@ -64,7 +64,7 @@ enum class ConfigGroup(val translationKey: String) {
 
         /** The topics of the client configs, by name. */
         private val clientConfigs: Map<String, ConfigGroup> = groups(
-            SCREENS to listOf("splitScreenMaximumWidth", "splitPaneRatio", "inputDebounceMillis"),
+            SCREENS to listOf("splitScreenMinimumWidth", "splitPaneRatio", "inputDebounceMillis"),
             NETWORK to listOf("httpConnectTimeoutMillis", "httpSocketTimeoutMillis", "httpRequestTimeoutMillis", "schedulerMaxAttempts", "schedulerRetryDelay", "schedulerMaxRetryDelay", "schedulerSyncTolerance", "syncOverlapMillis", "batchSize"),
             CLOCK to listOf("clockDriftTolerance", "clockProbeInterval"),
             PUSH to listOf("maxHandledPayloads", "broadcastRetryDelay", "broadcastMaxRetryDelay", "pushPingInterval", "pushRetryDelay", "pushMaxRetryDelay"),
