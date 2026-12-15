@@ -28,6 +28,7 @@ import com.app.builder.domain.Material
 import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.Task
 import com.app.builder.domain.TimePunch
@@ -112,6 +113,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                     val authentication = mockServer.logins[credentials]
                     when {
                         authentication != null -> respondMock(content = encode(value = authentication))
+                        credentials.password == TEMPORARY_PASSWORD -> respondMock(status = HttpStatusCode.Conflict)
                         credentials.username == DISABLED_USERNAME -> respondMock(status = HttpStatusCode.Forbidden)
                         credentials.username == RATE_LIMITED_USERNAME -> respondMock(status = HttpStatusCode.TooManyRequests)
                         credentials.username == FAILING_USERNAME -> respondMock(status = HttpStatusCode.InternalServerError)
@@ -142,6 +144,22 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                     when (authentication) {
                         null -> badRequest(request = request)
                         else -> respondMock(content = encode(value = authentication.user.uuid.toString()))
+                    }
+                }
+
+                URL.ResetPassword.path -> {
+                    request.decodeBody<String>() ?: return@TestEngine badRequest(request = request)
+                    respondMock(content = TEMPORARY_PASSWORD)
+                }
+
+                URL.SetPassword.path -> {
+                    val change = request.decodeBody<TemporaryPasswordChange>() ?: return@TestEngine badRequest(request = request)
+                    when {
+                        change.temporaryPassword != TEMPORARY_PASSWORD -> respondMock(status = HttpStatusCode.Unauthorized)
+                        change.newPassword.length < MIN_PASSWORD_LENGTH -> passwordRefused(failure = PasswordFailure.TooShort(minLength = MIN_PASSWORD_LENGTH))
+                        else -> mockServer.logins.entries.firstOrNull { it.key.username == change.username }
+                            ?.let { respondMock(content = encode(value = it.value.user.uuid.toString())) }
+                            ?: respondMock(status = HttpStatusCode.Unauthorized)
                     }
                 }
 
@@ -269,6 +287,9 @@ private const val WRONG_PASSWORD = "wrong_password"
 
 /** A current password the mock server answers by ending the session. */
 private const val LAST_WRONG_PASSWORD = "last_wrong_password"
+
+/** The temporary password the mock server sets on a password reset, and answers a login with by asking for its replacement. */
+internal const val TEMPORARY_PASSWORD = "temporary_password"
 
 /** A username the mock server answers as a disabled account. */
 private const val DISABLED_USERNAME = "disabled_user"

@@ -78,6 +78,10 @@ class AccountScreenStore(
             AccountScreenAction.Cancel -> updateState { it.withAccount(account = it.savedAccount).copy(editing = false) }
             AccountScreenAction.Delete -> setDisabled(state = state, disabled = true)
             AccountScreenAction.Restore -> setDisabled(state = state, disabled = false)
+            AccountScreenAction.OpenResetPasswordDialog -> if (state.accountWritable && !state.own) updateState { it.copy(resetPasswordDialogOpen = true) }
+            AccountScreenAction.DismissResetPasswordDialog -> updateState { it.copy(resetPasswordDialogOpen = false) }
+            AccountScreenAction.ResetPassword -> resetPassword(state = state)
+            AccountScreenAction.DismissTemporaryPassword -> updateState { it.copy(temporaryPassword = null) }
             AccountScreenAction.DismissMessage -> updateState { it.copy(message = null) }
         }
     }
@@ -121,6 +125,27 @@ class AccountScreenStore(
             return@launch
         }
         updateState { it.withAccount(account = saved).copy(savedAccount = saved) }
+    }
+
+    /**
+     * Replaces the password of the stored account with a temporary one and shows it. The current user's own account is left as it is.
+     * It needs a connection, so a message is shown when it fails.
+     *
+     * @param state Account Screen state at the time the reset was requested.
+     * @return The [Job] representing this execution.
+     */
+    private fun resetPassword(state: AccountScreenState): Job = launch(id = "resetPassword", replace = false) {
+        val account = state.savedAccount ?: return@launch
+        if (state.own || !state.accountWritable) return@launch
+        updateState { it.copy(resetPasswordDialogOpen = false, resettingPassword = true) }
+        val temporaryPassword = accountUseCases.resetPassword(userUuid = account.userUuid)
+        updateState {
+            it.copy(
+                resettingPassword = false,
+                temporaryPassword = temporaryPassword,
+                message = if (temporaryPassword == null) "account_unable_to_reset_password" else null
+            )
+        }
     }
 
     /**

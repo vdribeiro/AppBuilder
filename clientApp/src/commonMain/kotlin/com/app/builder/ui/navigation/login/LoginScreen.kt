@@ -34,7 +34,7 @@ fun LoginScreen(store: Store<LoginScreenState, LoginScreenAction>) {
         snackbarHost = {
             state.message?.let {
                 Snackbar(
-                    message = getTranslation(key = it),
+                    message = getTranslation(key = it, args = state.messageArgs.toTypedArray()),
                     onDismiss = { store.send(action = LoginScreenAction.DismissMessage) }
                 )
             }
@@ -51,6 +51,11 @@ fun LoginScreen(store: Store<LoginScreenState, LoginScreenAction>) {
             onUsernameValueChange = { store.send(action = LoginScreenAction.UpdateUsername(username = it)) },
             password = state.password,
             onPasswordValueChange = { store.send(action = LoginScreenAction.UpdatePassword(password = it)) },
+            passwordChangeRequired = state.passwordChangeRequired,
+            newPassword = state.newPassword,
+            onNewPasswordValueChange = { store.send(action = LoginScreenAction.UpdateNewPassword(newPassword = it)) },
+            confirmPassword = state.confirmPassword,
+            onConfirmPasswordValueChange = { store.send(action = LoginScreenAction.UpdateConfirmPassword(confirmPassword = it)) },
             onSubmit = { store.send(action = LoginScreenAction.Submit) }
         )
     }

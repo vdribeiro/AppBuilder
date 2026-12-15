@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.data.http.TEMPORARY_PASSWORD
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordFailure
@@ -72,6 +73,18 @@ class AccountUseCasesTest: TestCase() {
 
         assertEquals(expected = PasswordResult.Failed, actual = accountUseCases.createAccount(registrationForm = FakeData.registrationForm))
         assertNull(actual = accountUseCases.updateAccount(account = FakeData.account))
+    }
+
+    /** Verifies that resetting a password returns the temporary password the server set, and fails without a connection or without write permission. */
+    @Test
+    fun resetPassword() = runUnitTest {
+        val accountUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.accountUseCases
+        assertEquals(expected = TEMPORARY_PASSWORD, actual = accountUseCases.resetPassword(userUuid = FakeData.user.uuid))
+
+        assertNull(actual = dependency.get().getUserDependency(account = readOnlyAccount).useCases.accountUseCases.resetPassword(userUuid = FakeData.adminUser.uuid))
+
+        ClientFlags.set { it.copy(http = false) }
+        assertNull(actual = accountUseCases.resetPassword(userUuid = FakeData.user.uuid))
     }
 
     /** Verifies that creating an account with a password the server refuses reports why and stores no account. */

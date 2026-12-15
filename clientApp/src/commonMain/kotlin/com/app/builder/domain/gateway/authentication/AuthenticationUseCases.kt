@@ -41,6 +41,15 @@ interface AuthenticationUseCases {
     suspend fun login(credentials: UserCredentials): LoginResult
 
     /**
+     * Replaces the temporary password of an account, set by a password reset, with one chosen by the user, which requires a connection, then logs in with it.
+     *
+     * @param credentials The username and the temporary password.
+     * @param newPassword The password to change to.
+     * @return [LoginResult.Success] with the authenticated [User], [LoginResult.PasswordRefused] when the server refused the new password, or why the password wasn't replaced or the login failed.
+     */
+    suspend fun changeTemporaryPassword(credentials: UserCredentials, newPassword: String): LoginResult
+
+    /**
      * Executes the session termination workflow.
      *
      * @param userUuid The unique identifier of the user to log out.

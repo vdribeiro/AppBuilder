@@ -1,5 +1,8 @@
 package com.app.builder.ui.navigation.login
 
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+
 /** Actions supported by the Login Screen. */
 sealed interface LoginScreenAction {
     /**
@@ -14,7 +17,19 @@ sealed interface LoginScreenAction {
      * @param password The new password value.
      */
     data class UpdatePassword(val password: String): LoginScreenAction
-    /** Triggers the login submission process. */
+    /**
+     * Updates the new password input field, shown while the password is a temporary one.
+     *
+     * @param newPassword The new password value.
+     */
+    data class UpdateNewPassword(val newPassword: String): LoginScreenAction
+    /**
+     * Updates the confirmation of the new password, shown while the password is a temporary one.
+     *
+     * @param confirmPassword The new confirmation value.
+     */
+    data class UpdateConfirmPassword(val confirmPassword: String): LoginScreenAction
+    /** Triggers the login submission process, replacing the temporary password first while one has to be replaced. */
     data object Submit: LoginScreenAction
     /** Dismisses the message currently shown to the user. */
     data object DismissMessage: LoginScreenAction
@@ -25,12 +40,20 @@ sealed interface LoginScreenAction {
  *
  * @property loading Whether a login request is currently in flight.
  * @property username Username input field value.
- * @property password Password input field value.
+ * @property password Password input field value, the temporary password while [passwordChangeRequired].
+ * @property passwordChangeRequired Whether the server asked for the temporary password to be replaced before logging in. Changing the username clears it.
+ * @property newPassword New password input field value, shown while [passwordChangeRequired].
+ * @property confirmPassword Confirmation of [newPassword], shown while [passwordChangeRequired].
  * @property message Translation key of the message shown to the user, or null when there is nothing to report.
+ * @property messageArgs The arguments [message] is formatted with.
  */
 data class LoginScreenState(
     val loading: Boolean = false,
     val username: String = "",
     val password: String = "",
+    val passwordChangeRequired: Boolean = false,
+    val newPassword: String = "",
+    val confirmPassword: String = "",
     val message: String? = null,
+    val messageArgs: ImmutableList<String> = persistentListOf(),
 )

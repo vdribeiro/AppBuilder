@@ -2,23 +2,31 @@ package com.app.builder.ui.navigation.account
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
+import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.feature.account.SessionState
+import com.app.builder.ui.core.button.Button
+import com.app.builder.ui.core.overlay.Dialog
 import com.app.builder.ui.core.overlay.Snackbar
+import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.feature.account.AccountCard
 import com.app.builder.ui.feature.account.AccountItem
 import com.app.builder.ui.feature.user.UserItem
@@ -32,6 +40,7 @@ import com.app.builder.ui.store.previewStore
  * The Account Screen, showing the login account of a user: its username and its permissions.
  * The delete toggle of the action bar disables the account and activates it again.
  * On the current user's own account the permissions cannot be edited and there is no delete toggle.
+ * On another user's active account, a user who can edit accounts can reset its password, after confirming it, and is then shown the temporary password once.
  *
  * @param sessionStore The session store shared by every screen.
  * @param store Provides the account state and receives its actions.
@@ -87,6 +96,44 @@ fun AccountScreen(
                 permissionsEnabled = state.editing && state.accountWritable && !state.own,
                 onUsernameChange = { store.send(action = AccountScreenAction.ChangeUsername(username = it)) },
                 onPermissionToggled = { store.send(action = AccountScreenAction.TogglePermission(permission = it)) },
+            )
+            if (stored && state.accountWritable && !state.own && !state.editing && !disabled) Button(
+                modifier = Modifier
+                    .testTag(tag = "account_reset_password")
+                    .fillMaxWidth()
+                    .padding(all = 16.dp),
+                text = getTranslation(key = "account_reset_password"),
+                loading = state.resettingPassword,
+                onClick = { store.send(action = AccountScreenAction.OpenResetPasswordDialog) }
+            )
+        }
+    }
+
+    if (state.resetPasswordDialogOpen) Dialog(
+        modifier = Modifier.testTag(tag = "reset_password_dialog"),
+        title = getTranslation(key = "account_reset_password_title"),
+        text = getTranslation(key = "account_reset_password_text", args = arrayOf(state.user?.user?.name ?: account?.username.orEmpty())),
+        confirmText = getTranslation(key = "account_reset_password_confirm"),
+        dismissText = getTranslation(key = "account_reset_password_cancel"),
+        onConfirm = { store.send(action = AccountScreenAction.ResetPassword) },
+        onDismiss = { store.send(action = AccountScreenAction.DismissResetPasswordDialog) },
+    )
+
+    state.temporaryPassword?.let { temporaryPassword ->
+        Dialog(
+            modifier = Modifier.testTag(tag = "temporary_password_dialog"),
+            title = getTranslation(key = "account_temporary_password_title"),
+            text = getTranslation(key = "account_temporary_password_text"),
+            confirmText = getTranslation(key = "account_temporary_password_done"),
+            onConfirm = { store.send(action = AccountScreenAction.DismissTemporaryPassword) },
+            onDismiss = { store.send(action = AccountScreenAction.DismissTemporaryPassword) },
+            onDismissRequest = {},
+        ) {
+            Text(
+                modifier = Modifier.testTag(tag = "temporary_password"),
+                text = temporaryPassword,
+                style = LocalTypography.current.headlineSmall,
+                selectable = true
             )
         }
     }

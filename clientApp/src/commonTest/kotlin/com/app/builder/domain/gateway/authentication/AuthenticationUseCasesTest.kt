@@ -22,6 +22,7 @@ import com.app.builder.core.security.deriveKey
 import com.app.builder.core.security.encrypt
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.SessionSchema
+import com.app.builder.data.http.TEMPORARY_PASSWORD
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.scheduler.Job
@@ -151,6 +152,32 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = LoginResult.AccountDisabled, actual = authenticationUseCases.login(credentials = UserCredentials(username = "disabled_user", password = "password")))
         assertEquals(expected = LoginResult.TooManyAttempts, actual = authenticationUseCases.login(credentials = UserCredentials(username = "rate_limited_user", password = "password")))
         assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull())
+    }
+
+    /** Verifies that a login with a temporary password asks for its replacement and logs no user in. */
+    @Test
+    fun loginWithTemporaryPassword() = runUnitTest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+
+        assertEquals(expected = LoginResult.PasswordChangeRequired, actual = authenticationUseCases.login(credentials = UserCredentials(username = FakeData.credentials.username, password = TEMPORARY_PASSWORD)))
+        assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull())
+    }
+
+    /** Verifies that replacing a temporary password logs in with the new one, and that a wrong temporary password, a refused new password and no connection log no user in. */
+    @Test
+    fun changeTemporaryPassword() = runUnitTest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val temporary = UserCredentials(username = FakeData.credentials.username, password = TEMPORARY_PASSWORD)
+
+        assertEquals(expected = LoginResult.WrongCredentials, actual = authenticationUseCases.changeTemporaryPassword(credentials = FakeData.credentials, newPassword = "a_new_password"))
+        assertEquals(expected = LoginResult.PasswordRefused(failure = PasswordFailure.TooShort(minLength = 10)), actual = authenticationUseCases.changeTemporaryPassword(credentials = temporary, newPassword = "short"))
+        ClientFlags.set { it.copy(http = false) }
+        assertEquals(expected = LoginResult.NoConnection, actual = authenticationUseCases.changeTemporaryPassword(credentials = temporary, newPassword = FakeData.credentials.password))
+        assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull())
+
+        ClientFlags.set { it.copy(http = true) }
+        assertEquals(expected = LoginResult.Success(user = FakeData.user), actual = authenticationUseCases.changeTemporaryPassword(credentials = temporary, newPassword = FakeData.credentials.password))
+        assertEquals(expected = FakeData.user.uuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
     }
 
     /** Verifies that a login the server answers and refuses is not tried offline, even when the password matches the stored verifier, while the same login succeeds offline once the server can't be reached. */

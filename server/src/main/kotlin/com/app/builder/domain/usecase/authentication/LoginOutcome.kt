@@ -17,6 +17,9 @@ sealed interface LoginOutcome {
     /** The password is right, but the account is disabled. */
     data object Disabled: LoginOutcome
 
+    /** The password is right, but it is a temporary one set by a password reset, which has to be replaced before the account can log in. No session is opened. */
+    data object PasswordChangeRequired: LoginOutcome
+
     /** The username is locked after too many failed logins. */
     data object Locked: LoginOutcome
 

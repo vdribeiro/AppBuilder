@@ -19,9 +19,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.data.http.TEMPORARY_PASSWORD
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.UserCredentials
@@ -98,6 +100,56 @@ class AccountScreenTest: TestCase() {
         onNodeWithTag(testTag = "${PermissionType.TASK.name}_write").assertIsOff()
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
         onNodeWithTag(testTag = "action_delete").assertIsDisplayed()
+    }
+
+    /** Verifies that resetting another user's password asks for confirmation, then shows the temporary password once, and that cancelling leaves it as it is. */
+    @Test
+    fun resetPassword() = runUITest {
+        val [store, _] = setAccountScreen(useCases = storedUserUseCases())
+
+        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
+        onNodeWithTag(testTag = "account_reset_password").performScrollTo().assertIsDisplayed().performClick()
+        onNodeWithTag(testTag = "reset_password_dialog").assertIsDisplayed()
+        onNodeWithText(text = "account_reset_password_cancel").performClick()
+        waitUntil { !store.state.resetPasswordDialogOpen }
+        assertNull(actual = store.state.temporaryPassword)
+
+        onNodeWithTag(testTag = "account_reset_password").performScrollTo().performClick()
+        onNodeWithText(text = "account_reset_password_confirm").performClick()
+        waitUntil { store.state.temporaryPassword != null }
+        assertEquals(expected = TEMPORARY_PASSWORD, actual = store.state.temporaryPassword)
+        assertFalse(actual = store.state.toString().contains(other = TEMPORARY_PASSWORD))
+        onNodeWithTag(testTag = "temporary_password_dialog").assertIsDisplayed()
+        onNodeWithText(text = TEMPORARY_PASSWORD).assertIsDisplayed()
+
+        onNodeWithText(text = "account_temporary_password_done").performClick()
+        waitUntil { store.state.temporaryPassword == null }
+        onNodeWithTag(testTag = "temporary_password_dialog").assertDoesNotExist()
+    }
+
+    /** Verifies that a failed reset shows a message and no temporary password. */
+    @Test
+    fun resetPasswordOffline() = runUITest {
+        val [store, _] = setAccountScreen(useCases = storedUserUseCases())
+
+        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
+        ClientFlags.set { it.copy(http = false) }
+        onNodeWithTag(testTag = "account_reset_password").performScrollTo().performClick()
+        onNodeWithText(text = "account_reset_password_confirm").performClick()
+        waitUntil { store.state.message == "account_unable_to_reset_password" }
+        assertNull(actual = store.state.temporaryPassword)
+    }
+
+    /** Verifies that the password reset is offered neither on the own account nor to a user who cannot edit accounts. */
+    @Test
+    fun resetPasswordNotOffered() = runUITest {
+        val [store, _] = setAccountScreen(useCases = storedUserUseCases(), userUuid = FakeData.adminUser.uuid.toString())
+
+        waitUntil { store.state.savedAccount != null && store.state.accountWritable && store.state.own }
+        onNodeWithTag(testTag = "account_reset_password").assertDoesNotExist()
+        store.send(action = AccountScreenAction.OpenResetPasswordDialog)
+        waitForIdle()
+        assertFalse(actual = store.state.resetPasswordDialogOpen)
     }
 
     /** Verifies that a user who cannot edit accounts views its own account read only, without any of the edit buttons. */

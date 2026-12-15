@@ -29,6 +29,14 @@ sealed interface AccountScreenAction {
     data object Delete: AccountScreenAction
     /** Activate the disabled account again. */
     data object Restore: AccountScreenAction
+    /** Asks to confirm the reset of the account's password. */
+    data object OpenResetPasswordDialog: AccountScreenAction
+    /** Closes the confirmation of the password reset without resetting it. */
+    data object DismissResetPasswordDialog: AccountScreenAction
+    /** Replace the account's password with a temporary one, which is shown once it is set. */
+    data object ResetPassword: AccountScreenAction
+    /** Stops showing the temporary password, which cannot be shown again. */
+    data object DismissTemporaryPassword: AccountScreenAction
     /** Dismisses the message currently shown to the user. */
     data object DismissMessage: AccountScreenAction
 }
@@ -42,6 +50,9 @@ sealed interface AccountScreenAction {
  * @property accountWritable Whether the current user can edit accounts.
  * @property own Whether the account belongs to the current user, whose permissions and disabled state cannot be changed.
  * @property editing Whether the account is being edited, which stops it from following the stored account.
+ * @property resetPasswordDialogOpen Whether the confirmation of the password reset is shown.
+ * @property resettingPassword Whether the password reset is in flight.
+ * @property temporaryPassword The temporary password set by the last password reset, shown until it is dismissed, or `null` when there is none to show.
  * @property message Translation key of the message shown to the user, or null when there is nothing to report.
  */
 data class AccountScreenState(
@@ -51,5 +62,26 @@ data class AccountScreenState(
     val accountWritable: Boolean = false,
     val own: Boolean = false,
     val editing: Boolean = false,
+    val resetPasswordDialogOpen: Boolean = false,
+    val resettingPassword: Boolean = false,
+    val temporaryPassword: String? = null,
     val message: String? = null,
-)
+) {
+    /**
+     * Returns a string representation of the state with the temporary password masked.
+     *
+     * @return A sanitized string excluding the raw temporary password.
+     */
+    override fun toString(): String =
+        "AccountScreenState(" +
+                "user=$user, " +
+                "item=$item, " +
+                "savedAccount=$savedAccount, " +
+                "accountWritable=$accountWritable, " +
+                "own=$own, editing=$editing, " +
+                "resetPasswordDialogOpen=$resetPasswordDialogOpen, " +
+                "resettingPassword=$resettingPassword, " +
+                "temporaryPassword=${temporaryPassword?.let { "********" }}, " +
+                "message=$message" +
+                ")"
+}

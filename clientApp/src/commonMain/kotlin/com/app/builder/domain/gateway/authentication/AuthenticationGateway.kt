@@ -38,11 +38,14 @@ import com.app.builder.data.http.plugin.UnsuccessfulStatusException
 import com.app.builder.data.http.post
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.PreferencesFile
+import com.app.builder.data.serializer.decode
 import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordChange
+import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.scheduler.Job
@@ -138,6 +141,7 @@ class AuthenticationGateway(
                     return@withContext when (val error = result.error) {
                         is UnauthorizedException -> LoginResult.WrongCredentials
                         is UnsuccessfulStatusException if error.status == HttpStatusCode.Forbidden -> LoginResult.AccountDisabled
+                        is UnsuccessfulStatusException if error.status == HttpStatusCode.Conflict -> LoginResult.PasswordChangeRequired
                         is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> LoginResult.TooManyAttempts
                         is UnsuccessfulStatusException -> LoginResult.Failed
                         else -> {
@@ -167,6 +171,32 @@ class AuthenticationGateway(
         } finally {
             verifierMatch.cancel()
         }
+    }
+
+    override suspend fun changeTemporaryPassword(credentials: UserCredentials, newPassword: String): LoginResult = withContext(context = Dispatcher.IO) {
+        when (val result = httpClient.post<TemporaryPasswordChange, String>(
+            request = HttpRequest(url = URL.SetPassword),
+            body = TemporaryPasswordChange(
+                username = credentials.username,
+                temporaryPassword = credentials.password,
+                newPassword = newPassword)
+        )) {
+            is HttpResult.Error -> {
+                Telemetry.error(tag = TAG, message = "Unable to replace the temporary password", throwable = result.error)
+                return@withContext when (val error = result.error) {
+                    is UnauthorizedException -> LoginResult.WrongCredentials
+                    is UnsuccessfulStatusException if error.status == HttpStatusCode.BadRequest -> decode<PasswordFailure>(value = error.body)?.let { LoginResult.PasswordRefused(failure = it) } ?: LoginResult.Failed
+                    is UnsuccessfulStatusException if error.status == HttpStatusCode.Forbidden -> LoginResult.AccountDisabled
+                    is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> LoginResult.TooManyAttempts
+                    is UnsuccessfulStatusException -> LoginResult.Failed
+                    else -> LoginResult.NoConnection
+                }
+            }
+
+            is HttpResult.Success -> Unit
+        }
+        Telemetry.info(tag = TAG, message = "Successfully replaced the temporary password")
+        login(credentials = UserCredentials(username = credentials.username, password = newPassword))
     }
 
     override suspend fun logout(userUuid: Uuid) = withContext(context = Dispatcher.IO) {

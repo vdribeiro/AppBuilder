@@ -152,6 +152,25 @@ class AccountGateway(
         updated
     }
 
+    override suspend fun resetPassword(userUuid: Uuid): String? = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
+
+        when (val result = httpClient.post<String, String>(
+            request = HttpRequest(url = URL.ResetPassword, headerMap = requestHeaderMap()),
+            body = userUuid.toString()
+        )) {
+            is HttpResult.Error -> {
+                Telemetry.error(tag = TAG, message = "Unable to reset the password of user $userUuid", throwable = result.error)
+                null
+            }
+
+            is HttpResult.Success -> {
+                Telemetry.info(tag = TAG, message = "Successfully reset the password of user $userUuid")
+                result.data
+            }
+        }
+    }
+
     override suspend fun syncAccounts() = withContext(context = Dispatcher.IO) {
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT)
     }

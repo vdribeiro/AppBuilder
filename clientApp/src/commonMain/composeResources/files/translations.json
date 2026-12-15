@@ -26,15 +26,18 @@
     "navigation_design_typography": { "en": "Typography", "pt": "Tipografia" }
   },
   "login": {
-    "login_app_name":          { "en": "App Builder", "pt": "App Builder" },
-    "login_username":          { "en": "Username", "pt": "Utilizador" },
-    "login_password":          { "en": "Password", "pt": "Palavra-passe" },
-    "login_submit":            { "en": "Login", "pt": "Iniciar sessão" },
-    "login_wrong_credentials": { "en": "Wrong username or password", "pt": "Utilizador ou palavra-passe errados" },
-    "login_account_disabled":  { "en": "This account is disabled", "pt": "Esta conta está desativada" },
-    "login_too_many_attempts": { "en": "Too many attempts, try again later", "pt": "Demasiadas tentativas, tente mais tarde" },
-    "login_no_connection":     { "en": "No connection, and these credentials don't match a saved session", "pt": "Sem ligação, e estas credenciais não correspondem a uma sessão guardada" },
-    "login_failed":            { "en": "Unable to log in", "pt": "Não foi possível iniciar sessão" }
+    "login_app_name":                 { "en": "App Builder", "pt": "App Builder" },
+    "login_username":                 { "en": "Username", "pt": "Utilizador" },
+    "login_password":                 { "en": "Password", "pt": "Palavra-passe" },
+    "login_submit":                   { "en": "Login", "pt": "Iniciar sessão" },
+    "login_wrong_credentials":        { "en": "Wrong username or password", "pt": "Utilizador ou palavra-passe errados" },
+    "login_account_disabled":         { "en": "This account is disabled", "pt": "Esta conta está desativada" },
+    "login_too_many_attempts":        { "en": "Too many attempts, try again later", "pt": "Demasiadas tentativas, tente mais tarde" },
+    "login_no_connection":            { "en": "No connection, and these credentials don't match a saved session", "pt": "Sem ligação, e estas credenciais não correspondem a uma sessão guardada" },
+    "login_failed":                   { "en": "Unable to log in", "pt": "Não foi possível iniciar sessão" },
+    "login_temporary_password":       { "en": "Temporary password", "pt": "Palavra-passe temporária" },
+    "login_password_change_required": { "en": "Your password was reset. Choose a new password to log in.", "pt": "A sua palavra-passe foi reposta. Escolha uma nova palavra-passe para iniciar sessão." },
+    "login_set_password":             { "en": "Set password and log in", "pt": "Definir palavra-passe e iniciar sessão" }
   },
   "profile": {
     "profile_account":         { "en": "Account", "pt": "Conta" },
@@ -310,6 +313,7 @@
     "notification_account":                    { "en": "Account", "pt": "Conta" },
     "notification_account_created":            { "en": "The account was created", "pt": "A conta foi criada" },
     "notification_account_updated":            { "en": "The account was updated", "pt": "A conta foi atualizada" },
+    "notification_account_password_reset":     { "en": "The password was reset by an administrator", "pt": "A palavra-passe foi reposta por um administrador" },
     "notification_task":                       { "en": "Task", "pt": "Tarefa" },
     "notification_task_updated":               { "en": "A task was updated", "pt": "Uma tarefa foi atualizada" },
     "notification_time_punch":                 { "en": "Time Punch", "pt": "Ponto" },
@@ -459,12 +463,21 @@
     "user_link_equipments_title": { "en": "Link equipments", "pt": "Associar equipamentos" }
   },
   "account": {
-    "account_username":        { "en": "Username", "pt": "Nome de utilizador" },
-    "account_password":        { "en": "Password", "pt": "Palavra-passe" },
-    "account_user_uuid":       { "en": "User UUID", "pt": "UUID do utilizador" },
-    "account_modified_at":     { "en": "Modified At", "pt": "Modificado em" },
-    "account_deleted_at":      { "en": "Disabled At", "pt": "Desativada em" },
-    "account_unable_to_save":  { "en": "The account could not be saved. Check the connection and try again.", "pt": "Não foi possível guardar a conta. Verifique a ligação e tente novamente." }
+    "account_username":                 { "en": "Username", "pt": "Nome de utilizador" },
+    "account_password":                 { "en": "Password", "pt": "Palavra-passe" },
+    "account_user_uuid":                { "en": "User UUID", "pt": "UUID do utilizador" },
+    "account_modified_at":              { "en": "Modified At", "pt": "Modificado em" },
+    "account_deleted_at":               { "en": "Disabled At", "pt": "Desativada em" },
+    "account_unable_to_save":           { "en": "The account could not be saved. Check the connection and try again.", "pt": "Não foi possível guardar a conta. Verifique a ligação e tente novamente." },
+    "account_reset_password":           { "en": "Reset password", "pt": "Repor palavra-passe" },
+    "account_reset_password_title":     { "en": "Reset password?", "pt": "Repor palavra-passe?" },
+    "account_reset_password_text":      { "en": "%1$s will be signed out of every device and has to choose a new password at the next login, using the temporary password shown next.", "pt": "%1$s terá a sessão terminada em todos os dispositivos e terá de escolher uma nova palavra-passe no próximo início de sessão, com a palavra-passe temporária mostrada a seguir." },
+    "account_reset_password_confirm":   { "en": "Reset", "pt": "Repor" },
+    "account_reset_password_cancel":    { "en": "Cancel", "pt": "Cancelar" },
+    "account_temporary_password_title": { "en": "Temporary password", "pt": "Palavra-passe temporária" },
+    "account_temporary_password_text":  { "en": "Give this password to the user. It is shown only now, and stops working if it is not used soon.", "pt": "Entregue esta palavra-passe ao utilizador. Só é mostrada agora, e deixa de funcionar se não for usada em breve." },
+    "account_temporary_password_done":  { "en": "Done", "pt": "Concluído" },
+    "account_unable_to_reset_password": { "en": "The password could not be reset. Check the connection and try again.", "pt": "Não foi possível repor a palavra-passe. Verifique a ligação e tente novamente." }
   },
   "task": {
     "task_title":          { "en": "Title", "pt": "Título" },

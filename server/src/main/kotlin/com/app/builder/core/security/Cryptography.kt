@@ -1,5 +1,6 @@
 package com.app.builder.core.security
 
+import java.security.SecureRandom
 import kotlinx.coroutines.withContext
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
@@ -34,7 +35,21 @@ suspend fun verifyPassword(password: String, hash: String?): Boolean = withConte
     }.getOrDefault(defaultValue = false)
 }
 
+/**
+ * Generates a random password of [length] characters, drawn with [SecureRandom] from letters and digits that cannot be mistaken for one another when read out.
+ *
+ * @param length The number of characters.
+ * @return The password.
+ */
+fun createTemporaryPassword(length: Int): String {
+    val random = SecureRandom()
+    return String(chars = CharArray(size = length) { TEMPORARY_PASSWORD_ALPHABET[random.nextInt(TEMPORARY_PASSWORD_ALPHABET.length)] })
+}
+
 /** The hash of a random password, made with the same salt settings as [hashPassword]. */
 private val placeholderHash: String by lazy { BCrypt.hashpw(uuid().toString(), BCrypt.gensalt()) }
+
+/** The characters of a temporary password: letters and digits without 0, O, o, 1, I, l and L. */
+private const val TEMPORARY_PASSWORD_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
 
 private const val TAG = "Cryptography"

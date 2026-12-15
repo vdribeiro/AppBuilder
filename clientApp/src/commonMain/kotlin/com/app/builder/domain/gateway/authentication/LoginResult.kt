@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.authentication
 
+import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.User
 
 /** The result of a login. */
@@ -16,6 +17,16 @@ sealed interface LoginResult {
 
     /** The credentials are right, but the account is disabled. */
     data object AccountDisabled: LoginResult
+
+    /** The password is a temporary one set by a password reset, which has to be replaced before logging in. */
+    data object PasswordChangeRequired: LoginResult
+
+    /**
+     * The server refused the new password that was to replace a temporary one.
+     *
+     * @property failure Why it refused it.
+     */
+    data class PasswordRefused(val failure: PasswordFailure): LoginResult
 
     /** The server refused the login for too many requests. */
     data object TooManyAttempts: LoginResult
