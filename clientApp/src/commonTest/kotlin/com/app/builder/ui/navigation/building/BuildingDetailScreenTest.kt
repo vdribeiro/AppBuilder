@@ -45,9 +45,9 @@ import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
 import com.app.builder.ui.component.link.LinkPickerStore
+import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.account.SessionStore
-import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.feature.equipment.EquipmentItem
 import com.app.builder.ui.feature.equipment.equipmentLinkPickerStore
 import com.app.builder.ui.feature.material.MaterialItem
@@ -574,7 +574,7 @@ class BuildingDetailScreenTest: TestCase() {
         store.send(action = BuildingDetailScreenAction.Edit)
         store.send(action = BuildingDetailScreenAction.UseLocation)
 
-        store.stateFlow.first { it.item?.latitude == "41.123457" && it.item?.longitude == "-8.987654" }
+        store.stateFlow.first { it.item?.latitude == "41.123457" && it.item.longitude == "-8.987654" }
     }
 
     /** Verifies that using the device location without a last known location, or with the location permission denied, shows a message, which is dismissed on request. */

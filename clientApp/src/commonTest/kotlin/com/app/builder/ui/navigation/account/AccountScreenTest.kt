@@ -30,9 +30,9 @@ import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.ui.feature.account.PermissionItem
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.account.SessionStore
-import com.app.builder.ui.feature.account.PermissionItem
 
 class AccountScreenTest: TestCase() {
 
