@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -279,14 +281,17 @@ object Application {
             val customTheme = AppFile.theme.load() ?: CustomTheme()
             ThemeCache.set { customTheme }
             Telemetry.info(tag = TAG, message = "Loading language")
-            val language = CoreFile.device.cache().value.orEmpty()[DeviceFile.Key.LANGUAGE]
+            val language = CoreFile.device.load().orEmpty()[DeviceFile.Key.LANGUAGE]
             Language.set { language }
+            Telemetry.info(tag = TAG, message = "Loading current user")
+            AppFile.preferences.load()
             Telemetry.info(tag = TAG, message = "Loading list filters")
             AppFile.actionBarFiles.forEach { it.load() }
             Telemetry.info(tag = TAG, message = "Loading disabled hardware")
-            val disabledHardware = AppFile.hardwarePreferences.disabled().first()
-            DisabledHardware.set { disabledHardware }
-            launch { AppFile.hardwarePreferences.disabled().collect { disabled -> DisabledHardware.set { disabled } } }
+            AppFile.hardwarePreferences.load()
+            AppFile.hardwarePreferences.disabled()
+                .onEach { disabled -> DisabledHardware.set { disabled } }
+                .stateIn(scope = this)
 
             Telemetry.info(tag = TAG, message = "Initializing dependencies")
             val dependency = appGraph.get().apply { start(); observeCurrentAccount(scope = this@launch) }
