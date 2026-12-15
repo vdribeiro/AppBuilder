@@ -30,7 +30,7 @@ data class ClientFlags(
     val pushSync: Boolean,
     /** Toggles the location provider. When false, the provider is stopped and returns no location. */
     val locationCapture: Boolean,
-    /** Toggles the scrollbar on screens it is not enforced. */
+    /** Toggles the scroll bar on the side of lists. When false, lists show none. */
     val scrollBar: Boolean,
     /** Toggles the Translations screen. When false, falls back to the error screen. */
     val translations: Boolean,
