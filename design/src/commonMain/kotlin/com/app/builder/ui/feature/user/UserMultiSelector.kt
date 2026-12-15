@@ -18,7 +18,6 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Checkbox
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.text.Text
-import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getTranslation
 
 /**

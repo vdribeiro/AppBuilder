@@ -124,6 +124,7 @@ class NotificationsUseCasesTest: TestCase() {
                 author = author
             )
         )
+
         suspend fun latest(userUuid: Uuid) = notificationsUseCases.observeNotifications(userUuid = userUuid).first()
             .filterIsInstance<PushPayload.EntityNotification>()
             .also { pending -> pending.forEach { notificationsUseCases.deleteNotification(notificationUuid = it.uuid) } }
@@ -183,6 +184,7 @@ class NotificationsUseCasesTest: TestCase() {
         suspend fun save(entityType: EntityType, ownerUuid: Uuid?) = assertTrue(
             actual = notificationsUseCases.saveNotification(title = "title", description = "description", entityType = entityType, entityUuid = uuid(), ownerUuid = ownerUuid)
         )
+
         suspend fun latest(userUuid: Uuid, entityType: EntityType) = notificationsUseCases.observeNotifications(userUuid = userUuid).first()
             .filterIsInstance<PushPayload.EntityNotification>()
             .filter { it.entityType == entityType }

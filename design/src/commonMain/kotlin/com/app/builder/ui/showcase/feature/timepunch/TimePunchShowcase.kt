@@ -66,7 +66,7 @@ private fun TimePunchPickerPreview() {
         checkedUuids = checkedUuids,
         onClick = {
             val uuid = it.timePunch.uuid
-            checkedUuids = if (uuid in checkedUuids) checkedUuids.remove(element = uuid) else checkedUuids.add(element = uuid)
+            checkedUuids = if (uuid in checkedUuids) checkedUuids.removing(element = uuid) else checkedUuids.adding(element = uuid)
         }
     )
 }

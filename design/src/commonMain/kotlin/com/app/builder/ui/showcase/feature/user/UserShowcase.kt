@@ -100,7 +100,7 @@ private fun UserListPickerPreview() {
         checkedUuids = checkedUuids,
         onClick = {
             val uuid = it.user.uuid
-            checkedUuids = if (uuid in checkedUuids) checkedUuids.remove(element = uuid) else checkedUuids.add(element = uuid)
+            checkedUuids = if (uuid in checkedUuids) checkedUuids.removing(element = uuid) else checkedUuids.adding(element = uuid)
         }
     )
 }
@@ -144,7 +144,7 @@ private fun UserMultiSelectorPreview() {
     UserMultiSelector(
         users = users,
         selectedUsers = selectedUsers,
-        onUserToggled = { selectedUsers = if (it in selectedUsers) selectedUsers.remove(element = it) else selectedUsers.add(element = it) }
+        onUserToggled = { selectedUsers = if (it in selectedUsers) selectedUsers.removing(element = it) else selectedUsers.adding(element = it) }
     )
 }
 
