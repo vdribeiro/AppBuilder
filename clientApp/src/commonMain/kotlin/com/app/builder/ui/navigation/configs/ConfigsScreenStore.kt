@@ -47,6 +47,7 @@ class ConfigsScreenStore(
             is ConfigsScreenAction.UpdateValue -> updateValue(state = state, action = action)
             is ConfigsScreenAction.SelectKind -> selectKind(state = state, action = action)
             is ConfigsScreenAction.SelectFlag -> selectFlag(state = state, action = action)
+            is ConfigsScreenAction.Search -> updateState { it.copy(search = action.search) }
         }
     }
 

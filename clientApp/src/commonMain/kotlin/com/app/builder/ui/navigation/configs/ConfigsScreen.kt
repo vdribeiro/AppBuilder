@@ -19,7 +19,7 @@ import com.app.builder.ui.core.navigation.Tab
 import com.app.builder.ui.core.navigation.Tabs
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.config.ConfigItem
-import com.app.builder.ui.feature.config.ConfigList
+import com.app.builder.ui.feature.config.ConfigGroups
 import com.app.builder.ui.feature.config.ConfigValue
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
@@ -31,6 +31,7 @@ import com.app.builder.ui.store.previewStore
 /**
  * The Config Screen, showing one section of the flags and configs the current user may read at a time.
  * A row of tabs chooses between the client and the server, and a row below it between the flags and the configs; a tab whose section the user may not read is disabled.
+ * Below the tabs, a search field filters the entries by name and description, and the entries are grouped by topic under headers that expand and collapse them.
  *
  * @param sessionStore The session store shared by every screen.
  * @param store The store driving the config sections displayed in the screen.
@@ -75,8 +76,10 @@ fun ConfigsScreen(
             state.section?.let { section ->
                 LazyColumn(modifier = Modifier.testTag(tag = "config_sections")) {
                     item(key = section.configType) {
-                        ConfigList(
-                            items = section.items,
+                        ConfigGroups(
+                            search = state.search,
+                            onSearchChange = { store.send(action = ConfigsScreenAction.Search(search = it)) },
+                            groups = state.groups,
                             enabled = section.editable,
                             onValueChange = { item, value ->
                                 store.send(

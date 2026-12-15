@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
@@ -246,7 +247,7 @@ class ConfigsScreenTest: TestCase() {
     @Test
     fun clientFlagToggledOnTheScreenIsPersisted() = runUITest { dispatcher ->
         val configScreenStore = setUpScreen()
-        val name = configScreenStore.state.sections.first { it.configType == ConfigType.CLIENT_FLAG }.items.first().name
+        val name = configScreenStore.state.groups.first().items.first().name
         val before = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name).value
 
         onAllNodes(matcher = isToggleable()).onFirst().performClick()
@@ -255,5 +256,44 @@ class ConfigsScreenTest: TestCase() {
         waitUntil { !configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name).pending }
 
         assertEquals(expected = ConfigValue.Toggle(value = !(before as ConfigValue.Toggle).value), actual = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name).value)
+    }
+
+    /** Verifies that the entries of the open section are grouped by topic, in topic order, and that the search filters them by name or description until it is cleared. */
+    @Test
+    fun groupsAndSearch() = runUITest {
+        val configScreenStore = setUpScreen()
+
+        val groups = configScreenStore.state.groups.map { it.name }
+        assertEquals(expected = ConfigGroup.entries.map { it.translationKey }.filter { it in groups }, actual = groups)
+        assertEquals(expected = "config_group_network", actual = groups.first())
+        onNodeWithTag(testTag = "config_group_network").assertIsDisplayed()
+        onNodeWithTag(testTag = "config_row_http").assertIsDisplayed()
+
+        onNodeWithTag(testTag = "config_search").performTextInput(text = "push socket")
+        waitUntil { configScreenStore.state.search == "push socket" }
+        assertEquals(expected = listOf("pushSocket"), actual = configScreenStore.state.groups.flatMap { group -> group.items.map { it.name } })
+        onNodeWithTag(testTag = "config_row_http").assertDoesNotExist()
+
+        configScreenStore.send(action = ConfigsScreenAction.Search(search = "OUTBOUND NETWORKING"))
+        waitUntil { configScreenStore.state.groups.flatMap { group -> group.items.map { it.name } } == listOf("http") }
+
+        configScreenStore.send(action = ConfigsScreenAction.Search(search = "no such entry"))
+        waitUntil { configScreenStore.state.groups.isEmpty() }
+        onNodeWithTag(testTag = "config_no_results").assertIsDisplayed()
+
+        onNodeWithTag(testTag = "config_search_clear").performClick()
+        waitUntil { configScreenStore.state.search.isEmpty() }
+        assertEquals(expected = configScreenStore.state.section?.items?.size, actual = configScreenStore.state.groups.sumOf { it.items.size })
+    }
+
+    /** Verifies that every flag and config has a topic of its own, so none falls into the other group. */
+    @Test
+    fun everyEntryHasATopic() = runUITest {
+        val configScreenStore = setUpScreen()
+
+        configScreenStore.state.sections.forEach { section ->
+            val ungrouped = section.items.map { it.name }.filter { ConfigGroup.of(configType = section.configType, name = it) == ConfigGroup.OTHER }
+            assertEquals(expected = emptyList(), actual = ungrouped, message = section.configType.name)
+        }
     }
 }

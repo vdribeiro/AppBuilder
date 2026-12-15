@@ -15,12 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.Preview
+import com.app.builder.ui.feature.config.ConfigGroupItem
+import com.app.builder.ui.feature.config.ConfigGroups
 import com.app.builder.ui.feature.config.ConfigItem
 import com.app.builder.ui.feature.config.ConfigList
 import com.app.builder.ui.feature.config.ConfigValue
 import com.app.builder.ui.showcase.ShowcaseSection
 
-/** Displays the config list editable and disabled. */
+/** Displays the config list editable and disabled, and the config groups with their search. */
 @Composable
 fun ConfigShowcase() {
     Column(
@@ -29,6 +31,7 @@ fun ConfigShowcase() {
     ) {
         ShowcaseSection(title = "Config list") { ConfigListPreview() }
         ShowcaseSection(title = "Disabled config list") { ConfigListDisabledPreview() }
+        ShowcaseSection(title = "Config groups") { ConfigGroupsPreview() }
     }
 }
 
@@ -38,6 +41,25 @@ private fun ConfigListPreview() {
     var items by remember { mutableStateOf<PersistentList<ConfigItem>>(value = sampleConfigItems()) }
     ConfigList(
         items = items,
+        onValueChange = { item, value ->
+            items = items.map { if (it.uuid == item.uuid) it.copy(value = value) else it }.toPersistentList()
+        }
+    )
+}
+
+/** Displays the sample entries in two groups below a search field, where typing filters the entries by name and toggling or typing changes an entry's value. */
+@Composable
+private fun ConfigGroupsPreview() {
+    var items by remember { mutableStateOf<PersistentList<ConfigItem>>(value = sampleConfigItems()) }
+    var search by remember { mutableStateOf(value = "") }
+    val shown = items.filter { it.name.contains(other = search.replace(oldValue = " ", newValue = ""), ignoreCase = true) }
+    ConfigGroups(
+        search = search,
+        onSearchChange = { search = it },
+        groups = listOf("Network" to shown.filter { it.name.startsWith(prefix = "http") }, "Other" to shown.filterNot { it.name.startsWith(prefix = "http") })
+            .filter { it.second.isNotEmpty() }
+            .map { [name, groupItems] -> ConfigGroupItem(name = name, items = groupItems.toPersistentList()) }
+            .toPersistentList(),
         onValueChange = { item, value ->
             items = items.map { if (it.uuid == item.uuid) it.copy(value = value) else it }.toPersistentList()
         }

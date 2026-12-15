@@ -279,10 +279,28 @@
     "permission_design":             { "en": "Design", "pt": "Design" }
   },
   "config": {
-    "config_client":  { "en": "Client", "pt": "Cliente" },
-    "config_server":  { "en": "Server", "pt": "Servidor" },
-    "config_flags":   { "en": "Features", "pt": "Funcionalidades" },
-    "config_configs": { "en": "Configs", "pt": "Configurações" }
+    "config_client":            { "en": "Client", "pt": "Cliente" },
+    "config_server":            { "en": "Server", "pt": "Servidor" },
+    "config_flags":             { "en": "Features", "pt": "Funcionalidades" },
+    "config_configs":           { "en": "Configs", "pt": "Configurações" },
+    "config_search":            { "en": "Search", "pt": "Pesquisar" },
+    "config_search_clear":      { "en": "Clear search", "pt": "Limpar pesquisa" },
+    "config_no_results":        { "en": "No flag or config matches the search", "pt": "Nenhuma funcionalidade ou configuração corresponde à pesquisa" },
+    "config_group_network":     { "en": "Network & sync", "pt": "Rede e sincronização" },
+    "config_group_push":        { "en": "Push & broadcast", "pt": "Notificações e difusão" },
+    "config_group_hardware":    { "en": "Hardware", "pt": "Hardware" },
+    "config_group_screens":     { "en": "Screens", "pt": "Ecrãs" },
+    "config_group_data":        { "en": "Data", "pt": "Dados" },
+    "config_group_links":       { "en": "Links", "pt": "Ligações" },
+    "config_group_clock":       { "en": "Clock", "pt": "Relógio" },
+    "config_group_reports":     { "en": "Reports", "pt": "Relatórios" },
+    "config_group_services":    { "en": "Services", "pt": "Serviços" },
+    "config_group_sessions":    { "en": "Sessions & tokens", "pt": "Sessões e tokens" },
+    "config_group_passwords":   { "en": "Passwords & logins", "pt": "Palavras-passe e inícios de sessão" },
+    "config_group_rate_limits": { "en": "Rate limits", "pt": "Limites de pedidos" },
+    "config_group_requests":    { "en": "Requests & files", "pt": "Pedidos e ficheiros" },
+    "config_group_cleanup":     { "en": "Data cleanup", "pt": "Limpeza de dados" },
+    "config_group_other":       { "en": "Other", "pt": "Outros" }
   },
   "translation": {
     "translation_language_en": { "en": "English", "pt": "English" },

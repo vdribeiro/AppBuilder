@@ -83,9 +83,9 @@ fun ConfigList(
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Top
     ) {
-        items.forEachIndexed { index, item ->
+        items.forEach { item ->
             ListItem(
-                modifier = Modifier.testTag(tag = "config_row_$index"),
+                modifier = Modifier.testTag(tag = "config_row_${item.name}"),
                 selected = item.pending,
                 headlineText = item.name.toLabel(),
                 supportingText = item.description.takeIf { it.isNotBlank() },

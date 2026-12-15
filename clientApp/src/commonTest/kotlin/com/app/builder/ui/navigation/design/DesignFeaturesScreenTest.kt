@@ -183,7 +183,7 @@ class DesignFeaturesScreenTest: DesignScreenTestCase() {
         }
         waitForIdle()
 
-        onNodeWithText(text = "Disabled config list").assertExists()
+        onNodeWithText(text = "Config groups").assertExists()
     }
 
     /** Verifies that the Translation showcase renders down to its last section. */
