@@ -75,12 +75,12 @@ class ConfigsScreenStore(
         }
 
         ClientFlags.flow.observe(id = "client_flags") { flags ->
-            val items = flags.toConfigItems(map = Configs.clientFlags) { ConfigValue.Toggle(value = it.boolean) }
+            val items = flags.toConfigItems(configType = ConfigType.CLIENT_FLAG, map = Configs.clientFlags) { ConfigValue.Toggle(value = it.boolean) }
             updateState { it.refreshItems(configType = ConfigType.CLIENT_FLAG, items = items) }
         }
 
         ClientConfigs.flow.observe(id = "client_configs") { configs ->
-            val items = configs.toConfigItems(map = Configs.clientConfigs) { ConfigValue.Form(value = it.content) }
+            val items = configs.toConfigItems(configType = ConfigType.CLIENT_CONFIG, map = Configs.clientConfigs) { ConfigValue.Form(value = it.content) }
             updateState { it.refreshItems(configType = ConfigType.CLIENT_CONFIG, items = items) }
         }
 
@@ -116,10 +116,10 @@ class ConfigsScreenStore(
      * @return The entries of that config type, empty when they could not be read.
      */
     private suspend fun load(configType: ConfigType): ImmutableList<ConfigItem> = when (configType) {
-        ConfigType.CLIENT_FLAG -> ClientFlags.value.toConfigItems(map = Configs.clientFlags) { ConfigValue.Toggle(value = it.boolean) }
-        ConfigType.CLIENT_CONFIG -> ClientConfigs.value.toConfigItems(map = Configs.clientConfigs) { ConfigValue.Form(value = it.content) }
-        ConfigType.SERVER_FLAG -> configUseCases.getServerFeatureFlags()?.toConfigItems(map = Configs.serverFlags) { ConfigValue.Toggle(value = it.boolean) }
-        ConfigType.SERVER_CONFIG -> configUseCases.getServerConfigs()?.toConfigItems(map = Configs.serverConfigs) { ConfigValue.Form(value = it.content) }
+        ConfigType.CLIENT_FLAG -> ClientFlags.value.toConfigItems(configType = ConfigType.CLIENT_FLAG, map = Configs.clientFlags) { ConfigValue.Toggle(value = it.boolean) }
+        ConfigType.CLIENT_CONFIG -> ClientConfigs.value.toConfigItems(configType = ConfigType.CLIENT_CONFIG, map = Configs.clientConfigs) { ConfigValue.Form(value = it.content) }
+        ConfigType.SERVER_FLAG -> configUseCases.getServerFeatureFlags()?.toConfigItems(configType = ConfigType.SERVER_FLAG, map = Configs.serverFlags) { ConfigValue.Toggle(value = it.boolean) }
+        ConfigType.SERVER_CONFIG -> configUseCases.getServerConfigs()?.toConfigItems(configType = ConfigType.SERVER_CONFIG, map = Configs.serverConfigs) { ConfigValue.Form(value = it.content) }
     }.orEmpty().toPersistentList()
 
     /**
@@ -200,17 +200,20 @@ class ConfigsScreenStore(
     /**
      * Converts this serializable value into one [ConfigItem] per field, using [map] to look up each field's description and [toValue] to build its value.
      *
+     * @param configType The config type the entries belong to, giving their translation keys.
      * @param map Map of field name to its display description.
      * @param toValue Converts a field's JSON value into a [ConfigValue].
      * @return The list of config items, or an empty list if this value could not be encoded.
      */
     private inline fun <reified T> T.toConfigItems(
+        configType: ConfigType,
         map: Map<String, String>,
         toValue: (JsonPrimitive) -> ConfigValue
     ): ImmutableList<ConfigItem> = encodeToJson(value = this)?.jsonObject?.map { [name, value] ->
         ConfigItem(
             name = name,
             description = map[name].orEmpty(),
+            translationKey = configType.translationKey(name = name),
             value = toValue(value.jsonPrimitive)
         )
     }.orEmpty().toPersistentList()

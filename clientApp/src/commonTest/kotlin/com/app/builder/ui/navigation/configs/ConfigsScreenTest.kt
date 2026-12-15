@@ -24,6 +24,9 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.data.resource.JsonResource
+import com.app.builder.data.resource.loadResource
+import com.app.builder.domain.decodeTranslations
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.feature.account.SessionState
@@ -247,7 +250,7 @@ class ConfigsScreenTest: TestCase() {
     @Test
     fun clientFlagToggledOnTheScreenIsPersisted() = runUITest { dispatcher ->
         val configScreenStore = setUpScreen()
-        val name = configScreenStore.state.groups.first().items.first().name
+        val name = configScreenStore.state.groups(translations = emptyMap()).first().items.first().name
         val before = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name).value
 
         onAllNodes(matcher = isToggleable()).onFirst().performClick()
@@ -263,7 +266,7 @@ class ConfigsScreenTest: TestCase() {
     fun groupsAndSearch() = runUITest {
         val configScreenStore = setUpScreen()
 
-        val groups = configScreenStore.state.groups.map { it.name }
+        val groups = configScreenStore.state.groups(translations = emptyMap()).map { it.name }
         assertEquals(expected = ConfigGroup.entries.map { it.translationKey }.filter { it in groups }, actual = groups)
         assertEquals(expected = "config_group_network", actual = groups.first())
         onNodeWithTag(testTag = "config_group_network").assertIsDisplayed()
@@ -271,19 +274,19 @@ class ConfigsScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "config_search").performTextInput(text = "push socket")
         waitUntil { configScreenStore.state.search == "push socket" }
-        assertEquals(expected = listOf("pushSocket"), actual = configScreenStore.state.groups.flatMap { group -> group.items.map { it.name } })
+        assertEquals(expected = listOf("pushSocket"), actual = configScreenStore.state.groups(translations = emptyMap()).flatMap { group -> group.items.map { it.name } })
         onNodeWithTag(testTag = "config_row_http").assertDoesNotExist()
 
         configScreenStore.send(action = ConfigsScreenAction.Search(search = "OUTBOUND NETWORKING"))
-        waitUntil { configScreenStore.state.groups.flatMap { group -> group.items.map { it.name } } == listOf("http") }
+        waitUntil { configScreenStore.state.groups(translations = emptyMap()).flatMap { group -> group.items.map { it.name } } == listOf("http") }
 
         configScreenStore.send(action = ConfigsScreenAction.Search(search = "no such entry"))
-        waitUntil { configScreenStore.state.groups.isEmpty() }
+        waitUntil { configScreenStore.state.groups(translations = emptyMap()).isEmpty() }
         onNodeWithTag(testTag = "config_no_results").assertIsDisplayed()
 
         onNodeWithTag(testTag = "config_search_clear").performClick()
         waitUntil { configScreenStore.state.search.isEmpty() }
-        assertEquals(expected = configScreenStore.state.section?.items?.size, actual = configScreenStore.state.groups.sumOf { it.items.size })
+        assertEquals(expected = configScreenStore.state.section?.items?.size, actual = configScreenStore.state.groups(translations = emptyMap()).sumOf { it.items.size })
     }
 
     /** Verifies that every flag and config has a topic of its own, so none falls into the other group. */
@@ -295,5 +298,45 @@ class ConfigsScreenTest: TestCase() {
             val ungrouped = section.items.map { it.name }.filter { ConfigGroup.of(configType = section.configType, name = it) == ConfigGroup.OTHER }
             assertEquals(expected = emptyList(), actual = ungrouped, message = section.configType.name)
         }
+    }
+
+    /** Verifies that every flag and config has a translated name and description in every language of the bundled translations. */
+    @Test
+    fun everyEntryIsTranslated() = runUITest {
+        val configScreenStore = setUpScreen()
+        val translations = decodeTranslations(value = loadResource(json = JsonResource.Translations).orEmpty()).orEmpty()
+        val keysByLanguage = translations.groupBy(keySelector = { it.languageIso }, valueTransform = { it.key }).mapValues { it.value.toSet() }
+
+        assertTrue(actual = keysByLanguage.isNotEmpty())
+        keysByLanguage.forEach { [languageIso, keys] ->
+            val missing = configScreenStore.state.sections
+                .flatMap { section -> section.items.flatMap { listOf(it.translationKey, "${it.translationKey}_description") } }
+                .filterNot { it in keys }
+            assertEquals(expected = emptyList(), actual = missing, message = languageIso)
+        }
+    }
+
+    /** Verifies that the translation key of an entry is the prefix of its config type followed by its name in snake case. */
+    @Test
+    fun translationKey() = runUnitTest {
+        assertEquals(expected = "config_client_config_http_connect_timeout_millis", actual = ConfigType.CLIENT_CONFIG.translationKey(name = "httpConnectTimeoutMillis"))
+        assertEquals(expected = "config_server_flag_probe", actual = ConfigType.SERVER_FLAG.translationKey(name = "probe"))
+    }
+
+    /** Verifies that the search also matches the translated name and description of an entry. */
+    @Test
+    fun searchMatchesTheTranslation() = runUITest {
+        val configScreenStore = setUpScreen()
+        val key = ConfigType.CLIENT_FLAG.translationKey(name = "http")
+        val translations = mapOf(key to "Rede", "${key}_description" to "Ativa o tráfego")
+
+        configScreenStore.send(action = ConfigsScreenAction.Search(search = "rede"))
+        waitUntil { configScreenStore.state.search == "rede" }
+        assertEquals(expected = listOf("http"), actual = configScreenStore.state.groups(translations = translations).flatMap { group -> group.items.map { it.name } })
+        assertTrue(actual = configScreenStore.state.groups(translations = emptyMap()).isEmpty())
+
+        configScreenStore.send(action = ConfigsScreenAction.Search(search = "tráfego"))
+        waitUntil { configScreenStore.state.search == "tráfego" }
+        assertEquals(expected = listOf("http"), actual = configScreenStore.state.groups(translations = translations).flatMap { group -> group.items.map { it.name } })
     }
 }

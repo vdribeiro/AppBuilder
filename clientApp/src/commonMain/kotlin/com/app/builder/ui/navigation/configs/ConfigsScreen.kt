@@ -22,6 +22,7 @@ import com.app.builder.ui.feature.config.ConfigItem
 import com.app.builder.ui.feature.config.ConfigGroups
 import com.app.builder.ui.feature.config.ConfigValue
 import com.app.builder.ui.getTranslation
+import com.app.builder.ui.getTranslationState
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.screen.Screen
@@ -79,7 +80,7 @@ fun ConfigsScreen(
                         ConfigGroups(
                             search = state.search,
                             onSearchChange = { store.send(action = ConfigsScreenAction.Search(search = it)) },
-                            groups = state.groups,
+                            groups = state.groups(translations = getTranslationState()),
                             enabled = section.editable,
                             onValueChange = { item, value ->
                                 store.send(

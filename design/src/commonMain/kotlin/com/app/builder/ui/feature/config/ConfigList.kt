@@ -24,6 +24,7 @@ import com.app.builder.ui.core.button.Switch
 import com.app.builder.ui.core.list.ListItem
 import com.app.builder.ui.core.progress.ProgressIndicator
 import com.app.builder.ui.core.text.Input
+import com.app.builder.ui.getTranslation
 
 /**
  * A config entry.
@@ -31,6 +32,7 @@ import com.app.builder.ui.core.text.Input
  * @property uuid A unique identifier of the config. Defaults to a random UUID.
  * @property name The name of the config entry.
  * @property description A human-readable explanation of what the entry controls.
+ * @property translationKey The translation key of the entry's displayed name, and with a `_description` suffix of its displayed description, or an empty key to show [name] as a label and [description] as given.
  * @property pending Whether an edit to this entry is currently being persisted.
  * @property value The current [ConfigValue].
  */
@@ -39,6 +41,7 @@ data class ConfigItem(
     val uuid: String = uuid().toString(),
     val name: String = "",
     val description: String = "",
+    val translationKey: String = "",
     val pending: Boolean = false,
     val value: ConfigValue = ConfigValue.Toggle(value = false),
 )
@@ -62,7 +65,7 @@ sealed interface ConfigValue {
 }
 
 /**
- * A list of flag or config entries.
+ * A list of flag or config entries, each showing its translated name and description, or its name as a label and its description as given when they have no translation.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param items An [ImmutableList] of [ConfigItem]s.
@@ -87,8 +90,8 @@ fun ConfigList(
             ListItem(
                 modifier = Modifier.testTag(tag = "config_row_${item.name}"),
                 selected = item.pending,
-                headlineText = item.name.toLabel(),
-                supportingText = item.description.takeIf { it.isNotBlank() },
+                headlineText = item.translationKey.takeIf { it.isNotEmpty() }?.let { getTranslation(key = it, default = item.name.toLabel()) } ?: item.name.toLabel(),
+                supportingText = (item.translationKey.takeIf { it.isNotEmpty() }?.let { getTranslation(key = "${it}_description", default = item.description) } ?: item.description).takeIf { it.isNotBlank() },
                 trailingContent = {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
