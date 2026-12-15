@@ -46,8 +46,15 @@ fun Application.installRouting(dependency: Dependency) {
     val useCases = dependency.useCases
     routing {
         get(path = "/") { call.respondText(text = "Server running") }
-        registryRoutes(permissionService = permissionService, registryUseCases = useCases.registryUseCases)
-        configRoutes(permissionService = permissionService, configUseCases = useCases.configUseCases, registryUseCases = useCases.registryUseCases)
+        registryRoutes(
+            permissionService = permissionService,
+            registryUseCases = useCases.registryUseCases
+        )
+        configRoutes(
+            permissionService = permissionService,
+            configUseCases = useCases.configUseCases,
+            registryUseCases = useCases.registryUseCases
+        )
         flag(enabled = { it.translations }) {
             translationRoutes(
                 permissionService = permissionService,
@@ -67,15 +74,64 @@ fun Application.installRouting(dependency: Dependency) {
                 notificationsUseCases = useCases.notificationsUseCases
             )
         }
-        flag(enabled = { it.broadcastStream || it.broadcastFirebase }) { broadcastRoutes(permissionService = permissionService, broadcastService = dependency.broadcastService, registryUseCases = useCases.registryUseCases) }
-        flag(enabled = { it.broadcastStream }) { broadcastStreamRoutes(broadcastService = dependency.broadcastService) }
-        flag(enabled = { it.broadcastFirebase }) { broadcastFirebaseRoutes(fcmService = dependency.fcmService) }
-        flag(enabled = { it.pushSocket || it.pushFirebase }) { pushRoutes(permissionService = permissionService, pushService = dependency.pushService, registryUseCases = useCases.registryUseCases) }
-        flag(enabled = { it.pushSocket || it.pushFirebase }) { notificationPreferenceRoutes(permissionService = permissionService, notificationsUseCases = useCases.notificationsUseCases) }
-        flag(enabled = { it.pushSocket }) { pushSocketRoutes(permissionService = permissionService, pushService = dependency.pushService) }
-        flag(enabled = { it.pushFirebase }) { pushFirebaseRoutes(permissionService = permissionService, deviceTokenUseCases = useCases.deviceTokenUseCases) }
-        flag(enabled = { it.users }) { userRoutes(permissionService = permissionService, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, registryUseCases = useCases.registryUseCases) }
-        flag(enabled = { it.accounts }) { accountRoutes(permissionService = permissionService, accountUseCases = useCases.accountUseCases, registryUseCases = useCases.registryUseCases, notificationsUseCases = useCases.notificationsUseCases) }
+        flag(enabled = { it.broadcastStream || it.broadcastFirebase }) {
+            broadcastRoutes(
+                permissionService = permissionService,
+                broadcastService = dependency.broadcastService,
+                registryUseCases = useCases.registryUseCases
+            )
+        }
+        flag(enabled = { it.broadcastStream }) {
+            broadcastStreamRoutes(
+                broadcastService = dependency.broadcastService
+            )
+        }
+        flag(enabled = { it.broadcastFirebase }) {
+            broadcastFirebaseRoutes(
+                fcmService = dependency.fcmService
+            )
+        }
+        flag(enabled = { it.pushSocket || it.pushFirebase }) {
+            pushRoutes(
+                permissionService = permissionService,
+                pushService = dependency.pushService,
+                registryUseCases = useCases.registryUseCases
+            )
+        }
+        flag(enabled = { it.pushSocket || it.pushFirebase }) {
+            notificationPreferenceRoutes(
+                permissionService = permissionService,
+                notificationsUseCases = useCases.notificationsUseCases
+            )
+        }
+        flag(enabled = { it.pushSocket }) {
+            pushSocketRoutes(
+                permissionService = permissionService,
+                pushService = dependency.pushService
+            )
+        }
+        flag(enabled = { it.pushFirebase }) {
+            pushFirebaseRoutes(
+                permissionService = permissionService,
+                deviceTokenUseCases = useCases.deviceTokenUseCases
+            )
+        }
+        flag(enabled = { it.users }) {
+            userRoutes(
+                permissionService = permissionService,
+                userUseCases = useCases.userUseCases,
+                accountUseCases = useCases.accountUseCases,
+                registryUseCases = useCases.registryUseCases
+            )
+        }
+        flag(enabled = { it.accounts }) {
+            accountRoutes(
+                permissionService = permissionService,
+                accountUseCases = useCases.accountUseCases,
+                registryUseCases = useCases.registryUseCases,
+                notificationsUseCases = useCases.notificationsUseCases
+            )
+        }
         flag(enabled = { it.deviceLocations }) {
             deviceLocationRoutes(
                 permissionService = permissionService,
@@ -84,7 +140,14 @@ fun Application.installRouting(dependency: Dependency) {
                 notificationsUseCases = useCases.notificationsUseCases
             )
         }
-        flag(enabled = { it.tasks }) { taskRoutes(permissionService = permissionService, taskUseCases = useCases.taskUseCases, registryUseCases = useCases.registryUseCases, notificationsUseCases = useCases.notificationsUseCases) }
+        flag(enabled = { it.tasks }) {
+            taskRoutes(
+                permissionService = permissionService,
+                taskUseCases = useCases.taskUseCases,
+                registryUseCases = useCases.registryUseCases,
+                notificationsUseCases = useCases.notificationsUseCases
+            )
+        }
         flag(enabled = { it.timePunches }) {
             timePunchRoutes(
                 permissionService = permissionService,
@@ -93,9 +156,29 @@ fun Application.installRouting(dependency: Dependency) {
                 notificationsUseCases = useCases.notificationsUseCases
             )
         }
-        flag(enabled = { it.files }) { fileRoutes(permissionService = permissionService, fileUseCases = useCases.fileUseCases, registryUseCases = useCases.registryUseCases) }
-        flag(enabled = { it.equipments }) { equipmentRoutes(permissionService = permissionService, equipmentUseCases = useCases.equipmentUseCases, registryUseCases = useCases.registryUseCases, notificationsUseCases = useCases.notificationsUseCases) }
-        flag(enabled = { it.buildings }) { buildingRoutes(permissionService = permissionService, buildingUseCases = useCases.buildingUseCases, registryUseCases = useCases.registryUseCases, notificationsUseCases = useCases.notificationsUseCases) }
+        flag(enabled = { it.files }) {
+            fileRoutes(
+                permissionService = permissionService,
+                fileUseCases = useCases.fileUseCases,
+                registryUseCases = useCases.registryUseCases
+            )
+        }
+        flag(enabled = { it.equipments }) {
+            equipmentRoutes(
+                permissionService = permissionService,
+                equipmentUseCases = useCases.equipmentUseCases,
+                registryUseCases = useCases.registryUseCases,
+                notificationsUseCases = useCases.notificationsUseCases
+            )
+        }
+        flag(enabled = { it.buildings }) {
+            buildingRoutes(
+                permissionService = permissionService,
+                buildingUseCases = useCases.buildingUseCases,
+                registryUseCases = useCases.registryUseCases,
+                notificationsUseCases = useCases.notificationsUseCases
+            )
+        }
         flag(enabled = { it.buildingEquipments }) {
             buildingEquipmentRoutes(
                 permissionService = permissionService,
@@ -104,7 +187,14 @@ fun Application.installRouting(dependency: Dependency) {
                 notificationsUseCases = useCases.notificationsUseCases
             )
         }
-        flag(enabled = { it.materials }) { materialRoutes(permissionService = permissionService, materialUseCases = useCases.materialUseCases, registryUseCases = useCases.registryUseCases, notificationsUseCases = useCases.notificationsUseCases) }
+        flag(enabled = { it.materials }) {
+            materialRoutes(
+                permissionService = permissionService,
+                materialUseCases = useCases.materialUseCases,
+                registryUseCases = useCases.registryUseCases,
+                notificationsUseCases = useCases.notificationsUseCases
+            )
+        }
         flag(enabled = { it.buildingMaterials }) {
             buildingMaterialRoutes(
                 permissionService = permissionService,

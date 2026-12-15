@@ -6,12 +6,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasScrollToNodeAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import com.app.builder.data.theme.CustomTheme
 import com.app.builder.data.theme.ThemeCache
@@ -27,7 +26,8 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
         waitForIdle()
 
         onNodeWithText(text = "Extra small (8%)").assertIsDisplayed()
-        onNode(matcher = hasScrollToNodeAction()).performScrollToNode(matcher = hasText(text = "Extra large (56%)"))
+        onNode(matcher = hasScrollToIndexAction()).performScrollToIndex(index = ShapeRole.entries.size)
+        mainClock.advanceTimeByFrame()
         onNodeWithText(text = "Extra large (56%)").assertIsDisplayed()
     }
 
@@ -48,6 +48,7 @@ class DesignShapesScreenTest: DesignScreenTestCase() {
         assertEquals(expected = expected, actual = ThemeCache.value)
         onNodeWithText(text = "Medium (40%)").assertIsDisplayed()
         onNodeWithTag(testTag = "shape_reset_${ShapeRole.MEDIUM.name}").assertIsEnabled()
+        ThemeCache.setShapes(radii = emptyMap())
     }
 
     /** Verifies that resetting all restores every default and reports it. */
