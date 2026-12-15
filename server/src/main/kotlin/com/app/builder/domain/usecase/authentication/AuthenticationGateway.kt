@@ -9,6 +9,7 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
@@ -17,6 +18,7 @@ import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
+import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 import org.jetbrains.exposed.v1.r2dbc.upsert
@@ -24,6 +26,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.createRefreshToken
+import com.app.builder.core.security.createTemporaryPassword
 import com.app.builder.core.security.hashPassword
 import com.app.builder.core.security.hashRefreshToken
 import com.app.builder.core.security.uuid
@@ -44,6 +47,7 @@ import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.RegistrationForm
+import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.permission.UserAccess
@@ -151,6 +155,14 @@ class AuthenticationGateway(
         if (account.deletedAt != null) {
             Telemetry.error(tag = TAG, message = "Rejected login for disabled account of user ${user.uuid}")
             return@withContext LoginOutcome.Disabled
+        }
+        row[UserAccountTable.temporaryPasswordExpiresAt]?.let { expiresAt ->
+            if (expiresAt < now) {
+                Telemetry.error(tag = TAG, message = "Rejected login with the expired temporary password of user ${user.uuid}")
+                return@withContext LoginOutcome.Rejected
+            }
+            Telemetry.info(tag = TAG, message = "Asked user ${user.uuid} to replace the temporary password")
+            return@withContext LoginOutcome.PasswordChangeRequired
         }
 
         val newAccessToken = createAccessToken(userUuid = user.uuid, access = UserAccess(permissions = account.permissions, deletedAt = null)) ?: return@withContext LoginOutcome.Error
@@ -334,6 +346,7 @@ class AuthenticationGateway(
         database.safeTransaction {
             UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
                 it[UserAccountTable.passwordHash] = password
+                it[UserAccountTable.temporaryPasswordExpiresAt] = null
             }
             UserSessionTable.update(where = { UserSessionTable.uuid eq sessionUuid }) {
                 it[UserSessionTable.passwordAttempts] = 0
@@ -343,6 +356,88 @@ class AuthenticationGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to change the password of user $userUuid", throwable = it)
         }.getOrDefault(defaultValue = PasswordChangeOutcome.Error)
+    }
+
+    override suspend fun resetPassword(userUuid: Uuid): PasswordResetOutcome = withContext(context = Dispatcher.IO) {
+        val temporaryPassword = createTemporaryPassword(length = maxOf(TEMPORARY_PASSWORD_LENGTH, ServerConfigs.value.minPasswordLength))
+        val hash = hashPassword(password = temporaryPassword) ?: return@withContext PasswordResetOutcome.Error
+        val expiresAt = now() + ServerConfigs.value.temporaryPasswordValidity.milliseconds
+
+        database.safeTransaction {
+            val username = UserAccountTable.select(UserAccountTable.username)
+                .where { UserAccountTable.userUuid eq userUuid }
+                .firstOrNull()
+                ?.get(UserAccountTable.username)
+                ?: return@safeTransaction PasswordResetOutcome.NotFound
+            UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
+                it[UserAccountTable.passwordHash] = hash
+                it[UserAccountTable.temporaryPasswordExpiresAt] = expiresAt
+            }
+            UserSessionTable.deleteWhere { UserSessionTable.userUuid eq userUuid }
+            LoginAttemptTable.deleteWhere { LoginAttemptTable.username eq username }
+            PasswordResetOutcome.Success(userUuid = userUuid, temporaryPassword = temporaryPassword)
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to reset the password of user $userUuid", throwable = it)
+        }.getOrDefault(defaultValue = PasswordResetOutcome.Error)
+    }
+
+    override suspend fun changeTemporaryPassword(temporaryPasswordChange: TemporaryPasswordChange): TemporaryPasswordChangeOutcome = withContext(context = Dispatcher.IO) {
+        val now = now()
+        val username = temporaryPasswordChange.username
+        val locked = database.safeTransaction {
+            LoginAttemptTable.selectAll()
+                .where { LoginAttemptTable.username eq username }
+                .firstOrNull()
+                ?.get(LoginAttemptTable.lockedAt)
+                ?.let { now < it + ServerConfigs.value.loginLockDuration.milliseconds } == true
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to get login attempts", throwable = it)
+            return@withContext TemporaryPasswordChangeOutcome.Error
+        }
+        if (locked) {
+            Telemetry.error(tag = TAG, message = "Rejected temporary password change for locked username")
+            return@withContext TemporaryPasswordChangeOutcome.Locked
+        }
+
+        val row = database.safeTransaction {
+            UserAccountTable.selectAll()
+                .where { UserAccountTable.username eq username }
+                .firstOrNull()
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to get account", throwable = it)
+            return@withContext TemporaryPasswordChangeOutcome.Error
+        }
+
+        if (!verifyPassword(password = temporaryPasswordChange.temporaryPassword, hash = row?.get(UserAccountTable.passwordHash)) || row == null) {
+            recordLoginFailure(username = username, now = now)
+            return@withContext TemporaryPasswordChangeOutcome.Rejected
+        }
+        clearLoginFailures(username = username)
+
+        val userUuid = row[UserAccountTable.userUuid]
+        val expiresAt = row[UserAccountTable.temporaryPasswordExpiresAt]
+        if (expiresAt == null || expiresAt < now) {
+            Telemetry.error(tag = TAG, message = "Rejected temporary password change of user $userUuid, whose password is not temporary or expired")
+            return@withContext TemporaryPasswordChangeOutcome.Rejected
+        }
+        if (row[UserAccountTable.deletedAt] != null) {
+            Telemetry.error(tag = TAG, message = "Rejected temporary password change for disabled account of user $userUuid")
+            return@withContext TemporaryPasswordChangeOutcome.Disabled
+        }
+        validatePassword(password = temporaryPasswordChange.newPassword)?.let {
+            return@withContext TemporaryPasswordChangeOutcome.InvalidPassword(failure = it)
+        }
+        val hash = hashPassword(password = temporaryPasswordChange.newPassword) ?: return@withContext TemporaryPasswordChangeOutcome.Error
+
+        database.safeTransaction {
+            val updated = UserAccountTable.update(where = { (UserAccountTable.userUuid eq userUuid) and UserAccountTable.temporaryPasswordExpiresAt.isNotNull() }) {
+                it[UserAccountTable.passwordHash] = hash
+                it[UserAccountTable.temporaryPasswordExpiresAt] = null
+            } > 0
+            if (updated) TemporaryPasswordChangeOutcome.Success(userUuid = userUuid) else TemporaryPasswordChangeOutcome.Rejected
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to replace the temporary password of user $userUuid", throwable = it)
+        }.getOrDefault(defaultValue = TemporaryPasswordChangeOutcome.Error)
     }
 
     /**
@@ -470,5 +565,8 @@ class AuthenticationGateway(
 
         /** The longest password the hash takes into account, in bytes. */
         private const val MAX_PASSWORD_BYTES = 72
+
+        /** The number of characters of a temporary password, unless [ServerConfigs.minPasswordLength] is higher. */
+        private const val TEMPORARY_PASSWORD_LENGTH = 12
     }
 }

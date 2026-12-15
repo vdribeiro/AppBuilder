@@ -6,6 +6,7 @@ import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.RegistrationForm
+import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.Outcome
 
@@ -22,7 +23,8 @@ interface AuthenticationUseCases {
 
     /**
      * Authenticates a user using their unique [credentials], opening a new session.
-     * Failed logins are counted per username, and a username that reaches [ServerConfigs.maxLoginAttempts] is refused for [ServerConfigs.loginLockDuration], even with the right password. A successful login clears the count.
+     * Failed logins are counted per username, and a username that reaches [ServerConfigs.maxLoginAttempts] is refused for [ServerConfigs.loginLockDuration], even with the right password. A right password clears the count.
+     * A temporary password set by [resetPassword] opens no session: it is refused once expired, and asks for its replacement with [changeTemporaryPassword] before that.
      *
      * @param credentials The user's login credentials.
      * @return [LoginOutcome.Success] with the [Authentication], or the [LoginOutcome] telling why the login failed.
@@ -54,4 +56,22 @@ interface AuthenticationUseCases {
      * @return [PasswordChangeOutcome.Success] with the UUID of the user the account belongs to, [PasswordChangeOutcome.InvalidPassword] when the current password is wrong, with the attempts left, or the new one is blank, shorter than [ServerConfigs.minPasswordLength] or longer than 72 bytes, or the other [PasswordChangeOutcome] telling why it wasn't changed.
      */
     suspend fun changePassword(passwordChange: PasswordChange): PasswordChangeOutcome
+
+    /**
+     * Replaces the password of the account of the user with [userUuid] with a generated temporary password, valid for [ServerConfigs.temporaryPasswordValidity].
+     * Ends every session of the account and clears the failed logins of its username.
+     *
+     * @param userUuid The UUID of the user the account belongs to.
+     * @return [PasswordResetOutcome.Success] with the temporary password, or the [PasswordResetOutcome] telling why it wasn't reset.
+     */
+    suspend fun resetPassword(userUuid: Uuid): PasswordResetOutcome
+
+    /**
+     * Replaces the temporary password of an account with one chosen by the user, without a session. No session is opened.
+     * A wrong temporary password counts as a failed login of the username, and a locked username is refused.
+     *
+     * @param temporaryPasswordChange The username, the temporary password and the new one.
+     * @return [TemporaryPasswordChangeOutcome.Success] with the UUID of the user the account belongs to, [TemporaryPasswordChangeOutcome.InvalidPassword] when the new password is blank, shorter than [ServerConfigs.minPasswordLength] or longer than 72 bytes, or the other [TemporaryPasswordChangeOutcome] telling why it wasn't replaced.
+     */
+    suspend fun changeTemporaryPassword(temporaryPasswordChange: TemporaryPasswordChange): TemporaryPasswordChangeOutcome
 }

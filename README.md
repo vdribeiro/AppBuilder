@@ -896,6 +896,16 @@ Until then, nothing that needs the session reaches the server: no refresh is att
 `POST /api/change-password` takes the session's refresh token, the current password and the new one. A successful change ends the account's sessions on every other device.
 Wrong current passwords are counted per session: the one that reaches `ServerConfigs.maxPasswordAttempts` ends the session, so the user has to log in again before trying further. A successful change clears the count.
 
+### Resetting a Password
+
+Accounts hold no email or phone, so a user who forgets their password asks someone who can edit accounts.
+`POST /api/reset-password` takes the user's UUID and answers with a generated temporary password, shown once on the account screen and never stored in plain text.
+It needs `ACCOUNT` `WRITE`, and is refused on the caller's own account, which changes its password instead. The reset ends every session of the account, clears the lock of its username and notifies the user.
+
+A login with the temporary password opens no session: the server answers `409 Conflict`, and the login screen asks for a new password.
+`POST /api/set-password` takes the username, the temporary password and the new one, without a session, and the app then logs in with the new password.
+Wrong temporary passwords count as failed logins of the username. Once `ServerConfigs.temporaryPasswordValidity` passes, the temporary password stops working and the password has to be reset again.
+
 ### Offline Login
 
 A user who logged out can log back in without a connection, as long as their session is still on the device. That is the case while the logout hasn't reached the server yet: logging out offline queues it, and the session is only deleted once it runs.
@@ -1333,40 +1343,42 @@ Every route shares a global rate limit; those marked *rate-limited* have a stric
 Most groups are also gated by a `ServerFlags` flag, checked on every request; the flags/configs and `Registry` routes are installed unconditionally.
 Paths come from the shared `URL` registry.
 
-| Method & Path                                                | Purpose                                                     | Auth                                              | Flag                                     |
-|--------------------------------------------------------------|-------------------------------------------------------------|---------------------------------------------------|------------------------------------------|
-| `GET /`                                                      | Liveness text                                               | —                                                 | —                                        |
-| `HEAD /api/probe`                                            | Health check                                                | — (rate-limited)                                  | `probe`                                  |
-| `GET /api/clientflags` · `/api/clientconfigs`                | Serve client flags/configs                                  | —                                                 | —                                        |
-| `POST /api/clientflags` · `/api/clientconfigs`               | Update client flags/configs                                 | JWT, `CLIENT_FLAG`/`CLIENT_CONFIG` `WRITE`        | —                                        |
-| `GET`/`POST /api/serverflags` · `/api/serverconfigs`         | Read/update server flags/configs                            | JWT, `SERVER_FLAG`/`SERVER_CONFIG` `READ`/`WRITE` | —                                        |
-| `GET /api/registry`                                          | Delta-sync the request audit log (*2)                       | JWT, its own or `REGISTRY` `READ`                 | —                                        |
-| `GET /api/translations`                                      | Serve translations                                          | —                                                 | `translations`                           |
-| `POST /api/translations`                                     | Update the value of a translation                           | JWT, `TRANSLATION` `WRITE`                        | `translations`                           |
-| `POST /api/register`                                         | Create an account for a user                                | JWT, `ACCOUNT` `WRITE`                            | `authentication`                         |
-| `POST /api/login`                                            | Log in                                                      | —                                                 | `authentication`                         |
-| `POST /api/logout` · `/api/refresh-tokens`                   | Log out / rotate tokens                                     | Refresh token                                     | `authentication`                         |
-| `POST /api/change-password`                                  | Change the account's password                               | Refresh token, current password                   | `authentication`                         |
-| `GET (SSE) /api/broadcast`                                   | Broadcast stream                                            | — (rate-limited)                                  | `broadcastStream`                        |
-| `POST /api/broadcast/subscribe`                              | FCM topic subscribe                                         | — (rate-limited)                                  | `broadcastFirebase`                      |
-| `POST /api/broadcast`                                        | Send a broadcast                                            | JWT, `NOTIFICATION` `WRITE`                       | `broadcastStream` or `broadcastFirebase` |
-| `POST /api/device-tokens`                                    | Register an FCM token                                       | JWT, account not deleted                          | `pushFirebase`                           |
-| `POST /api/tickets`                                          | Mint a WebSocket ticket                                     | JWT, account not deleted                          | `pushSocket`                             |
-| `WS /api/push`                                               | Push connection; inbound frames are acknowledgements        | Ticket                                            | `pushSocket`                             |
-| `POST /api/push`                                             | Send a targeted push                                        | JWT, `NOTIFICATION` `WRITE`                       | `pushSocket` or `pushFirebase`           |
-| `GET /api/users`                                             | Delta-sync users                                            | JWT, `USER` `READ`                                | `users`                                  |
-| `GET /api/users/{uuid}`                                      | Fetch one user (*2)                                         | JWT, itself or `USER` `READ`                      | `users`                                  |
-| `POST /api/users`                                            | Upsert a user (*1)                                          | JWT, itself or `USER` `WRITE`                     | `users`                                  |
-| `GET /api/accounts/{userUuid}`                               | Fetch one account (*2)                                      | JWT, its own or `ACCOUNT` `READ`                  | `users`                                  |
-| `POST /api/accounts`                                         | Update an account's username, permissions or state (*4)     | JWT, `ACCOUNT` `WRITE`                            | `users`                                  |
-| `GET /api/device-location` · `/api/device-location/{uuid}`   | Delta-sync device locations / fetch one (*2)                | JWT, its own or `DEVICE_LOCATION` `READ`          | `deviceLocations`                        |
-| `POST /api/device-location`                                  | Report a device location fix (*2)                           | JWT, its own new one or `DEVICE_LOCATION` `WRITE` | `deviceLocations`                        |
-| `GET /api/time-punches` · `/api/time-punches/{uuid}`         | Delta-sync time punches / fetch one (*2)                    | JWT, its own or `TIME_PUNCH` `READ`               | `timePunches`                            |
-| `POST /api/time-punches`                                     | Upsert a time punch (*2)                                    | JWT, its own new one or `TIME_PUNCH` `WRITE`      | `timePunches`                            |
-| `GET /api/files/{uuid}` · `/api/files/{uuid}/content`        | Fetch a file's metadata / download its content (*3)         | JWT, `FILE` `READ`                                | `files`                                  |
-| `POST /api/files/{uuid}`                                     | Upload a file (*3)                                          | JWT, `FILE` `WRITE`                               | `files`                                  |
-| `GET /api/[entity]` · `/api/[entity]/{uuid}`                 | Delta-sync a entity / fetch one                             | JWT, `ENTITY` `READ`                              | Feature flag                             |
-| `POST /api/[entity]`                                         | Upsert a feature entity                                     | JWT, `ENTITY` `WRITE`                             | Feature flag                             |
+| Method & Path                                              | Purpose                                                 | Auth                                                 | Flag                                     |
+|------------------------------------------------------------|---------------------------------------------------------|------------------------------------------------------|------------------------------------------|
+| `GET /`                                                    | Liveness text                                           | —                                                    | —                                        |
+| `HEAD /api/probe`                                          | Health check                                            | — (rate-limited)                                     | `probe`                                  |
+| `GET /api/clientflags` · `/api/clientconfigs`              | Serve client flags/configs                              | —                                                    | —                                        |
+| `POST /api/clientflags` · `/api/clientconfigs`             | Update client flags/configs                             | JWT, `CLIENT_FLAG`/`CLIENT_CONFIG` `WRITE`           | —                                        |
+| `GET`/`POST /api/serverflags` · `/api/serverconfigs`       | Read/update server flags/configs                        | JWT, `SERVER_FLAG`/`SERVER_CONFIG` `READ`/`WRITE`    | —                                        |
+| `GET /api/registry`                                        | Delta-sync the request audit log (*2)                   | JWT, its own or `REGISTRY` `READ`                    | —                                        |
+| `GET /api/translations`                                    | Serve translations                                      | —                                                    | `translations`                           |
+| `POST /api/translations`                                   | Update the value of a translation                       | JWT, `TRANSLATION` `WRITE`                           | `translations`                           |
+| `POST /api/register`                                       | Create an account for a user                            | JWT, `ACCOUNT` `WRITE`                               | `authentication`                         |
+| `POST /api/login`                                          | Log in                                                  | —                                                    | `authentication`                         |
+| `POST /api/logout` · `/api/refresh-tokens`                 | Log out / rotate tokens                                 | Refresh token                                        | `authentication`                         |
+| `POST /api/change-password`                                | Change the account's password                           | Refresh token, current password                      | `authentication`                         |
+| `POST /api/reset-password`                                 | Replace another account's password with a temporary one | JWT, `ACCOUNT` `WRITE`, not itself or the super user | `authentication`                         |
+| `POST /api/set-password`                                   | Replace a temporary password                            | Username, temporary password                         | `authentication`                         |
+| `GET (SSE) /api/broadcast`                                 | Broadcast stream                                        | — (rate-limited)                                     | `broadcastStream`                        |
+| `POST /api/broadcast/subscribe`                            | FCM topic subscribe                                     | — (rate-limited)                                     | `broadcastFirebase`                      |
+| `POST /api/broadcast`                                      | Send a broadcast                                        | JWT, `NOTIFICATION` `WRITE`                          | `broadcastStream` or `broadcastFirebase` |
+| `POST /api/device-tokens`                                  | Register an FCM token                                   | JWT, account not deleted                             | `pushFirebase`                           |
+| `POST /api/tickets`                                        | Mint a WebSocket ticket                                 | JWT, account not deleted                             | `pushSocket`                             |
+| `WS /api/push`                                             | Push connection; inbound frames are acknowledgements    | Ticket                                               | `pushSocket`                             |
+| `POST /api/push`                                           | Send a targeted push                                    | JWT, `NOTIFICATION` `WRITE`                          | `pushSocket` or `pushFirebase`           |
+| `GET /api/users`                                           | Delta-sync users                                        | JWT, `USER` `READ`                                   | `users`                                  |
+| `GET /api/users/{uuid}`                                    | Fetch one user (*2)                                     | JWT, itself or `USER` `READ`                         | `users`                                  |
+| `POST /api/users`                                          | Upsert a user (*1)                                      | JWT, itself or `USER` `WRITE`                        | `users`                                  |
+| `GET /api/accounts/{userUuid}`                             | Fetch one account (*2)                                  | JWT, its own or `ACCOUNT` `READ`                     | `users`                                  |
+| `POST /api/accounts`                                       | Update an account's username, permissions or state (*4) | JWT, `ACCOUNT` `WRITE`                               | `users`                                  |
+| `GET /api/device-location` · `/api/device-location/{uuid}` | Delta-sync device locations / fetch one (*2)            | JWT, its own or `DEVICE_LOCATION` `READ`             | `deviceLocations`                        |
+| `POST /api/device-location`                                | Report a device location fix (*2)                       | JWT, its own new one or `DEVICE_LOCATION` `WRITE`    | `deviceLocations`                        |
+| `GET /api/time-punches` · `/api/time-punches/{uuid}`       | Delta-sync time punches / fetch one (*2)                | JWT, its own or `TIME_PUNCH` `READ`                  | `timePunches`                            |
+| `POST /api/time-punches`                                   | Upsert a time punch (*2)                                | JWT, its own new one or `TIME_PUNCH` `WRITE`         | `timePunches`                            |
+| `GET /api/files/{uuid}` · `/api/files/{uuid}/content`      | Fetch a file's metadata / download its content (*3)     | JWT, `FILE` `READ`                                   | `files`                                  |
+| `POST /api/files/{uuid}`                                   | Upload a file (*3)                                      | JWT, `FILE` `WRITE`                                  | `files`                                  |
+| `GET /api/[entity]` · `/api/[entity]/{uuid}`               | Delta-sync a entity / fetch one                         | JWT, `ENTITY` `READ`                                 | Feature flag                             |
+| `POST /api/[entity]`                                       | Upsert a feature entity                                 | JWT, `ENTITY` `WRITE`                                | Feature flag                             |
 
 (*1) `USER` `WRITE` may upsert any user. Any other user may only update itself, keeping its stored `deletedAt`. Deleting a user with an active account is refused. Disabled accounts are narrowed further, see [Account Deletion](#account-deletion).
 
