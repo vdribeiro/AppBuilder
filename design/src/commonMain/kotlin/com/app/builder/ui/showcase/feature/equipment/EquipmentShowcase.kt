@@ -75,7 +75,7 @@ private fun EquipmentPickerListPreview() {
         checkedUuids = checkedUuids,
         onClick = { item ->
             val uuid = item.equipment.uuid
-            checkedUuids = if (uuid in checkedUuids) checkedUuids.remove(element = uuid) else checkedUuids.add(element = uuid)
+            checkedUuids = if (uuid in checkedUuids) checkedUuids.removing(element = uuid) else checkedUuids.adding(element = uuid)
         }
     )
 }
