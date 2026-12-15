@@ -63,7 +63,7 @@ private fun PushFormPreview() {
         users = users,
         selectedUsers = selectedUsers,
         onUserToggled = { user ->
-            selectedUsers = if (user in selectedUsers) selectedUsers.remove(element = user) else selectedUsers.add(element = user)
+            selectedUsers = if (user in selectedUsers) selectedUsers.removing(element = user) else selectedUsers.adding(element = user)
         },
         onSendClick = {}
     )

@@ -21,8 +21,6 @@ import com.app.builder.ui.core.button.Switch
 import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.text.Input
 import com.app.builder.ui.core.text.Text
-import com.app.builder.ui.feature.push.PushPayloadType
-import com.app.builder.ui.feature.push.PushTypeSelector
 import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.feature.user.UserMultiSelector
 import com.app.builder.ui.getTranslation

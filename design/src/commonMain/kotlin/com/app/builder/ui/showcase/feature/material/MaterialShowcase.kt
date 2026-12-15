@@ -74,7 +74,7 @@ private fun MaterialPickerListPreview() {
         checkedUuids = checkedUuids,
         onClick = { item ->
             val uuid = item.material.uuid
-            checkedUuids = if (uuid in checkedUuids) checkedUuids.remove(element = uuid) else checkedUuids.add(element = uuid)
+            checkedUuids = if (uuid in checkedUuids) checkedUuids.removing(element = uuid) else checkedUuids.adding(element = uuid)
         }
     )
 }
