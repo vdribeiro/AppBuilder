@@ -261,6 +261,21 @@ class LoginScreenTest: TestCase() {
         assertEquals(expected = FakeData.adminUser.uuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
     }
 
+    /** Verifies that the tag of another user is ignored while a user is logged in on this device, while that user's own tag logs in. */
+    @Test
+    fun tagOfAnotherUserIsIgnoredWhileLoggedIn() = runUnitTest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
+        authenticationUseCases.login(credentials = FakeData.credentials)
+
+        store.send(action = LoginScreenAction.LoginWithTag(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET))
+        store.send(action = LoginScreenAction.LoginWithTag(userUuid = FakeData.user.uuid, secret = PIN_TAG_SECRET))
+        store.stateFlow.first { it.pinRequired && !it.loading }
+
+        assertEquals(expected = FakeData.user.uuid, actual = store.state.tag?.userUuid)
+        assertEquals(expected = FakeData.user.uuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
+    }
+
     /** Verifies that a tag the server refuses, a tag locked after too many wrong PINs, and a tag left without an answer each show why and are dropped, and that the tag and the PIN are masked when printed. */
     @Test
     fun tagLoginFailureMessages() = runUnitTest {

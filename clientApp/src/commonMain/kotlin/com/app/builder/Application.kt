@@ -119,9 +119,12 @@ object Application {
     /** Flow emitting the current user's account, with its latest permissions, or `null` while no user is logged in. */
     val account: StateFlow<Account?> = _account.asStateFlow()
 
+    /** Whether the current user's account was read since the services started, which tells a device without a logged in user from one whose user is not read yet. */
+    private val accountLoaded: MutableStateFlow<Boolean> = MutableStateFlow(value = false)
+
     /** Backing state for [state]. */
     private val _state: MutableStateFlow<State> = MutableStateFlow(value = State.LOADING)
-    /** The state of the application, set together with the database ownership and its [dependency] and [userDependency] graphs. */
+    /** The state of the application, set together with the database ownership, its [dependency] and [userDependency] graphs and the first read of the current user's account. */
     val state: StateFlow<State> = _state.asStateFlow()
 
     /** Lazily initializes the [App] info. */
@@ -198,6 +201,7 @@ object Application {
             _userDependency.value?.stop()
             _userDependency.update { null }
             _account.update { null }
+            accountLoaded.update { false }
             updateState()
             _dependency.value?.stop()
             _dependency.update { null }
@@ -253,7 +257,7 @@ object Application {
     }
 
     /**
-     * Suspends until the dependencies are fully initialized, or reaches the timeout.
+     * Suspends until the dependencies are fully initialized and [state] left [State.LOADING], or reaches the timeout.
      *
      * @param timeout the time to wait until the graph is initialized.
      * @return true if the graph was initialized in time, false otherwise.
@@ -261,9 +265,9 @@ object Application {
     suspend fun await(timeout: Duration = 15.seconds): Boolean =
         withTimeoutOrNull(timeout = timeout) {
             val dependency = dependency.filterNotNull().first()
-            dependency.userGraph.useCases.authenticationUseCases
-                .observeCurrentAccount().firstOrNull() ?: return@withTimeoutOrNull true
-            userDependency.filterNotNull().first()
+            val account = dependency.userGraph.useCases.authenticationUseCases.observeCurrentAccount().firstOrNull()
+            if (account != null) userDependency.filterNotNull().first()
+            state.first { it != State.LOADING }
         } != null
 
     /**
@@ -300,6 +304,7 @@ object Application {
 
     /**
      * Observes the current user's account, and sets [account] and the authenticated dependency accordingly.
+     * The first account read, or the first read of none, sets [accountLoaded], which lets [state] leave [State.LOADING].
      * A current user whose account is disabled is signed out of this device and notified.
      *
      * @param scope The scope to collect on.
@@ -316,14 +321,16 @@ object Application {
                 }
                 val authenticatedDependency = account?.let { getUserDependency(account = it) }
                 if (account != null) _account.update { account }
-                if (authenticatedDependency === _userDependency.value) return@collect
+                if (authenticatedDependency === _userDependency.value) {
+                    if (accountLoaded.compareAndSet(expect = false, update = true)) updateState()
+                    return@collect
+                }
                 _userDependency.value?.stop()
                 when (authenticatedDependency) {
                     null -> {
                         Telemetry.info(tag = TAG, message = "Clearing authenticated dependencies")
                         _userDependency.update { null }
                         _account.update { null }
-                        updateState()
                     }
 
                     else -> {
@@ -331,18 +338,22 @@ object Application {
                         authenticatedDependency.start(scope = scope)
                         Telemetry.info(tag = TAG, message = "Setting authenticated dependencies for user ${authenticatedDependency.userUuid}")
                         _userDependency.update { authenticatedDependency }
-                        updateState()
                     }
                 }
+                accountLoaded.update { true }
+                updateState()
             }
         }
     }
 
-    /** Sets [state] from the database ownership and the current [dependency] and [userDependency] graphs, under [stateMutex]. */
+    /**
+     * Sets [state] from the database ownership, the current [dependency] and [userDependency] graphs and [accountLoaded], under [stateMutex].
+     * The state stays [State.LOADING] until the current user's account was read, so a device with a logged in user never goes through [State.UNAUTHENTICATED] while starting.
+     */
     private suspend fun updateState() = stateMutex.withLock {
         _state.value = when {
             DatabaseOwnership.owned.value == false -> State.INACTIVE
-            _dependency.value == null -> State.LOADING
+            _dependency.value == null || !accountLoaded.value -> State.LOADING
             _userDependency.value == null -> State.UNAUTHENTICATED
             else -> State.AUTHENTICATED
         }

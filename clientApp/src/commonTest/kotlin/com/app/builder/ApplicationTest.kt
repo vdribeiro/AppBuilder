@@ -2,6 +2,7 @@ package com.app.builder
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -141,6 +142,21 @@ class ApplicationTest: TestCase() {
         }
 
         assertEquals(expected = Application.State.LOADING, actual = Application.state.value)
+    }
+
+    /** Verifies that starting on a device with a logged in user goes from loading to authenticated without ever being unauthenticated. */
+    @Test
+    fun startingWithALoggedInUserIsNeverUnauthenticated() = runUnitTest {
+        login()
+        val states = mutableListOf<Application.State>()
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) { Application.state.collect { states += it } }
+
+        withApplication {
+            assertEquals(expected = Application.State.AUTHENTICATED, actual = Application.state.value)
+        }
+        collector.cancelAndJoin()
+
+        assertFalse(actual = Application.State.UNAUTHENTICATED in states, message = "$states")
     }
 
     /** Verifies that logging in sets the user graph of that user, and logging out clears it. */

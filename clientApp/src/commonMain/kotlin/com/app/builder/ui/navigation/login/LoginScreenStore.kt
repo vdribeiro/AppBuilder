@@ -3,6 +3,7 @@ package com.app.builder.ui.navigation.login
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.PinFailure
@@ -15,7 +16,7 @@ import com.app.builder.ui.store.Store
 /**
  * Store backing the Login Screen, handling credential updates and login submission.
  * When the server asks for a temporary password to be replaced, the screen asks for a new password, and the next submission replaces it and logs in with it.
- * A tapped tag logs in at once, and the screen asks for its PIN when the login takes one.
+ * A tapped tag logs in at once, unless another user is logged in on this device, and the screen asks for its PIN when the login takes one.
  *
  * @param state Initial Login Screen state.
  * @property authenticationUseCases Use cases used to submit the login attempt, with credentials or a tag, and to replace a temporary password.
@@ -31,20 +32,32 @@ class LoginScreenStore(
             is LoginScreenAction.UpdatePassword -> updateState { it.copy(password = action.password) }
             is LoginScreenAction.UpdateNewPassword -> updateState { it.copy(newPassword = action.newPassword) }
             is LoginScreenAction.UpdateConfirmPassword -> updateState { it.copy(confirmPassword = action.confirmPassword) }
-            is LoginScreenAction.LoginWithTag -> {
-                val tag = TagLogin(userUuid = action.userUuid, secret = action.secret)
-                updateState { it.copy(tag = tag, pinRequired = false, pin = "") }
-                submitTagLogin(tagLogin = tag)
-            }
-
+            is LoginScreenAction.LoginWithTag -> loginWithTag(tagLogin = TagLogin(userUuid = action.userUuid, secret = action.secret))
             is LoginScreenAction.UpdatePin -> updateState { it.copy(pin = action.pin.filter { char -> char in '0'..'9' }.take(n = TagLogin.PIN_LENGTH)) }
             LoginScreenAction.CancelTagLogin -> updateState { it.copy(tag = null, pinRequired = false, pin = "") }
             LoginScreenAction.Submit -> when {
                 state.tag != null && state.pinRequired -> if (state.pin.length == TagLogin.PIN_LENGTH) submitTagLogin(tagLogin = state.tag.copy(pin = state.pin))
                 else -> submitLogin(state = state)
             }
+
             LoginScreenAction.DismissMessage -> updateState { it.copy(message = null, messageArgs = persistentListOf()) }
         }
+    }
+
+    /**
+     * Logs in with a tag that was tapped, unless another user is logged in on this device, whose session a tag never replaces.
+     *
+     * @param tagLogin The tag to log in with.
+     * @return The [Job] representing this execution.
+     */
+    private fun loginWithTag(tagLogin: TagLogin): Job = launch(id = "loginWithTag") {
+        val currentUser = authenticationUseCases.observeCurrentUser().first()
+        if (currentUser != null && currentUser.uuid != tagLogin.userUuid) {
+            Telemetry.info(tag = TAG, message = "Ignoring the tag of user ${tagLogin.userUuid} while user ${currentUser.uuid} is logged in")
+            return@launch
+        }
+        updateState { it.copy(tag = tagLogin, pinRequired = false, pin = "") }
+        submitTagLogin(tagLogin = tagLogin)
     }
 
     /**

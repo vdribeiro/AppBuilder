@@ -53,7 +53,7 @@ sealed interface LoginScreenAction {
         override fun toString(): String = "UpdateConfirmPassword(confirmPassword=********)"
     }
     /**
-     * Logs in with a tag that was tapped, asking for its PIN when the login takes one.
+     * Logs in with a tag that was tapped, asking for its PIN when the login takes one. Ignored while another user is logged in on this device.
      *
      * @param userUuid The unique identifier of the user the tag belongs to.
      * @param secret The secret stored on the tag.
