@@ -117,15 +117,15 @@ fun Route.accountRoutes(
                 val userUuid = call.getUserUuid() ?: return@post
                 val account = call.receive<Account>() ?: return@post
 
-                // A user can change neither the permissions nor the disabled state of its own account
+                // A user can change neither the permissions, the disabled state nor the minimum tag login tier of its own account
                 if (account.userUuid == userUuid) {
                     val stored = call.getOrRespond(
                         outcome = accountUseCases.getAccount(userUuid = userUuid),
                         notFound = "Account not found",
                         error = "Error getting account"
                     ) ?: return@post
-                    if (account.permissions != stored.permissions || account.deletedAt != stored.deletedAt) {
-                        call.respondFailure(status = HttpStatusCode.Forbidden, message = "Not authorized to change the permissions or the disabled state of the own account")
+                    if (account.permissions != stored.permissions || account.deletedAt != stored.deletedAt || account.minTagLoginTier != stored.minTagLoginTier) {
+                        call.respondFailure(status = HttpStatusCode.Forbidden, message = "Not authorized to change the permissions, the disabled state or the minimum tag login tier of the own account")
                         return@post
                     }
                 }

@@ -24,10 +24,12 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.TagLoginTier
+import com.app.builder.toEnumOrNull
 import com.app.builder.domain.usecase.Outcome
 
 /**
- * Gateway implementation for accounts use cases. Password hashes are never read.
+ * Gateway implementation for accounts use cases. Password, tag and PIN hashes are never read, and the tag and PIN are never written.
  *
  * @property database The database instance used to execute transactions.
  */
@@ -86,6 +88,7 @@ class AccountGateway(
                 it[UserAccountTable.deletedAt] = account.deletedAt
                 it[UserAccountTable.username] = account.username
                 it[UserAccountTable.permissions] = encode(value = account.permissions).orEmpty()
+                it[UserAccountTable.minTagLoginTier] = account.minTagLoginTier.name
             }
             if (account.deletedAt != null) DeviceTokenTable.deleteWhere { DeviceTokenTable.userUuid eq account.userUuid }
             Outcome.Success(data = Unit)
@@ -97,7 +100,7 @@ class AccountGateway(
     }
 
     /**
-     * Maps a database row to an [Account] domain model.
+     * Maps a database row to an [Account] domain model. An unknown minimum tier maps to [TagLoginTier.PIN].
      *
      * @receiver A row from [UserAccountTable] holding the [accountColumns].
      * @return The mapped [Account].
@@ -108,20 +111,26 @@ class AccountGateway(
         receivedAt = this[UserAccountTable.receivedAt],
         deletedAt = this[UserAccountTable.deletedAt],
         username = this[UserAccountTable.username],
-        permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty()
+        permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty(),
+        minTagLoginTier = this[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() ?: TagLoginTier.PIN,
+        tagCreatedAt = this[UserAccountTable.tagCreatedAt],
+        pinSetAt = this[UserAccountTable.pinSetAt]
     )
 
     companion object {
         private const val TAG = "AccountGateway"
 
-        /** The [UserAccountTable] columns read into an [Account], leaving out the password hash. */
+        /** The [UserAccountTable] columns read into an [Account], leaving out the password, tag and PIN hashes. */
         private val accountColumns = listOf(
             UserAccountTable.userUuid,
             UserAccountTable.modifiedAt,
             UserAccountTable.receivedAt,
             UserAccountTable.deletedAt,
             UserAccountTable.username,
-            UserAccountTable.permissions
+            UserAccountTable.permissions,
+            UserAccountTable.minTagLoginTier,
+            UserAccountTable.tagCreatedAt,
+            UserAccountTable.pinSetAt
         )
     }
 }

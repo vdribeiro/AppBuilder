@@ -53,6 +53,9 @@ fun AccountSchema.toAccount(): Account = Account(
     deletedAt = deletedAt,
     username = username,
     permissions = decode<Map<PermissionType, Permission>>(value = permissions).orEmpty(),
+    minTagLoginTier = minTagLoginTier,
+    tagCreatedAt = tagCreatedAt,
+    pinSetAt = pinSetAt,
 )
 
 /**
@@ -66,6 +69,9 @@ fun Account.toAccountSchema(): AccountSchema = AccountSchema(
     deletedAt = deletedAt,
     username = username,
     permissions = encode(value = permissions).orEmpty(),
+    minTagLoginTier = minTagLoginTier,
+    tagCreatedAt = tagCreatedAt,
+    pinSetAt = pinSetAt,
 )
 
 /**

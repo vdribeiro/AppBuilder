@@ -37,6 +37,9 @@ class DatabaseFactory(driver: SqlDriver) {
             userUuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
+            minTagLoginTierAdapter = EnumColumnAdapter(),
+            tagCreatedAtAdapter = InstantColumnAdapter,
+            pinSetAtAdapter = InstantColumnAdapter,
         ),
         JobAdapter = Job.Adapter(
             uuidAdapter = UuidColumnAdapter,

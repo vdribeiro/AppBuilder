@@ -14,7 +14,7 @@ import com.auth0.jwt.JWTVerifier
 import com.auth0.jwt.algorithms.Algorithm
 import com.auth0.jwt.interfaces.Payload
 
-/** Refresh token hash algorithm. */
+/** Refresh token and tag secret hash algorithm. */
 private const val DIGEST_ALGORITHM = "SHA-256"
 /** JWT signing algorithm. */
 private val jwtAlgorithm: Algorithm = Algorithm.HMAC512(Env.jwtSecret)
@@ -85,5 +85,27 @@ fun hashRefreshToken(refreshToken: String): String =
     MessageDigest.getInstance(DIGEST_ALGORITHM)
         .digest(refreshToken.encodeToByteArray())
         .joinToString(separator = "") { "%02x".format(it) }
+
+/**
+ * Generates a securely random tag secret.
+ * Uses [SecureRandom] to generate 16 bytes of random data and encodes it as a hex string, short enough to fit a small tag.
+ *
+ * @return A hex-encoded random string if successful, or `null` if the secret creation fails.
+ */
+fun createTagSecret(): String? = runCatching {
+    val bytes = ByteArray(16)
+    SecureRandom().nextBytes(bytes)
+    bytes.joinToString(separator = "") { "%02x".format(it) }
+}.onFailure {
+    Telemetry.error(tag = TAG, message = "Unable to create tag secret", throwable = it)
+}.getOrNull()
+
+/**
+ * Hashes a tag secret.
+ *
+ * @param secret The secret stored on the tag.
+ * @return The hex-encoded SHA-256 hash of [secret].
+ */
+fun hashTagSecret(secret: String): String = hashRefreshToken(refreshToken = secret)
 
 private const val TAG = "Authentication"

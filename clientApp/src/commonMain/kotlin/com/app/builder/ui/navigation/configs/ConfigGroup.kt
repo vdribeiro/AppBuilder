@@ -83,7 +83,7 @@ enum class ConfigGroup(val translationKey: String) {
         /** The topics of the server configs, by name. */
         private val serverConfigs: Map<String, ConfigGroup> = groups(
             SESSIONS to listOf("timestampFutureTolerance", "accessTokenValidity", "refreshTokenValidity", "refreshTokenGracePeriod", "deletedAccountSessionValidity", "ticketTtl"),
-            PASSWORDS to listOf("maxPasswordAttempts", "minPasswordLength", "temporaryPasswordValidity", "maxLoginAttempts", "loginLockDuration"),
+            PASSWORDS to listOf("maxPasswordAttempts", "minPasswordLength", "temporaryPasswordValidity", "maxLoginAttempts", "loginLockDuration", "maxPinAttempts"),
             RATE_LIMITS to listOf("rateLimiterLimit", "rateLimiterRefillPeriod", "rateLimiterProbeLimit", "rateLimiterProbeRefillPeriod", "rateLimiterBroadcastLimit", "rateLimiterBroadcastRefillPeriod"),
             PUSH to listOf("broadcastPingInterval", "broadcastMaxConnections", "broadcastMaxAttempts", "broadcastRetryDelay", "pushPingInterval", "pushTimeout", "pushMaxConnections", "pushMaxUserConnections", "pushMaxAttempts", "pushRetryDelay", "presenceHeartbeatInterval", "presenceTtl"),
             REQUESTS to listOf("pageSize", "maxPageSize", "maxBodySize", "maxFileSize"),
