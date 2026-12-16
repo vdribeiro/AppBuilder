@@ -94,11 +94,13 @@ fun DateTimeField(
             Text(
                 text = getTranslation(key = labelKey),
                 maxLines = 1,
+                marquee = true,
                 style = typography.labelMedium
             )
             Text(
                 text = text?.takeIf { it.isNotBlank() } ?: EMPTY_VALUE,
                 maxLines = 1,
+                marquee = true,
                 style = typography.bodyLarge
             )
         }

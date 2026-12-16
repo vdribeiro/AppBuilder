@@ -93,6 +93,7 @@ fun PermissionSelector(
                     modifier = Modifier.weight(weight = 1f),
                     text = getTranslation(key = permission.name),
                     maxLines = 1,
+                    marquee = true,
                     style = typography.bodyMedium
                 )
                 Box(

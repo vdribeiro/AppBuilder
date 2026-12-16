@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.LocalTypography
@@ -21,6 +22,7 @@ import com.app.builder.ui.getTranslation
  * @param label The label of the field, translated.
  * @param value The value of the field, shown as given.
  * @param maxLines The maximum number of lines of [value] before it is truncated.
+ * @param overflow How [value] is cut when it does not fit in [maxLines].
  * @param selectable Whether [value] can be selected and copied.
  */
 @Composable
@@ -29,6 +31,7 @@ fun FieldValue(
     label: String = "",
     value: String? = null,
     maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Ellipsis,
     selectable: Boolean = true,
 ) {
     val typography = LocalTypography.current
@@ -42,11 +45,13 @@ fun FieldValue(
         Text(
             text = getTranslation(key = label),
             maxLines = 1,
+            marquee = true,
             style = typography.labelMedium
         )
         Text(
             text = value?.takeIf { it.isNotBlank() } ?: EMPTY_VALUE,
             maxLines = maxLines,
+            overflow = overflow,
             style = typography.bodyLarge,
             selectable = selectable
         )

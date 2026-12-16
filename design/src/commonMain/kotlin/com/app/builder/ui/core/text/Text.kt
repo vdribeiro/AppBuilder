@@ -112,7 +112,7 @@ fun Text(
 }
 
 /** The speed of [backAndForthScroll]. */
-private val SCROLL_VELOCITY: Dp = 30.dp
+private val SCROLL_VELOCITY: Dp = 50.dp
 
 /** The pause of [backAndForthScroll] at each end of the text, in milliseconds. */
 private const val SCROLL_PAUSE_MILLIS = 1_500L

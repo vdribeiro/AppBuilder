@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
@@ -25,7 +26,7 @@ fun MetadataSection(
 
     Section(modifier = modifier, label = "section_metadata", expanded = false) {
         visible.forEach { [label, value] ->
-            FieldValue(label = label, value = value, maxLines = 1)
+            FieldValue(label = label, value = value, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
         }
     }
 }

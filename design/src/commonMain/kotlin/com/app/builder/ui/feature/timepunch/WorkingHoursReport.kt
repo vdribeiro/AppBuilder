@@ -94,6 +94,7 @@ fun WorkingHoursReport(
                         Text(
                             text = getTranslation(key = "report_working_hours_user"),
                             maxLines = 1,
+                            marquee = true,
                             style = typography.labelMedium
                         )
                         Chip(

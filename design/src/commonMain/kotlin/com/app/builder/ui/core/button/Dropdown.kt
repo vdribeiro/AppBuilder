@@ -49,6 +49,7 @@ fun Dropdown(
                     Text(
                         text = item.text,
                         maxLines = 1,
+                        marquee = true,
                         style = typography.labelLarge
                     )
                 },

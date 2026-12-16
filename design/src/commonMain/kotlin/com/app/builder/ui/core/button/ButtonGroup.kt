@@ -75,6 +75,7 @@ fun ButtonGroup(
         Text(
             text = item.text.orEmpty(),
             maxLines = 1,
+            marquee = true,
             style = typography.labelLarge
         )
     }

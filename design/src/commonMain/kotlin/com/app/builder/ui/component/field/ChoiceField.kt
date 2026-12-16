@@ -68,6 +68,7 @@ fun ChoiceField(
         Text(
             text = getTranslation(key = label),
             maxLines = 1,
+            marquee = true,
             style = typography.labelMedium
         )
         if (options.size <= maxSegments) ButtonGroup(

@@ -114,6 +114,7 @@ fun Button(
                         text = text.orEmpty(),
                         textAlign = TextAlign.Center,
                         maxLines = 1,
+                        marquee = true,
                         style = typography.labelLarge
                     )
                 }

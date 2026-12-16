@@ -52,6 +52,7 @@ fun BooleanField(
             modifier = Modifier.weight(weight = 1f),
             text = getTranslation(key = label),
             maxLines = 1,
+            marquee = true,
             style = typography.bodyLarge
         )
         Switch(enabled = editing, checked = checked)

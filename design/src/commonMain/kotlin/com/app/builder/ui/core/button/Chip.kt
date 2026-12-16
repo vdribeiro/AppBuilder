@@ -65,6 +65,7 @@ fun Chip(
         Text(
             text = text.orEmpty(),
             maxLines = 1,
+            marquee = true,
             style = typography.labelLarge
         )
     }

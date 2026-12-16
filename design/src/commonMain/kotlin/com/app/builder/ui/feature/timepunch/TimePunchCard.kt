@@ -66,6 +66,7 @@ fun TimePunchCard(
                 Text(
                     text = getTranslation(key = "time_punch_user_name"),
                     maxLines = 1,
+                    marquee = true,
                     style = typography.labelMedium
                 )
                 Chip(
@@ -106,6 +107,7 @@ fun TimePunchCard(
                     Text(
                         text = getTranslation(key = "time_punch_location"),
                         maxLines = 1,
+                        marquee = true,
                         style = typography.labelMedium
                     )
                     Chip(

@@ -132,6 +132,7 @@ fun NavigationBar(
                         text = item.text,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
+                        marquee = true,
                         style = typography.labelLarge
                     )
                 },
@@ -149,7 +150,7 @@ fun NavigationBar(
         if (overflowItems.isNotEmpty()) {
             NavigationBarItem(
                 selected = false,
-                label = { Text(text = moreText, textAlign = TextAlign.Center, maxLines = 1, style = typography.labelLarge) },
+                label = { Text(text = moreText, textAlign = TextAlign.Center, maxLines = 1, marquee = true, style = typography.labelLarge) },
                 icon = { Icon(imageVector = Icons.Default.MoreHoriz, contentDescription = moreText) },
                 onClick = { moreExpanded = true },
             )
@@ -274,6 +275,7 @@ fun NavigationRail(
                                 text = item.text,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
+                                marquee = true,
                                 style = typography.labelLarge
                             )
                         },
@@ -293,7 +295,7 @@ fun NavigationRail(
                         modifier = Modifier.heightIn(min = itemMinHeight),
                         selected = false,
                         railExpanded = expanded,
-                        label = { Text(text = moreText, textAlign = TextAlign.Center, maxLines = 1, style = typography.labelLarge) },
+                        label = { Text(text = moreText, textAlign = TextAlign.Center, maxLines = 1, marquee = true, style = typography.labelLarge) },
                         icon = { Icon(imageVector = Icons.Default.MoreVert, contentDescription = moreText) },
                         onClick = { moreExpanded = true },
                     )
