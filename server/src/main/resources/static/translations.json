@@ -37,7 +37,16 @@
     "login_failed":                   { "en": "Unable to log in", "pt": "Não foi possível iniciar sessão" },
     "login_temporary_password":       { "en": "Temporary password", "pt": "Palavra-passe temporária" },
     "login_password_change_required": { "en": "Your password was reset. Choose a new password to log in.", "pt": "A sua palavra-passe foi reposta. Escolha uma nova palavra-passe para iniciar sessão." },
-    "login_set_password":             { "en": "Set password and log in", "pt": "Definir palavra-passe e iniciar sessão" }
+    "login_set_password":             { "en": "Set password and log in", "pt": "Definir palavra-passe e iniciar sessão" },
+    "login_pin":                      { "en": "PIN", "pt": "PIN" },
+    "login_pin_required":             { "en": "Enter the PIN of your tag to log in.", "pt": "Introduza o PIN da sua tag para iniciar sessão." },
+    "login_use_password":             { "en": "Log in with password", "pt": "Iniciar sessão com palavra-passe" },
+    "login_pin_wrong":                { "en": "Wrong PIN. Attempts left: %1$s", "pt": "PIN errado. Tentativas restantes: %1$s" },
+    "login_pin_not_set":              { "en": "This tag needs a PIN. Log in with your password and set one.", "pt": "Esta tag precisa de um PIN. Inicie sessão com a palavra-passe e defina um." },
+    "login_tag_rejected":             { "en": "This tag is not valid", "pt": "Esta tag não é válida" },
+    "login_tag_locked":               { "en": "Too many wrong PINs. Log in with your password.", "pt": "Demasiados PINs errados. Inicie sessão com a palavra-passe." },
+    "login_tag_no_connection":        { "en": "No connection, and this tag doesn't match a saved session", "pt": "Sem ligação, e esta tag não corresponde a uma sessão guardada" },
+    "login_tag_password_reset":       { "en": "Your password was reset. Log in with the temporary password.", "pt": "A sua palavra-passe foi reposta. Inicie sessão com a palavra-passe temporária." }
   },
   "profile": {
     "profile_account":         { "en": "Account", "pt": "Conta" },
@@ -615,6 +624,7 @@
     "nfc_tag_written":            { "en": "Tag written.", "pt": "Tag escrita." },
     "nfc_tag_read_failed":        { "en": "Unable to read the tag.", "pt": "Não foi possível ler a tag." },
     "nfc_tag_write_failed":       { "en": "Unable to write the tag.", "pt": "Não foi possível escrever a tag." },
+    "nfc_tag_secret_failed":      { "en": "Unable to prepare the login tag. Check your connection.", "pt": "Não foi possível preparar a tag de início de sessão. Verifique a ligação." },
     "nfc_not_supported":          { "en": "Not supported", "pt": "Não suportado" },
     "nfc_status_writing":         { "en": "Writing…", "pt": "A escrever…" },
     "nfc_scan":                   { "en": "Read", "pt": "Ler" },
