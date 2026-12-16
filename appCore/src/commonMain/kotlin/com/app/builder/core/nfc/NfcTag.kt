@@ -45,6 +45,8 @@ data class NfcContent(val type: String, val value: String) {
         private const val FORMAT_MEDIA = 2
         /** NDEF type name format of an absolute URI, stored in the type field. */
         private const val FORMAT_ABSOLUTE_URI = 3
+        /** Shown in place of the secret of a login instruction. */
+        private const val SECRET_MASK = "********"
 
         /** The URI prefixes of an NFC Forum URI record, indexed by its identifier code. */
         private val uriPrefixes = listOf(
@@ -73,6 +75,7 @@ data class NfcContent(val type: String, val value: String) {
                 )
 
                 FORMAT_ABSOLUTE_URI -> NfcContent(type = "uri", value = typeName)
+                FORMAT_MEDIA if typeName == NfcInfo.NFC_ACTION_MIME_TYPE -> NfcContent(type = typeName, value = payload.toText().maskSecret())
                 else -> NfcContent(type = typeName, value = payload.toText())
             }
         }
@@ -108,6 +111,17 @@ data class NfcContent(val type: String, val value: String) {
                 (((text[index * 2].toInt() and 0xFF) shl 8) or (text[index * 2 + 1].toInt() and 0xFF)).toChar()
             }.concatToString()
         }
+
+        /**
+         * Masks the secret of this instruction, if it is a [NfcRecord.Login].
+         *
+         * @return The instruction with its secret replaced by [SECRET_MASK], or this text for any other instruction and for a text that is no instruction.
+         */
+        private fun String.maskSecret(): String = runCatching { json.decodeFromString<NfcRecord>(string = this) }
+            .getOrNull()
+            ?.let { it as? NfcRecord.Login }
+            ?.let { json.encodeToString<NfcRecord>(value = it.copy(secret = SECRET_MASK)) }
+            ?: this
 
         /**
          * Converts these bytes to text.

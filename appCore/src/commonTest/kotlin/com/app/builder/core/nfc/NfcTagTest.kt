@@ -93,6 +93,24 @@ class NfcTagTest: TestCase() {
         assertEquals(expected = NfcContent(type = "application/json", value = "00FF10"), actual = NfcContent.from(format = 2, type = type, payload = byteArrayOf(0x00, 0xFF.toByte(), 0x10)))
     }
 
+    /** Verifies that the content of a login instruction shows with its secret masked, while any other instruction, and the same payload under another type, show as they are. */
+    @Test
+    fun loginInstructionContentMasksTheSecret() = runUnitTest {
+        val type = NfcInfo.NFC_ACTION_MIME_TYPE.encodeToByteArray()
+        val userUuid = Uuid.random()
+        val login = json.encodeToString<NfcRecord>(value = NfcRecord.Login(userUuid = userUuid, secret = "tag_secret"))
+        val open = json.encodeToString<NfcRecord>(value = NfcRecord.Open(entityType = EntityType.TASK))
+
+        val content = NfcContent.from(format = 2, type = type, payload = login.encodeToByteArray())
+        assertEquals(expected = NfcContent(type = NfcInfo.NFC_ACTION_MIME_TYPE, value = json.encodeToString<NfcRecord>(value = NfcRecord.Login(userUuid = userUuid, secret = "********"))), actual = content)
+        assertFalse(actual = content.toString().contains(other = "tag_secret"))
+        assertTrue(actual = content.toString().contains(other = userUuid.toString()))
+
+        assertEquals(expected = NfcContent(type = NfcInfo.NFC_ACTION_MIME_TYPE, value = open), actual = NfcContent.from(format = 2, type = type, payload = open.encodeToByteArray()))
+        assertEquals(expected = NfcContent(type = NfcInfo.NFC_ACTION_MIME_TYPE, value = "not json"), actual = NfcContent.from(format = 2, type = type, payload = "not json".encodeToByteArray()))
+        assertEquals(expected = NfcContent(type = "application/json", value = login), actual = NfcContent.from(format = 2, type = "application/json".encodeToByteArray(), payload = login.encodeToByteArray()))
+    }
+
     /** Verifies that a URI, a text and a mime record convert to a record for any app, and any other record to none. */
     @Test
     fun rawRecord() = runUnitTest {
