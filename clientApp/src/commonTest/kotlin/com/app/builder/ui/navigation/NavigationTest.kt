@@ -576,7 +576,7 @@ class NavigationTest: TestCase() {
         onNodeWithText(text = "feedback_title").assertExists()
     }
 
-    /** Verifies that the task screens show the error screen in their place for an account without the task permission. */
+    /** Verifies that the task screens tell an account without the task permission that it has no access, in place of their content and of the error screen. */
     @Test
     fun taskScreensNeedTheTaskPermission() = runUITest {
         val account = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions - PermissionType.TASK)
@@ -591,7 +591,51 @@ class NavigationTest: TestCase() {
         waitForIdle()
 
         assertEquals(expected = listOf<Screen>(Screen.TaskList), actual = router.backStack.toList())
-        onNodeWithText(text = "feedback_title").assertExists()
+        onNodeWithTag(testTag = "no_access").assertExists()
+        onNodeWithText(text = "feedback_title").assertDoesNotExist()
+    }
+
+    /** Verifies that a building detail opened by a link tells an account without the building permission that it has no access. */
+    @Test
+    fun linkedDetailNeedsItsPermission() = runUITest {
+        val account = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions - PermissionType.BUILDING)
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = account)
+            .useCases
+        ClientFlags.set { it.copy(buildings = true) }
+        router.navigate(screen = Screen.BuildingDetail(uuid = FakeData.building.uuid.toString()))
+
+        setUI {
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = account)
+        }
+        waitForIdle()
+
+        onNodeWithTag(testTag = "no_access").assertExists()
+    }
+
+    /** Verifies that removing the permission of the screen being shown replaces its content with the no access message, keeping the back stack, and that granting it again brings the content back. */
+    @Test
+    fun removingThePermissionWhileShowingTellsThereIsNoAccess() = runUITest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        var account by mutableStateOf(value = FakeData.adminAccount)
+        router.navigate(screen = Screen.TaskList)
+
+        setUI {
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = account)
+        }
+        waitForIdle()
+        onNodeWithTag(testTag = "no_access").assertDoesNotExist()
+
+        account = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions - PermissionType.TASK)
+        waitForIdle()
+        assertEquals(expected = listOf<Screen>(Screen.TaskList), actual = router.backStack.toList())
+        onNodeWithTag(testTag = "no_access").assertExists()
+
+        account = FakeData.adminAccount
+        waitForIdle()
+        onNodeWithTag(testTag = "no_access").assertDoesNotExist()
     }
 
     /** Verifies that the user screens open for an account without the user permission, which still gets its own user. */

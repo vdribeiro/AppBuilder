@@ -108,12 +108,11 @@ fun UnauthenticatedNavigation(
 
 /**
  * The navigation host for the session validated pathways.
- * Each screen is registered by its client flag, and a screen whose [NavigationRoute] needs a permission also needs the account to have it.
- * The user screens are the exception, registered by their client flag alone, since the server gives every user their own user without a permission.
+ * Each screen is registered by its client flag, and a screen whose [Screen.permissionType] the account cannot read shows that it no longer has access in place of its content.
  *
  * @param modifier The [Modifier] applied to the layout surface of the navigation container.
  * @param useCases The session validated use cases.
- * @param account The current user's account, whose permissions decide the screens registered, or `null`, which registers none of the screens checked against their [NavigationRoute].
+ * @param account The current user's account, whose permissions decide the screens shown, or `null`, which shows every registered screen.
  */
 @Composable
 fun AuthenticatedNavigation(
@@ -126,6 +125,7 @@ fun AuthenticatedNavigation(
         Navigation(
             modifier = modifier,
             fallbackScreen = Screen.Error(error = true),
+            decorate = { key, content -> PermissionGate(screen = key as? Screen, account = account, content = content) },
             entryProviderScope = {
                 errorProvider()
                 if (useCases == null) return@Navigation
@@ -133,22 +133,22 @@ fun AuthenticatedNavigation(
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
                 if (flags.easterEggs) easterEggProvider()
                 if (flags.help) helpProvider()
-                if (NavigationRoute.DESIGN_COLORS.permits(account = account, flags = flags)) designProvider(useCases = useCases)
+                if (NavigationRoute.DESIGN_COLORS.enabled(flags)) designProvider(useCases = useCases)
                 userProvider(useCases = useCases)
-                if (NavigationRoute.CONFIG.permits(account = account, flags = flags)) configsProvider(useCases = useCases)
-                if (NavigationRoute.TRANSLATION.permits(account = account, flags = flags)) translationsProvider(useCases = useCases)
-                if (NavigationRoute.DEVICE_LOCATION.permits(account = account, flags = flags)) deviceLocationProvider(useCases = useCases)
-                if (NavigationRoute.NFC.permits(account = account, flags = flags)) nfcProvider(useCases = useCases)
-                if (NavigationRoute.CAMERA.permits(account = account, flags = flags)) cameraProvider(useCases = useCases)
-                if (NavigationRoute.DEVICE_FILE.permits(account = account, flags = flags)) deviceFilesProvider(useCases = useCases)
-                if (NavigationRoute.AUDIO.permits(account = account, flags = flags)) audioProvider(useCases = useCases)
-                if (NavigationRoute.NOTIFICATION.permits(account = account, flags = flags)) pushProvider(useCases = useCases)
-                if (NavigationRoute.REGISTRY.permits(account = account, flags = flags)) registryProvider(useCases = useCases)
-                if (NavigationRoute.TASK.permits(account = account, flags = flags)) taskProvider(useCases = useCases)
-                if (NavigationRoute.TIME_PUNCH.permits(account = account, flags = flags)) timePunchProvider(useCases = useCases)
-                if (NavigationRoute.BUILDING.permits(account = account, flags = flags)) buildingProvider(useCases = useCases)
-                if (NavigationRoute.EQUIPMENT.permits(account = account, flags = flags)) equipmentProvider(useCases = useCases)
-                if (NavigationRoute.MATERIAL.permits(account = account, flags = flags)) materialProvider(useCases = useCases)
+                if (NavigationRoute.CONFIG.enabled(flags)) configsProvider(useCases = useCases)
+                if (NavigationRoute.TRANSLATION.enabled(flags)) translationsProvider(useCases = useCases)
+                if (NavigationRoute.DEVICE_LOCATION.enabled(flags)) deviceLocationProvider(useCases = useCases)
+                if (NavigationRoute.NFC.enabled(flags)) nfcProvider(useCases = useCases)
+                if (NavigationRoute.CAMERA.enabled(flags)) cameraProvider(useCases = useCases)
+                if (NavigationRoute.DEVICE_FILE.enabled(flags)) deviceFilesProvider(useCases = useCases)
+                if (NavigationRoute.AUDIO.enabled(flags)) audioProvider(useCases = useCases)
+                if (NavigationRoute.NOTIFICATION.enabled(flags)) pushProvider(useCases = useCases)
+                if (NavigationRoute.REGISTRY.enabled(flags)) registryProvider(useCases = useCases)
+                if (NavigationRoute.TASK.enabled(flags)) taskProvider(useCases = useCases)
+                if (NavigationRoute.TIME_PUNCH.enabled(flags)) timePunchProvider(useCases = useCases)
+                if (NavigationRoute.BUILDING.enabled(flags)) buildingProvider(useCases = useCases)
+                if (NavigationRoute.EQUIPMENT.enabled(flags)) equipmentProvider(useCases = useCases)
+                if (NavigationRoute.MATERIAL.enabled(flags)) materialProvider(useCases = useCases)
             }
         )
     }

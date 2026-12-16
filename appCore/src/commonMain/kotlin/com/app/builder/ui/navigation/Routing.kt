@@ -47,17 +47,19 @@ private val shortestTransition: ContentTransform = fadeIn(animationSpec = tween(
  *
  * @param modifier Applied to the navigation container.
  * @param fallbackScreen The screen whose content is shown in place of an unregistered screen, including a shown screen whose entry stops being registered, leaving the backstack as it is. Its entry must be registered in [entryProviderScope]. When null, an unregistered screen throws.
+ * @param decorate Draws the content of each screen, given the screen and its content, which it may show or replace. Shows the content by default.
  * @param entryProviderScope The [EntryProviderScope] for the navigation graph.
  */
 @Composable
 fun Navigation(
     modifier: Modifier = Modifier,
     fallbackScreen: NavKey? = null,
+    decorate: @Composable (key: NavKey, content: @Composable () -> Unit) -> Unit = { _, content -> content() },
     entryProviderScope: EntryProviderScope<NavKey>.() -> Unit
 ) {
     val router = LocalRouter.current
     val listDetailSceneStrategy = remember { ListDetailSceneStrategy<NavKey>() }
-    val entryProvider = fallbackEntryProvider(fallbackScreen = fallbackScreen, entryProviderScope = entryProviderScope)
+    val entryProvider = fallbackEntryProvider(fallbackScreen = fallbackScreen, decorate = decorate, entryProviderScope = entryProviderScope)
     NavDisplay(
         modifier = modifier
             .navigationHandler(onBack = { router.back() })
@@ -126,12 +128,14 @@ inline fun <reified T: NavKey> rememberRouter(initialStack: List<T>): Router {
  * The content key and metadata of an entry are those its screen resolved to when the entry was created.
  *
  * @param fallbackScreen The screen whose content is shown in place of an unregistered screen. When null, or when it is unregistered itself, an unregistered screen throws.
+ * @param decorate Draws the content of each screen, given the screen and its content.
  * @param entryProviderScope The [EntryProviderScope] for the navigation graph.
  * @return The entry provider.
  */
 @Composable
 private fun fallbackEntryProvider(
     fallbackScreen: NavKey?,
+    decorate: @Composable (key: NavKey, content: @Composable () -> Unit) -> Unit,
     entryProviderScope: EntryProviderScope<NavKey>.() -> Unit
 ): (NavKey) -> NavEntry<NavKey> {
     val registered = entryProvider { entryProviderScope() }
@@ -143,10 +147,11 @@ private fun fallbackEntryProvider(
         entryProviderScope()
     }
     val latestProvider by rememberUpdatedState(newValue = provider)
+    val latestDecorate by rememberUpdatedState(newValue = decorate)
     return remember {
         { key ->
             val entry = latestProvider(key)
-            NavEntry(key = key, contentKey = entry.contentKey, metadata = entry.metadata) { latestProvider(key).Content() }
+            NavEntry(key = key, contentKey = entry.contentKey, metadata = entry.metadata) { latestDecorate(key) { latestProvider(key).Content() } }
         }
     }
 }
