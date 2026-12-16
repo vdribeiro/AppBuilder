@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.domain.Translation
@@ -61,6 +62,7 @@ fun TranslationList(
             ) else EntityRow(
                 modifier = Modifier.testTag(tag = "translation_row_$index"),
                 headline = item.translation.key.takeIf { Property.KEY in visibleProperties },
+                headlineOverflow = TextOverflow.MiddleEllipsis,
                 supporting = item.translation.value.takeIf { Property.VALUE in visibleProperties },
             )
         }
@@ -97,6 +99,7 @@ private fun EditableTranslationRow(
                 text = item.translation.key,
                 textAlign = TextAlign.Start,
                 maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
                 style = typography.bodyLarge
             )
         }

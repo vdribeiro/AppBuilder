@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.ui.DELETED_ALPHA
 import com.app.builder.ui.Preview
@@ -25,7 +26,8 @@ import com.app.builder.ui.getDateTime
  * @param headline The primary text, shown as given.
  * @param supporting The secondary text, shown as given.
  * @param supportingMaxLines The maximum number of lines of [supporting] before it is truncated.
- * @param metadata Bookkeeping texts, shown as given, joined into the line above the headline, which is hidden when all are `null`.
+ * @param headlineOverflow How [headline] is cut when it does not fit, or `null` to scroll it sideways instead.
+ * @param metadata Bookkeeping texts, shown as given, joined into the line above the headline, which is hidden when all are `null` and scrolls sideways when it does not fit.
  * @param leadingContent An optional composable slot rendered at the start of the row, typically an icon or avatar.
  * @param checked Whether the row's checkbox is ticked, or `null` for a row without a checkbox.
  * @param trailingContent An optional composable slot rendered at the end of a row that is not deleted and has no checkbox.
@@ -38,6 +40,7 @@ fun EntityRow(
     headline: String? = null,
     supporting: String? = null,
     supportingMaxLines: Int = Int.MAX_VALUE,
+    headlineOverflow: TextOverflow? = null,
     metadata: List<String?> = emptyList(),
     leadingContent: (@Composable () -> Unit)? = null,
     checked: Boolean? = null,
@@ -50,6 +53,9 @@ fun EntityRow(
         headlineText = headline,
         supportingText = supporting?.takeIf { it.isNotBlank() },
         supportingMaxLines = supportingMaxLines,
+        overlineMarquee = true,
+        headlineMarquee = headlineOverflow == null,
+        headlineOverflow = headlineOverflow ?: TextOverflow.Ellipsis,
         leadingContent = leadingContent,
         trailingContent = when {
             checked != null -> {

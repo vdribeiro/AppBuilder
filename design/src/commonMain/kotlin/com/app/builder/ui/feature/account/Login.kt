@@ -7,8 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -54,6 +58,11 @@ fun Login(
     onSubmit: () -> Unit = {},
 ) {
     val typography = LocalTypography.current
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        if (!loading) focusRequester.requestFocus()
+    }
 
     Column(
         modifier = modifier,
@@ -76,6 +85,7 @@ fun Login(
             Input(
                 modifier = Modifier
                     .testTag(tag = "username")
+                    .focusRequester(focusRequester = focusRequester)
                     .fillMaxWidth(),
                 value = username,
                 onValueChange = onUsernameValueChange,

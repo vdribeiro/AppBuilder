@@ -13,6 +13,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Button
@@ -48,6 +49,7 @@ fun DeviceFileList(
                     .testTag(tag = "file_item_$index")
                     .then(other = onClick?.let { Modifier.clickable { it(item) } } ?: Modifier),
                 headline = item.name,
+                headlineOverflow = TextOverflow.MiddleEllipsis,
                 supporting = item.size,
                 metadata = listOf(item.modifiedAt?.let { getDateTime(utc = it) }),
                 leadingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.InsertDriveFile) },

@@ -6,7 +6,6 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PushPayload
-import com.app.builder.domain.notificationShownByDefault
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing notification. */
@@ -30,7 +29,7 @@ interface NotificationsUseCases {
     /**
      * Persists a notification to the database about an entity for each user with an active account with at least permission [Permission.READ] on [entityType], or its [ownerUuid].
      * The notification is never shown to the [author]. Otherwise, for an entity with an owner it is shown only to the [ownerUuid], and for an entity without one to every user,
-     * as long as the user's [NotificationPreference] of [entityType] shows it, or, without one, [notificationShownByDefault] does. It is silent for every other user.
+     * as long as the user's [NotificationPreference] of [entityType] shows it. It is silent for every other user.
      * The notifications of the [author]'s user carry the [Author.deviceUuid].
      * This emits it on [observeSavedNotifications] and fires the notification observers on every server instance.
      *

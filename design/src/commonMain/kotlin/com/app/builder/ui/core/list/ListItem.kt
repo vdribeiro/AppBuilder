@@ -8,6 +8,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.LocalColorScheme
@@ -27,6 +28,9 @@ import androidx.compose.material3.ListItem as MaterialListItem
  * @param headlineText The primary text label for the row.
  * @param supportingText An optional secondary text description rendered below the headline.
  * @param supportingMaxLines The maximum number of lines of [supportingText] before it is truncated.
+ * @param overlineMarquee Whether [overlineText] scrolls sideways when it does not fit, instead of ending in an ellipsis.
+ * @param headlineMarquee Whether [headlineText] scrolls sideways when it does not fit, instead of being cut by [headlineOverflow].
+ * @param headlineOverflow How [headlineText] is cut when it does not fit and does not scroll.
  * @param leadingContent An optional composable slot rendered at the start of the row, typically an [Icon].
  * @param trailingContent An optional composable slot rendered at the end of the row, typically an [Icon] or [Text].
  */
@@ -39,6 +43,9 @@ fun ListItem(
     headlineText: String? = null,
     supportingText: String? = null,
     supportingMaxLines: Int = Int.MAX_VALUE,
+    overlineMarquee: Boolean = false,
+    headlineMarquee: Boolean = false,
+    headlineOverflow: TextOverflow = TextOverflow.Ellipsis,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
@@ -73,7 +80,8 @@ fun ListItem(
                     text = it,
                     textAlign = TextAlign.Start,
                     maxLines = 1,
-                    style = typography.labelSmall
+                    style = typography.labelSmall,
+                    marquee = overlineMarquee
                 )
             }
         },
@@ -83,7 +91,9 @@ fun ListItem(
                     text = it,
                     textAlign = TextAlign.Start,
                     maxLines = 1,
-                    style = typography.bodyLarge
+                    style = typography.bodyLarge,
+                    overflow = headlineOverflow,
+                    marquee = headlineMarquee
                 )
             }
         },
