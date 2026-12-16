@@ -1,12 +1,15 @@
 package com.app.builder.ui.navigation.login
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.domain.TagLogin
+import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.overlay.Snackbar
@@ -28,6 +31,13 @@ fun LoginScreen(store: Store<LoginScreenState, LoginScreenAction>) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
 
     val router = LocalRouter.current
+
+    val deepLink by DeepLink.deepLink.collectAsStateWithLifecycle()
+    LaunchedEffect(key1 = deepLink) {
+        val login = deepLink as? DeepLink.Login ?: return@LaunchedEffect
+        DeepLink.consume(deepLink = login)
+        store.send(action = LoginScreenAction.LoginWithTag(userUuid = login.userUuid, secret = login.secret))
+    }
 
     Screen(
         onBackClick = { router.back() },
@@ -56,6 +66,11 @@ fun LoginScreen(store: Store<LoginScreenState, LoginScreenAction>) {
             onNewPasswordValueChange = { store.send(action = LoginScreenAction.UpdateNewPassword(newPassword = it)) },
             confirmPassword = state.confirmPassword,
             onConfirmPasswordValueChange = { store.send(action = LoginScreenAction.UpdateConfirmPassword(confirmPassword = it)) },
+            pinRequired = state.pinRequired,
+            pin = state.pin,
+            pinLength = TagLogin.PIN_LENGTH,
+            onPinValueChange = { store.send(action = LoginScreenAction.UpdatePin(pin = it)) },
+            onPinCancel = { store.send(action = LoginScreenAction.CancelTagLogin) },
             onSubmit = { store.send(action = LoginScreenAction.Submit) }
         )
     }
