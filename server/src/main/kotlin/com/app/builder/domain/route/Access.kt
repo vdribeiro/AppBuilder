@@ -9,6 +9,7 @@ import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
 import io.ktor.server.request.httpMethod
 import com.app.builder.core.locale.toInstant
+import com.app.builder.core.platform.Env
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Header
@@ -113,6 +114,21 @@ suspend fun ApplicationCall.validateOwnerOrPermission(
         userUuid -> validateActiveOrDraining(permissionService = permissionService)
         else -> validatePermission(permissionService = permissionService, permissionType = permissionType, permission = permission)
     }
+}
+
+/**
+ * Checks that the caller can change the account of the user with [userUuid] as far as the super user is concerned, responding to the call when it cannot.
+ * The account of the super user can only be changed by the super user.
+ *
+ * @receiver [ApplicationCall] The context of the call.
+ * @param userUuid The UUID of the user whose account the call changes.
+ * @return `true` if [userUuid] is not the super user or the caller is the super user, `false` otherwise.
+ */
+suspend fun ApplicationCall.validateSuperUserChange(userUuid: Uuid): Boolean {
+    val callerUuid = getUserUuid() ?: return false
+    if (userUuid == callerUuid || userUuid != Env.adminUuid?.toUuid()) return true
+    respondFailure(status = HttpStatusCode.Forbidden, message = "Not authorized to change the account of the super user")
+    return false
 }
 
 /**

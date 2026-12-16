@@ -25,10 +25,13 @@ import org.jetbrains.exposed.v1.r2dbc.upsert
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
+import com.app.builder.contentEqualsInConstantTime
 import com.app.builder.core.security.createRefreshToken
+import com.app.builder.core.security.createTagSecret
 import com.app.builder.core.security.createTemporaryPassword
 import com.app.builder.core.security.hashPassword
 import com.app.builder.core.security.hashRefreshToken
+import com.app.builder.core.security.hashTagSecret
 import com.app.builder.core.security.uuid
 import com.app.builder.core.security.verifyPassword
 import com.app.builder.core.telemetry.Telemetry
@@ -46,13 +49,18 @@ import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.PinChange
+import com.app.builder.domain.PinFailure
 import com.app.builder.domain.RegistrationForm
+import com.app.builder.domain.TagLogin
+import com.app.builder.domain.TagLoginTier
 import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.createAccessToken
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.toEnumOrNull
 
 /**
  * Gateway implementation for authentication use cases.
@@ -165,33 +173,141 @@ class AuthenticationGateway(
             return@withContext LoginOutcome.PasswordChangeRequired
         }
 
-        val newAccessToken = createAccessToken(userUuid = user.uuid, access = UserAccess(permissions = account.permissions, deletedAt = null)) ?: return@withContext LoginOutcome.Error
-        val newRefreshToken = createRefreshToken() ?: return@withContext LoginOutcome.Error
-        val uuid = uuid()
+        val authentication = openSession(user = user, account = account, now = now) ?: return@withContext LoginOutcome.Error
+        LoginOutcome.Success(authentication = authentication)
+    }
 
-        database.safeTransaction {
-            UserSessionTable.insert {
-                it[UserSessionTable.uuid] = uuid
-                it[UserSessionTable.userUuid] = user.uuid
-                it[UserSessionTable.refreshToken] = hashRefreshToken(refreshToken = newRefreshToken)
-                it[UserSessionTable.createdAt] = now
-                it[UserSessionTable.expiresAt] = now + ServerConfigs.value.refreshTokenValidity.milliseconds
-            }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to insert session", throwable = it)
-            return@withContext LoginOutcome.Error
+    override suspend fun loginWithTag(tagLogin: TagLogin): TagLoginOutcome = withContext(context = Dispatcher.IO) {
+        val now = now()
+        val row = database.safeTransaction {
+            (UserAccountTable innerJoin UserTable)
+                .selectAll()
+                .where { UserAccountTable.userUuid eq tagLogin.userUuid }
+                .firstOrNull()
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to get account", throwable = it)
+            return@withContext TagLoginOutcome.Error
         }
 
-        LoginOutcome.Success(
-            authentication = Authentication(
-                user = user,
-                account = account,
-                bearer = BearerToken(
-                    accessToken = newAccessToken,
-                    refreshToken = newRefreshToken
-                )
-            )
-        )
+        val storedHash = row?.get(UserAccountTable.tagHash)
+        if (row == null || storedHash == null || !hashTagSecret(secret = tagLogin.secret).contentEqualsInConstantTime(other = storedHash)) {
+            Telemetry.error(tag = TAG, message = "Rejected tag login for user ${tagLogin.userUuid}")
+            return@withContext TagLoginOutcome.Rejected
+        }
+
+        val user = runCatching { row.toUser() }.getOrNull() ?: return@withContext TagLoginOutcome.Error
+        val account = runCatching { row.toAccount() }.getOrNull() ?: return@withContext TagLoginOutcome.Error
+        if (account.deletedAt != null) {
+            Telemetry.error(tag = TAG, message = "Rejected tag login for disabled account of user ${user.uuid}")
+            return@withContext TagLoginOutcome.Disabled
+        }
+        if (row[UserAccountTable.temporaryPasswordExpiresAt] != null) {
+            Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, whose temporary password has to be replaced")
+            return@withContext TagLoginOutcome.PasswordChangeRequired
+        }
+
+        val maxAttempts = ServerConfigs.value.maxPinAttempts.coerceAtLeast(minimumValue = 1)
+        val attempts = row[UserAccountTable.pinAttempts]
+        if (attempts >= maxAttempts) {
+            Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, locked after $maxAttempts wrong PINs")
+            return@withContext TagLoginOutcome.Locked
+        }
+
+        val pinHash = row[UserAccountTable.pinHash]
+        if (account.minTagLoginTier == TagLoginTier.PIN || pinHash != null) {
+            if (pinHash == null) return@withContext TagLoginOutcome.InvalidPin(failure = PinFailure.NotSet)
+            val pin = tagLogin.pin ?: return@withContext TagLoginOutcome.InvalidPin(failure = PinFailure.Required)
+            val counted = database.safeTransaction {
+                UserAccountTable.update(where = { (UserAccountTable.userUuid eq user.uuid) and (UserAccountTable.pinAttempts less maxAttempts) }) {
+                    it[UserAccountTable.pinAttempts] = UserAccountTable.pinAttempts + 1
+                } > 0
+            }.getOrElse {
+                Telemetry.error(tag = TAG, message = "Unable to count the PIN attempt of user ${user.uuid}", throwable = it)
+                return@withContext TagLoginOutcome.Error
+            }
+            if (!counted) return@withContext TagLoginOutcome.Locked
+            if (!verifyPassword(password = pin, hash = pinHash)) {
+                val remainingAttempts = maxAttempts - attempts - 1
+                if (remainingAttempts <= 0) {
+                    Telemetry.error(tag = TAG, message = "Locked the tag login of user ${user.uuid} after $maxAttempts wrong PINs")
+                    return@withContext TagLoginOutcome.Locked
+                }
+                return@withContext TagLoginOutcome.InvalidPin(failure = PinFailure.WrongPin(remainingAttempts = remainingAttempts))
+            }
+        }
+
+        val authentication = openSession(user = user, account = account, now = now) ?: return@withContext TagLoginOutcome.Error
+        TagLoginOutcome.Success(authentication = authentication)
+    }
+
+    override suspend fun createTag(userUuid: Uuid): Outcome<String> = withContext(context = Dispatcher.IO) {
+        val secret = createTagSecret() ?: return@withContext Outcome.Error
+        val now = now()
+        database.safeTransaction {
+            val updated = UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
+                it[UserAccountTable.tagHash] = hashTagSecret(secret = secret)
+                it[UserAccountTable.tagCreatedAt] = now
+                it[UserAccountTable.receivedAt] = now
+            } > 0
+            if (updated) Outcome.Success(data = secret) else Outcome.NotFound
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to create the tag of user $userUuid", throwable = it)
+        }.getOrDefault(defaultValue = Outcome.Error)
+    }
+
+    override suspend fun deleteTag(userUuid: Uuid): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+        val now = now()
+        database.safeTransaction {
+            val updated = UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
+                it[UserAccountTable.tagHash] = null
+                it[UserAccountTable.tagCreatedAt] = null
+                it[UserAccountTable.receivedAt] = now
+            } > 0
+            if (updated) Outcome.Success(data = Unit) else Outcome.NotFound
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to delete the tag of user $userUuid", throwable = it)
+        }.getOrDefault(defaultValue = Outcome.Error)
+    }
+
+    override suspend fun changePin(pinChange: PinChange): PinChangeOutcome = withContext(context = Dispatcher.IO) {
+        val pin = pinChange.pin
+        if (pin != null && (pin.length != TagLogin.PIN_LENGTH || pin.any { it !in '0'..'9' })) return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.Invalid)
+        val now = now()
+
+        val [session, account] = getSessionAndAccount(refreshToken = pinChange.refreshToken, now = now).getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to get session and account", throwable = it)
+            return@withContext PinChangeOutcome.Error
+        } ?: return@withContext PinChangeOutcome.Rejected
+
+        val userUuid = session[UserSessionTable.userUuid]
+        if (account[UserAccountTable.deletedAt] != null) {
+            Telemetry.error(tag = TAG, message = "Rejected PIN change for disabled account of user $userUuid")
+            return@withContext PinChangeOutcome.Rejected
+        }
+        if (pin == null && account[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() != TagLoginTier.TAG) return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.RequiredByTier)
+
+        when (val check = checkPassword(session = session, account = account, password = pinChange.password)) {
+            PasswordCheck.Verified -> Unit
+            is PasswordCheck.Wrong -> return@withContext PinChangeOutcome.InvalidPassword(failure = PasswordFailure.WrongPassword(remainingAttempts = check.remainingAttempts))
+            PasswordCheck.Ended -> return@withContext PinChangeOutcome.Rejected
+            PasswordCheck.Error -> return@withContext PinChangeOutcome.Error
+        }
+        val pinHash = pin?.let { hashPassword(password = it) ?: return@withContext PinChangeOutcome.Error }
+
+        database.safeTransaction {
+            UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
+                it[UserAccountTable.pinHash] = pinHash
+                it[UserAccountTable.pinSetAt] = pinHash?.let { now }
+                it[UserAccountTable.pinAttempts] = 0
+                it[UserAccountTable.receivedAt] = now
+            }
+            UserSessionTable.update(where = { UserSessionTable.uuid eq session[UserSessionTable.uuid] }) {
+                it[UserSessionTable.passwordAttempts] = 0
+            }
+            PinChangeOutcome.Success(userUuid = userUuid)
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to change the PIN of user $userUuid", throwable = it)
+        }.getOrDefault(defaultValue = PinChangeOutcome.Error)
     }
 
     override suspend fun logout(refreshToken: String): Outcome<Uuid> = withContext(context = Dispatcher.IO) {
@@ -290,18 +406,7 @@ class AuthenticationGateway(
     }
 
     override suspend fun changePassword(passwordChange: PasswordChange): PasswordChangeOutcome = withContext(context = Dispatcher.IO) {
-        val now = now()
-
-        val [session, account] = database.safeTransaction {
-            val session = findSession(refreshToken = passwordChange.refreshToken, now = now)
-                ?.takeIf { it[UserSessionTable.expiresAt] >= now }
-                ?: return@safeTransaction null
-            val account = UserAccountTable.selectAll()
-                .where { UserAccountTable.userUuid eq session[UserSessionTable.userUuid] }
-                .firstOrNull()
-                ?: return@safeTransaction null
-            session to account
-        }.getOrElse {
+        val [session, account] = getSessionAndAccount(refreshToken = passwordChange.refreshToken, now = now()).getOrElse {
             Telemetry.error(tag = TAG, message = "Unable to get session and account", throwable = it)
             return@withContext PasswordChangeOutcome.Error
         } ?: return@withContext PasswordChangeOutcome.Rejected
@@ -314,32 +419,11 @@ class AuthenticationGateway(
         }
         validatePassword(password = passwordChange.newPassword)?.let { return@withContext PasswordChangeOutcome.InvalidPassword(failure = it) }
 
-        val maxAttempts = ServerConfigs.value.maxPasswordAttempts.coerceAtLeast(minimumValue = 1)
-        val counted = database.safeTransaction {
-            val counted = UserSessionTable.update(where = { (UserSessionTable.uuid eq sessionUuid) and (UserSessionTable.passwordAttempts less maxAttempts) }) {
-                it[UserSessionTable.passwordAttempts] = UserSessionTable.passwordAttempts + 1
-            } > 0
-            if (!counted) UserSessionTable.deleteWhere { UserSessionTable.uuid eq sessionUuid }
-            counted
-        }.getOrElse {
-            Telemetry.error(tag = TAG, message = "Unable to count the password attempt of session $sessionUuid", throwable = it)
-            return@withContext PasswordChangeOutcome.Error
-        }
-        if (!counted) return@withContext PasswordChangeOutcome.Rejected
-
-        if (!verifyPassword(password = passwordChange.currentPassword, hash = account[UserAccountTable.passwordHash])) {
-            val ended = database.safeTransaction {
-                UserSessionTable.deleteWhere { (UserSessionTable.uuid eq sessionUuid) and (UserSessionTable.passwordAttempts greaterEq maxAttempts) } > 0
-            }.getOrElse {
-                Telemetry.error(tag = TAG, message = "Unable to end session $sessionUuid", throwable = it)
-                return@withContext PasswordChangeOutcome.Error
-            }
-            if (!ended) {
-                val remainingAttempts = (maxAttempts - session[UserSessionTable.passwordAttempts] - 1).coerceAtLeast(minimumValue = 1)
-                return@withContext PasswordChangeOutcome.InvalidPassword(failure = PasswordFailure.WrongPassword(remainingAttempts = remainingAttempts))
-            }
-            Telemetry.error(tag = TAG, message = "Ended session $sessionUuid of user $userUuid after $maxAttempts wrong current passwords")
-            return@withContext PasswordChangeOutcome.Rejected
+        when (val check = checkPassword(session = session, account = account, password = passwordChange.currentPassword)) {
+            PasswordCheck.Verified -> Unit
+            is PasswordCheck.Wrong -> return@withContext PasswordChangeOutcome.InvalidPassword(failure = PasswordFailure.WrongPassword(remainingAttempts = check.remainingAttempts))
+            PasswordCheck.Ended -> return@withContext PasswordChangeOutcome.Rejected
+            PasswordCheck.Error -> return@withContext PasswordChangeOutcome.Error
         }
         val password = hashPassword(password = passwordChange.newPassword) ?: return@withContext PasswordChangeOutcome.Error
 
@@ -372,6 +456,12 @@ class AuthenticationGateway(
             UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
                 it[UserAccountTable.passwordHash] = hash
                 it[UserAccountTable.temporaryPasswordExpiresAt] = expiresAt
+                it[UserAccountTable.tagHash] = null
+                it[UserAccountTable.tagCreatedAt] = null
+                it[UserAccountTable.pinHash] = null
+                it[UserAccountTable.pinSetAt] = null
+                it[UserAccountTable.pinAttempts] = 0
+                it[UserAccountTable.receivedAt] = now()
             }
             UserSessionTable.deleteWhere { UserSessionTable.userUuid eq userUuid }
             LoginAttemptTable.deleteWhere { LoginAttemptTable.username eq username }
@@ -504,6 +594,99 @@ class AuthenticationGateway(
     }
 
     /**
+     * Opens a new session of [user] and clears the wrong PINs of its account.
+     *
+     * @param user The user logging in.
+     * @param account The account of [user].
+     * @param now The time the login is handled at.
+     * @return The [Authentication] with the tokens of the new session, or `null` if it failed.
+     */
+    private suspend fun openSession(user: User, account: Account, now: Instant): Authentication? {
+        val newAccessToken = createAccessToken(userUuid = user.uuid, access = UserAccess(permissions = account.permissions, deletedAt = null)) ?: return null
+        val newRefreshToken = createRefreshToken() ?: return null
+
+        database.safeTransaction {
+            UserSessionTable.insert {
+                it[UserSessionTable.uuid] = uuid()
+                it[UserSessionTable.userUuid] = user.uuid
+                it[UserSessionTable.refreshToken] = hashRefreshToken(refreshToken = newRefreshToken)
+                it[UserSessionTable.createdAt] = now
+                it[UserSessionTable.expiresAt] = now + ServerConfigs.value.refreshTokenValidity.milliseconds
+            }
+            UserAccountTable.update(where = { (UserAccountTable.userUuid eq user.uuid) and (UserAccountTable.pinAttempts neq 0) }) {
+                it[UserAccountTable.pinAttempts] = 0
+            }
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to insert session", throwable = it)
+            return null
+        }
+
+        return Authentication(
+            user = user,
+            account = account,
+            bearer = BearerToken(
+                accessToken = newAccessToken,
+                refreshToken = newRefreshToken
+            )
+        )
+    }
+
+    /**
+     * Gets the unexpired session [refreshToken] belongs to, as [findSession] finds it, and the account of its user.
+     *
+     * @param refreshToken The refresh token presented by the client.
+     * @param now The time the request is handled at.
+     * @return The session row and the account row, `null` if either is missing or the session is expired, or a failure if the database failed.
+     */
+    private suspend fun getSessionAndAccount(refreshToken: String, now: Instant): Result<Pair<ResultRow, ResultRow>?> =
+        database.safeTransaction {
+            val session = findSession(refreshToken = refreshToken, now = now)
+                ?.takeIf { it[UserSessionTable.expiresAt] >= now }
+                ?: return@safeTransaction null
+            val account = UserAccountTable.selectAll()
+                .where { UserAccountTable.userUuid eq session[UserSessionTable.userUuid] }
+                .firstOrNull()
+                ?: return@safeTransaction null
+            session to account
+        }
+
+    /**
+     * Checks [password] against the password of [account], counting it as an attempt of [session].
+     * A session that gives [ServerConfigs.maxPasswordAttempts] wrong passwords without a right one in between is ended.
+     *
+     * @param session The row of the session giving the password.
+     * @param account The row of the account the session belongs to.
+     * @param password The password given.
+     * @return The [PasswordCheck] telling whether the password is right.
+     */
+    private suspend fun checkPassword(session: ResultRow, account: ResultRow, password: String): PasswordCheck {
+        val sessionUuid = session[UserSessionTable.uuid]
+        val maxAttempts = ServerConfigs.value.maxPasswordAttempts.coerceAtLeast(minimumValue = 1)
+        val counted = database.safeTransaction {
+            val counted = UserSessionTable.update(where = { (UserSessionTable.uuid eq sessionUuid) and (UserSessionTable.passwordAttempts less maxAttempts) }) {
+                it[UserSessionTable.passwordAttempts] = UserSessionTable.passwordAttempts + 1
+            } > 0
+            if (!counted) UserSessionTable.deleteWhere { UserSessionTable.uuid eq sessionUuid }
+            counted
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to count the password attempt of session $sessionUuid", throwable = it)
+            return PasswordCheck.Error
+        }
+        if (!counted) return PasswordCheck.Ended
+
+        if (verifyPassword(password = password, hash = account[UserAccountTable.passwordHash])) return PasswordCheck.Verified
+        val ended = database.safeTransaction {
+            UserSessionTable.deleteWhere { (UserSessionTable.uuid eq sessionUuid) and (UserSessionTable.passwordAttempts greaterEq maxAttempts) } > 0
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to end session $sessionUuid", throwable = it)
+            return PasswordCheck.Error
+        }
+        if (!ended) return PasswordCheck.Wrong(remainingAttempts = (maxAttempts - session[UserSessionTable.passwordAttempts] - 1).coerceAtLeast(minimumValue = 1))
+        Telemetry.error(tag = TAG, message = "Ended session $sessionUuid of user ${session[UserSessionTable.userUuid]} after $maxAttempts wrong passwords")
+        return PasswordCheck.Ended
+    }
+
+    /**
      * Finds the session [refreshToken] belongs to, as its current refresh token or as the previous one within [ServerConfigs.refreshTokenGracePeriod] of its rotation.
      * The last operation is so that clients that miss the rotated pair can still recover.
      * A previous refresh token presented after that period deletes its session.
@@ -547,7 +730,7 @@ class AuthenticationGateway(
     )
 
     /**
-     * Maps a database row to an [Account] domain model.
+     * Maps a database row to an [Account] domain model. An unknown minimum tier maps to [TagLoginTier.PIN].
      *
      * @receiver A row from [UserAccountTable].
      * @return The mapped [Account].
@@ -557,7 +740,10 @@ class AuthenticationGateway(
         modifiedAt = this[UserAccountTable.modifiedAt],
         deletedAt = this[UserAccountTable.deletedAt],
         username = this[UserAccountTable.username],
-        permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty()
+        permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty(),
+        minTagLoginTier = this[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() ?: TagLoginTier.PIN,
+        tagCreatedAt = this[UserAccountTable.tagCreatedAt],
+        pinSetAt = this[UserAccountTable.pinSetAt]
     )
 
     companion object {

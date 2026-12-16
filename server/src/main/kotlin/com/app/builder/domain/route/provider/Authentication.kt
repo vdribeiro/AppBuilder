@@ -13,7 +13,9 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.PinChange
 import com.app.builder.domain.RegistrationForm
+import com.app.builder.domain.TagLogin
 import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.permission.PermissionService
@@ -24,13 +26,17 @@ import com.app.builder.domain.route.respondFailure
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
+import com.app.builder.domain.route.validateSuperUserChange
 import com.app.builder.domain.usecase.authentication.AuthenticationUseCases
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.domain.usecase.authentication.PasswordChangeOutcome
 import com.app.builder.domain.usecase.authentication.PasswordResetOutcome
+import com.app.builder.domain.usecase.authentication.PinChangeOutcome
 import com.app.builder.domain.usecase.authentication.RegisterOutcome
+import com.app.builder.domain.usecase.authentication.TagLoginOutcome
 import com.app.builder.domain.usecase.authentication.TemporaryPasswordChangeOutcome
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
@@ -126,6 +132,74 @@ fun Route.authenticationRoutes(
                 payload = "reset_password"
             )?.let { registryUseCases.upsertRegistry(registry = it) }
         }
+
+        post(path = URL.CreateTag.path) {
+            if (!call.validateRegistryHeaders()) return@post
+            val userUuid = call.receive<String>()?.toUuid() ?: run {
+                call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid user uuid")
+                return@post
+            }
+            // A user can create its own tag, while the tag of any other user takes account write permission
+            if (!call.validateSuperUserChange(userUuid = userUuid)) return@post
+            if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = userUuid, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+
+            val secret = call.getOrRespond(
+                outcome = authenticationUseCases.createTag(userUuid = userUuid),
+                notFound = "Account not found",
+                error = "Unable to create tag"
+            ) ?: return@post
+
+            call.respondSafely(status = HttpStatusCode.OK, message = secret)
+            Telemetry.info(tag = TAG, message = "Created the tag of user $userUuid")
+
+            call.saveNotification(
+                notificationsUseCases = notificationsUseCases,
+                entityType = EntityType.ACCOUNT,
+                entityUuid = userUuid,
+                ownerUuid = userUuid,
+                description = "notification_account_tag_created"
+            )
+
+            call.toRegistry(
+                entityType = EntityType.ACCOUNT,
+                entityUuid = userUuid,
+                payload = "create_tag"
+            )?.let { registryUseCases.upsertRegistry(registry = it) }
+        }
+
+        post(path = URL.RemoveTag.path) {
+            if (!call.validateRegistryHeaders()) return@post
+            val userUuid = call.receive<String>()?.toUuid() ?: run {
+                call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid user uuid")
+                return@post
+            }
+            // A user can remove its own tag, while the tag of any other user takes account write permission
+            if (!call.validateSuperUserChange(userUuid = userUuid)) return@post
+            if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = userUuid, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+
+            call.getOrRespond(
+                outcome = authenticationUseCases.deleteTag(userUuid = userUuid),
+                notFound = "Account not found",
+                error = "Unable to remove tag"
+            ) ?: return@post
+
+            call.respondSafely(status = HttpStatusCode.OK, message = userUuid)
+            Telemetry.info(tag = TAG, message = "Removed the tag of user $userUuid")
+
+            call.saveNotification(
+                notificationsUseCases = notificationsUseCases,
+                entityType = EntityType.ACCOUNT,
+                entityUuid = userUuid,
+                ownerUuid = userUuid,
+                description = "notification_account_tag_removed"
+            )
+
+            call.toRegistry(
+                entityType = EntityType.ACCOUNT,
+                entityUuid = userUuid,
+                payload = "remove_tag"
+            )?.let { registryUseCases.upsertRegistry(registry = it) }
+        }
     }
 
     post(path = URL.SetPassword.path) {
@@ -173,6 +247,54 @@ fun Route.authenticationRoutes(
             entityUuid = result.user.uuid,
             userUuid = result.user.uuid,
             payload = "login"
+        )?.let { registryUseCases.upsertRegistry(registry = it) }
+    }
+
+    post(path = URL.TagLogin.path) {
+        if (!call.validateRegistryHeaders()) return@post
+        val tagLogin = call.receive<TagLogin>() ?: return@post
+
+        val result = when (val outcome = authenticationUseCases.loginWithTag(tagLogin = tagLogin)) {
+            is TagLoginOutcome.Success -> outcome.authentication
+            TagLoginOutcome.Rejected -> return@post call.respondFailure(status = HttpStatusCode.Unauthorized, message = "Invalid tag")
+            TagLoginOutcome.Disabled -> return@post call.respondFailure(status = HttpStatusCode.Forbidden, message = "Account disabled")
+            TagLoginOutcome.PasswordChangeRequired -> return@post call.respondFailure(status = HttpStatusCode.Conflict, message = "The temporary password has to be replaced")
+            is TagLoginOutcome.InvalidPin -> return@post call.respondFailure(status = HttpStatusCode.BadRequest, message = outcome.failure)
+            TagLoginOutcome.Locked -> return@post call.respondFailure(status = HttpStatusCode.TooManyRequests, message = "Too many wrong PINs")
+            TagLoginOutcome.Error -> return@post call.respondFailure(status = HttpStatusCode.InternalServerError, message = "Unable to login")
+        }
+
+        call.respondSafely(status = HttpStatusCode.OK, message = result)
+        Telemetry.info(tag = TAG, message = "Successful tag login for user ${result.user.uuid}")
+
+        call.toRegistry(
+            entityType = EntityType.ACCOUNT,
+            entityUuid = result.user.uuid,
+            userUuid = result.user.uuid,
+            payload = "tag_login"
+        )?.let { registryUseCases.upsertRegistry(registry = it) }
+    }
+
+    post(path = URL.Pin.path) {
+        if (!call.validateRegistryHeaders()) return@post
+        val pinChange = call.receive<PinChange>() ?: return@post
+
+        val userUuid = when (val outcome = authenticationUseCases.changePin(pinChange = pinChange)) {
+            is PinChangeOutcome.Success -> outcome.userUuid
+            PinChangeOutcome.Rejected -> return@post call.respondFailure(status = HttpStatusCode.Unauthorized, message = "Invalid or expired refresh token")
+            is PinChangeOutcome.InvalidPassword -> return@post call.respondFailure(status = HttpStatusCode.BadRequest, message = outcome.failure)
+            is PinChangeOutcome.InvalidPin -> return@post call.respondFailure(status = HttpStatusCode.BadRequest, message = outcome.failure)
+            PinChangeOutcome.Error -> return@post call.respondFailure(status = HttpStatusCode.InternalServerError, message = "Unable to change PIN")
+        }
+
+        call.respondSafely(status = HttpStatusCode.OK, message = userUuid)
+        Telemetry.info(tag = TAG, message = "Successfully changed the PIN of user $userUuid")
+
+        call.toRegistry(
+            entityType = EntityType.ACCOUNT,
+            entityUuid = userUuid,
+            userUuid = userUuid,
+            payload = if (pinChange.pin == null) "remove_pin" else "set_pin"
         )?.let { registryUseCases.upsertRegistry(registry = it) }
     }
 
