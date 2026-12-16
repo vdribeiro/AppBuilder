@@ -65,6 +65,10 @@ sealed interface NfcScreenAction {
      * @param tag The tag that was read.
      */
     data class ChangeTag(val tag: NfcTag): NfcScreenAction
+    /** Creates a new tag secret for the account a login instruction logs in to, which [NfcScreenState.record] then carries. The tag holding the previous secret stops working. */
+    data object CreateTagSecret: NfcScreenAction
+    /** Clears the tag secret and the failure to create one, once the screen started writing the secret or reported the failure. */
+    data object ClearTagSecret: NfcScreenAction
 }
 
 /**
@@ -118,6 +122,9 @@ enum class NfcRecordKind(val translationKey: String) {
  * @property entityType The type of entity the instruction acts on.
  * @property entity The entity an open instruction opens, or `null` to open the list of [entityType]; the account a login instruction logs in to, required to write it.
  * @property tag The last tag read, or `null` before any is read.
+ * @property creatingTagSecret Whether the tag secret of a login instruction is being created.
+ * @property tagSecret The tag secret created for the account a login instruction logs in to, or `null` before it is created and once it is being written.
+ * @property tagSecretFailed Whether the tag secret could not be created.
  */
 data class NfcScreenState(
     val writable: Boolean = false,
@@ -130,7 +137,14 @@ data class NfcScreenState(
     val entityType: EntityType = EntityType.TASK,
     val entity: Link? = null,
     val tag: NfcTag? = null,
+    val creatingTagSecret: Boolean = false,
+    val tagSecret: String? = null,
+    val tagSecretFailed: Boolean = false,
 ) {
+    /** Whether the instruction to write is a login, whose record takes a tag secret created when writing. */
+    val login: Boolean
+        get() = mode == NfcWriteMode.INSTRUCTION && kind == NfcRecordKind.LOGIN
+
     /** The types of entity an instruction of [kind] can act on: only accounts for [NfcRecordKind.LOGIN]. */
     val entityTypes: List<EntityType>
         get() = if (kind == NfcRecordKind.LOGIN) listOf(EntityType.ACCOUNT) else instructionEntityTypes
@@ -139,18 +153,21 @@ data class NfcScreenState(
     val entityPickable: Boolean
         get() = kind == NfcRecordKind.OPEN || kind == NfcRecordKind.LOGIN
 
-    /** Whether [record] can be written: an instruction once it has a record, a custom record only while valid. */
+    /** Whether a tag can be written: a login once it has an [entity] and no tag secret is being created, any other instruction once it has a record, a custom record only while valid. */
     val writeReady: Boolean
-        get() = when (val record = record) {
-            null -> false
-            is NfcRecord.Raw -> record.valid
-            else -> true
+        get() = when {
+            login -> entity != null && !creatingTagSecret
+            else -> when (val record = record) {
+                null -> false
+                is NfcRecord.Raw -> record.valid
+                else -> true
+            }
         }
 
     /**
      * The record to write.
-     * Custom, an open of [entityType] and [entity], a login to [entity], or a create of [entityType].
-     * `null` for a login without [entity].
+     * Custom, an open of [entityType] and [entity], a login to [entity] with [tagSecret], or a create of [entityType].
+     * `null` for a login without [entity] or [tagSecret].
      */
     val record: NfcRecord?
         get() = when {
@@ -162,9 +179,18 @@ data class NfcScreenState(
             )
 
             kind == NfcRecordKind.OPEN -> NfcRecord.Open(entityType = entityType, entityUuid = entity?.uuid)
-            kind == NfcRecordKind.LOGIN -> entity?.let { NfcRecord.Login(userUuid = it.uuid) }
+            kind == NfcRecordKind.LOGIN -> entity?.let { entity -> tagSecret?.let { NfcRecord.Login(userUuid = entity.uuid, secret = it) } }
             else -> NfcRecord.Upsert(entityType = entityType)
         }
+
+    /**
+     * Returns a string representation of the state with the tag secret masked.
+     *
+     * @return A sanitized string excluding the raw tag secret value.
+     */
+    override fun toString(): String =
+        "NfcScreenState(writable=$writable, tab=$tab, mode=$mode, format=$format, type=$type, content=$content, kind=$kind, entityType=$entityType, entity=$entity, tag=$tag, " +
+                "creatingTagSecret=$creatingTagSecret, tagSecret=${tagSecret?.let { "********" }}, tagSecretFailed=$tagSecretFailed)"
 
     companion object {
         /** The types of entity an open or a create instruction can act on. */

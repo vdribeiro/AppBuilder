@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +85,7 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
  * The read content has a button that starts and stops a scan and every value of the last tag read, with a description of what its records do. A scan only reads the tag, without running its instructions.
  * The write content has a button that writes to a tag, and cancels the write in progress, an instruction for this app or a custom record: a link, a text or a payload under a mime type.
  * Changing tab or leaving the screen stops the active session.
+ * Writing a login instruction first creates a new tag secret for its account, which needs a connection.
  * The outcome of each scan and write shows in a snackbar.
  *
  * @param sessionStore The session store shared by every screen.
@@ -139,6 +141,12 @@ fun NfcScreen(
     }
     DisposableEffect(key1 = nfc) {
         onDispose { nfc.stop() }
+    }
+    LaunchedEffect(key1 = state.tagSecret, key2 = state.tagSecretFailed) {
+        val record = state.record.takeIf { state.tagSecret != null }
+        if (record == null && !state.tagSecretFailed) return@LaunchedEffect
+        if (record != null) nfc.write(records = listOf(record), onResult = onResult) else snackbarMessage = "nfc_tag_secret_failed"
+        store.send(action = NfcScreenAction.ClearTagSecret)
     }
 
     val idle = nfcState == NfcController.State.Idle
@@ -341,7 +349,11 @@ fun NfcScreen(
                                 text = getTranslation(key = if (writing) "nfc_write_cancel" else "nfc_write_tag"),
                                 content = { Icon(imageVector = if (writing) Icons.Default.Close else Icons.AutoMirrored.Filled.Send) }
                             ) {
-                                if (writing) nfc.stop() else state.record?.let { nfc.write(records = listOf(it), onResult = onResult) }
+                                when {
+                                    writing -> nfc.stop()
+                                    state.login -> store.send(action = NfcScreenAction.CreateTagSecret)
+                                    else -> state.record?.let { nfc.write(records = listOf(it), onResult = onResult) }
+                                }
                             }
                         }
                     }

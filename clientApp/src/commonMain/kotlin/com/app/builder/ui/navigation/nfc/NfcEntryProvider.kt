@@ -50,7 +50,7 @@ fun EntryProviderScope<NavKey>.nfcProvider(useCases: UseCases) {
             userFiltersStore = userFiltersStore(),
             userPickerStore = viewModel(key = "user_picker") { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) },
             accountPickerStore = viewModel(key = "account_picker") { accountLinkPickerStore(userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, single = true) },
-            store = viewModel { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases) },
+            store = viewModel { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases, accountUseCases = useCases.accountUseCases) },
         )
     }
 }

@@ -4,18 +4,22 @@ import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.ui.store.Store
 
 /**
  * Store backing the NFC screen, exposing whether the current user can write NFC tags and holding the selected tab, the text or instruction to write and the last tag read.
+ * A login instruction gets a new tag secret from the server each time it is written.
  *
  * @param state The initial [NfcScreenState].
  * @property authenticationUseCases The use cases used to observe the current user's permissions.
+ * @property accountUseCases The use cases used to create the tag secret of a login instruction.
  */
 class NfcScreenStore(
     state: NfcScreenState,
     private val authenticationUseCases: AuthenticationUseCases,
+    private val accountUseCases: AccountUseCases,
 ): Store<NfcScreenState, NfcScreenAction>(initialState = state) {
     init {
         setup()
@@ -49,6 +53,23 @@ class NfcScreenStore(
             is NfcScreenAction.ChangeEntityType -> updateState { if (action.entityType in it.entityTypes) it.copy(entityType = action.entityType, entity = null) else it }
             is NfcScreenAction.ChangeEntity -> updateState { if (it.entityPickable) it.copy(entity = action.entity) else it }
             is NfcScreenAction.ChangeTag -> updateState { it.copy(tag = action.tag) }
+            NfcScreenAction.CreateTagSecret -> createTagSecret(state = state)
+            NfcScreenAction.ClearTagSecret -> updateState { it.copy(tagSecret = null, tagSecretFailed = false) }
+        }
+    }
+
+    /**
+     * Creates a new tag secret for the account a login instruction logs in to, if it has one and is ready to be written.
+     *
+     * @param state The current screen state, providing the account to log in to.
+     * @return The [Job] representing this execution, or `null` when there is nothing to create.
+     */
+    private fun createTagSecret(state: NfcScreenState): Job? {
+        val userUuid = state.entity?.uuid?.takeIf { state.login && state.writeReady } ?: return null
+        return launch(id = "createTagSecret") {
+            updateState { it.copy(creatingTagSecret = true, tagSecret = null, tagSecretFailed = false) }
+            val secret = accountUseCases.createTag(userUuid = userUuid)
+            updateState { it.copy(creatingTagSecret = false, tagSecret = secret, tagSecretFailed = secret == null) }
         }
     }
 

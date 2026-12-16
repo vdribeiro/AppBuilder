@@ -75,7 +75,7 @@ fun Account.toAccountSchema(): AccountSchema = AccountSchema(
 )
 
 /**
- * Maps a [UserSession] to a [SessionSchema] without a verifier.
+ * Maps a [UserSession] to a [SessionSchema] without verifiers.
  *
  * @return The corresponding [SessionSchema] instance.
  */
@@ -86,7 +86,10 @@ fun UserSession.toSessionSchema(): SessionSchema = SessionSchema(
     verifier = null,
     accessToken = accessToken,
     refreshToken = refreshToken,
-    expiredAt = null
+    expiredAt = null,
+    tagVerifier = null,
+    tagPinVerifier = null,
+    tagAttempts = 0
 )
 
 /**

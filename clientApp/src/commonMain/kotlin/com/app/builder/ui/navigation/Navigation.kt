@@ -157,7 +157,7 @@ fun AuthenticatedNavigation(
 /**
  * Applies the pending deep link to the current router, according to [LocalApplicationState].
  * While authenticated, the deep link is consumed and replaces the backstack with the screens leading to its entity.
- * While unauthenticated, the deep link opens the login screen when the login flag is on. It stays pending to be applied once authenticated, unless it is an account link, which is consumed.
+ * While unauthenticated, the deep link opens the login screen when the login flag is on. It stays pending to be applied once authenticated, unless it is an account link, which is consumed, or a login link, which the login screen consumes to log in with its tag and which is consumed here while the login flag is off.
  * In any other state the deep link stays pending.
  */
 @Composable
@@ -180,7 +180,7 @@ fun DeepLinks() {
             Application.State.UNAUTHENTICATED -> {
                 val consume = when (deepLink) {
                     is DeepLink.Entity -> deepLink.entityType == EntityType.ACCOUNT
-                    is DeepLink.Login -> true
+                    is DeepLink.Login -> !ClientFlags.value.login
                 }
                 if (consume) DeepLink.consume(deepLink = deepLink)
                 if (ClientFlags.value.login) router.navigate(screen = Screen.Login, option = Router.NavOption.IGNORE)
