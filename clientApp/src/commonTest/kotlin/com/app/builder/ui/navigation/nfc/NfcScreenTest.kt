@@ -30,6 +30,7 @@ import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
+import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.LocalNfcController
@@ -122,7 +123,7 @@ class NfcScreenTest: TestCase() {
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
-        val store = store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases) }
+        val store = store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases, accountUseCases = useCases.accountUseCases) }
         val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, single = true) }
         val equipmentPickerStore = store { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true) }
         val materialPickerStore = store { materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true) }
@@ -257,7 +258,7 @@ class NfcScreenTest: TestCase() {
             NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH),
             NfcRecord.Raw(format = NfcRecord.Raw.Format.URI, content = "https://example.com"),
             NfcRecord.Raw(format = NfcRecord.Raw.Format.MIME, mimeType = "application/example", content = "Hello"),
-            NfcRecord.Login(userUuid = FakeData.adminUser.uuid),
+            NfcRecord.Login(userUuid = FakeData.adminUser.uuid, secret = "secret"),
         )
 
         onNodeWithText(text = "nfc_scan_start").performClick()
@@ -405,7 +406,7 @@ class NfcScreenTest: TestCase() {
         onNodeWithTag(testTag = "nfc_entity_clear").assertDoesNotExist()
     }
 
-    /** Verifies that a login instruction acts on an account, picked in the account picker and confirmed, and is written for the user of that account. */
+    /** Verifies that a login instruction acts on an account, picked in the account picker and confirmed, and is written for the user of that account with a tag secret created by the server. */
     @Test
     fun writeLoginForPickedAccount() = runUITest {
         val nfcController = FakeNfcController(available = true)
@@ -425,7 +426,8 @@ class NfcScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "nfc_write_tag").performClick()
         waitUntil { nfcController.state.value == NfcController.State.Writing }
-        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Login(userUuid = user.uuid))), actual = nfcController.written)
+        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Login(userUuid = user.uuid, secret = TAG_SECRET))), actual = nfcController.written)
+        waitUntil { store.state.tagSecret == null }
     }
 
     /** Verifies that a custom link can only be written once it is typed, and is written as a link record. */

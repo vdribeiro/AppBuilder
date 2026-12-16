@@ -167,12 +167,21 @@ sealed interface NfcRecord {
      * Logs in to the account of a user.
      *
      * @property userUuid The unique identifier of the user the account belongs to.
+     * @property secret The secret of the tag of the account.
      */
     @Serializable
     @SerialName(value = "login")
     data class Login(
-        val userUuid: Uuid
-    ): NfcRecord
+        val userUuid: Uuid,
+        val secret: String
+    ): NfcRecord {
+        /**
+         * Returns a string representation of the record with the secret masked.
+         *
+         * @return A sanitized string excluding the raw secret value.
+         */
+        override fun toString(): String = "Login(userUuid=$userUuid, secret=********)"
+    }
 
     /**
      * A record for any app, stored on the tag as the standard NDEF record of its [format]. Tapping the tag triggers nothing in this app.

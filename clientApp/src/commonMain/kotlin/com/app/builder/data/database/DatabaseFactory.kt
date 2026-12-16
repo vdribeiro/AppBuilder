@@ -76,6 +76,7 @@ class DatabaseFactory(driver: SqlDriver) {
         SessionAdapter = Session.Adapter(
             userUuidAdapter = UuidColumnAdapter,
             expiredAtAdapter = InstantColumnAdapter,
+            tagAttemptsAdapter = IntColumnAdapter,
         ),
         TaskAdapter = Task.Adapter(
             uuidAdapter = UuidColumnAdapter,

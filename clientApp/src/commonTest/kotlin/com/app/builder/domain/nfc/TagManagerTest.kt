@@ -2,6 +2,7 @@ package com.app.builder.domain.nfc
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -76,18 +77,19 @@ class TagManagerTest: TestCase() {
         assertEquals(expected = DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TASK), actual = deepLink)
     }
 
-    /** Verifies that a login record is forwarded as a login deep link to its account. */
+    /** Verifies that a login record is forwarded as a login deep link to its account, with its secret, which neither prints. */
     @Test
     fun loginRecordSendsADeepLink() = runUnitTest {
         val uuid = Uuid.random()
         val tagManager = tagManager()
 
         tagManager.start()
-        sendTag(record = NfcRecord.Login(userUuid = uuid))
+        sendTag(record = NfcRecord.Login(userUuid = uuid, secret = "secret"))
         val deepLink = DeepLink.deepLink.filterNotNull().first()
         tagManager.stop()
 
-        assertEquals(expected = DeepLink.Login(userUuid = uuid), actual = deepLink)
+        assertEquals(expected = DeepLink.Login(userUuid = uuid, secret = "secret"), actual = deepLink)
+        assertFalse(actual = deepLink.toString().contains(other = "secret=secret"))
     }
 
     /** Verifies that a task upsert record creates a task with the record's UUID. */

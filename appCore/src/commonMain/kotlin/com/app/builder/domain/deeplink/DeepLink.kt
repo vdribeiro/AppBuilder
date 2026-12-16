@@ -25,12 +25,21 @@ sealed interface DeepLink {
      * Logs in to the account of a user.
      *
      * @property userUuid The unique identifier of the user the account belongs to.
+     * @property secret The secret of the tag of the account.
      */
     @Serializable
     @SerialName(value = "login")
     data class Login(
-        val userUuid: Uuid
-    ): DeepLink
+        val userUuid: Uuid,
+        val secret: String
+    ): DeepLink {
+        /**
+         * Returns a string representation of the deep link with the secret masked.
+         *
+         * @return A sanitized string excluding the raw secret value.
+         */
+        override fun toString(): String = "Login(userUuid=$userUuid, secret=********)"
+    }
 
     companion object {
         private const val TAG = "DeepLink"

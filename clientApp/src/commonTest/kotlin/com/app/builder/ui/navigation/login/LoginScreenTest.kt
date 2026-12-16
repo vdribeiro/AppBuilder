@@ -18,7 +18,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.data.http.LOCKED_TAG_SECRET
+import com.app.builder.data.http.PIN_TAG_SECRET
+import com.app.builder.data.http.TAG_PIN
+import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
+import com.app.builder.domain.TagLogin
+import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -204,5 +210,78 @@ class LoginScreenTest: TestCase() {
 
         printed.forEach { text -> assertFalse(actual = text.contains(other = "secret_"), message = text) }
         assertTrue(actual = state.toString().contains(other = "jane"))
+    }
+
+    /** Verifies that a pending login deep link is consumed by the screen and logs in with its tag. */
+    @Test
+    fun tagLogsIn() = runUITest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
+        DeepLink.send(deepLink = DeepLink.Login(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET))
+        setUI { LoginScreen(store = store) }
+
+        waitUntil(timeoutMillis = 10_000) { DeepLink.deepLink.value == null && !store.state.loading && store.state.tag == null }
+        assertNull(actual = store.state.message)
+        assertFalse(actual = store.state.pinRequired)
+        assertEquals(expected = FakeData.adminUser.uuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
+    }
+
+    /** Verifies that a tag whose login takes a PIN shows only the PIN field, keeps digits only, tells the attempts left after a wrong PIN, logs in with the right one, and that going back to the password drops the tag. */
+    @Test
+    fun tagAsksForItsPin() = runUITest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
+        setUI { LoginScreen(store = store) }
+        DeepLink.send(deepLink = DeepLink.Login(userUuid = FakeData.adminUser.uuid, secret = PIN_TAG_SECRET))
+
+        waitUntil(timeoutMillis = 10_000) { store.state.pinRequired && !store.state.loading }
+        assertNull(actual = store.state.message)
+        onNodeWithTag(testTag = "pin_required").assertIsDisplayed()
+        onNodeWithTag(testTag = "username").assertDoesNotExist()
+        onNodeWithTag(testTag = "password").assertDoesNotExist()
+        onNodeWithTag(testTag = "login").assertIsNotEnabled()
+
+        onNodeWithTag(testTag = "pin").performTextInput(text = "00a00000")
+        waitUntil { store.state.pin == "000000" }
+        onNodeWithTag(testTag = "login").assertIsEnabled().performClick()
+        waitUntil(timeoutMillis = 10_000) { !store.state.loading && store.state.message == "login_pin_wrong" }
+        assertEquals(expected = listOf("2"), actual = store.state.messageArgs.toList())
+        assertTrue(actual = store.state.pinRequired && store.state.pin.isEmpty())
+        assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull())
+
+        onNodeWithTag(testTag = "pin_cancel").performClick()
+        waitUntil { !store.state.pinRequired && store.state.tag == null }
+        onNodeWithTag(testTag = "username").assertIsDisplayed()
+
+        DeepLink.send(deepLink = DeepLink.Login(userUuid = FakeData.adminUser.uuid, secret = PIN_TAG_SECRET))
+        waitUntil(timeoutMillis = 10_000) { store.state.pinRequired && !store.state.loading }
+        onNodeWithTag(testTag = "pin").performTextInput(text = TAG_PIN)
+        onNodeWithTag(testTag = "login").assertIsEnabled().performClick()
+        waitUntil(timeoutMillis = 10_000) { !store.state.loading && !store.state.pinRequired }
+        assertEquals(expected = FakeData.adminUser.uuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
+    }
+
+    /** Verifies that a tag the server refuses, a tag locked after too many wrong PINs, and a tag left without an answer each show why and are dropped, and that the tag and the PIN are masked when printed. */
+    @Test
+    fun tagLoginFailureMessages() = runUnitTest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
+
+        listOf("unknown_secret" to "login_tag_rejected", LOCKED_TAG_SECRET to "login_tag_locked").forEach { (secret, message) ->
+            store.send(action = LoginScreenAction.LoginWithTag(userUuid = FakeData.adminUser.uuid, secret = secret))
+            store.stateFlow.first { !it.loading && it.message == message && it.tag == null }
+        }
+
+        ClientFlags.set { it.copy(http = false) }
+        store.send(action = LoginScreenAction.LoginWithTag(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET))
+        store.stateFlow.first { !it.loading && it.message == "login_tag_no_connection" && it.tag == null }
+
+        val state = LoginScreenState(tag = TagLogin(userUuid = FakeData.adminUser.uuid, secret = "secret_1"), pinRequired = true, pin = "secret_2")
+        val printed = listOf(
+            state.toString(),
+            LoginScreenAction.LoginWithTag(userUuid = FakeData.adminUser.uuid, secret = "secret_1").toString(),
+            LoginScreenAction.UpdatePin(pin = "secret_2").toString(),
+        )
+        printed.forEach { text -> assertFalse(actual = text.contains(other = "secret_"), message = text) }
     }
 }

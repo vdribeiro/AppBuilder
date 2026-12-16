@@ -3,7 +3,9 @@ package com.app.builder.data.http
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLProtocol
@@ -28,7 +30,9 @@ import com.app.builder.domain.Material
 import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.PinFailure
 import com.app.builder.domain.RegistrationForm
+import com.app.builder.domain.TagLogin
 import com.app.builder.domain.Task
 import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.TimePunch
@@ -119,6 +123,24 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                         credentials.username == FAILING_USERNAME -> respondMock(status = HttpStatusCode.InternalServerError)
                         else -> respondMock(status = HttpStatusCode.Unauthorized)
                     }
+                }
+
+                URL.TagLogin.path -> {
+                    val tagLogin = request.decodeBody<TagLogin>() ?: return@TestEngine badRequest(request = request)
+                    val authentication = mockServer.logins.values.firstOrNull { it.user.uuid == tagLogin.userUuid }
+                    when {
+                        authentication == null -> respondMock(status = HttpStatusCode.Unauthorized)
+                        tagLogin.secret == LOCKED_TAG_SECRET -> respondMock(status = HttpStatusCode.TooManyRequests)
+                        tagLogin.secret == PIN_TAG_SECRET && tagLogin.pin == null -> pinRefused(failure = PinFailure.Required)
+                        tagLogin.secret == PIN_TAG_SECRET && tagLogin.pin != TAG_PIN -> pinRefused(failure = PinFailure.WrongPin(remainingAttempts = 2))
+                        tagLogin.secret == PIN_TAG_SECRET || tagLogin.secret == TAG_SECRET -> respondMock(content = encode(value = authentication))
+                        else -> respondMock(status = HttpStatusCode.Unauthorized)
+                    }
+                }
+
+                URL.CreateTag.path -> {
+                    request.decodeBody<String>() ?: return@TestEngine badRequest(request = request)
+                    respondMock(content = TAG_SECRET)
                 }
 
                 URL.Logout.path -> respondMock(content = encode(value = "Successful logged out"))
@@ -290,6 +312,27 @@ private const val LAST_WRONG_PASSWORD = "last_wrong_password"
 
 /** The temporary password the mock server sets on a password reset, and answers a login with by asking for its replacement. */
 internal const val TEMPORARY_PASSWORD = "temporary_password"
+
+/** The tag secret the mock server creates, and logs in without a PIN. */
+internal const val TAG_SECRET = "tag_secret"
+
+/** A tag secret the mock server only logs in with [TAG_PIN]. */
+internal const val PIN_TAG_SECRET = "pin_tag_secret"
+
+/** The PIN the mock server logs [PIN_TAG_SECRET] in with. */
+internal const val TAG_PIN = "123456"
+
+/** A tag secret the mock server answers as locked after too many wrong PINs. */
+internal const val LOCKED_TAG_SECRET = "locked_tag_secret"
+
+/**
+ * Responds 400 Bad Request with [failure] as the body.
+ *
+ * @param failure Why the PIN is refused.
+ * @return The response.
+ */
+private fun MockRequestHandleScope.pinRefused(failure: PinFailure): HttpResponseData =
+    respondMock(status = HttpStatusCode.BadRequest, content = encode(value = failure))
 
 /** A username the mock server answers as a disabled account. */
 private const val DISABLED_USERNAME = "disabled_user"

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
 import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
@@ -85,6 +86,20 @@ class AccountUseCasesTest: TestCase() {
 
         ClientFlags.set { it.copy(http = false) }
         assertNull(actual = accountUseCases.resetPassword(userUuid = FakeData.user.uuid))
+    }
+
+    /** Verifies that creating a tag returns the secret the server created, for the own account even without write permission, and fails for another account without it or without a connection. */
+    @Test
+    fun createTag() = runUnitTest {
+        val accountUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.accountUseCases
+        assertEquals(expected = TAG_SECRET, actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))
+
+        val readOnlyUseCases = dependency.get().getUserDependency(account = readOnlyAccount).useCases.accountUseCases
+        assertEquals(expected = TAG_SECRET, actual = readOnlyUseCases.createTag(userUuid = readOnlyAccount.userUuid))
+        assertNull(actual = readOnlyUseCases.createTag(userUuid = FakeData.adminUser.uuid))
+
+        ClientFlags.set { it.copy(http = false) }
+        assertNull(actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))
     }
 
     /** Verifies that creating an account with a password the server refuses reports why and stores no account. */

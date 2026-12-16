@@ -118,7 +118,10 @@ class DependencyTest: TestCase() {
                 verifier = "verifier",
                 accessToken = bearer.accessToken,
                 refreshToken = bearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
 

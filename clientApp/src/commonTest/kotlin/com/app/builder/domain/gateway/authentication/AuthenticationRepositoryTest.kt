@@ -53,7 +53,10 @@ class AuthenticationRepositoryTest: TestCase() {
                 verifier = "verifier",
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
         assertEquals(expected = FakeData.adminUser.uuid, actual = sessionDao.getSession(userUuid = FakeData.adminUser.uuid).awaitAsOneOrNull()?.userUuid)
@@ -88,7 +91,10 @@ class AuthenticationRepositoryTest: TestCase() {
                 verifier = "verifier",
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
 
@@ -123,7 +129,10 @@ class AuthenticationRepositoryTest: TestCase() {
                 verifier = "verifier",
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
         assertEquals(expected = FakeData.adminBearerToken, actual = authenticationRepository.getBearerToken(userUuid = FakeData.adminUser.uuid))
@@ -151,7 +160,10 @@ class AuthenticationRepositoryTest: TestCase() {
                 verifier = "verifier",
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
 
@@ -221,7 +233,10 @@ class AuthenticationRepositoryTest: TestCase() {
                 verifier = "verifier",
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
 

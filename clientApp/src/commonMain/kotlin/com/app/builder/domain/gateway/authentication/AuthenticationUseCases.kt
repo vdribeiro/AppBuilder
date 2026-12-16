@@ -2,7 +2,9 @@ package com.app.builder.domain.gateway.authentication
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.domain.Account
+import com.app.builder.domain.TagLogin
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 
@@ -39,6 +41,16 @@ interface AuthenticationUseCases {
      * @return [LoginResult.Success] with the authenticated [User], or why the login failed.
      */
     suspend fun login(credentials: UserCredentials): LoginResult
+
+    /**
+     * Authenticates a user with the tag of its account.
+     * When the server gives no answer, the tag and its PIN are checked against the session stored on the device by the last login with that tag.
+     * Wrong PINs given without a connection are counted, and the device forgets the tag once they reach [ServerConfigs.maxPinAttempts].
+     *
+     * @param tagLogin The user, the secret of the tag and the PIN, if any.
+     * @return [LoginResult.Success] with the authenticated [User], [LoginResult.PinRefused] when the PIN is missing, wrong or not set, or why the login failed.
+     */
+    suspend fun loginWithTag(tagLogin: TagLogin): LoginResult
 
     /**
      * Replaces the temporary password of an account, set by a password reset, with one chosen by the user, which requires a connection, then logs in with it.

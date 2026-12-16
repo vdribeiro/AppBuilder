@@ -6,10 +6,12 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
+import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
+import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
@@ -33,12 +35,11 @@ class NfcScreenStoreTest: TestCase() {
      * @return The NFC screen store.
      */
     private suspend fun store(credentials: UserCredentials = FakeData.adminCredentials): NfcScreenStore {
-        val authenticationUseCases = dependency.get()
-            .userGraph
+        val useCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
             .useCases
-            .authenticationUseCases
-        authenticationUseCases.login(credentials = credentials)
-        return store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = authenticationUseCases) }
+        useCases.authenticationUseCases.login(credentials = credentials)
+        return store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases, accountUseCases = useCases.accountUseCases) }
     }
 
     /** Verifies that a user with NFC write permission can write tags, starting with an instruction to open the task list. */
@@ -101,7 +102,7 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = EntityType.EQUIPMENT, actual = store.stateFlow.value.entityType)
     }
 
-    /** Verifies that a login instruction acts only on an account, needs one picked to be written, and that changing back to an open instruction goes back to the first entity type. */
+    /** Verifies that a login instruction acts only on an account, needs one picked to be written, carries the tag secret created for that account, masked when printed, and that changing back to an open instruction goes back to the first entity type. */
     @Test
     fun loginNeedsAnAccount() = runUnitTest {
         val store = store()
@@ -118,9 +119,21 @@ class NfcScreenStoreTest: TestCase() {
         store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.TASK))
         assertEquals(expected = EntityType.ACCOUNT, actual = store.stateFlow.value.entityType)
 
+        store.send(action = NfcScreenAction.CreateTagSecret)
+        assertNull(actual = store.stateFlow.value.tagSecret)
+
         store.send(action = NfcScreenAction.ChangeEntity(entity = account))
 
-        assertEquals(expected = NfcRecord.Login(userUuid = account.uuid), actual = store.stateFlow.value.record)
+        assertNull(actual = store.stateFlow.value.record)
+        assertTrue(actual = store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.CreateTagSecret)
+        store.stateFlow.first { it.tagSecret != null }
+        assertEquals(expected = NfcRecord.Login(userUuid = account.uuid, secret = TAG_SECRET), actual = store.stateFlow.value.record)
+        assertFalse(actual = store.stateFlow.value.toString().contains(other = TAG_SECRET))
+
+        store.send(action = NfcScreenAction.ClearTagSecret)
+        assertNull(actual = store.stateFlow.value.record)
         assertTrue(actual = store.stateFlow.value.writeReady)
 
         store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.OPEN))

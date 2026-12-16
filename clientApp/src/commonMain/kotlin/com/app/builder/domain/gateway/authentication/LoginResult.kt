@@ -1,6 +1,7 @@
 package com.app.builder.domain.gateway.authentication
 
 import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.PinFailure
 import com.app.builder.domain.User
 
 /** The result of a login. */
@@ -12,7 +13,7 @@ sealed interface LoginResult {
      */
     data class Success(val user: User): LoginResult
 
-    /** The server refused the username or the password. */
+    /** The server refused the username or the password, or the tag. */
     data object WrongCredentials: LoginResult
 
     /** The credentials are right, but the account is disabled. */
@@ -28,7 +29,14 @@ sealed interface LoginResult {
      */
     data class PasswordRefused(val failure: PasswordFailure): LoginResult
 
-    /** The server refused the login for too many requests. */
+    /**
+     * The tag is right, but its PIN is missing, wrong or not set.
+     *
+     * @property failure Why the PIN is refused.
+     */
+    data class PinRefused(val failure: PinFailure): LoginResult
+
+    /** The login is refused for too many requests or, with a tag, for too many wrong PINs. */
     data object TooManyAttempts: LoginResult
 
     /** The server gave no answer and the credentials don't match a session stored on the device. */

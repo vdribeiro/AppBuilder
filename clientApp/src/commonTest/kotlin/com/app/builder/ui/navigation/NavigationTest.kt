@@ -741,7 +741,7 @@ class NavigationTest: TestCase() {
         assertEquals(expected = listOf(Screen.Home, Screen.Login), actual = router.backStack.toList())
     }
 
-    /** Verifies that an account or a login deep link received while unauthenticated opens the login screen and is not applied once authenticated. */
+    /** Verifies that an account or a login deep link received while unauthenticated opens the login screen and is not applied once authenticated, the account link being consumed at once and the login link left for the login screen. */
     @Test
     fun accountDeepLinkOpensLoginWhileUnauthenticated() = runUITest {
         val authenticatedRouter: Router = Navigator(backStack = NavBackStack())
@@ -763,12 +763,14 @@ class NavigationTest: TestCase() {
         waitUntil { DeepLink.deepLink.value == null }
 
         router.back()
-        DeepLink.send(deepLink = DeepLink.Login(userUuid = Uuid.random()))
+        val login = DeepLink.Login(userUuid = Uuid.random(), secret = "secret")
+        DeepLink.send(deepLink = login)
         waitUntil { router.backStack.toList() == listOf(Screen.Home, Screen.Login) }
-        waitUntil { DeepLink.deepLink.value == null }
+        waitForIdle()
+        assertEquals(expected = login, actual = DeepLink.deepLink.value)
 
         appState = Application.State.AUTHENTICATED
-        waitForIdle()
+        waitUntil { DeepLink.deepLink.value == null }
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = authenticatedRouter.backStack.toList())
     }
 
@@ -779,7 +781,7 @@ class NavigationTest: TestCase() {
 
         setUI(compositionValues = listOf(LocalApplicationState provides Application.State.AUTHENTICATED)) { DeepLinks() }
 
-        DeepLink.send(deepLink = DeepLink.Login(userUuid = Uuid.random()))
+        DeepLink.send(deepLink = DeepLink.Login(userUuid = Uuid.random(), secret = "secret"))
         waitUntil { DeepLink.deepLink.value == null }
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = router.backStack.toList())
     }

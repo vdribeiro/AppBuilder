@@ -21,9 +21,11 @@ import io.ktor.client.HttpClient
 import io.ktor.http.HttpStatusCode
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.contentEqualsInConstantTime
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.decrypt
+import com.app.builder.core.security.deriveKey
 import com.app.builder.core.security.encrypt
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
@@ -45,6 +47,8 @@ import com.app.builder.domain.BearerToken
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.PinFailure
+import com.app.builder.domain.TagLogin
 import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
@@ -155,22 +159,43 @@ class AuthenticationGateway(
             }
 
             Telemetry.info(tag = TAG, message = "Successfully logged in")
-            val userSession = getUserSession(result = result) ?: run {
-                Telemetry.error(tag = TAG, message = "Unable to get user session")
-                return@withContext LoginResult.Failed
-            }
-            val user = database.safeTransaction {
-                saveUserAndSession(userSession = userSession)
-            }.onFailure {
-                Telemetry.error(tag = TAG, message = "Unable to save user and session", throwable = it)
-            }.getOrNull()
-            swapUser(userUuid = result.user.uuid.toString())
-            user ?: return@withContext LoginResult.Failed
-            storeVerifier(credentials = credentials, userUuid = user.uuid, salt = userSession.salt)
-            LoginResult.Success(user = user)
+            val userSession = openSession(result = result) ?: return@withContext LoginResult.Failed
+            storeVerifier(credentials = credentials, userUuid = userSession.user.uuid, salt = userSession.salt)
+            LoginResult.Success(user = userSession.user)
         } finally {
             verifierMatch.cancel()
         }
+    }
+
+    override suspend fun loginWithTag(tagLogin: TagLogin): LoginResult = withContext(context = Dispatcher.IO) {
+        val result = when (val result = httpClient.post<TagLogin, Authentication>(
+            request = HttpRequest(url = URL.TagLogin),
+            body = tagLogin
+        )) {
+            is HttpResult.Error -> {
+                Telemetry.error(tag = TAG, message = "Unable to login with tag", throwable = result.error)
+                // The offline login is only tried when the server gave no answer
+                return@withContext when (val error = result.error) {
+                    is UnauthorizedException -> LoginResult.WrongCredentials
+                    is UnsuccessfulStatusException if error.status == HttpStatusCode.BadRequest -> decode<PinFailure>(value = error.body)?.let { LoginResult.PinRefused(failure = it) } ?: LoginResult.Failed
+                    is UnsuccessfulStatusException if error.status == HttpStatusCode.Forbidden -> LoginResult.AccountDisabled
+                    is UnsuccessfulStatusException if error.status == HttpStatusCode.Conflict -> LoginResult.PasswordChangeRequired
+                    is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> LoginResult.TooManyAttempts
+                    is UnsuccessfulStatusException -> LoginResult.Failed
+                    else -> {
+                        Telemetry.info(tag = TAG, message = "Trying offline tag login")
+                        loginOfflineWithTag(tagLogin = tagLogin)
+                    }
+                }
+            }
+
+            is HttpResult.Success -> result.data
+        }
+
+        Telemetry.info(tag = TAG, message = "Successfully logged in with tag")
+        val userSession = openSession(result = result) ?: return@withContext LoginResult.Failed
+        storeTagVerifiers(tagLogin = tagLogin, salt = userSession.salt)
+        LoginResult.Success(user = userSession.user)
     }
 
     override suspend fun changeTemporaryPassword(credentials: UserCredentials, newPassword: String): LoginResult = withContext(context = Dispatcher.IO) {
@@ -414,6 +439,54 @@ class AuthenticationGateway(
     }
 
     /**
+     * Logs the user of [tagLogin] in from the session stored on the device, if its secret and PIN match the verifiers stored by the last login with that tag.
+     * A wrong PIN is counted, and the verifiers are deleted once the count reaches [ServerConfigs.maxPinAttempts]. A match clears the count,
+     * cancels the user's pending logout on the [Scheduler], which keeps the stored session, and sets the user as the current one.
+     *
+     * @param tagLogin The user, the secret of the tag and the PIN, if any.
+     * @return [LoginResult.Success] with the cached [User], [LoginResult.PinRefused] when the PIN is missing or wrong, [LoginResult.TooManyAttempts] on the last wrong PIN, or [LoginResult.NoConnection] when the tag matches no stored session.
+     */
+    private suspend fun loginOfflineWithTag(tagLogin: TagLogin): LoginResult {
+        val userUuid = tagLogin.userUuid
+        val session = database.safeTransaction {
+            sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
+        }.getOrNull() ?: return LoginResult.NoConnection
+        val tagVerifier = session.tagVerifier?.let { decrypt(content = it) } ?: return LoginResult.NoConnection
+        val verifier = deriveKey(password = tagLogin.secret, salt = session.salt) ?: return LoginResult.NoConnection
+        if (!verifier.contentEqualsInConstantTime(other = tagVerifier)) return LoginResult.NoConnection
+
+        session.tagPinVerifier?.let { stored ->
+            val pin = tagLogin.pin ?: return LoginResult.PinRefused(failure = PinFailure.Required)
+            val tagPinVerifier = decrypt(content = stored) ?: return LoginResult.NoConnection
+            val pinVerifier = deriveKey(password = "${tagLogin.secret}:$pin", salt = session.salt) ?: return LoginResult.NoConnection
+            if (!pinVerifier.contentEqualsInConstantTime(other = tagPinVerifier)) {
+                val remainingAttempts = ServerConfigs.value.maxPinAttempts.coerceAtLeast(minimumValue = 1) - session.tagAttempts - 1
+                database.safeTransaction {
+                    if (remainingAttempts <= 0) sessionDao.clearSessionTagVerifiers(userUuid = userUuid) else sessionDao.countSessionTagAttempt(userUuid = userUuid)
+                }.onFailure {
+                    Telemetry.error(tag = TAG, message = "Unable to count the wrong PIN of user $userUuid", throwable = it)
+                }
+                if (remainingAttempts > 0) return LoginResult.PinRefused(failure = PinFailure.WrongPin(remainingAttempts = remainingAttempts))
+                Telemetry.error(tag = TAG, message = "Deleted the tag verifiers of user $userUuid after too many wrong PINs")
+                return LoginResult.TooManyAttempts
+            }
+        }
+
+        val user = database.safeTransaction {
+            sessionDao.clearSessionTagAttempts(userUuid = userUuid)
+            userDao.getUser(userUuid = userUuid).awaitAsOneOrNull()?.toUser()
+        }.getOrNull() ?: return LoginResult.NoConnection
+        val job = Job(
+            userUuid = user.uuid,
+            entityType = EntityType.ACCOUNT,
+            type = Job.Type.DELETE
+        )
+        scheduler.cancel(job = job)
+        swapUser(userUuid = user.uuid.toString())
+        return LoginResult.Success(user = user)
+    }
+
+    /**
      * Derives the verifier of [credentials] under [salt] in [scope], and stores it encrypted in the session of [userUuid] if that session still has [salt] and no verifier.
      * The derivation outlives the caller; if the app stops first, the session keeps no verifier.
      *
@@ -436,6 +509,56 @@ class AuthenticationGateway(
             if (stored) Telemetry.info(tag = TAG, message = "Stored session verifier for user $userUuid")
             else Telemetry.info(tag = TAG, message = "Session of user $userUuid changed before its verifier was stored")
         }
+    }
+
+    /**
+     * Derives the verifiers of the secret of [tagLogin], and of the secret with its PIN when it has one, under [salt] in [scope],
+     * and stores them encrypted in the session of its user if that session still has [salt].
+     * The derivation outlives the caller; if the app stops first, the session keeps no tag verifiers.
+     *
+     * @param tagLogin The tag login the verifiers are derived from.
+     * @param salt The salt of the session the verifiers are derived for.
+     */
+    private fun storeTagVerifiers(tagLogin: TagLogin, salt: String) {
+        scope.launch(context = Dispatcher.Default) {
+            val tagVerifier = deriveKey(password = tagLogin.secret, salt = salt)?.let { encrypt(content = it) } ?: run {
+                Telemetry.error(tag = TAG, message = "Unable to derive the tag verifier")
+                return@launch
+            }
+            val tagPinVerifier = tagLogin.pin?.let { pin ->
+                deriveKey(password = "${tagLogin.secret}:$pin", salt = salt)?.let { encrypt(content = it) } ?: run {
+                    Telemetry.error(tag = TAG, message = "Unable to derive the tag PIN verifier")
+                    return@launch
+                }
+            }
+            val stored = database.safeTransaction {
+                sessionDao.setSessionTagVerifiers(tagVerifier = tagVerifier, tagPinVerifier = tagPinVerifier, userUuid = tagLogin.userUuid, salt = salt) > 0
+            }.onFailure {
+                Telemetry.error(tag = TAG, message = "Unable to store session tag verifiers", throwable = it)
+            }.getOrDefault(defaultValue = false)
+            if (stored) Telemetry.info(tag = TAG, message = "Stored session tag verifiers for user ${tagLogin.userUuid}")
+            else Telemetry.info(tag = TAG, message = "Session of user ${tagLogin.userUuid} changed before its tag verifiers were stored")
+        }
+    }
+
+    /**
+     * Stores the user, account and session of a successful login under a fresh random salt, and sets the user as the current one.
+     *
+     * @param result The successful authentication result containing user details and tokens.
+     * @return The stored [UserSession], or `null` if it could not be encrypted or stored.
+     */
+    private suspend fun openSession(result: Authentication): UserSession? {
+        val userSession = getUserSession(result = result) ?: run {
+            Telemetry.error(tag = TAG, message = "Unable to get user session")
+            return null
+        }
+        val user = database.safeTransaction {
+            saveUserAndSession(userSession = userSession)
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to save user and session", throwable = it)
+        }.getOrNull()
+        swapUser(userUuid = result.user.uuid.toString())
+        return userSession.takeIf { user != null }
     }
 
     /**

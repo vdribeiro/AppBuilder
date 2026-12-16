@@ -48,4 +48,13 @@ interface AccountUseCases {
      * @return The temporary password, or null if the reset failed.
      */
     suspend fun resetPassword(userUuid: Uuid): String?
+
+    /**
+     * Creates a new tag secret for a user's account on the server, which requires a connection. The tag holding the previous secret stops working.
+     * A user creates the secret of its own account, while the account of any other user takes the account write permission.
+     *
+     * @param userUuid The unique identifier of the user whose tag secret to create.
+     * @return The secret to store on the tag, or null if it wasn't created.
+     */
+    suspend fun createTag(userUuid: Uuid): String?
 }

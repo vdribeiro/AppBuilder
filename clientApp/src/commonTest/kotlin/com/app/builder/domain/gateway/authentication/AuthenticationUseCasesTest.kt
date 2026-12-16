@@ -17,13 +17,20 @@ import kotlinx.coroutines.withTimeout
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.security.decrypt
 import com.app.builder.core.security.deriveKey
 import com.app.builder.core.security.encrypt
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.SessionSchema
+import com.app.builder.data.http.LOCKED_TAG_SECRET
+import com.app.builder.data.http.PIN_TAG_SECRET
+import com.app.builder.data.http.TAG_PIN
+import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
 import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.PinFailure
+import com.app.builder.domain.TagLogin
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.test.FakeData
@@ -97,7 +104,10 @@ class AuthenticationUseCasesTest: TestCase() {
                 verifier = encrypt(content = deriveKey(password = FakeData.adminCredentials.password, salt = salt)!!)!!,
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
 
@@ -201,7 +211,10 @@ class AuthenticationUseCasesTest: TestCase() {
                 verifier = encrypt(content = deriveKey(password = credentials.password, salt = salt)!!)!!,
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
 
@@ -256,7 +269,10 @@ class AuthenticationUseCasesTest: TestCase() {
                 verifier = null,
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
 
@@ -280,7 +296,10 @@ class AuthenticationUseCasesTest: TestCase() {
                 verifier = null,
                 accessToken = encryptedBearer.accessToken,
                 refreshToken = encryptedBearer.refreshToken,
-                expiredAt = null
+                expiredAt = null,
+                tagVerifier = null,
+                tagPinVerifier = null,
+                tagAttempts = 0
             )
         )
 
@@ -382,6 +401,93 @@ class AuthenticationUseCasesTest: TestCase() {
             val sessionDao = dependency.get().database.sessionQueries
             var session = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
             while (session?.verifier == null) {
+                delay(timeMillis = 10)
+                session = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
+            }
+            session
+        }
+    }
+
+    /** Verifies that a tag logs in, that a tag whose login takes a PIN is refused without it or with a wrong one, and that a tag the server refuses, a locked tag, and a tag without a stored session while the server can't be reached each tell why. */
+    @Test
+    fun loginWithTag() = runUnitTest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val userUuid = FakeData.adminUser.uuid
+
+        assertEquals(expected = LoginResult.WrongCredentials, actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = userUuid, secret = "unknown_secret")))
+        assertEquals(expected = LoginResult.WrongCredentials, actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = uuid(), secret = TAG_SECRET)))
+        assertEquals(expected = LoginResult.TooManyAttempts, actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = userUuid, secret = LOCKED_TAG_SECRET)))
+        assertEquals(expected = LoginResult.PinRefused(failure = PinFailure.Required), actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = userUuid, secret = PIN_TAG_SECRET)))
+        assertEquals(
+            expected = LoginResult.PinRefused(failure = PinFailure.WrongPin(remainingAttempts = 2)),
+            actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = userUuid, secret = PIN_TAG_SECRET, pin = "000000"))
+        )
+        assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull())
+
+        assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = userUuid, secret = TAG_SECRET)))
+        assertEquals(expected = userUuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
+
+        ClientFlags.set { it.copy(http = false) }
+        assertEquals(expected = LoginResult.NoConnection, actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = FakeData.user.uuid, secret = TAG_SECRET)))
+    }
+
+    /** Verifies that an online login with a tag stores its verifiers, encrypted, in the background, after which the same tag logs in offline, canceling the pending logout, while another secret doesn't. */
+    @Test
+    fun loginWithTagOffline() = runUnitTest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val tagLogin = TagLogin(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET)
+
+        assertIs<LoginResult.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+        val session = awaitSession(userUuid = tagLogin.userUuid) { it.tagVerifier != null }
+        assertEquals(expected = deriveKey(password = TAG_SECRET, salt = session.salt), actual = decrypt(content = session.tagVerifier!!))
+        assertNull(actual = session.tagPinVerifier)
+
+        ClientFlags.set { it.copy(http = false) }
+        authenticationUseCases.logout(userUuid = tagLogin.userUuid)
+        assertEquals(expected = LoginResult.NoConnection, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(secret = "another_secret")))
+        assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+        assertEquals(expected = tagLogin.userUuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
+        assertEquals(expected = Job.State.CANCELED, actual = queuedJobs().single().state)
+    }
+
+    /** Verifies that a tag logged in online with its PIN asks for it offline, counts wrong PINs, clearing the count on the right one, and that the device forgets the tag on the last wrong PIN. */
+    @Test
+    fun loginWithTagAndPinOffline() = runUnitTest {
+        ServerConfigs.set { it.copy(maxPinAttempts = 3) }
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val tagLogin = TagLogin(userUuid = FakeData.adminUser.uuid, secret = PIN_TAG_SECRET, pin = TAG_PIN)
+        val wrongPin = tagLogin.copy(pin = "000000")
+
+        assertIs<LoginResult.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+        awaitSession(userUuid = tagLogin.userUuid) { it.tagPinVerifier != null }
+
+        ClientFlags.set { it.copy(http = false) }
+        assertEquals(expected = LoginResult.PinRefused(failure = PinFailure.Required), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(pin = null)))
+        assertEquals(expected = LoginResult.PinRefused(failure = PinFailure.WrongPin(remainingAttempts = 2)), actual = authenticationUseCases.loginWithTag(tagLogin = wrongPin))
+        assertEquals(expected = LoginResult.PinRefused(failure = PinFailure.WrongPin(remainingAttempts = 1)), actual = authenticationUseCases.loginWithTag(tagLogin = wrongPin))
+        assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+
+        assertEquals(expected = LoginResult.PinRefused(failure = PinFailure.WrongPin(remainingAttempts = 2)), actual = authenticationUseCases.loginWithTag(tagLogin = wrongPin))
+        assertEquals(expected = LoginResult.PinRefused(failure = PinFailure.WrongPin(remainingAttempts = 1)), actual = authenticationUseCases.loginWithTag(tagLogin = wrongPin))
+        assertEquals(expected = LoginResult.TooManyAttempts, actual = authenticationUseCases.loginWithTag(tagLogin = wrongPin))
+        assertEquals(expected = LoginResult.NoConnection, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+        val session = dependency.get().database.sessionQueries.getSession(userUuid = tagLogin.userUuid).awaitAsOneOrNull()
+        assertNull(actual = session?.tagVerifier)
+        assertNull(actual = session?.tagPinVerifier)
+    }
+
+    /**
+     * Waits, in real time, until the session of [userUuid] matches [predicate].
+     *
+     * @param userUuid The unique identifier of the user whose session to wait for.
+     * @param predicate What the session is waited to match.
+     * @return The matching session.
+     */
+    private suspend fun awaitSession(userUuid: Uuid, predicate: (SessionSchema) -> Boolean): SessionSchema = withContext(context = Dispatchers.Default) {
+        withTimeout(timeout = 10.seconds) {
+            val sessionDao = dependency.get().database.sessionQueries
+            var session = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
+            while (session == null || !predicate(session)) {
                 delay(timeMillis = 10)
                 session = sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
             }

@@ -171,6 +171,25 @@ class AccountGateway(
         }
     }
 
+    override suspend fun createTag(userUuid: Uuid): String? = withContext(context = Dispatcher.IO) {
+        if (userUuid != account.userUuid) account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
+
+        when (val result = httpClient.post<String, String>(
+            request = HttpRequest(url = URL.CreateTag, headerMap = requestHeaderMap()),
+            body = userUuid.toString()
+        )) {
+            is HttpResult.Error -> {
+                Telemetry.error(tag = TAG, message = "Unable to create the tag of user $userUuid", throwable = result.error)
+                null
+            }
+
+            is HttpResult.Success -> {
+                Telemetry.info(tag = TAG, message = "Successfully created the tag of user $userUuid")
+                result.data
+            }
+        }
+    }
+
     override suspend fun syncAccounts() = withContext(context = Dispatcher.IO) {
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT)
     }
