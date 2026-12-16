@@ -44,6 +44,14 @@ sealed class URL(val path: String) {
     data object Register: URL(path = "/api/register")
     /** Endpoint to authenticate an existing user and obtain session tokens. */
     data object Login: URL(path = "/api/login")
+    /** Endpoint to authenticate a user with the tag of its account and obtain session tokens. */
+    data object TagLogin: URL(path = "/api/login/tag")
+    /** Endpoint to create a new tag secret for an account, replacing its previous one. */
+    data object CreateTag: URL(path = "/api/create-tag")
+    /** Endpoint to remove the tag secret of an account. */
+    data object RemoveTag: URL(path = "/api/remove-tag")
+    /** Endpoint to set or remove the PIN of the account a session belongs to. */
+    data object Pin: URL(path = "/api/pin")
     /** Endpoint to invalidate the current session. */
     data object Logout: URL(path = "/api/logout")
     /** Endpoint to exchange an expired access token for a renewed session token pair. */

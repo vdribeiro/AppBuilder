@@ -26,6 +26,8 @@ data class ServerConfigs(
     val maxLoginAttempts: Int,
     /** Time in milliseconds a username stays locked after reaching [maxLoginAttempts], and within which failed logins are counted together. */
     val loginLockDuration: Long,
+    /** Number of wrong PINs an account may give when logging in with its tag before every login with its tag is refused, until it logs in with its password. Values below 1 count as 1. */
+    val maxPinAttempts: Int,
     /** Global per-IP rate limiter maximum requests per period, applied to every route not covered by a specific limiter. */
     val rateLimiterLimit: Int,
     /** Global rate limiter refill period in milliseconds. */
@@ -90,6 +92,7 @@ data class ServerConfigs(
             temporaryPasswordValidity = 86_400_000L,
             maxLoginAttempts = 5,
             loginLockDuration = 300_000L,
+            maxPinAttempts = 3,
             rateLimiterLimit = 200,
             rateLimiterRefillPeriod = 60_000L,
             rateLimiterProbeLimit = 5,

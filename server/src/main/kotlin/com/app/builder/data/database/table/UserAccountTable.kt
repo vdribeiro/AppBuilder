@@ -3,6 +3,7 @@ package com.app.builder.data.database.table
 import kotlin.uuid.Uuid
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.datetime.timestamp
+import com.app.builder.domain.TagLoginTier
 
 /** Table for storing user accounts, holding the login credentials and permissions of a user. */
 object UserAccountTable: PagedTable(name = "user_account") {
@@ -20,6 +21,18 @@ object UserAccountTable: PagedTable(name = "user_account") {
     val temporaryPasswordExpiresAt = timestamp(name = "temporary_password_expires_at").nullable()
     /** The permissions granted to this account, stored as JSON-encoded text and keyed by entity type. */
     val permissions = text(name = "permissions")
+    /** The name of the [TagLoginTier] a login with the tag of the account takes at least. */
+    val minTagLoginTier = text(name = "min_tag_login_tier").default(defaultValue = TagLoginTier.TAG.name)
+    /** The hashed secret of the tag of the account, or null while it has none. */
+    val tagHash = text(name = "tag_hash").nullable()
+    /** The timestamp at which the tag of the account was created, or null while it has none. */
+    val tagCreatedAt = timestamp(name = "tag_created_at").nullable()
+    /** The hashed PIN of the account, or null while it has none. */
+    val pinHash = text(name = "pin_hash").nullable()
+    /** The timestamp at which the PIN of the account was set, or null while it has none. */
+    val pinSetAt = timestamp(name = "pin_set_at").nullable()
+    /** The number of wrong PINs given since the last successful login with the tag or the password. */
+    val pinAttempts = integer(name = "pin_attempts").default(defaultValue = 0)
 
     override val key: Column<Uuid> get() = userUuid
 

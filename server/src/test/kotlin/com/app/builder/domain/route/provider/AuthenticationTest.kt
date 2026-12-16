@@ -25,6 +25,9 @@ import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.PinChange
+import com.app.builder.domain.PinFailure
+import com.app.builder.domain.TagLogin
 import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
@@ -350,5 +353,84 @@ class AuthenticationTest: TestCase() {
         val notification = dependency.get().useCases.notificationsUseCases.getEntityNotifications(userUuid = form.user.uuid, entityType = EntityType.ACCOUNT).single()
         assertFalse(actual = notification.silent)
         assertEquals(expected = "notification_account_created", actual = notification.description)
+    }
+
+    /** Verifies that a user creates its own tag without account write permission, that the tag of another user takes it and the tag of the super user is refused even with it, and that malformed and unauthenticated requests are refused. */
+    @Test
+    fun createAndRemoveTag() = runServerTest {
+        installRouting()
+        val userClient = createClient(token = bearerToken.accessToken)
+
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = userClient.post(request = HttpRequest(url = URL.CreateTag), body = "not a uuid").status)
+        val own = userClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString())
+        assertEquals(expected = HttpStatusCode.OK, actual = own.status)
+        assertEquals(expected = 32, actual = own.bodyAsText().length)
+
+        // FakeData.account only has ACCOUNT -> READ.
+        val accountWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.CreateTag), body = accountWriter.user.uuid.toString()).status)
+        val writerClient = createClient(token = accountWriter.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.adminUser.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = uuid().toString()).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = adminBearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.adminUser.uuid.toString()).status)
+
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = writerClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.adminUser.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.user.uuid.toString()).status)
+        assertEquals(expected = null, actual = userClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").body<Account>().tagCreatedAt)
+    }
+
+    /** Verifies that a tag logs in, that a set PIN is then asked for, with the attempts left after a wrong one, and that a removed tag no longer logs in. */
+    @Test
+    fun tagLoginAndPin() = runServerTest {
+        installRouting()
+        val client = createClient(token = null)
+        val userClient = createClient(token = bearerToken.accessToken)
+        val secret = userClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
+        val tagLogin = TagLogin(userUuid = FakeData.user.uuid, secret = secret)
+
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = "No tag login").status)
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin.copy(secret = "wrong_secret")).status)
+        val login = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin)
+        assertEquals(expected = HttpStatusCode.OK, actual = login.status)
+        val authentication = login.body<Authentication>()
+        assertEquals(expected = FakeData.user.uuid, actual = authentication.user.uuid)
+
+        val pinChange = PinChange(refreshToken = authentication.bearer.refreshToken, password = FakeData.credentials.password, pin = "123456")
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Pin), body = "No PIN change").status)
+        val invalidPin = client.post(request = HttpRequest(url = URL.Pin), body = pinChange.copy(pin = "12ab56"))
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = invalidPin.status)
+        assertEquals(expected = PinFailure.Invalid, actual = invalidPin.body<PinFailure>())
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Pin), body = pinChange.copy(refreshToken = "invalid_refresh_token")).status)
+        val set = client.post(request = HttpRequest(url = URL.Pin), body = pinChange)
+        assertEquals(expected = HttpStatusCode.OK, actual = set.status)
+        assertEquals(expected = FakeData.user.uuid, actual = set.body<Uuid>().unstamped())
+
+        val required = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = required.status)
+        assertEquals(expected = PinFailure.Required, actual = required.body<PinFailure>())
+        val wrongPin = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin.copy(pin = "000000"))
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = wrongPin.status)
+        assertEquals(expected = PinFailure.WrongPin(remainingAttempts = ServerConfigs.value.maxPinAttempts - 1), actual = wrongPin.body<PinFailure>())
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin.copy(pin = "123456")).status)
+
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.user.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin.copy(pin = "123456")).status)
+    }
+
+    /** Verifies that wrong PINs lock the tag login with 429 Too Many Requests. */
+    @Test
+    fun tagLoginLocksAfterMaxPinAttempts() = runServerTest {
+        ServerConfigs.set { it.copy(maxPinAttempts = 2) }
+        installRouting()
+        val client = createClient(token = null)
+        val secret = createClient(token = bearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Pin), body = PinChange(refreshToken = bearerToken.refreshToken, password = FakeData.credentials.password, pin = "123456")).status)
+        val tagLogin = TagLogin(userUuid = FakeData.user.uuid, secret = secret, pin = "000000")
+
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin).status)
+        assertEquals(expected = HttpStatusCode.TooManyRequests, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin).status)
+        assertEquals(expected = HttpStatusCode.TooManyRequests, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin.copy(pin = "123456")).status)
     }
 }

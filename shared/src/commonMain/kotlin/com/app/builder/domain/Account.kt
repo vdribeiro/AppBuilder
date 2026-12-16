@@ -15,6 +15,9 @@ import com.app.builder.core.security.uuid
  * @property deletedAt The timestamp indicating when this account was disabled, or null while it is active.
  * @property username The unique login username.
  * @property permissions The permissions granted to this account by permission type. If the permission type is not listed, then the account has no access to it.
+ * @property minTagLoginTier The least a login with the tag of this account takes, set by an administrator.
+ * @property tagCreatedAt The timestamp at which the tag of this account was created, or `null` while it has none. Set by the server only.
+ * @property pinSetAt The timestamp at which the PIN of this account was set, or `null` while it has none. Set by the server only.
  */
 @Serializable
 data class Account(
@@ -24,6 +27,9 @@ data class Account(
     val deletedAt: Instant? = null,
     val username: String = "",
     val permissions: Map<PermissionType, Permission> = emptyMap(),
+    val minTagLoginTier: TagLoginTier = TagLoginTier.TAG,
+    val tagCreatedAt: Instant? = null,
+    val pinSetAt: Instant? = null,
 ) {
     /**
      * Checks if the account has a given [permission] for a given [permissionType], as [grants] decides it.
