@@ -91,6 +91,7 @@ fun ConfigList(
                 modifier = Modifier.testTag(tag = "config_row_${item.name}"),
                 selected = item.pending,
                 headlineText = item.translationKey.takeIf { it.isNotEmpty() }?.let { getTranslation(key = it, default = item.name.toLabel()) } ?: item.name.toLabel(),
+                headlineMarquee = true,
                 supportingText = (item.translationKey.takeIf { it.isNotEmpty() }?.let { getTranslation(key = "${it}_description", default = item.description) } ?: item.description).takeIf { it.isNotBlank() },
                 trailingContent = {
                     Row(
