@@ -53,8 +53,8 @@ import com.app.builder.domain.usecase.seed.SeedGateway.Companion.TRANSLATIONS_RE
  * Gateway implementation for seed use cases.
  *
  * @property database The database instance used to execute transactions.
- * @property authenticationUseCases Used to register the super user.
- * @property accountUseCases Used to restore the permissions of the super user.
+ * @property authenticationUseCases Used to register the admin account.
+ * @property accountUseCases Used to check whether the admin account exists.
  */
 class SeedGateway(
     private val database: R2dbcDatabase,
@@ -69,65 +69,49 @@ class SeedGateway(
         if (uuid == null || username.isNullOrBlank() || password.isNullOrBlank()) error(message = "Missing admin configurations")
 
         val outcomes = buildList {
-            add(element = seedSuperUser(uuid = uuid, username = username, password = password))
+            add(element = seedAdmin(uuid = uuid, username = username, password = password))
             add(element = seedTranslationsResource())
             if (Env.developmentMode) add(element = seedEntitiesResource())
         }
         return if (outcomes.all { it is Outcome.Success }) Outcome.Success(data = Unit) else Outcome.Error
     }
 
-    override suspend fun seedSuperUser(uuid: Uuid, username: String, password: String): Outcome<Unit> {
+    override suspend fun seedAdmin(uuid: Uuid, username: String, password: String): Outcome<Unit> {
+        when (accountUseCases.getAccount(userUuid = uuid)) {
+            is Outcome.Success -> {
+                Telemetry.info(tag = TAG, message = "Admin account already exists")
+                return Outcome.Success(data = Unit)
+            }
+
+            Outcome.NotFound -> Unit
+
+            else -> {
+                Telemetry.error(tag = TAG, message = "Unable to check the admin account")
+                return Outcome.Error
+            }
+        }
+
         val now = now()
-        val superUser = User(
+        val user = User(
             uuid = uuid,
             modifiedAt = now,
             deletedAt = null,
             name = username,
             avatar = null
         )
-        val superAccount = Account(
+        val account = Account(
             userUuid = uuid,
             modifiedAt = now,
             deletedAt = null,
             username = username,
             permissions = PermissionType.entries.associateWith { Permission.WRITE }
         )
-
-        val account = when (val stored = accountUseCases.getAccount(userUuid = uuid)) {
-            is Outcome.Success -> stored.data
-
-            is Outcome.NotFound -> {
-                val result = authenticationUseCases.register(registrationForm = RegistrationForm(user = superUser, account = superAccount, password = password))
-                if (result == RegisterOutcome.Success) {
-                    Telemetry.info(tag = TAG, message = "Su account created")
-                    return Outcome.Success(data = Unit)
-                }
-                Telemetry.error(tag = TAG, message = "Su account not created")
-                return Outcome.Error
-            }
-
-            else -> {
-                Telemetry.error(tag = TAG, message = "Unable to check the su account")
-                return Outcome.Error
-            }
-        }
-
-        if (account.permissions == superAccount.permissions && account.deletedAt == null) {
-            Telemetry.info(tag = TAG, message = "Su account already exists")
+        if (authenticationUseCases.register(registrationForm = RegistrationForm(user = user, account = account, password = password)) == RegisterOutcome.Success) {
+            Telemetry.info(tag = TAG, message = "Admin account created")
             return Outcome.Success(data = Unit)
         }
-
-        return when (accountUseCases.upsertAccount(account = account.copy(modifiedAt = now, deletedAt = null, permissions = superAccount.permissions))) {
-            is Outcome.Success -> {
-                Telemetry.info(tag = TAG, message = "Su account restored")
-                Outcome.Success(data = Unit)
-            }
-
-            else -> {
-                Telemetry.error(tag = TAG, message = "Unable to restore the su account")
-                Outcome.Error
-            }
-        }
+        Telemetry.error(tag = TAG, message = "Admin account not created")
+        return Outcome.Error
     }
 
     override suspend fun seedTranslations(translations: List<Translation>): Outcome<Unit> = withContext(context = Dispatcher.IO) {

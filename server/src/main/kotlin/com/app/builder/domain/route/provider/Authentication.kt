@@ -4,7 +4,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
-import com.app.builder.core.platform.Env
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.URL
@@ -29,7 +28,6 @@ import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
-import com.app.builder.domain.route.validateSuperUserChange
 import com.app.builder.domain.usecase.authentication.AuthenticationUseCases
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.domain.usecase.authentication.PasswordChangeOutcome
@@ -103,9 +101,9 @@ fun Route.authenticationRoutes(
                 return@post
             }
 
-            // A user resets neither its own password, which it changes instead, nor the password of the super user
-            if (userUuid == callerUuid || userUuid == Env.adminUuid?.toUuid()) {
-                call.respondFailure(status = HttpStatusCode.Forbidden, message = "Not authorized to reset the password of the own account or of the super user")
+            // A user does not reset its own password, which it changes instead
+            if (userUuid == callerUuid) {
+                call.respondFailure(status = HttpStatusCode.Forbidden, message = "Not authorized to reset the password of the own account")
                 return@post
             }
 
@@ -140,7 +138,6 @@ fun Route.authenticationRoutes(
                 return@post
             }
             // A user can create its own tag, while the tag of any other user takes account write permission
-            if (!call.validateSuperUserChange(userUuid = userUuid)) return@post
             if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = userUuid, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
 
             val secret = call.getOrRespond(
@@ -174,7 +171,6 @@ fun Route.authenticationRoutes(
                 return@post
             }
             // A user can remove its own tag, while the tag of any other user takes account write permission
-            if (!call.validateSuperUserChange(userUuid = userUuid)) return@post
             if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = userUuid, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
 
             call.getOrRespond(

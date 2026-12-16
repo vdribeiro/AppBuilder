@@ -3,18 +3,15 @@ package com.app.builder.domain.usecase.seed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
-import com.app.builder.domain.Account
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
@@ -48,59 +45,45 @@ class SeedUseCasesTest: TestCase() {
         registries = listOf(element = FakeData.registry)
     )
 
-    /** Verifies that seeding the super user registers an account with write permission on every entity type that can log in. */
+    /** Verifies that seeding the admin account registers an account with write permission on every entity type that can log in. */
     @Test
-    fun seedSuperUser() = runServerTest {
+    fun seedAdmin() = runServerTest {
         val useCases = dependency.get().useCases
         val uuid = uuid()
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedSuperUser(uuid = uuid, username = "su", password = "su_password_1"))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedAdmin(uuid = uuid, username = "admin_seed", password = "admin_password_1"))
 
         val account = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
-        assertEquals(expected = "su", actual = account.username)
+        assertEquals(expected = "admin_seed", actual = account.username)
         assertEquals(expected = PermissionType.entries.associateWith { Permission.WRITE }, actual = account.permissions)
-        assertEquals(expected = "su", actual = useCases.userUseCases.getUser(uuid = uuid).successData().name)
-        assertEquals(expected = account.unstamped(), actual = useCases.authenticationUseCases.login(credentials = UserCredentials(username = "su", password = "su_password_1")).authentication().account.unstamped())
+        assertEquals(expected = "admin_seed", actual = useCases.userUseCases.getUser(uuid = uuid).successData().name)
+        assertEquals(expected = account.unstamped(), actual = useCases.authenticationUseCases.login(credentials = UserCredentials(username = "admin_seed", password = "admin_password_1")).authentication().account.unstamped())
     }
 
-    /** Verifies that seeding a stored super user restores its permissions, keeping its password. */
+    /** Verifies that seeding a stored admin account leaves its permissions, disabled state and password unchanged. */
     @Test
-    fun seedSuperUserRestoresPermissions() = runServerTest {
+    fun seedAdminLeavesAStoredAccountUnchanged() = runServerTest {
         val useCases = dependency.get().useCases
         val uuid = uuid()
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedSuperUser(uuid = uuid, username = "su", password = "su_password_1"))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedAdmin(uuid = uuid, username = "admin_seed", password = "admin_password_1"))
         val account = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
-        assertIs<Outcome.Success<Unit>>(value = useCases.accountUseCases.upsertAccount(account = account.copy(permissions = emptyMap())))
+        assertIs<Outcome.Success<Unit>>(value = useCases.accountUseCases.upsertAccount(account = account.copy(deletedAt = now(), permissions = emptyMap())))
+        val changed = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedSuperUser(uuid = uuid, username = "su", password = "su_password_2"))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedAdmin(uuid = uuid, username = "admin_seed", password = "admin_password_2"))
 
-        assertEquals(expected = account.permissions, actual = useCases.accountUseCases.getAccount(userUuid = uuid).successData().permissions)
-        assertIs<LoginOutcome.Success>(value = useCases.authenticationUseCases.login(credentials = UserCredentials(username = "su", password = "su_password_1")))
+        assertEquals(expected = changed, actual = useCases.accountUseCases.getAccount(userUuid = uuid).successData())
+        assertIs<Outcome.Success<Unit>>(value = useCases.accountUseCases.upsertAccount(account = changed.copy(deletedAt = null)))
+        assertIs<LoginOutcome.Success>(value = useCases.authenticationUseCases.login(credentials = UserCredentials(username = "admin_seed", password = "admin_password_1")))
     }
 
-    /** Verifies that seeding a stored super user whose account is disabled activates it again. */
+    /** Verifies that seeding an admin account whose username belongs to the account of another user reports [Outcome.Error] and stores no account. */
     @Test
-    fun seedSuperUserActivatesADisabledAccount() = runServerTest {
-        val useCases = dependency.get().useCases
-        val uuid = uuid()
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedSuperUser(uuid = uuid, username = "su", password = "su_password_1"))
-        val account = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
-        assertIs<Outcome.Success<Unit>>(value = useCases.accountUseCases.upsertAccount(account = account.copy(deletedAt = now())))
-
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedSuperUser(uuid = uuid, username = "su", password = "su_password_1"))
-
-        val seeded = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
-        assertNull(actual = seeded.deletedAt)
-        assertEquals(expected = account.permissions, actual = seeded.permissions)
-    }
-
-    /** Verifies that seeding a super user whose username belongs to the account of another user reports [Outcome.Error] and stores no account. */
-    @Test
-    fun seedSuperUserWithTakenUsername() = runServerTest {
+    fun seedAdminWithTakenUsername() = runServerTest {
         val useCases = dependency.get().useCases
         val uuid = uuid()
 
-        assertEquals(expected = Outcome.Error, actual = useCases.seedUseCases.seedSuperUser(uuid = uuid, username = FakeData.account.username, password = "su_password_1"))
+        assertEquals(expected = Outcome.Error, actual = useCases.seedUseCases.seedAdmin(uuid = uuid, username = FakeData.account.username, password = "admin_password_1"))
 
         assertEquals(expected = Outcome.NotFound, actual = useCases.accountUseCases.getAccount(userUuid = uuid))
     }
@@ -222,25 +205,9 @@ class SeedUseCasesTest: TestCase() {
 
         listOf(
             "seed" to seedUseCases.seed(),
-            "seedSuperUser" to seedUseCases.seedSuperUser(uuid = uuid(), username = "su", password = "su_password_1"),
+            "seedAdmin" to seedUseCases.seedAdmin(uuid = uuid(), username = "admin_seed", password = "admin_password_1"),
             "seedTranslations" to seedUseCases.seedTranslations(translations = FakeData.translations),
             "seedEntities" to seedUseCases.seedEntities(seed = seed)
         ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
-    }
-
-    /** Verifies that seeding a stored super user whose permissions cannot be restored reports [Outcome.Error]. */
-    @Test
-    fun seedSuperUserReportsAFailedPermissionRestore() = runServerTest {
-        val useCases = dependency.get().useCases
-        val seedUseCases = SeedGateway(
-            database = database.get(),
-            authenticationUseCases = useCases.authenticationUseCases,
-            accountUseCases = object: AccountUseCases by useCases.accountUseCases {
-                override suspend fun upsertAccount(account: Account): Outcome<Unit> = Outcome.Error
-            }
-        )
-
-        assertEquals(expected = Outcome.Error, actual = seedUseCases.seedSuperUser(uuid = FakeData.user.uuid, username = FakeData.account.username, password = "su_password_1"))
-        assertEquals(expected = FakeData.account.permissions, actual = useCases.accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().permissions)
     }
 }

@@ -12,11 +12,11 @@ object Env {
     val port: Int? = getEnv(name = "PORT")?.toIntOrNull()
     /** The hosts allowed to make HTTPS cross-origin requests in production, read as a comma separated list. */
     val corsHosts: List<String> = getEnv(name = "CORS_HOSTS")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-    /** The superuser UUID. */
+    /** The UUID of the admin account seeded when missing. */
     val adminUuid: String? = getEnv(name = "ADMIN_UUID")
-    /** The superuser username. */
+    /** The username of the admin account seeded when missing. */
     val adminUsername: String? = getEnv(name = "ADMIN_USERNAME")
-    /** The superuser password. */
+    /** The password of the admin account seeded when missing. */
     val adminPassword: String? = getEnv(name = "ADMIN_PASSWORD")
     /** The host address for the database connection. */
     val dbHost: String? = getEnv(name = "DB_HOST")

@@ -4,6 +4,8 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.domain.Account
+import com.app.builder.domain.Permission
+import com.app.builder.domain.PermissionType
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing accounts. */
@@ -38,9 +40,10 @@ interface AccountUseCases {
     /**
      * Updates the username, permissions and deleted state of an existing account, leaving its password unchanged, and stamps it with the current time as its `receivedAt`.
      * When the account is deleted, the device tokens of its user are removed too.
+     * The update is refused when it would leave no active account with [PermissionType.ACCOUNT] [Permission.WRITE].
      *
      * @param account The [account] to update.
-     * @return [Outcome.Success] when updated, [Outcome.NotFound] when the user has no account, [Outcome.Conflict] when another account has the username, or [Outcome.Error] when the operation failed.
+     * @return [Outcome.Success] when updated, [Outcome.NotFound] when the user has no account, [Outcome.Conflict] when another account has the username, [Outcome.Invalid] when no active account would keep account write permission, or [Outcome.Error] when the operation failed.
      */
     suspend fun upsertAccount(account: Account): Outcome<Unit>
 }

@@ -266,7 +266,7 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Login), body = UserCredentials(username = FakeData.credentials.username, password = change.newPassword)).status)
     }
 
-    /** Verifies that resetting a password needs account write permission, and is refused on the own account and on the super user even with it. */
+    /** Verifies that resetting a password needs account write permission, and is refused on the own account even with it. */
     @Test
     fun resetPasswordRefusals() = runServerTest {
         installRouting()
@@ -278,7 +278,6 @@ class AuthenticationTest: TestCase() {
         val accountWriter = seedUser(registrationForm = FakeData.registrationForm(username = "account_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
         val writerClient = createClient(token = accountWriter.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = writerClient.post(request = HttpRequest(url = URL.ResetPassword), body = accountWriter.user.uuid.toString()).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = writerClient.post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.adminUser.uuid.toString()).status)
         assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.user.uuid.toString()).status)
     }
 
@@ -355,7 +354,7 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = "notification_account_created", actual = notification.description)
     }
 
-    /** Verifies that a user creates its own tag without account write permission, that the tag of another user takes it and the tag of the super user is refused even with it, and that malformed and unauthenticated requests are refused. */
+    /** Verifies that a user creates its own tag without account write permission, that the tag of another user takes it, and that malformed and unauthenticated requests are refused. */
     @Test
     fun createAndRemoveTag() = runServerTest {
         installRouting()
@@ -371,12 +370,11 @@ class AuthenticationTest: TestCase() {
         val accountWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.CreateTag), body = accountWriter.user.uuid.toString()).status)
         val writerClient = createClient(token = accountWriter.bearer.accessToken)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.adminUser.uuid.toString()).status)
         assertEquals(expected = HttpStatusCode.NotFound, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = uuid().toString()).status)
         assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
         assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = adminBearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.adminUser.uuid.toString()).status)
 
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = writerClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.adminUser.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.adminUser.uuid.toString()).status)
         assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.user.uuid.toString()).status)
         assertEquals(expected = null, actual = userClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").body<Account>().tagCreatedAt)
     }

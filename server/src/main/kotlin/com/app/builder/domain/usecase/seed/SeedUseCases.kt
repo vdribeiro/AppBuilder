@@ -8,7 +8,7 @@ import com.app.builder.domain.usecase.Outcome
 interface SeedUseCases {
 
     /**
-     * Seeds the super user of the environment and the translations file, and in development mode the seed file too.
+     * Seeds the admin account of the environment and the translations file, and in development mode the seed file too.
      * Each one is seeded even when another fails.
      *
      * @return [Outcome.Success] when all were seeded, or [Outcome.Error] when any failed.
@@ -17,14 +17,14 @@ interface SeedUseCases {
     suspend fun seed(): Outcome<Unit>
 
     /**
-     * Registers the super user with write permission on every entity type, or restores those permissions and activates the account again when it already exists.
+     * Registers the admin account with write permission on every entity type when no account exists for [uuid], leaving an existing account unchanged.
      *
-     * @param uuid The unique identifier of the super user.
-     * @param username The login username of the super user, which is also its name.
-     * @param password The login password of the super user.
-     * @return [Outcome.Success] when the account is stored active with every permission, or [Outcome.Error] when the operation failed.
+     * @param uuid The unique identifier of the admin user.
+     * @param username The login username of the admin account, which is also its name.
+     * @param password The login password of the admin account.
+     * @return [Outcome.Success] when the account was registered or already exists, or [Outcome.Error] when the operation failed.
      */
-    suspend fun seedSuperUser(uuid: Uuid, username: String, password: String): Outcome<Unit>
+    suspend fun seedAdmin(uuid: Uuid, username: String, password: String): Outcome<Unit>
 
     /**
      * Inserts the translations whose language and key are not stored yet.

@@ -132,6 +132,7 @@ fun Route.accountRoutes(
 
                 call.getOrRespond(
                     outcome = accountUseCases.upsertAccount(account = account),
+                    invalid = "No active account would keep account write permission",
                     notFound = "Account not found",
                     conflict = "The username is taken",
                     error = "Error upserting account"

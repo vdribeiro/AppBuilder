@@ -850,8 +850,9 @@ The `TestCase` then owns the store and clears it at the end of the test, before 
 
 A `User` is a person, with a name and an avatar, that other entities can refer to whether or not it can log in.
 An `Account` is what lets a user log in: its username, password hash and permissions live in the server's `user_account` table, and its sessions in `user_session`.
-The server seeds one super-user account on boot when it doesn't exist yet (`admin`/`admin_password` in development, the `ADMIN_*` values in production).
-When it already exists, the boot grants it write permission on every entity type again, so entity types added later reach it and permissions removed from it come back.
+The server seeds one admin account with every permission on boot when it doesn't exist yet (`admin`/`admin_password` in development, the `ADMIN_*` values in production).
+After that it is an account like any other: the boot leaves it unchanged, and other accounts with `ACCOUNT` `WRITE` can change, disable or reset it.
+An account change that would leave no active account with `ACCOUNT` `WRITE` is refused.
 
 Authorization is per `EntityType`: each account carries a `READ`/`WRITE` permission map, checked on every protected route instead of a fixed role.
 `USER` and `ACCOUNT` work like every other entity:
@@ -1077,7 +1078,7 @@ You need:
 | `SERVER_HOST`                                    | Your domain, without scheme.                                                       |
 | `DB_PASSWORD`                                    | Password for the bundled Postgres. `openssl rand -hex 32`                          |
 | `JWT_SECRET`                                     | Token signing secret. `openssl rand -base64 64`                                    |
-| `ADMIN_UUID`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` | The seeded superuser. `uuidgen` for the uuid.                                      |
+| `ADMIN_UUID`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` | The seeded admin account. `uuidgen` for the uuid.                                  |
 | `CORS_HOSTS`                                     | Optional, defaults to `SERVER_HOST`. Add the web app's host if it lives elsewhere. |
 | `DB_NAME`, `DB_USER`                             | Optional, default to `appbuilder`.                                                 |
 | `JWT_ISSUER`, `JWT_AUDIENCE`                     | Optional, default to `SERVER_HOST`.                                                |
@@ -1357,7 +1358,7 @@ Paths come from the shared `URL` registry.
 | `POST /api/login`                                          | Log in                                                  | —                                                    | `authentication`                         |
 | `POST /api/logout` · `/api/refresh-tokens`                 | Log out / rotate tokens                                 | Refresh token                                        | `authentication`                         |
 | `POST /api/change-password`                                | Change the account's password                           | Refresh token, current password                      | `authentication`                         |
-| `POST /api/reset-password`                                 | Replace another account's password with a temporary one | JWT, `ACCOUNT` `WRITE`, not itself or the super user | `authentication`                         |
+| `POST /api/reset-password`                                 | Replace another account's password with a temporary one | JWT, `ACCOUNT` `WRITE`, not itself                   | `authentication`                         |
 | `POST /api/set-password`                                   | Replace a temporary password                            | Username, temporary password                         | `authentication`                         |
 | `GET (SSE) /api/broadcast`                                 | Broadcast stream                                        | — (rate-limited)                                     | `broadcastStream`                        |
 | `POST /api/broadcast/subscribe`                            | FCM topic subscribe                                     | — (rate-limited)                                     | `broadcastFirebase`                      |

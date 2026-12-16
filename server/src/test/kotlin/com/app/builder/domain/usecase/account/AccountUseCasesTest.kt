@@ -61,6 +61,25 @@ class AccountUseCasesTest: TestCase() {
         assertEquals(expected = FakeData.account, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
     }
 
+    /** Verifies that an update leaving no active account with account write permission is refused, and accepted once another active account has it. */
+    @Test
+    fun upsertAccountKeepsAnAccountWriter() = runServerTest {
+        val accountUseCases = dependency.get()
+            .useCases
+            .accountUseCases
+
+        // FakeData.adminAccount is the only account with ACCOUNT -> WRITE.
+        val downgraded = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions + (PermissionType.ACCOUNT to Permission.READ))
+        assertEquals(expected = Outcome.Invalid, actual = accountUseCases.upsertAccount(account = FakeData.adminAccount.copy(deletedAt = now())))
+        assertEquals(expected = Outcome.Invalid, actual = accountUseCases.upsertAccount(account = downgraded))
+        assertEquals(expected = FakeData.adminAccount, actual = accountUseCases.getAccount(userUuid = FakeData.adminUser.uuid).successData().unstamped())
+
+        val writer = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.ACCOUNT to Permission.WRITE))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = accountUseCases.upsertAccount(account = writer))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = accountUseCases.upsertAccount(account = downgraded))
+        assertEquals(expected = Outcome.Invalid, actual = accountUseCases.upsertAccount(account = writer.copy(deletedAt = now())))
+    }
+
     /**
      * Verifies that disabling an account purges its user's device tokens in the same operation.
      * Registering a new one is already refused, so without this the account would keep receiving pushes on whatever it had registered before it was disabled.

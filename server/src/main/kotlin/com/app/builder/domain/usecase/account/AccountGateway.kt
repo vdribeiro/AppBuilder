@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
@@ -25,6 +27,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.TagLoginTier
+import com.app.builder.domain.grants
 import com.app.builder.toEnumOrNull
 import com.app.builder.domain.usecase.Outcome
 
@@ -81,6 +84,10 @@ class AccountGateway(
                 Telemetry.error(tag = TAG, message = "Rejected the account of user ${account.userUuid}, the username is taken")
                 return@safeTransaction Outcome.Conflict
             }
+            if (!keepsAccountWriter(account = account)) {
+                Telemetry.error(tag = TAG, message = "Rejected the account of user ${account.userUuid}, no active account would keep account write permission")
+                return@safeTransaction Outcome.Invalid
+            }
 
             UserAccountTable.update(where = { UserAccountTable.userUuid eq account.userUuid }) {
                 it[UserAccountTable.modifiedAt] = account.modifiedAt
@@ -97,6 +104,29 @@ class AccountGateway(
         }.getOrDefault(defaultValue = Outcome.Error)
 
         return@withContext result
+    }
+
+    /**
+     * Locks the active accounts and checks that one of them still has [PermissionType.ACCOUNT] [Permission.WRITE] once [account] is stored.
+     * Must run inside the transaction that stores [account].
+     *
+     * @param account The account about to be stored.
+     * @return `true` if an active account keeps account write permission, `false` otherwise.
+     */
+    private suspend fun keepsAccountWriter(account: Account): Boolean {
+        val writers = UserAccountTable
+            .select(UserAccountTable.userUuid, UserAccountTable.permissions)
+            .where { UserAccountTable.deletedAt.isNull() }
+            .orderBy(column = UserAccountTable.userUuid, order = SortOrder.ASC)
+            .forUpdate()
+            .toList()
+            .filter { decode<Map<PermissionType, Permission>>(value = it[UserAccountTable.permissions]).orEmpty().grants(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) }
+            .map { it[UserAccountTable.userUuid] }
+        return when {
+            account.userUuid !in writers -> true
+            account.deletedAt == null && account.permissions.grants(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) -> true
+            else -> writers.size > 1
+        }
     }
 
     /**
