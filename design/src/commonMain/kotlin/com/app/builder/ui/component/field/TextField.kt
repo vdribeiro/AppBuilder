@@ -34,7 +34,7 @@ import com.app.builder.ui.getTranslation
  * @param editing Whether the value can be changed.
  * @param enabled Whether the input accepts changes while editing.
  * @param onValueChange Callback for when the value changes.
- * @param keyboardType The type of software keyboard requested while editing, such as text, number, email or password.
+ * @param keyboardType The type of software keyboard requested while editing, such as text, number, email or password. A password or a number password is masked, with a button to show it.
  * @param maxLines The maximum number of lines shown while editing before the input scrolls. With `1`, the input is single line. When not editing, the value is always shown in full.
  * @param isError Whether the value is invalid.
  */
@@ -50,7 +50,7 @@ fun TextField(
     maxLines: Int = 1,
     isError: Boolean = false,
 ) {
-    val password = keyboardType == KeyboardType.Password
+    val password = keyboardType == KeyboardType.Password || keyboardType == KeyboardType.NumberPassword
     var passwordVisible by remember { mutableStateOf(value = false) }
 
     if (editing) Input(
