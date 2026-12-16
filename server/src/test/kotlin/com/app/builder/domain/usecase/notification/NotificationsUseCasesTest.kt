@@ -174,7 +174,7 @@ class NotificationsUseCasesTest: TestCase() {
         assertEquals(expected = listOf(later), actual = notificationsUseCases.getPreferences(userUuid = userUuid).successData())
     }
 
-    /** Verifies that a notification about an entity without an owner is shown to the users that chose to see its entity type, and one about an owned entity is not shown to an owner that chose not to. */
+    /** Verifies that a notification about an entity without an owner is shown by default and not to the users that chose to hide its entity type, and one about an owned entity is not shown to an owner that chose not to. */
     @Test
     fun saveNotificationFollowsThePreferences() = runServerTest {
         val notificationsUseCases = dependency.get()
@@ -192,10 +192,10 @@ class NotificationsUseCasesTest: TestCase() {
             .single()
 
         save(entityType = EntityType.TASK, ownerUuid = null)
-        assertTrue(actual = latest(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK).silent)
-        notificationsUseCases.setPreference(userUuid = FakeData.adminUser.uuid, preference = NotificationPreference(entityType = EntityType.TASK, shown = true))
-        save(entityType = EntityType.TASK, ownerUuid = null)
         assertFalse(actual = latest(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK).silent)
+        notificationsUseCases.setPreference(userUuid = FakeData.adminUser.uuid, preference = NotificationPreference(entityType = EntityType.TASK, shown = false))
+        save(entityType = EntityType.TASK, ownerUuid = null)
+        assertTrue(actual = latest(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK).silent)
 
         notificationsUseCases.setPreference(userUuid = FakeData.user.uuid, preference = NotificationPreference(entityType = EntityType.TIME_PUNCH, shown = false))
         save(entityType = EntityType.TIME_PUNCH, ownerUuid = FakeData.user.uuid)

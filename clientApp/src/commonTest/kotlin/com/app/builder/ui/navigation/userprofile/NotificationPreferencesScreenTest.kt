@@ -53,11 +53,11 @@ class NotificationPreferencesScreenTest: TestCase() {
         setUI { NotificationPreferencesScreen(store = store) }
 
         onNodeWithTag(testTag = "notification_account_switch").assertIsOn()
-        onNodeWithTag(testTag = "notification_building_switch").assertIsOff()
-        onNodeWithTag(testTag = "notification_task_switch").assertIsOff().performClick()
+        onNodeWithTag(testTag = "notification_building_switch").assertIsOn()
+        onNodeWithTag(testTag = "notification_task_switch").assertIsOn().performClick()
         onNodeWithTag(testTag = "notification_material").assertDoesNotExist()
 
-        waitUntil { store.state.shown == persistentMapOf(EntityType.TASK to true) }
-        onNodeWithTag(testTag = "notification_task_switch").assertIsOn()
+        waitUntil { store.state.shown == persistentMapOf(EntityType.TASK to false) }
+        onNodeWithTag(testTag = "notification_task_switch").assertIsOff()
     }
 }

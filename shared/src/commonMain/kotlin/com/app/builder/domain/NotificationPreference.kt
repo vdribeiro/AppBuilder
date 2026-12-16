@@ -18,11 +18,18 @@ data class NotificationPreference(
     val modifiedAt: Instant = now(),
 )
 
-/** Whether the notifications of the entity type are shown while the user made no choice: the entity types with an owner are, the others are not. */
+/** Whether the notifications of the entity type are shown while the user made no choice: the entity types that send entity notifications are, the others are not. */
 val EntityType.notificationShownByDefault: Boolean
     get() = this in setOf(
         EntityType.ACCOUNT,
-        EntityType.USER,
+        EntityType.TASK,
         EntityType.TIME_PUNCH,
-        EntityType.DEVICE_LOCATION
+        EntityType.DEVICE_LOCATION,
+        EntityType.BUILDING,
+        EntityType.EQUIPMENT,
+        EntityType.MATERIAL,
+        EntityType.BUILDING_EQUIPMENT,
+        EntityType.BUILDING_MATERIAL,
+        EntityType.BUILDING_USER,
+        EntityType.EQUIPMENT_USER
     )
