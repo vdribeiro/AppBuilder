@@ -23,29 +23,34 @@ import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 
 /**
- * A change PIN form of a password and PINs that can be shown, below a text telling whether the account has a PIN.
- * The submit button is enabled once the password is filled, the PIN has [pinLength] digits and its confirmation matches it.
+ * A change PIN form of PINs that can be shown, below a text telling whether the account has a PIN.
+ * The change is proven with the password of the account, or with its current PIN when [currentPin] is given, or with nothing when [password] is `null` too.
+ * The submit button is enabled once the proof is filled, the PIN has [pinLength] digits and its confirmation matches it.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param loading Whether the PIN change is currently loading.
  * @param pinSet Whether the account has a PIN, which changes the text above the form.
- * @param password The password of the account.
+ * @param password The password of the account, or `null` to hide it.
  * @param onPasswordValueChange Callback invoked with the edited password when the user makes a change.
+ * @param currentPin The current PIN of the account, or `null` to hide it.
+ * @param onCurrentPinValueChange Callback invoked with the edited current PIN when the user makes a change.
  * @param pin The new PIN.
  * @param onPinValueChange Callback invoked with the edited PIN when the user makes a change.
  * @param confirmPin The confirmation of the new PIN, in an error state while it is filled and differs from [pin].
  * @param onConfirmPinValueChange Callback invoked with the edited confirmation when the user makes a change.
  * @param pinLength The number of digits of a PIN.
  * @param onSubmit Callback invoked when the user submits the form.
- * @param onRemove Callback invoked when the user removes the PIN, which only takes the password, or `null` to hide the remove button.
+ * @param onRemove Callback invoked when the user removes the PIN, which only takes the proof, or `null` to hide the remove button.
  */
 @Composable
 fun ChangePin(
     modifier: Modifier = Modifier,
     loading: Boolean = false,
     pinSet: Boolean = false,
-    password: String = "",
+    password: String? = "",
     onPasswordValueChange: (String) -> Unit = {},
+    currentPin: String? = null,
+    onCurrentPinValueChange: (String) -> Unit = {},
     pin: String = "",
     onPinValueChange: (String) -> Unit = {},
     confirmPin: String = "",
@@ -54,6 +59,8 @@ fun ChangePin(
     onSubmit: () -> Unit = {},
     onRemove: (() -> Unit)? = null,
 ) {
+    val proven = password?.isNotBlank() != false && currentPin?.let { it.length == pinLength } != false
+
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -67,13 +74,23 @@ fun ChangePin(
             style = LocalTypography.current.bodyMedium
         )
 
-        TextField(
+        if (password != null) TextField(
             modifier = Modifier.testTag(tag = "password"),
             value = password,
             editing = true,
             keyboardType = KeyboardType.Password,
             onValueChange = onPasswordValueChange,
             label = "change_pin_password",
+            enabled = !loading,
+        )
+
+        if (currentPin != null) TextField(
+            modifier = Modifier.testTag(tag = "current_pin"),
+            value = currentPin,
+            editing = true,
+            keyboardType = KeyboardType.NumberPassword,
+            onValueChange = onCurrentPinValueChange,
+            label = "change_pin_current",
             enabled = !loading,
         )
 
@@ -107,7 +124,7 @@ fun ChangePin(
                 .padding(horizontal = 16.dp),
             text = getTranslation(key = "change_pin_submit"),
             loading = loading,
-            enabled = !loading && password.isNotBlank() && pin.length == pinLength && confirmPin == pin,
+            enabled = !loading && proven && pin.length == pinLength && confirmPin == pin,
             onClick = { onSubmit() }
         )
 
@@ -115,7 +132,7 @@ fun ChangePin(
             modifier = Modifier.testTag(tag = "remove_pin"),
             style = ButtonStyle.TEXT,
             text = getTranslation(key = "change_pin_remove"),
-            enabled = !loading && password.isNotBlank(),
+            enabled = !loading && proven,
             onClick = { onRemove() }
         )
     }

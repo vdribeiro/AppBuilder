@@ -11,14 +11,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.domain.Account
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.TagLoginTier
 import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
+import com.app.builder.ui.component.field.BooleanField
 import com.app.builder.ui.component.field.ChoiceField
 import com.app.builder.ui.component.field.MetadataSection
 import com.app.builder.ui.component.field.TextField
@@ -29,7 +32,7 @@ import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getDateTime
 
 /**
- * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password, whether its tag is enough to log in or also needs its PIN, shown while the account has a tag, and permissions.
+ * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password, the ways it can log in, whether its tag is enough to log in or also needs its PIN, shown while the account has a tag, and permissions.
  * The user is shown when there is a [user], and the account when there is an [item].
  *
  * @param modifier The [Modifier] to be applied to the root layout.
@@ -41,6 +44,7 @@ import com.app.builder.ui.getDateTime
  * @param password The password of a new account, or `null` to hide it.
  * @param onPasswordChange Callback for when the password changes.
  * @param onPermissionToggled Callback for when a permission is toggled.
+ * @param onLoginMethodChange Callback for when a login method of the account is switched on or off, with the method and whether it is allowed, or `null` to hide the login methods. They are editable whenever the permissions are.
  * @param onTagLoginTierChange Callback for when the choice between the account's tag being enough to log in and also needing its PIN changes, or `null` to hide the choice, which is also hidden while the account has no tag. The choice is editable whenever the permissions are.
  */
 @Composable
@@ -54,6 +58,7 @@ fun AccountCard(
     password: String? = null,
     onPasswordChange: (String) -> Unit = {},
     onPermissionToggled: (PermissionItem) -> Unit = {},
+    onLoginMethodChange: ((LoginMethod, Boolean) -> Unit)? = null,
     onTagLoginTierChange: ((TagLoginTier) -> Unit)? = null,
 ) {
     val name = user?.user?.name
@@ -99,6 +104,15 @@ fun AccountCard(
                     editing = enabled,
                     onValueChange = onPasswordChange,
                     keyboardType = KeyboardType.Password
+                )
+            }
+            if (account != null && onLoginMethodChange != null) LoginMethod.entries.forEach { loginMethod ->
+                BooleanField(
+                    modifier = Modifier.testTag(tag = "login_method_${loginMethod.name}"),
+                    label = "account_login_method_${loginMethod.name.lowercase()}",
+                    checked = loginMethod in account.loginMethods,
+                    editing = permissionsEnabled,
+                    onCheckedChange = { onLoginMethodChange(loginMethod, it) },
                 )
             }
             if (account?.tagCreatedAt != null && onTagLoginTierChange != null) ChoiceField(
