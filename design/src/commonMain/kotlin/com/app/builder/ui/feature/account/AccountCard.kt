@@ -29,7 +29,7 @@ import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getDateTime
 
 /**
- * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password, permissions and whether its tag is enough to log in or also needs its PIN.
+ * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password, whether its tag is enough to log in or also needs its PIN, shown while the account has a tag, and permissions.
  * The user is shown when there is a [user], and the account when there is an [item].
  *
  * @param modifier The [Modifier] to be applied to the root layout.
@@ -41,7 +41,7 @@ import com.app.builder.ui.getDateTime
  * @param password The password of a new account, or `null` to hide it.
  * @param onPasswordChange Callback for when the password changes.
  * @param onPermissionToggled Callback for when a permission is toggled.
- * @param onTagLoginTierChange Callback for when the choice between the account's tag being enough to log in and also needing its PIN changes, or `null` to hide the choice. The choice is editable whenever the permissions are.
+ * @param onTagLoginTierChange Callback for when the choice between the account's tag being enough to log in and also needing its PIN changes, or `null` to hide the choice, which is also hidden while the account has no tag. The choice is editable whenever the permissions are.
  */
 @Composable
 fun AccountCard(
@@ -101,6 +101,13 @@ fun AccountCard(
                     keyboardType = KeyboardType.Password
                 )
             }
+            if (account?.tagCreatedAt != null && onTagLoginTierChange != null) ChoiceField(
+                label = "account_tag_login_tier",
+                selected = account.minTagLoginTier.translationKey,
+                options = TagLoginTier.entries.map { it.translationKey }.toImmutableList(),
+                editing = permissionsEnabled,
+                onSelect = { key -> TagLoginTier.entries.firstOrNull { it.translationKey == key }?.let { onTagLoginTierChange(it) } },
+            )
             item?.let {
                 PermissionSelector(
                     modifier = Modifier
@@ -111,13 +118,6 @@ fun AccountCard(
                     onPermissionToggled = onPermissionToggled
                 )
             }
-            if (account != null && onTagLoginTierChange != null) ChoiceField(
-                label = "account_tag_login_tier",
-                selected = account.minTagLoginTier.translationKey,
-                options = TagLoginTier.entries.map { it.translationKey }.toImmutableList(),
-                editing = permissionsEnabled,
-                onSelect = { key -> TagLoginTier.entries.firstOrNull { it.translationKey == key }?.let { onTagLoginTierChange(it) } },
-            )
             MetadataSection(
                 entries = persistentListOf(
                     "account_user_uuid" to account?.userUuid?.toString(),
