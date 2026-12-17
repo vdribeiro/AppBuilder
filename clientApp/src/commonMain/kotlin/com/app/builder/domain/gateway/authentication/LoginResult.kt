@@ -29,6 +29,9 @@ sealed interface LoginResult {
      */
     data class PasswordRefused(val failure: PasswordFailure): LoginResult
 
+    /** The credentials are right, but the account can't log in with a password. */
+    data object MethodNotAllowed: LoginResult
+
     /**
      * The tag is right, but its PIN is missing, wrong or not set.
      *

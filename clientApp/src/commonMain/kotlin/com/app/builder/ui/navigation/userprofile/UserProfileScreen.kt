@@ -86,7 +86,9 @@ fun UserProfileScreen(
                 { router.navigate(screen = Screen.EasterEgg) }
             } else null,
             onEditProfileClick = { router.navigate(screen = Screen.EditProfile) },
-            onChangePasswordClick = { router.navigate(screen = Screen.ChangePassword) },
+            onChangePasswordClick = if (state.passwordAllowed) {
+                { router.navigate(screen = Screen.ChangePassword) }
+            } else null,
             onChangePinClick = if (flags.nfc && !state.guest && state.tagSet) {
                 { router.navigate(screen = Screen.ChangePin) }
             } else null,

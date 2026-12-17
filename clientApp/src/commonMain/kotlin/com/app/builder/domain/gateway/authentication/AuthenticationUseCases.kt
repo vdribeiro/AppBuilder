@@ -36,6 +36,7 @@ interface AuthenticationUseCases {
 
     /**
      * Authenticates a user using their unique [credentials].
+     * When the server gives no answer, the credentials are checked against the session stored on the device, unless the stored account can't log in with a password.
      *
      * @param credentials The user's login credentials.
      * @return [LoginResult.Success] with the authenticated [User], or why the login failed.
@@ -44,7 +45,7 @@ interface AuthenticationUseCases {
 
     /**
      * Authenticates a user with the tag of its account.
-     * When the server gives no answer, the tag and its PIN are checked against the session stored on the device by the last login with that tag.
+     * When the server gives no answer, the tag and its PIN are checked against the session stored on the device by the last login with that tag, unless the stored account can't log in with a tag.
      * Wrong PINs given without a connection are counted, and the device forgets the tag once they reach [ServerConfigs.maxPinAttempts].
      *
      * @param tagLogin The user, the secret of the tag and the PIN, if any.
@@ -84,9 +85,10 @@ interface AuthenticationUseCases {
      * The tag verifiers stored on this device are deleted, so the next login with the tag needs a connection, and a sync of the account is requested.
      *
      * @param userUuid The unique identifier of the user whose PIN to change.
-     * @param password The password of the account.
+     * @param password The password of the account, or `null` for an account that can't log in with its password.
+     * @param currentPin The current PIN of the account, which proves the change of an account that can't log in with its password, or `null` when [password] is given or the account has no PIN.
      * @param pin The PIN to change to, or `null` to remove it.
      * @return [PinResult.Success] when the PIN was changed, or why it wasn't.
      */
-    suspend fun changePin(userUuid: Uuid, password: String, pin: String?): PinResult
+    suspend fun changePin(userUuid: Uuid, password: String?, currentPin: String?, pin: String?): PinResult
 }

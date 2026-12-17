@@ -62,6 +62,7 @@ sealed interface UserProfileScreenAction {
  *
  * @property guest true if it is a guest account, false otherwise.
  * @property name Name of the current user.
+ * @property passwordAllowed Whether the account of the current user can log in with its password.
  * @property tagSet Whether the account of the current user has a tag.
  * @property image Image of the current user's avatar.
  * @property language ISO code of the language the app is shown in.
@@ -80,6 +81,7 @@ sealed interface UserProfileScreenAction {
 data class UserProfileScreenState(
     val guest: Boolean = true,
     val name: String? = null,
+    val passwordAllowed: Boolean = true,
     val tagSet: Boolean = false,
     val image: Image? = null,
     val language: String = getDeviceLanguage(),

@@ -37,10 +37,10 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The Account Screen, showing the login account of a user: its username and its permissions.
+ * The Account Screen, showing the login account of a user: its username, the ways it can log in and its permissions.
  * The delete toggle of the action bar disables the account and activates it again.
- * On the current user's own account the permissions cannot be edited and there is no delete toggle.
- * On another user's active account, a user who can edit accounts can reset its password, after confirming it, and is then shown the temporary password once.
+ * On the current user's own account the permissions and the login methods cannot be edited and there is no delete toggle.
+ * On another user's active account, a user who can edit accounts can reset its password, while the account can log in with it, and its PIN, while the account has a tag. Each reset is confirmed first, and the temporary password or PIN is then shown once.
  * The tag login choice, which sets whether the account's tag is enough to log in or also needs its PIN, is shown above the permissions while the account has a tag, and is editable whenever the permissions are.
  * The account's own user, and any user who can edit accounts, can remove the account's tag after confirming it.
  *
@@ -98,9 +98,10 @@ fun AccountScreen(
                 permissionsEnabled = state.editing && state.accountWritable && !state.own,
                 onUsernameChange = { store.send(action = AccountScreenAction.ChangeUsername(username = it)) },
                 onPermissionToggled = { store.send(action = AccountScreenAction.TogglePermission(permission = it)) },
+                onLoginMethodChange = { loginMethod, allowed -> store.send(action = AccountScreenAction.ToggleLoginMethod(loginMethod = loginMethod, allowed = allowed)) },
                 onTagLoginTierChange = { store.send(action = AccountScreenAction.ChangeTagLoginTier(tier = it)) },
             )
-            if (stored && state.accountWritable && !state.own && !state.editing && !disabled) Button(
+            if (state.passwordResettable && !state.editing) Button(
                 modifier = Modifier
                     .testTag(tag = "account_reset_password")
                     .fillMaxWidth()
@@ -108,6 +109,15 @@ fun AccountScreen(
                 text = getTranslation(key = "account_reset_password"),
                 loading = state.resettingPassword,
                 onClick = { store.send(action = AccountScreenAction.OpenResetPasswordDialog) }
+            )
+            if (state.pinResettable && !state.editing) Button(
+                modifier = Modifier
+                    .testTag(tag = "account_reset_pin")
+                    .fillMaxWidth()
+                    .padding(all = 16.dp),
+                text = getTranslation(key = "account_reset_pin"),
+                loading = state.resettingPin,
+                onClick = { store.send(action = AccountScreenAction.OpenResetPinDialog) }
             )
             if (state.tagRemovable && !state.editing) Button(
                 modifier = Modifier
@@ -140,6 +150,35 @@ fun AccountScreen(
         onConfirm = { store.send(action = AccountScreenAction.ResetPassword) },
         onDismiss = { store.send(action = AccountScreenAction.DismissResetPasswordDialog) },
     )
+
+    if (state.resetPinDialogOpen) Dialog(
+        modifier = Modifier.testTag(tag = "reset_pin_dialog"),
+        title = getTranslation(key = "account_reset_pin_title"),
+        text = getTranslation(key = "account_reset_pin_text", args = arrayOf(state.user?.user?.name ?: account?.username.orEmpty())),
+        confirmText = getTranslation(key = "account_reset_pin_confirm"),
+        dismissText = getTranslation(key = "account_reset_pin_cancel"),
+        onConfirm = { store.send(action = AccountScreenAction.ResetPin) },
+        onDismiss = { store.send(action = AccountScreenAction.DismissResetPinDialog) },
+    )
+
+    state.temporaryPin?.let { temporaryPin ->
+        Dialog(
+            modifier = Modifier.testTag(tag = "temporary_pin_dialog"),
+            title = getTranslation(key = "account_temporary_pin_title"),
+            text = getTranslation(key = "account_temporary_pin_text"),
+            confirmText = getTranslation(key = "account_temporary_pin_done"),
+            onConfirm = { store.send(action = AccountScreenAction.DismissTemporaryPin) },
+            onDismiss = { store.send(action = AccountScreenAction.DismissTemporaryPin) },
+            onDismissRequest = {},
+        ) {
+            Text(
+                modifier = Modifier.testTag(tag = "temporary_pin"),
+                text = temporaryPin,
+                style = LocalTypography.current.headlineSmall,
+                selectable = true
+            )
+        }
+    }
 
     state.temporaryPassword?.let { temporaryPassword ->
         Dialog(

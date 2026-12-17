@@ -16,11 +16,14 @@ sealed interface PinResult {
     data class PasswordRefused(val failure: PasswordFailure): PinResult
 
     /**
-     * The server refused the PIN, or its removal.
+     * The server refused the current PIN, the new PIN, or its removal.
      *
      * @property failure Why it refused it.
      */
     data class PinRefused(val failure: PinFailure): PinResult
+
+    /** The current PIN of the account is locked after too many wrong PINs. */
+    data object Locked: PinResult
 
     /** The server ended or doesn't know the session the request was sent with. */
     data object SessionEnded: PinResult

@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.PinFailure
 import com.app.builder.domain.TagLogin
 import com.app.builder.domain.TagLoginTier
@@ -34,6 +35,7 @@ class ChangePinScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is ChangePinScreenAction.UpdatePassword -> updateState { it.copy(password = action.password) }
+            is ChangePinScreenAction.UpdateCurrentPin -> updateState { it.copy(currentPin = action.pin.toPin()) }
             is ChangePinScreenAction.UpdatePin -> updateState { it.copy(pin = action.pin.toPin()) }
             is ChangePinScreenAction.UpdateConfirmPin -> updateState { it.copy(confirmPin = action.pin.toPin()) }
             ChangePinScreenAction.Submit -> if (state.pin.length == TagLogin.PIN_LENGTH && state.confirmPin == state.pin) change(state = state, pin = state.pin)
@@ -52,14 +54,21 @@ class ChangePinScreenStore(
 
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
             val pinSet = account?.pinSetAt != null
-            updateState { it.copy(userUuid = account?.userUuid, pinSet = pinSet, removable = pinSet && account.minTagLoginTier == TagLoginTier.TAG) }
+            updateState {
+                it.copy(
+                    userUuid = account?.userUuid,
+                    passwordAllowed = account == null || LoginMethod.PASSWORD in account.loginMethods,
+                    pinSet = pinSet,
+                    removable = pinSet && account.minTagLoginTier == TagLoginTier.TAG
+                )
+            }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
     }
 
     /**
-     * Sets or removes the PIN of the current user when the password is filled, then leaves the screen.
+     * Sets or removes the PIN of the current user when the change is proven, with the password or the current PIN, then leaves the screen.
      * The screen stays open with a message telling why when the change fails.
      *
      * @param state Change PIN Screen state at the time the change was requested.
@@ -68,17 +77,22 @@ class ChangePinScreenStore(
      */
     private fun change(state: ChangePinScreenState, pin: String?): Job = launch(id = "change", replace = false) {
         val userUuid = state.userUuid ?: return@launch
-        if (state.password.isBlank()) return@launch
+        if (!state.proven) return@launch
         Telemetry.info(tag = TAG, message = "Changing the PIN of user $userUuid")
 
         updateState { it.copy(loading = true, message = null, messageArgs = persistentListOf()) }
-        val result = authenticationUseCases.changePin(userUuid = userUuid, password = state.password, pin = pin)
+        val result = authenticationUseCases.changePin(
+            userUuid = userUuid,
+            password = state.password.takeIf { state.passwordAllowed },
+            currentPin = state.currentPin.takeIf { !state.passwordAllowed && state.pinSet },
+            pin = pin
+        )
         when (result) {
             PinResult.Success -> router.back()
 
             else -> {
                 val [message, messageArgs] = result.toMessage()
-                updateState { it.copy(loading = false, message = message, messageArgs = messageArgs) }
+                updateState { it.copy(loading = false, currentPin = "", message = message, messageArgs = messageArgs) }
             }
         }
 
@@ -105,11 +119,13 @@ class ChangePinScreenStore(
  */
 private fun PinResult.toMessage(): Pair<String, ImmutableList<String>> = when (this) {
     PinResult.Success, PinResult.Failed -> "change_pin_failed" to persistentListOf()
+    PinResult.Locked -> "change_pin_locked" to persistentListOf()
     PinResult.SessionEnded -> PasswordResult.SessionEnded.toMessage(fallback = "change_pin_failed")
     is PinResult.PasswordRefused -> PasswordResult.Refused(failure = failure).toMessage(fallback = "change_pin_failed")
-    is PinResult.PinRefused -> when (failure) {
+    is PinResult.PinRefused -> when (val failure = failure) {
         PinFailure.RequiredByTier -> "change_pin_required" to persistentListOf()
         PinFailure.NoTag -> "change_pin_no_tag" to persistentListOf()
-        PinFailure.Invalid, PinFailure.Required, PinFailure.NotSet, is PinFailure.WrongPin -> "change_pin_invalid" to persistentListOf(TagLogin.PIN_LENGTH.toString())
+        is PinFailure.WrongPin -> "login_pin_wrong" to persistentListOf(failure.remainingAttempts.toString())
+        PinFailure.Invalid, PinFailure.Required, PinFailure.NotSet -> "change_pin_invalid" to persistentListOf(TagLogin.PIN_LENGTH.toString())
     }
 }

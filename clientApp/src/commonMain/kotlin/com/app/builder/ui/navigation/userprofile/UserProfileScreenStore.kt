@@ -13,6 +13,7 @@ import com.app.builder.data.resource.ImageResource
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.theme.CustomTheme
 import com.app.builder.data.theme.ThemeCache
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
 import com.app.builder.ui.component.image.toImage
@@ -57,7 +58,7 @@ class UserProfileScreenStore(
     }
 
     /**
-     * Observes the current user.
+     * Observes the current user, and whether its account can log in with its password and has a tag.
      *
      * @return The [Job] representing this execution.
      */
@@ -79,7 +80,7 @@ class UserProfileScreenStore(
         }
 
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
-            updateState { it.copy(tagSet = account?.tagCreatedAt != null) }
+            updateState { it.copy(passwordAllowed = account == null || LoginMethod.PASSWORD in account.loginMethods, tagSet = account?.tagCreatedAt != null) }
         }
 
         observeLanguage().observe(id = "language") { language ->

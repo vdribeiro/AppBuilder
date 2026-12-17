@@ -45,6 +45,7 @@ import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.PinChange
@@ -148,11 +149,12 @@ class AuthenticationGateway(
                         is UnauthorizedException -> LoginResult.WrongCredentials
                         is UnsuccessfulStatusException if error.status == HttpStatusCode.Forbidden -> LoginResult.AccountDisabled
                         is UnsuccessfulStatusException if error.status == HttpStatusCode.Conflict -> LoginResult.PasswordChangeRequired
+                        is UnsuccessfulStatusException if error.status == HttpStatusCode.MethodNotAllowed -> LoginResult.MethodNotAllowed
                         is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> LoginResult.TooManyAttempts
                         is UnsuccessfulStatusException -> LoginResult.Failed
                         else -> {
                             Telemetry.info(tag = TAG, message = "Trying offline login")
-                            loginOffline(credentials = credentials, verifierMatch = verifierMatch)?.let { LoginResult.Success(user = it) } ?: LoginResult.NoConnection
+                            loginOffline(credentials = credentials, verifierMatch = verifierMatch)
                         }
                     }
                 }
@@ -286,7 +288,7 @@ class AuthenticationGateway(
         PasswordResult.Success(data = Unit)
     }
 
-    override suspend fun changePin(userUuid: Uuid, password: String, pin: String?): PinResult = withContext(context = Dispatcher.IO) {
+    override suspend fun changePin(userUuid: Uuid, password: String?, currentPin: String?, pin: String?): PinResult = withContext(context = Dispatcher.IO) {
         val session = database.safeTransaction {
             sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
         }.getOrElse {
@@ -303,7 +305,7 @@ class AuthenticationGateway(
 
         when (val result = httpClient.post<PinChange, String>(
             request = HttpRequest(url = URL.Pin),
-            body = PinChange(refreshToken = refreshToken, password = password, pin = pin)
+            body = PinChange(refreshToken = refreshToken, password = password, currentPin = currentPin, pin = pin)
         )) {
             is HttpResult.Error -> {
                 Telemetry.error(tag = TAG, message = "Unable to change PIN", throwable = result.error)
@@ -314,6 +316,7 @@ class AuthenticationGateway(
                             ?: decode<PinFailure>(value = error.body)?.let { PinResult.PinRefused(failure = it) }
                             ?: PinResult.Failed
 
+                    is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> PinResult.Locked
                     else -> PinResult.Failed
                 }
             }
@@ -470,11 +473,12 @@ class AuthenticationGateway(
      *
      * @param credentials The user's login credentials.
      * @param verifierMatch The check of [credentials] against the stored verifier.
-     * @return The cached [User] if a match is found, or null otherwise.
+     * @return [LoginResult.Success] with the cached [User] if a match is found, [LoginResult.MethodNotAllowed] if it is but the stored account can't log in with a password, or [LoginResult.NoConnection] otherwise.
      */
-    private suspend fun loginOffline(credentials: UserCredentials, verifierMatch: Deferred<Boolean>): User? {
-        if (!verifierMatch.await()) return null
-        val user = getUserByUsername(username = credentials.username) ?: return null
+    private suspend fun loginOffline(credentials: UserCredentials, verifierMatch: Deferred<Boolean>): LoginResult {
+        if (!verifierMatch.await()) return LoginResult.NoConnection
+        val user = getUserByUsername(username = credentials.username) ?: return LoginResult.NoConnection
+        if (!allows(userUuid = user.uuid, loginMethod = LoginMethod.PASSWORD)) return LoginResult.MethodNotAllowed
         val job = Job(
             userUuid = user.uuid,
             entityType = EntityType.ACCOUNT,
@@ -482,8 +486,19 @@ class AuthenticationGateway(
         )
         scheduler.cancel(job = job)
         swapUser(userUuid = user.uuid.toString())
-        return user
+        return LoginResult.Success(user = user)
     }
+
+    /**
+     * Checks if the account stored on the device for the user with [userUuid] can log in with [loginMethod].
+     *
+     * @param userUuid The unique identifier of the user the account belongs to.
+     * @param loginMethod The login method to check.
+     * @return `true` if the stored account has [loginMethod] among its login methods, `false` if it doesn't or no account is stored.
+     */
+    private suspend fun allows(userUuid: Uuid, loginMethod: LoginMethod): Boolean = database.safeTransaction {
+        accountDao.getAccount(userUuid = userUuid).awaitAsOneOrNull()?.toAccount()?.loginMethods?.contains(element = loginMethod) == true
+    }.getOrDefault(defaultValue = false)
 
     /**
      * Logs the user of [tagLogin] in from the session stored on the device, if its secret and PIN match the verifiers stored by the last login with that tag.
@@ -491,10 +506,11 @@ class AuthenticationGateway(
      * cancels the user's pending logout on the [Scheduler], which keeps the stored session, and sets the user as the current one.
      *
      * @param tagLogin The user, the secret of the tag and the PIN, if any.
-     * @return [LoginResult.Success] with the cached [User], [LoginResult.PinRefused] when the PIN is missing or wrong, [LoginResult.TooManyAttempts] on the last wrong PIN, or [LoginResult.NoConnection] when the tag matches no stored session.
+     * @return [LoginResult.Success] with the cached [User], [LoginResult.PinRefused] when the PIN is missing or wrong, [LoginResult.TooManyAttempts] on the last wrong PIN, or [LoginResult.NoConnection] when the tag matches no stored session or the stored account can't log in with a tag.
      */
     private suspend fun loginOfflineWithTag(tagLogin: TagLogin): LoginResult {
         val userUuid = tagLogin.userUuid
+        if (!allows(userUuid = userUuid, loginMethod = LoginMethod.TAG)) return LoginResult.NoConnection
         val session = database.safeTransaction {
             sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
         }.getOrNull() ?: return LoginResult.NoConnection

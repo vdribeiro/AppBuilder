@@ -171,6 +171,26 @@ class AccountGateway(
         }
     }
 
+    override suspend fun resetPin(userUuid: Uuid): String? = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
+
+        when (val result = httpClient.post<String, String>(
+            request = HttpRequest(url = URL.ResetPin, headerMap = requestHeaderMap()),
+            body = userUuid.toString()
+        )) {
+            is HttpResult.Error -> {
+                Telemetry.error(tag = TAG, message = "Unable to reset the PIN of user $userUuid", throwable = result.error)
+                null
+            }
+
+            is HttpResult.Success -> {
+                Telemetry.info(tag = TAG, message = "Successfully reset the PIN of user $userUuid")
+                scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT, entityUuid = userUuid)
+                result.data
+            }
+        }
+    }
+
     override suspend fun createTag(userUuid: Uuid): String? = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
 

@@ -11,6 +11,7 @@ import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
 import com.app.builder.domain.BearerToken
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.User
@@ -53,6 +54,7 @@ fun AccountSchema.toAccount(): Account = Account(
     deletedAt = deletedAt,
     username = username,
     permissions = decode<Map<PermissionType, Permission>>(value = permissions).orEmpty(),
+    loginMethods = decode<Set<LoginMethod>>(value = loginMethods).orEmpty(),
     minTagLoginTier = minTagLoginTier,
     tagCreatedAt = tagCreatedAt,
     pinSetAt = pinSetAt,
@@ -69,6 +71,7 @@ fun Account.toAccountSchema(): AccountSchema = AccountSchema(
     deletedAt = deletedAt,
     username = username,
     permissions = encode(value = permissions).orEmpty(),
+    loginMethods = encode(value = loginMethods).orEmpty(),
     minTagLoginTier = minTagLoginTier,
     tagCreatedAt = tagCreatedAt,
     pinSetAt = pinSetAt,

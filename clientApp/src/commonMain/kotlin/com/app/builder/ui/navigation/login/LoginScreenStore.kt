@@ -145,6 +145,7 @@ class LoginScreenStore(
             is PasswordFailure.WrongPassword -> "login_wrong_credentials" to persistentListOf()
         }
 
+        LoginResult.MethodNotAllowed -> "login_method_not_allowed" to persistentListOf()
         is LoginResult.PinRefused -> "login_failed" to persistentListOf()
         LoginResult.TooManyAttempts -> "login_too_many_attempts" to persistentListOf()
         LoginResult.NoConnection -> "login_no_connection" to persistentListOf()

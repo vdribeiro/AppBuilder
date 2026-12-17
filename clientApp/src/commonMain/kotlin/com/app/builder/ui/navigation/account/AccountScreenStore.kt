@@ -5,6 +5,7 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.Account
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.account.AccountUseCases
@@ -21,7 +22,7 @@ import com.app.builder.ui.store.Store
  *
  * @param state Initial Account Screen state.
  * @property userUseCases Use cases used to observe the user the account belongs to.
- * @property accountUseCases Use cases used to observe and update the account, reset its password and remove its tag.
+ * @property accountUseCases Use cases used to observe and update the account, reset its password and its PIN, and remove its tag.
  * @property authenticationUseCases Use cases used to observe the current user's account permissions.
  * @property userUuid UUID of the user whose account is displayed.
  */
@@ -76,10 +77,15 @@ class AccountScreenStore(
             AccountScreenAction.Cancel -> updateState { it.withAccount(account = it.savedAccount).copy(editing = false) }
             AccountScreenAction.Delete -> setDisabled(state = state, disabled = true)
             AccountScreenAction.Restore -> setDisabled(state = state, disabled = false)
-            AccountScreenAction.OpenResetPasswordDialog -> if (state.accountWritable && !state.own) updateState { it.copy(resetPasswordDialogOpen = true) }
+            is AccountScreenAction.ToggleLoginMethod -> toggleLoginMethod(state = state, loginMethod = action.loginMethod, allowed = action.allowed)
+            AccountScreenAction.OpenResetPasswordDialog -> if (state.passwordResettable) updateState { it.copy(resetPasswordDialogOpen = true) }
             AccountScreenAction.DismissResetPasswordDialog -> updateState { it.copy(resetPasswordDialogOpen = false) }
             AccountScreenAction.ResetPassword -> resetPassword(state = state)
             AccountScreenAction.DismissTemporaryPassword -> updateState { it.copy(temporaryPassword = null) }
+            AccountScreenAction.OpenResetPinDialog -> if (state.pinResettable) updateState { it.copy(resetPinDialogOpen = true) }
+            AccountScreenAction.DismissResetPinDialog -> updateState { it.copy(resetPinDialogOpen = false) }
+            AccountScreenAction.ResetPin -> resetPin(state = state)
+            AccountScreenAction.DismissTemporaryPin -> updateState { it.copy(temporaryPin = null) }
             AccountScreenAction.OpenRemoveTagDialog -> if (state.tagRemovable) updateState { it.copy(removeTagDialogOpen = true) }
             AccountScreenAction.DismissRemoveTagDialog -> updateState { it.copy(removeTagDialogOpen = false) }
             AccountScreenAction.RemoveTag -> removeTag(state = state)
@@ -137,7 +143,7 @@ class AccountScreenStore(
      */
     private fun resetPassword(state: AccountScreenState): Job = launch(id = "resetPassword", replace = false) {
         val account = state.savedAccount ?: return@launch
-        if (state.own || !state.accountWritable) return@launch
+        if (!state.passwordResettable) return@launch
         updateState { it.copy(resetPasswordDialogOpen = false, resettingPassword = true) }
         val temporaryPassword = accountUseCases.resetPassword(userUuid = account.userUuid)
         updateState {
@@ -145,6 +151,27 @@ class AccountScreenStore(
                 resettingPassword = false,
                 temporaryPassword = temporaryPassword,
                 message = if (temporaryPassword == null) "account_unable_to_reset_password" else null
+            )
+        }
+    }
+
+    /**
+     * Replaces the PIN of the stored account with a temporary one and shows it, while [AccountScreenState.pinResettable].
+     * It needs a connection, so a message is shown when it fails.
+     *
+     * @param state Account Screen state at the time the reset was requested.
+     * @return The [Job] representing this execution.
+     */
+    private fun resetPin(state: AccountScreenState): Job = launch(id = "resetPin", replace = false) {
+        val account = state.savedAccount ?: return@launch
+        if (!state.pinResettable) return@launch
+        updateState { it.copy(resetPinDialogOpen = false, resettingPin = true) }
+        val temporaryPin = accountUseCases.resetPin(userUuid = account.userUuid)
+        updateState {
+            it.copy(
+                resettingPin = false,
+                temporaryPin = temporaryPin,
+                message = if (temporaryPin == null) "account_unable_to_reset_pin" else null
             )
         }
     }
@@ -162,6 +189,23 @@ class AccountScreenStore(
         updateState { it.copy(removeTagDialogOpen = false, removingTag = true) }
         val removed = accountUseCases.removeTag(userUuid = account.userUuid)
         updateState { it.copy(removingTag = false, message = if (removed) null else "account_unable_to_remove_tag") }
+    }
+
+    /**
+     * Switches a login method of the account being edited on or off, leaving the account with at least one. The current user's own account is left as it is.
+     *
+     * @param state Account Screen state at the time the change was requested.
+     * @param loginMethod The login method.
+     * @param allowed Whether the account can log in with it.
+     */
+    private fun toggleLoginMethod(state: AccountScreenState, loginMethod: LoginMethod, allowed: Boolean) {
+        if (state.own) return
+        updateState { current ->
+            current.edited { account ->
+                val loginMethods = if (allowed) account.loginMethods + loginMethod else account.loginMethods - loginMethod
+                if (loginMethods.isEmpty()) account else account.copy(loginMethods = loginMethods)
+            }
+        }
     }
 
     /**
