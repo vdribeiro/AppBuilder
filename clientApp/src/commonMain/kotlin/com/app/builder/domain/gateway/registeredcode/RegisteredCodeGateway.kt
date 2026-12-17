@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
@@ -22,6 +24,8 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.RegisteredCodeCheck
+import com.app.builder.domain.check
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.Scheduler
@@ -82,6 +86,27 @@ class RegisteredCodeGateway(
             Telemetry.error(tag = TAG, message = "Unable to register code", throwable = it)
         }
         queuePost(registeredCode = registeredCode)
+    }
+
+    override suspend fun checkCode(
+        type: RegisteredCode.Type,
+        identifier: String?,
+        instruction: RegisteredCode.Instruction,
+        entityType: EntityType,
+        entityUuid: Uuid?,
+        latitude: Double?,
+        longitude: Double?
+    ): RegisteredCodeCheck = withContext(context = Dispatcher.IO) {
+        if (!ClientFlags.value.registeredCodes) return@withContext RegisteredCodeCheck.PASSED
+        database.safeTransaction {
+            registeredCodeDao.getRegisteredCodesByInstruction(instruction = instruction, entityType = entityType, entityUuid = entityUuid)
+                .awaitAsList()
+                .map { it.toRegisteredCode() }
+                .check(type = type, identifier = identifier, latitude = latitude, longitude = longitude, radius = ServerConfigs.value.registeredCodeRadius)
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to check code", throwable = it)
+            RegisteredCodeCheck.UNREGISTERED
+        }
     }
 
     override suspend fun unregisterCode(type: RegisteredCode.Type, identifier: String) = withContext(context = Dispatcher.IO) {

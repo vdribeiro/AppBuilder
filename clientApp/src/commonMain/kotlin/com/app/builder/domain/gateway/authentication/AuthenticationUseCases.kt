@@ -47,8 +47,9 @@ interface AuthenticationUseCases {
      * Authenticates a user with the tag of its account.
      * When the server gives no answer, the tag and its PIN are checked against the session stored on the device by the last login with that tag, unless the stored account can't log in with a tag.
      * Wrong PINs given without a connection are counted, and the device forgets the tag once they reach [ServerConfigs.maxPinAttempts].
+     * A tag that fails the check of the registered codes logging in to the account is refused, by the server or, without a connection, against the registered codes stored on this device.
      *
-     * @param tagLogin The user, the secret of the tag and the PIN, if any.
+     * @param tagLogin The user, the secret of the tag, the PIN, if any, and the serial number of the tag and the place it was tapped in, if known.
      * @return [LoginResult.Success] with the authenticated [User], [LoginResult.PinRefused] when the PIN is missing, wrong or not set, or why the login failed.
      */
     suspend fun loginWithTag(tagLogin: TagLogin): LoginResult

@@ -138,7 +138,8 @@ class Gateways(
     private val authenticationGateway: AuthenticationGateway = AuthenticationGateway(
         database = database,
         httpClient = plainHttpClient,
-        scheduler = scheduler
+        scheduler = scheduler,
+        registeredCodeRepository = registeredCodeRepository
     )
     override val authenticationUseCases: AuthenticationUseCases = authenticationGateway
     override val authenticationRepository: AuthenticationRepository = authenticationGateway

@@ -88,6 +88,7 @@ enum class ConfigGroup(val translationKey: String) {
             PUSH to listOf("broadcastPingInterval", "broadcastMaxConnections", "broadcastMaxAttempts", "broadcastRetryDelay", "pushPingInterval", "pushTimeout", "pushMaxConnections", "pushMaxUserConnections", "pushMaxAttempts", "pushRetryDelay", "presenceHeartbeatInterval", "presenceTtl"),
             REQUESTS to listOf("pageSize", "maxPageSize", "maxBodySize", "maxFileSize"),
             CLEANUP to listOf("tombstoneRetention", "tombstonePurgeInterval"),
+            HARDWARE to listOf("registeredCodeRadius"),
         )
 
         /**

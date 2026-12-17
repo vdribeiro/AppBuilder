@@ -50,7 +50,10 @@ import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.PinChange
 import com.app.builder.domain.PinFailure
+import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.RegisteredCodeCheck
 import com.app.builder.domain.TagLogin
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeRepository
 import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
@@ -68,11 +71,13 @@ import database.AppDatabase
  * @property database The SQLite database instance for user and session data.
  * @property httpClient The HTTP client used for network operations.
  * @property scheduler The job scheduler for background tasks.
+ * @property registeredCodeRepository The repository checking the tag of an offline tag login against the registered codes stored on this device.
  */
 class AuthenticationGateway(
     private val database: AppDatabase,
     private val httpClient: HttpClient,
-    private val scheduler: Scheduler
+    private val scheduler: Scheduler,
+    private val registeredCodeRepository: RegisteredCodeRepository
 ): AuthenticationUseCases, AuthenticationRepository {
 
     /** Query interface for the users table. */
@@ -503,8 +508,10 @@ class AuthenticationGateway(
      * A wrong PIN is counted, and the verifiers are deleted once the count reaches [ServerConfigs.maxPinAttempts]. A match clears the count,
      * cancels the user's pending logout on the [Scheduler], which keeps the stored session, and sets the user as the current one.
      *
-     * @param tagLogin The user, the secret of the tag and the PIN, if any.
-     * @return [LoginResult.Success] with the cached [User], [LoginResult.PinRefused] when the PIN is missing or wrong, [LoginResult.TooManyAttempts] on the last wrong PIN, or [LoginResult.NoConnection] when the tag matches no stored session or the stored account can't log in with a tag.
+     * A tag that fails the check of the registered codes logging in to the account, which are the ones stored on this device, is refused.
+     *
+     * @param tagLogin The user, the secret of the tag, the PIN, if any, and the serial number of the tag and the place it was tapped in, if known.
+     * @return [LoginResult.Success] with the cached [User], [LoginResult.WrongCredentials] when the tag fails the check of the registered codes, [LoginResult.PinRefused] when the PIN is missing or wrong, [LoginResult.TooManyAttempts] on the last wrong PIN, or [LoginResult.NoConnection] when the tag matches no stored session or the stored account can't log in with a tag.
      */
     private suspend fun loginOfflineWithTag(tagLogin: TagLogin): LoginResult {
         val userUuid = tagLogin.userUuid
@@ -515,6 +522,20 @@ class AuthenticationGateway(
         val tagVerifier = session.tagVerifier?.let { decrypt(content = it) } ?: return LoginResult.NoConnection
         val verifier = deriveKey(password = tagLogin.secret, salt = session.salt) ?: return LoginResult.NoConnection
         if (!verifier.contentEqualsInConstantTime(other = tagVerifier)) return LoginResult.NoConnection
+
+        val check = registeredCodeRepository.checkCode(
+            type = RegisteredCode.Type.NFC,
+            identifier = tagLogin.identifier,
+            instruction = RegisteredCode.Instruction.OPEN,
+            entityType = EntityType.ACCOUNT,
+            entityUuid = userUuid,
+            latitude = tagLogin.latitude,
+            longitude = tagLogin.longitude
+        )
+        if (check != RegisteredCodeCheck.PASSED) {
+            Telemetry.error(tag = TAG, message = "Rejected offline tag login of user $userUuid, whose tag failed the registered code check: $check")
+            return LoginResult.WrongCredentials
+        }
 
         session.tagPinVerifier?.let { stored ->
             val pin = tagLogin.pin ?: return LoginResult.PinRefused(failure = PinFailure.Required)
