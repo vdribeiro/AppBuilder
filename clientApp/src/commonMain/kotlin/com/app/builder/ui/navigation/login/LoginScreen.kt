@@ -36,7 +36,7 @@ fun LoginScreen(store: Store<LoginScreenState, LoginScreenAction>) {
     LaunchedEffect(key1 = deepLink) {
         val login = deepLink as? DeepLink.Login ?: return@LaunchedEffect
         DeepLink.consume(deepLink = login)
-        store.send(action = LoginScreenAction.LoginWithTag(userUuid = login.userUuid, secret = login.secret))
+        store.send(action = LoginScreenAction.LoginWithTag(tagLogin = TagLogin(userUuid = login.userUuid, secret = login.secret, identifier = login.identifier, latitude = login.latitude, longitude = login.longitude)))
     }
 
     Screen(

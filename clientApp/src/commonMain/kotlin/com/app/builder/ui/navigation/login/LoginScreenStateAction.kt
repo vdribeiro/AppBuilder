@@ -1,6 +1,5 @@
 package com.app.builder.ui.navigation.login
 
-import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import com.app.builder.domain.TagLogin
@@ -55,17 +54,9 @@ sealed interface LoginScreenAction {
     /**
      * Logs in with a tag that was tapped, asking for its PIN when the login needs one. Ignored while another user is logged in on this device.
      *
-     * @param userUuid The unique identifier of the user the tag belongs to.
-     * @param secret The secret stored on the tag.
+     * @param tagLogin The user the tag belongs to, the secret stored on the tag, and the serial number of the tag and the place it was tapped in, if known.
      */
-    data class LoginWithTag(val userUuid: Uuid, val secret: String): LoginScreenAction {
-        /**
-         * Returns a string representation of the action with the secret masked.
-         *
-         * @return A sanitized string excluding the raw secret value.
-         */
-        override fun toString(): String = "LoginWithTag(userUuid=$userUuid, secret=********)"
-    }
+    data class LoginWithTag(val tagLogin: TagLogin): LoginScreenAction
     /**
      * Updates the PIN input field, shown while [LoginScreenState.pinRequired], keeping only digits up to the length of a PIN.
      *

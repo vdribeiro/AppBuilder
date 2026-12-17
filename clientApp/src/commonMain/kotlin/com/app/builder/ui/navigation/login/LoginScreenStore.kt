@@ -32,7 +32,7 @@ class LoginScreenStore(
             is LoginScreenAction.UpdatePassword -> updateState { it.copy(password = action.password) }
             is LoginScreenAction.UpdateNewPassword -> updateState { it.copy(newPassword = action.newPassword) }
             is LoginScreenAction.UpdateConfirmPassword -> updateState { it.copy(confirmPassword = action.confirmPassword) }
-            is LoginScreenAction.LoginWithTag -> loginWithTag(tagLogin = TagLogin(userUuid = action.userUuid, secret = action.secret))
+            is LoginScreenAction.LoginWithTag -> loginWithTag(tagLogin = action.tagLogin)
             is LoginScreenAction.UpdatePin -> updateState { it.copy(pin = action.pin.filter { char -> char in '0'..'9' }.take(n = TagLogin.PIN_LENGTH)) }
             LoginScreenAction.CancelTagLogin -> updateState { it.copy(tag = null, pinRequired = false, pin = "") }
             LoginScreenAction.Submit -> when {
