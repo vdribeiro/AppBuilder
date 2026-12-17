@@ -21,7 +21,7 @@ import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 
 /**
- * Tells that the account no longer has access to what a screen shows.
+ * Tells that the account has no access to what a screen shows.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param name The translation key of the name of what the account cannot access.
@@ -47,7 +47,7 @@ fun NoAccess(
             textAlign = TextAlign.Center,
         )
         Text(
-            text = getTranslation(key = "no_access_description", default = "You no longer have access to %1\$s.", getTranslation(key = name)),
+            text = getTranslation(key = "no_access_description", default = "You don't have access to %1\$s.", getTranslation(key = name)),
             style = typography.bodyMedium,
             textAlign = TextAlign.Center,
         )
@@ -60,7 +60,7 @@ private fun NoAccessPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
             "no_access_title" to "No access",
-            "no_access_description" to "You no longer have access to %1\$s.",
+            "no_access_description" to "You don't have access to %1\$s.",
             "permission_building" to "Buildings",
         )
     )

@@ -296,7 +296,7 @@
   },
   "no_access": {
     "no_access_title":       { "en": "No access", "pt": "Sem acesso" },
-    "no_access_description": { "en": "You no longer have access to %1$s.", "pt": "Já não tem acesso a %1$s." }
+    "no_access_description": { "en": "You don't have access to %1$s.", "pt": "Não tem acesso a %1$s." }
   },
   "permission": {
     "permission_title":              { "en": "Permissions", "pt": "Permissões" },

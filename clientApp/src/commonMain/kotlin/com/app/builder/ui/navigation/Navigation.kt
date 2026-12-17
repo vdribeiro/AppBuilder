@@ -108,7 +108,7 @@ fun UnauthenticatedNavigation(
 
 /**
  * The navigation host for the session validated pathways.
- * Each screen is registered by its client flag, and a screen whose [Screen.permissionType] the account cannot read shows that it no longer has access in place of its content.
+ * Each screen is registered by its client flag, and a screen whose [Screen.permissionType] the account cannot read shows that it has no access in place of its content.
  *
  * @param modifier The [Modifier] applied to the layout surface of the navigation container.
  * @param useCases The session validated use cases.

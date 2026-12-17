@@ -26,7 +26,7 @@ internal val Screen.permissionType: PermissionType?
     }
 
 /**
- * Shows the [content] of a screen, or, when the account lacks [Permission.READ] on the screen's [permissionType], a screen telling that it no longer has access, with a back button.
+ * Shows the [content] of a screen, or, when the account lacks [Permission.READ] on the screen's [permissionType], a screen telling that it has no access, with a back button.
  *
  * @param screen The screen to show, or `null` for a key that is no [Screen], which shows the [content].
  * @param account The current user's account, or `null` when none is known, which shows the [content].
