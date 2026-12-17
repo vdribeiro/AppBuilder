@@ -27,6 +27,7 @@ internal val Screen.permissionType: PermissionType?
 
 /**
  * Shows the [content] of a screen, or, when the account lacks [Permission.READ] on the screen's [permissionType], a screen telling that it has no access, with a back button.
+ * The back button leaves every screen of that [permissionType] below this one too, and opens [authenticatedScreen] when no other screen remains.
  *
  * @param screen The screen to show, or `null` for a key that is no [Screen], which shows the [content].
  * @param account The current user's account, or `null` when none is known, which shows the [content].
@@ -39,13 +40,17 @@ internal fun PermissionGate(screen: Screen?, account: Account?, content: @Compos
 
     val router = LocalRouter.current
     val name = "permission_${permissionType.name.lowercase()}"
+    val onBack: () -> Unit = {
+        while (router.backStack.size > 1 && (router.backStack[router.backStack.size - 2] as? Screen)?.permissionType == permissionType) router.back()
+        router.back(fallback = authenticatedScreen)
+    }
     Screen(
-        onBackClick = { router.back() },
+        onBackClick = onBack,
         contentAlignment = Alignment.Center,
         topBar = {
             TopActionBar(
                 title = name,
-                onBackClick = { router.back() }
+                onBackClick = onBack
             )
         }
     ) {

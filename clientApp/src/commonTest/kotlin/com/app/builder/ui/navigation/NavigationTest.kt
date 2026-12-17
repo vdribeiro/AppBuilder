@@ -13,6 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -637,6 +639,31 @@ class NavigationTest: TestCase() {
         account = FakeData.adminAccount
         waitForIdle()
         onNodeWithTag(testTag = "no_access").assertDoesNotExist()
+    }
+
+    /** Verifies that going back from a screen the account has no access to leaves the screens of the same permission below it, returning to the screen before them, and opens the home screen when no other screen remains. */
+    @Test
+    fun backFromNoAccessLeavesTheScreensWithoutAccess() = runUITest {
+        ClientFlags.set { it.copy(home = true) }
+        val account = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions - PermissionType.TASK)
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = account)
+            .useCases
+        router.set(screens = listOf(Screen.TaskList, Screen.TaskDetail(uuid = FakeData.task.uuid.toString())))
+
+        setUI {
+            AuthenticatedNavigation(useCases = authenticatedUseCases, account = account)
+        }
+        waitForIdle()
+        waitUntil { onAllNodesWithTag(testTag = "no_access").fetchSemanticsNodes().isNotEmpty() }
+        onAllNodesWithTag(testTag = "action_back").onLast().performClick()
+        waitUntil { router.backStack.toList() == listOf<Screen>(Screen.Home) }
+
+        router.set(screens = listOf(Screen.UserProfile, Screen.TaskList, Screen.TaskDetail(uuid = FakeData.task.uuid.toString())))
+        waitForIdle()
+        waitUntil { onAllNodesWithTag(testTag = "no_access").fetchSemanticsNodes().isNotEmpty() }
+        onAllNodesWithTag(testTag = "action_back").onFirst().performClick()
+        waitUntil { router.backStack.toList() == listOf<Screen>(Screen.UserProfile) }
     }
 
     /** Verifies that the user screens open for an account without the user permission, which still gets its own user. */
