@@ -65,7 +65,7 @@ class NfcScreenStoreTest: TestCase() {
             actual = store.stateFlow.value.entityTypes
         )
         store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.DEVICE_LOCATION))
-        assertFalse(actual = store.stateFlow.value.entityPickable)
+        assertTrue(actual = store.stateFlow.value.entityPickable)
         assertEquals(expected = NfcRecord.Open(entityType = EntityType.DEVICE_LOCATION), actual = store.stateFlow.value.record)
 
         store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.UPSERT))

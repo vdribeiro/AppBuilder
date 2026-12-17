@@ -41,6 +41,7 @@ import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.account.SessionStore
 import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.feature.building.buildingLinkPickerStore
+import com.app.builder.ui.feature.devicelocation.deviceLocationLinkPickerStore
 import com.app.builder.ui.feature.equipment.equipmentLinkPickerStore
 import com.app.builder.ui.feature.material.materialLinkPickerStore
 import com.app.builder.ui.feature.task.taskLinkPickerStore
@@ -136,6 +137,14 @@ class NfcScreenTest: TestCase() {
                 single = true
             )
         }
+        val deviceLocationPickerStore = store {
+            deviceLocationLinkPickerStore(
+                deviceLocationUseCases = useCases.deviceLocationUseCases,
+                userUseCases = useCases.userUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                single = true
+            )
+        }
         val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
         val accountPickerStore = store { accountLinkPickerStore(userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, single = true) }
         val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
@@ -143,6 +152,7 @@ class NfcScreenTest: TestCase() {
         val materialFiltersStore = store { FiltersStore(state = FiltersState()) }
         val taskFiltersStore = store { FiltersStore(state = FiltersState()) }
         val timePunchFiltersStore = store { FiltersStore(state = FiltersState()) }
+        val deviceLocationFiltersStore = store { FiltersStore(state = FiltersState()) }
         val userFiltersStore = store { FiltersStore(state = FiltersState()) }
 
         setUI {
@@ -159,6 +169,8 @@ class NfcScreenTest: TestCase() {
                     taskPickerStore = taskPickerStore,
                     timePunchFiltersStore = timePunchFiltersStore,
                     timePunchPickerStore = timePunchPickerStore,
+                    deviceLocationFiltersStore = deviceLocationFiltersStore,
+                    deviceLocationPickerStore = deviceLocationPickerStore,
                     userFiltersStore = userFiltersStore,
                     userPickerStore = userPickerStore,
                     accountPickerStore = accountPickerStore,
@@ -499,6 +511,7 @@ class NfcScreenTest: TestCase() {
             EntityType.TASK to "task_picker",
             EntityType.TIME_PUNCH to "time_punch_picker",
             EntityType.USER to "user_picker",
+            EntityType.DEVICE_LOCATION to "device_location_picker",
         )
 
         openWriteTab(store = store)

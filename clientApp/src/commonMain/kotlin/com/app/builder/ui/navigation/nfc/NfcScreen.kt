@@ -68,6 +68,9 @@ import com.app.builder.ui.feature.material.MaterialItem
 import com.app.builder.ui.feature.material.MaterialLinkPicker
 import com.app.builder.ui.feature.task.TaskItem
 import com.app.builder.ui.feature.task.TaskLinkPicker
+import com.app.builder.ui.feature.devicelocation.DeviceLocationItem
+import com.app.builder.ui.feature.devicelocation.DeviceLocationLinkPicker
+import com.app.builder.ui.feature.devicelocation.NamedDeviceLocation
 import com.app.builder.ui.feature.timepunch.TimePunchItem
 import com.app.builder.ui.feature.timepunch.TimePunchLinkPicker
 import com.app.builder.ui.feature.user.UserItem
@@ -101,6 +104,8 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
  * @param taskPickerStore Provides the task picker state and receives its actions.
  * @param timePunchFiltersStore The time punch list filters, shown in the time punch picker.
  * @param timePunchPickerStore Provides the time punch picker state and receives its actions.
+ * @param deviceLocationFiltersStore The device location list filters, shown in the device location picker.
+ * @param deviceLocationPickerStore Provides the device location picker state and receives its actions.
  * @param userFiltersStore The user list filters, shown in the user picker.
  * @param store Provides the NFC screen state and receives its actions.
  */
@@ -119,6 +124,8 @@ fun NfcScreen(
     taskPickerStore: Store<LinkPickerState<Task, TaskItem>, LinkPickerAction>,
     timePunchFiltersStore: Store<FiltersState, FiltersAction>,
     timePunchPickerStore: Store<LinkPickerState<TimePunchItem, TimePunchItem>, LinkPickerAction>,
+    deviceLocationFiltersStore: Store<FiltersState, FiltersAction>,
+    deviceLocationPickerStore: Store<LinkPickerState<NamedDeviceLocation, DeviceLocationItem>, LinkPickerAction>,
     userFiltersStore: Store<FiltersState, FiltersAction>,
     store: Store<NfcScreenState, NfcScreenAction>,
 ) {
@@ -323,6 +330,7 @@ fun NfcScreen(
                                                         EntityType.MATERIAL -> materialPickerStore.send(action = action)
                                                         EntityType.TASK -> taskPickerStore.send(action = action)
                                                         EntityType.TIME_PUNCH -> timePunchPickerStore.send(action = action)
+                                                        EntityType.DEVICE_LOCATION -> deviceLocationPickerStore.send(action = action)
                                                         else -> Unit
                                                     }
                                                 }
@@ -370,6 +378,7 @@ fun NfcScreen(
     MaterialLinkPicker(store = materialPickerStore, filtersStore = materialFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
     TaskLinkPicker(store = taskPickerStore, filtersStore = taskFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
     TimePunchLinkPicker(store = timePunchPickerStore, filtersStore = timePunchFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
+    DeviceLocationLinkPicker(store = deviceLocationPickerStore, filtersStore = deviceLocationFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
 }
 
 @PreviewLightDark
@@ -408,6 +417,8 @@ private fun NfcScreenPreview() = Preview {
         taskPickerStore = previewStore(initialState = LinkPickerState()),
         timePunchFiltersStore = previewStore(initialState = FiltersState()),
         timePunchPickerStore = previewStore(initialState = LinkPickerState()),
+        deviceLocationFiltersStore = previewStore(initialState = FiltersState()),
+        deviceLocationPickerStore = previewStore(initialState = LinkPickerState()),
         userFiltersStore = previewStore(initialState = FiltersState()),
         store = previewStore(initialState = NfcScreenState(writable = true, entityType = EntityType.BUILDING, entity = Link(uuid = uuid(), name = "Headquarters"))),
     )

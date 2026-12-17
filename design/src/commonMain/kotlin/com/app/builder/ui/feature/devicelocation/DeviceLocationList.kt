@@ -1,5 +1,6 @@
 package com.app.builder.ui.feature.devicelocation
 
+import kotlin.uuid.Uuid
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -36,6 +37,7 @@ import com.app.builder.ui.getDateTime
  * @param items An [ImmutableList] of [DeviceLocationItem]s.
  * @param visibleProperties The device location properties shown on each row.
  * @param selectedUuid UUID of the device location that is currently open, shown as selected, or `null` for none.
+ * @param checkedUuids UUIDs of the device locations ticked in a picker, or `null` outside a picker, where rows have no checkbox.
  * @param scrollToUuid UUID of the item the list scrolls to when it is not fully visible, or `null` for none.
  * @param contentPadding The padding around the rows, scrolled along with them.
  * @param onClick A callback invoked when an item is selected by the user.
@@ -46,6 +48,7 @@ fun DeviceLocationList(
     items: ImmutableList<DeviceLocationItem> = persistentListOf(),
     visibleProperties: ImmutableSet<Property> = Property.entries.toImmutableSet(),
     selectedUuid: String? = null,
+    checkedUuids: ImmutableSet<Uuid>? = null,
     scrollToUuid: String? = null,
     contentPadding: PaddingValues = PaddingValues(all = 0.dp),
     onClick: (DeviceLocationItem) -> Unit = {}
@@ -70,6 +73,7 @@ fun DeviceLocationList(
                     .clickable { onClick(item) },
                 selected = uuid == selectedUuid,
                 deleted = deviceLocation.deletedAt != null,
+                checked = checkedUuids?.contains(element = deviceLocation.uuid),
                 headline = deviceLocation.deviceTime.takeIf { Property.DEVICE_TIME in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 supporting = listOfNotNull(
                     item.userName.takeIf { Property.USER_NAME in visibleProperties },

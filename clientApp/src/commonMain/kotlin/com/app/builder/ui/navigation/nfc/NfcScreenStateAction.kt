@@ -149,13 +149,9 @@ data class NfcScreenState(
     val entityTypes: List<EntityType>
         get() = if (kind == NfcRecordKind.OPEN) openEntityTypes else createEntityTypes
 
-    /** Whether an entity can be picked: for an open instruction of a type whose entities can be picked, and of an account only while [loginWritable]. */
+    /** Whether an entity can be picked: for an open instruction, and of an account only while [loginWritable]. */
     val entityPickable: Boolean
-        get() = kind == NfcRecordKind.OPEN && when (entityType) {
-            EntityType.DEVICE_LOCATION -> false
-            EntityType.ACCOUNT -> loginWritable
-            else -> true
-        }
+        get() = kind == NfcRecordKind.OPEN && (entityType != EntityType.ACCOUNT || loginWritable)
 
     /** Whether a tag can be written: a login while no tag secret is being created, any other instruction once it has a record, a custom record only while valid. */
     val writeReady: Boolean

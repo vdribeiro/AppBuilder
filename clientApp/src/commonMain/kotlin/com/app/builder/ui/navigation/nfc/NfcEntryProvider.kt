@@ -7,6 +7,8 @@ import com.app.builder.domain.gateway.UseCases
 import com.app.builder.ui.feature.account.SessionStore
 import com.app.builder.ui.feature.building.buildingFiltersStore
 import com.app.builder.ui.feature.building.buildingLinkPickerStore
+import com.app.builder.ui.feature.devicelocation.deviceLocationFiltersStore
+import com.app.builder.ui.feature.devicelocation.deviceLocationLinkPickerStore
 import com.app.builder.ui.feature.equipment.equipmentFiltersStore
 import com.app.builder.ui.feature.equipment.equipmentLinkPickerStore
 import com.app.builder.ui.feature.material.materialFiltersStore
@@ -42,6 +44,15 @@ fun EntryProviderScope<NavKey>.nfcProvider(useCases: UseCases) {
             timePunchPickerStore = viewModel(key = "time_punch_picker") {
                 timePunchLinkPickerStore(
                     timePunchUseCases = useCases.timePunchUseCases,
+                    userUseCases = useCases.userUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases,
+                    single = true
+                )
+            },
+            deviceLocationFiltersStore = deviceLocationFiltersStore(),
+            deviceLocationPickerStore = viewModel(key = "device_location_picker") {
+                deviceLocationLinkPickerStore(
+                    deviceLocationUseCases = useCases.deviceLocationUseCases,
                     userUseCases = useCases.userUseCases,
                     authenticationUseCases = useCases.authenticationUseCases,
                     single = true
