@@ -119,6 +119,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                     when {
                         authentication != null -> respondMock(content = encode(value = authentication))
                         credentials.password == TEMPORARY_PASSWORD -> respondMock(status = HttpStatusCode.Conflict)
+                        credentials.username == TAG_ONLY_USERNAME -> respondMock(status = HttpStatusCode.MethodNotAllowed)
                         credentials.username == DISABLED_USERNAME -> respondMock(status = HttpStatusCode.Forbidden)
                         credentials.username == RATE_LIMITED_USERNAME -> respondMock(status = HttpStatusCode.TooManyRequests)
                         credentials.username == FAILING_USERNAME -> respondMock(status = HttpStatusCode.InternalServerError)
@@ -144,6 +145,11 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                     respondMock(content = TAG_SECRET)
                 }
 
+                URL.ResetPin.path -> {
+                    request.decodeBody<String>() ?: return@TestEngine badRequest(request = request)
+                    respondMock(content = TEMPORARY_PIN)
+                }
+
                 URL.RemoveTag.path -> {
                     val userUuid = request.decodeBody<String>() ?: return@TestEngine badRequest(request = request)
                     respondMock(content = encode(value = userUuid))
@@ -152,9 +158,11 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 URL.Pin.path -> {
                     val pinChange = request.decodeBody<PinChange>() ?: return@TestEngine badRequest(request = request)
                     val authentication = mockServer.logins.entries.firstOrNull { [credentials, authentication] ->
-                        authentication.bearer.refreshToken == pinChange.refreshToken && credentials.password == pinChange.password
+                        authentication.bearer.refreshToken == pinChange.refreshToken && (pinChange.password == null || credentials.password == pinChange.password)
                     }?.value
                     when {
+                        pinChange.currentPin == WRONG_CURRENT_PIN -> pinRefused(failure = PinFailure.WrongPin(remainingAttempts = 2))
+                        pinChange.currentPin == LOCKED_CURRENT_PIN -> respondMock(status = HttpStatusCode.TooManyRequests)
                         pinChange.password == WRONG_PASSWORD -> passwordRefused(failure = PasswordFailure.WrongPassword(remainingAttempts = 2))
                         pinChange.password == LAST_WRONG_PASSWORD -> respondMock(status = HttpStatusCode.Unauthorized)
                         pinChange.pin == REFUSED_PIN -> pinRefused(failure = PinFailure.Invalid)
@@ -342,6 +350,18 @@ internal const val PIN_TAG_SECRET = "pin_tag_secret"
 
 /** The PIN the mock server logs [PIN_TAG_SECRET] in with. */
 internal const val TAG_PIN = "123456"
+
+/** The temporary PIN the mock server sets on a PIN reset. */
+internal const val TEMPORARY_PIN = "246810"
+
+/** A current PIN the mock server refuses as wrong, with attempts left. */
+internal const val WRONG_CURRENT_PIN = "000000"
+
+/** A current PIN the mock server answers as locked after too many wrong PINs. */
+internal const val LOCKED_CURRENT_PIN = "111111"
+
+/** A username the mock server answers as an account that can't log in with a password. */
+internal const val TAG_ONLY_USERNAME = "tag_only_user"
 
 /** A PIN the mock server refuses as invalid. */
 internal const val REFUSED_PIN = "999999"

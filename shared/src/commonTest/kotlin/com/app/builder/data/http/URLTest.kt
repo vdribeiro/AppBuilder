@@ -35,6 +35,7 @@ class URLTest: TestCase() {
         assertEquals(expected = "/api/create-tag", actual = URL.CreateTag.path)
         assertEquals(expected = "/api/remove-tag", actual = URL.RemoveTag.path)
         assertEquals(expected = "/api/pin", actual = URL.Pin.path)
+        assertEquals(expected = "/api/reset-pin", actual = URL.ResetPin.path)
         assertEquals(expected = "/api/logout", actual = URL.Logout.path)
         assertEquals(expected = "/api/refresh-tokens", actual = URL.RefreshTokens.path)
         assertEquals(expected = "/api/change-password", actual = URL.ChangePassword.path)

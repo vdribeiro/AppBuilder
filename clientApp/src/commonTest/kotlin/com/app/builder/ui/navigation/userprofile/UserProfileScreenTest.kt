@@ -25,6 +25,7 @@ import com.app.builder.core.nfc.NfcController
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.theme.ThemeCache
 import com.app.builder.data.theme.ThemeMode
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.gateway.authentication.toAccountSchema
 import com.app.builder.domain.gateway.translation.toTranslationSchema
 import com.app.builder.test.FakeData
@@ -152,6 +153,27 @@ class UserProfileScreenTest: TestCase() {
         waitUntil { !store.state.guest }
         onNodeWithText(text = "profile_change_password").performScrollTo().performClick()
         assertEquals(expected = listOf(Screen.ChangePassword), actual = router.backStack.toList())
+    }
+
+    /** Verifies that change password is hidden for a user whose account can't log in with a password. */
+    @Test
+    fun changePasswordHiddenWithoutThePasswordMethod() = runUITest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        authenticationUseCases.login(credentials = FakeData.adminCredentials)
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = authenticationUseCases, translationUseCases = dependency.get().userGraph.useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+
+        waitUntil { !store.state.guest }
+        onNodeWithText(text = "profile_change_password").performScrollTo().assertIsDisplayed()
+
+        dependency.get().database.accountQueries.upsertAccount(Account = FakeData.adminAccount.copy(loginMethods = setOf(LoginMethod.TAG), modifiedAt = now()).toAccountSchema())
+        waitUntil { !store.state.passwordAllowed }
+        onNodeWithText(text = "profile_change_password").assertDoesNotExist()
     }
 
     /** Verifies that PIN opens the change PIN screen for a logged in user whose account has a tag while the NFC flag is on, and is hidden without a tag or while the flag is off. */

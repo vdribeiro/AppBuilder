@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS Account (
     deletedAt TEXT AS Instant,
     username TEXT NOT NULL,
     permissions TEXT NOT NULL,
+    loginMethods TEXT NOT NULL,
     minTagLoginTier TEXT AS TagLoginTier NOT NULL,
     tagCreatedAt TEXT AS Instant,
     pinSetAt TEXT AS Instant

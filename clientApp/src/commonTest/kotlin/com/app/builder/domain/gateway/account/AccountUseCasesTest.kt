@@ -20,6 +20,7 @@ import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.data.http.TEMPORARY_PIN
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -104,6 +105,18 @@ class AccountUseCasesTest: TestCase() {
 
         ClientFlags.set { it.copy(http = false) }
         assertNull(actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))
+    }
+
+    /** Verifies that resetting a PIN returns the temporary PIN the server set, and fails without a connection or without write permission. */
+    @Test
+    fun resetPin() = runUnitTest {
+        val accountUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.accountUseCases
+        assertEquals(expected = TEMPORARY_PIN, actual = accountUseCases.resetPin(userUuid = FakeData.user.uuid))
+
+        assertNull(actual = dependency.get().getUserDependency(account = readOnlyAccount).useCases.accountUseCases.resetPin(userUuid = FakeData.adminUser.uuid))
+
+        ClientFlags.set { it.copy(http = false) }
+        assertNull(actual = accountUseCases.resetPin(userUuid = FakeData.user.uuid))
     }
 
     /** Verifies that removing a tag succeeds for the own account even without write permission, and fails for another account without it or without a connection. */

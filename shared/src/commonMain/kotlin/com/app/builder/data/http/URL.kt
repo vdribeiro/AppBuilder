@@ -52,6 +52,8 @@ sealed class URL(val path: String) {
     data object RemoveTag: URL(path = "/api/remove-tag")
     /** Endpoint to set or remove the PIN of the account a session belongs to. */
     data object Pin: URL(path = "/api/pin")
+    /** Endpoint to replace the PIN of another user's account with a temporary one. */
+    data object ResetPin: URL(path = "/api/reset-pin")
     /** Endpoint to invalidate the current session. */
     data object Logout: URL(path = "/api/logout")
     /** Endpoint to exchange an expired access token for a renewed session token pair. */

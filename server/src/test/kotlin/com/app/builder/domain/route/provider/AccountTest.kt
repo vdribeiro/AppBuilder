@@ -25,6 +25,7 @@ import com.app.builder.data.http.post
 import com.app.builder.domain.Account
 import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.TagLoginTier
@@ -57,7 +58,7 @@ class AccountTest: TestCase() {
 
         val response = client.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.adminUser.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertFalse(actual = response.bodyAsText().contains(other = "password", ignoreCase = true))
+        assertFalse(actual = response.bodyAsText().contains(other = "hash", ignoreCase = true))
         assertEquals(expected = FakeData.adminAccount, actual = response.body<Account>().unstamped())
     }
 
@@ -74,7 +75,7 @@ class AccountTest: TestCase() {
         val client = createClient(token = bearerToken.accessToken)
         val response = client.get(request = HttpRequest(url = URL.Accounts, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z")))
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertFalse(actual = response.bodyAsText().contains(other = "password", ignoreCase = true))
+        assertFalse(actual = response.bodyAsText().contains(other = "hash", ignoreCase = true))
         val allAccounts = response.body<List<Account>>()
         assertEquals(expected = 3, actual = allAccounts.size)
         assertTrue(actual = allAccounts.unstamped().containsAll(elements = listOf(FakeData.adminAccount, FakeData.account)))
@@ -137,7 +138,7 @@ class AccountTest: TestCase() {
     @Test
     fun upsertAccount() = runServerTest {
         installRouting()
-        val updated = FakeData.account.copy(username = "renamed", permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE), minTagLoginTier = TagLoginTier.PIN)
+        val updated = FakeData.account.copy(username = "renamed", permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE), loginMethods = setOf(LoginMethod.PASSWORD, LoginMethod.TAG), minTagLoginTier = TagLoginTier.PIN)
 
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Accounts), body = updated).status)
@@ -157,7 +158,7 @@ class AccountTest: TestCase() {
         assertEquals(expected = updated, actual = adminClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").body<Account>().unstamped())
     }
 
-    /** Verifies that a user can rename its own account, but is refused changing its own permissions or minimum tag login tier, or disabling its own account, which stays as stored. */
+    /** Verifies that a user can rename its own account, but is refused changing its own permissions, login methods or minimum tag login tier, or disabling its own account, which stays as stored. */
     @Test
     fun upsertOwnAccount() = runServerTest {
         installRouting()
@@ -171,6 +172,7 @@ class AccountTest: TestCase() {
         )
         assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed.copy(deletedAt = now())).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed.copy(minTagLoginTier = TagLoginTier.PIN)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed.copy(loginMethods = setOf(LoginMethod.PASSWORD, LoginMethod.TAG))).status)
 
         assertEquals(expected = renamed, actual = adminClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.adminUser.uuid}").body<Account>().unstamped())
     }

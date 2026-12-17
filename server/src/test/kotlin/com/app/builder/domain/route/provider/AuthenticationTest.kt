@@ -21,6 +21,7 @@ import com.app.builder.data.http.post
 import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
@@ -31,6 +32,7 @@ import com.app.builder.domain.TagLogin
 import com.app.builder.domain.TemporaryPasswordChange
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -38,6 +40,14 @@ import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class AuthenticationTest: TestCase() {
+
+    /** Lets the accounts of [FakeData.user] and [FakeData.adminUser] log in with a tag too. */
+    private suspend fun allowTags() {
+        val accountUseCases = dependency.get().useCases.accountUseCases
+        listOf(FakeData.account, FakeData.adminAccount).forEach {
+            assertEquals(expected = Outcome.Success(data = Unit), actual = accountUseCases.upsertAccount(account = it.copy(loginMethods = setOf(LoginMethod.PASSWORD, LoginMethod.TAG), modifiedAt = now())))
+        }
+    }
 
     override suspend fun beforeTest() {
         super.beforeTest()
@@ -358,6 +368,7 @@ class AuthenticationTest: TestCase() {
     @Test
     fun createAndRemoveTag() = runServerTest {
         installRouting()
+        allowTags()
         val userClient = createClient(token = bearerToken.accessToken)
         val adminClient = createClient(token = adminBearerToken.accessToken)
 
@@ -387,6 +398,7 @@ class AuthenticationTest: TestCase() {
     @Test
     fun tagLoginAndPin() = runServerTest {
         installRouting()
+        allowTags()
         val client = createClient(token = null)
         val userClient = createClient(token = bearerToken.accessToken)
         val secret = createClient(token = adminBearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
@@ -426,6 +438,7 @@ class AuthenticationTest: TestCase() {
     fun tagLoginLocksAfterMaxPinAttempts() = runServerTest {
         ServerConfigs.set { it.copy(maxPinAttempts = 2) }
         installRouting()
+        allowTags()
         val client = createClient(token = null)
         val secret = createClient(token = adminBearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
         assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Pin), body = PinChange(refreshToken = bearerToken.refreshToken, password = FakeData.credentials.password, pin = "123456")).status)
@@ -434,5 +447,48 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin).status)
         assertEquals(expected = HttpStatusCode.TooManyRequests, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin).status)
         assertEquals(expected = HttpStatusCode.TooManyRequests, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin.copy(pin = "123456")).status)
+    }
+
+    /** Verifies that an account that can't log in with a password is answered 405 with the right password, that its password can't be reset, and that no tag is created for an account that can't log in with a tag. */
+    @Test
+    fun loginMethodsAreEnforced() = runServerTest {
+        installRouting()
+        val client = createClient(token = null)
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+
+        assertEquals(expected = HttpStatusCode.Conflict, actual = adminClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
+
+        val tagOnly = FakeData.account.copy(loginMethods = setOf(LoginMethod.TAG), modifiedAt = now())
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = tagOnly).status)
+        assertEquals(expected = HttpStatusCode.MethodNotAllowed, actual = client.post(request = HttpRequest(url = URL.Login), body = FakeData.credentials).status)
+        assertEquals(expected = HttpStatusCode.Conflict, actual = adminClient.post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.user.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = tagOnly.copy(loginMethods = emptySet())).status)
+    }
+
+    /** Verifies that a user with account write permission resets the PIN of another user's account with a tag, receiving a temporary PIN that logs in, and that it is refused on the own account, without the permission, without a tag and for malformed requests. */
+    @Test
+    fun resetPin() = runServerTest {
+        installRouting()
+        allowTags()
+        val client = createClient(token = null)
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.ResetPin), body = FakeData.user.uuid.toString()).status)
+        // FakeData.account only has ACCOUNT -> READ.
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = bearerToken.accessToken).post(request = HttpRequest(url = URL.ResetPin), body = FakeData.adminUser.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = adminClient.post(request = HttpRequest(url = URL.ResetPin), body = "not a uuid").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.ResetPin), body = FakeData.adminUser.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = adminClient.post(request = HttpRequest(url = URL.ResetPin), body = uuid().toString()).status)
+        assertEquals(expected = HttpStatusCode.Conflict, actual = adminClient.post(request = HttpRequest(url = URL.ResetPin), body = FakeData.user.uuid.toString()).status)
+
+        val secret = adminClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
+        val reset = adminClient.post(request = HttpRequest(url = URL.ResetPin), body = FakeData.user.uuid.toString())
+        assertEquals(expected = HttpStatusCode.OK, actual = reset.status)
+        val temporaryPin = reset.bodyAsText()
+        assertEquals(expected = TagLogin.PIN_LENGTH, actual = temporaryPin.length)
+
+        val tagLogin = TagLogin(userUuid = FakeData.user.uuid, secret = secret)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin.copy(pin = temporaryPin)).status)
     }
 }

@@ -24,9 +24,11 @@ import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
+import com.app.builder.data.http.TEMPORARY_PIN
 import com.app.builder.data.http.TEMPORARY_PASSWORD
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.TagLoginTier
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.gateway.authentication.toAccountSchema
@@ -359,5 +361,72 @@ class AccountScreenTest: TestCase() {
         ClientFlags.set { it.copy(http = false) }
         store.send(action = AccountScreenAction.RemoveTag)
         waitUntil { store.state.message == "account_unable_to_remove_tag" }
+    }
+
+    /** Verifies that the login methods are edited and saved with the account of another user, never leaving it without one, and that the password reset is not offered once the account can't log in with a password. */
+    @Test
+    fun changeLoginMethods() = runUITest {
+        val useCases = storedUserUseCases()
+        val [store, _] = setAccountScreen(useCases = useCases)
+
+        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
+        onNodeWithTag(testTag = "account_reset_password").performScrollTo().assertIsDisplayed()
+        onNodeWithTag(testTag = "action_edit").performClick()
+        waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "login_method_${LoginMethod.PASSWORD.name}").performScrollTo().assertIsOn().performClick()
+        waitForIdle()
+        assertEquals(expected = setOf(LoginMethod.PASSWORD), actual = store.state.item?.account?.loginMethods)
+
+        onNodeWithTag(testTag = "login_method_${LoginMethod.TAG.name}").performScrollTo().assertIsOff().performClick()
+        waitUntil { store.state.item?.account?.loginMethods == setOf(LoginMethod.PASSWORD, LoginMethod.TAG) }
+        onNodeWithTag(testTag = "login_method_${LoginMethod.PASSWORD.name}").performScrollTo().performClick()
+        waitUntil { store.state.item?.account?.loginMethods == setOf(LoginMethod.TAG) }
+        onNodeWithTag(testTag = "action_save").performClick()
+        waitUntil { !store.state.editing }
+        assertEquals(expected = setOf(LoginMethod.TAG), actual = useCases.accountUseCases.observeAccount(userUuid = FakeData.user.uuid).first { it?.loginMethods == setOf(LoginMethod.TAG) }?.loginMethods)
+        waitUntil { !store.state.passwordResettable }
+        onNodeWithTag(testTag = "account_reset_password").assertDoesNotExist()
+    }
+
+    /** Verifies that the login methods of the own account are left as they are. */
+    @Test
+    fun ownLoginMethodsAreNotChanged() = runUITest {
+        val [store, _] = setAccountScreen(useCases = storedUserUseCases(), userUuid = FakeData.adminUser.uuid.toString())
+
+        waitUntil { store.state.savedAccount != null && store.state.own }
+        store.send(action = AccountScreenAction.ToggleLoginMethod(loginMethod = LoginMethod.TAG, allowed = true))
+        waitForIdle()
+        assertEquals(expected = setOf(LoginMethod.PASSWORD), actual = store.state.item?.account?.loginMethods)
+    }
+
+    /** Verifies that resetting the PIN of another user's account is offered only while it has a tag, asks for confirmation, then shows the temporary PIN once, masked when printed, and that a failed reset shows a message. */
+    @Test
+    fun resetPin() = runUITest {
+        val [store, _] = setAccountScreen(useCases = storedUserUseCases())
+
+        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
+        onNodeWithTag(testTag = "account_reset_pin").assertDoesNotExist()
+        dependency.get().database.accountQueries.upsertAccount(Account = FakeData.account.copy(tagCreatedAt = now(), modifiedAt = now()).toAccountSchema())
+        waitUntil { store.state.pinResettable }
+
+        onNodeWithTag(testTag = "account_reset_pin").performScrollTo().assertIsDisplayed().performClick()
+        onNodeWithTag(testTag = "reset_pin_dialog").assertIsDisplayed()
+        onNodeWithText(text = "account_reset_pin_cancel").performClick()
+        waitUntil { !store.state.resetPinDialogOpen }
+        assertNull(actual = store.state.temporaryPin)
+
+        onNodeWithTag(testTag = "account_reset_pin").performScrollTo().performClick()
+        onNodeWithText(text = "account_reset_pin_confirm").performClick()
+        waitUntil { store.state.temporaryPin != null }
+        assertEquals(expected = TEMPORARY_PIN, actual = store.state.temporaryPin)
+        assertFalse(actual = store.state.toString().contains(other = TEMPORARY_PIN))
+        onNodeWithTag(testTag = "temporary_pin_dialog").assertIsDisplayed()
+        onNodeWithText(text = "account_temporary_pin_done").performClick()
+        waitUntil { store.state.temporaryPin == null }
+
+        ClientFlags.set { it.copy(http = false) }
+        store.send(action = AccountScreenAction.ResetPin)
+        waitUntil { store.state.message == "account_unable_to_reset_pin" }
+        assertNull(actual = store.state.temporaryPin)
     }
 }

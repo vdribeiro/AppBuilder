@@ -44,9 +44,10 @@
     "login_pin_wrong":                { "en": "Wrong PIN. Attempts left: %1$s", "pt": "PIN errado. Tentativas restantes: %1$s" },
     "login_pin_not_set":              { "en": "This NFC Tag needs a PIN. Log in with your password and set one.", "pt": "Esta Tag NFC precisa de um PIN. Inicie sessão com a palavra-passe e defina um." },
     "login_tag_rejected":             { "en": "This NFC Tag is not valid", "pt": "Esta Tag NFC não é válida" },
-    "login_tag_locked":               { "en": "Too many wrong PINs. Log in with your password.", "pt": "Demasiados PINs errados. Inicie sessão com a palavra-passe." },
+    "login_tag_locked":               { "en": "Too many wrong PINs. Log in with your password, or ask an administrator to reset your PIN.", "pt": "Demasiados PINs errados. Inicie sessão com a palavra-passe, ou peça a um administrador para repor o seu PIN." },
     "login_tag_no_connection":        { "en": "No connection, and this NFC Tag doesn't match a saved session", "pt": "Sem ligação, e esta Tag NFC não corresponde a uma sessão guardada" },
-    "login_tag_password_reset":       { "en": "Your password was reset. Log in with the temporary password.", "pt": "A sua palavra-passe foi reposta. Inicie sessão com a palavra-passe temporária." }
+    "login_tag_password_reset":       { "en": "Your password was reset. Log in with the temporary password.", "pt": "A sua palavra-passe foi reposta. Inicie sessão com a palavra-passe temporária." },
+    "login_method_not_allowed":       { "en": "This account can't log in with a password", "pt": "Esta conta não pode iniciar sessão com palavra-passe" }
   },
   "profile": {
     "profile_account":         { "en": "Account", "pt": "Conta" },
@@ -104,7 +105,9 @@
     "change_pin_failed":   { "en": "Unable to change the PIN", "pt": "Não foi possível alterar o PIN" },
     "change_pin_invalid":  { "en": "The PIN must have %1$s digits", "pt": "O PIN deve ter %1$s dígitos" },
     "change_pin_required": { "en": "Your account requires a PIN, so it can't be removed", "pt": "A sua conta exige um PIN, por isso não pode ser removido" },
-    "change_pin_no_tag":   { "en": "Your account has no NFC Tag, so a PIN can't be set", "pt": "A sua conta não tem Tag NFC, por isso não pode ser definido um PIN" }
+    "change_pin_no_tag":   { "en": "Your account has no NFC Tag, so a PIN can't be set", "pt": "A sua conta não tem Tag NFC, por isso não pode ser definido um PIN" },
+    "change_pin_current":  { "en": "Current PIN", "pt": "PIN atual" },
+    "change_pin_locked":   { "en": "Too many wrong PINs. Ask an administrator to reset your PIN.", "pt": "Demasiados PINs errados. Peça a um administrador para repor o seu PIN." }
   },
   "notification_settings": {
     "notification_settings_title": { "en": "Notifications", "pt": "Notificações" },
@@ -602,6 +605,7 @@
     "notification_account_password_reset":     { "en": "The password was reset by an administrator", "pt": "A palavra-passe foi reposta por um administrador" },
     "notification_account_tag_created":        { "en": "A new login NFC Tag was created", "pt": "Foi criada uma nova Tag NFC de início de sessão" },
     "notification_account_tag_removed":        { "en": "The login NFC Tag was removed", "pt": "A Tag NFC de início de sessão foi removida" },
+    "notification_account_pin_reset":          { "en": "The PIN was reset by an administrator", "pt": "O PIN foi reposto por um administrador" },
     "notification_task":                       { "en": "Task", "pt": "Tarefa" },
     "notification_task_updated":               { "en": "A task was updated", "pt": "Uma tarefa foi atualizada" },
     "notification_time_punch":                 { "en": "Time Punch", "pt": "Ponto" },
@@ -777,7 +781,18 @@
     "account_remove_tag_text":          { "en": "The NFC Tag of %1$s will stop logging in and its PIN is removed. A new NFC Tag can be written at any time.", "pt": "A Tag NFC de %1$s vai deixar de iniciar sessão e o seu PIN é removido. Pode ser escrita uma nova Tag NFC em qualquer altura." },
     "account_remove_tag_confirm":       { "en": "Remove", "pt": "Remover" },
     "account_remove_tag_cancel":        { "en": "Cancel", "pt": "Cancelar" },
-    "account_unable_to_remove_tag":     { "en": "The NFC Tag could not be removed. Check the connection and try again.", "pt": "Não foi possível remover a Tag NFC. Verifique a ligação e tente novamente." }
+    "account_unable_to_remove_tag":     { "en": "The NFC Tag could not be removed. Check the connection and try again.", "pt": "Não foi possível remover a Tag NFC. Verifique a ligação e tente novamente." },
+    "account_login_method_password":    { "en": "Log in with password", "pt": "Iniciar sessão com palavra-passe" },
+    "account_login_method_tag":         { "en": "Log in with NFC Tag", "pt": "Iniciar sessão com Tag NFC" },
+    "account_reset_pin":                { "en": "Reset PIN", "pt": "Repor PIN" },
+    "account_reset_pin_title":          { "en": "Reset PIN?", "pt": "Repor PIN?" },
+    "account_reset_pin_text":           { "en": "The NFC Tag of %1$s will only log in with the temporary PIN shown next, until they choose a new one.", "pt": "A Tag NFC de %1$s só vai iniciar sessão com o PIN temporário mostrado a seguir, até escolher um novo." },
+    "account_reset_pin_confirm":        { "en": "Reset", "pt": "Repor" },
+    "account_reset_pin_cancel":         { "en": "Cancel", "pt": "Cancelar" },
+    "account_temporary_pin_title":      { "en": "Temporary PIN", "pt": "PIN temporário" },
+    "account_temporary_pin_text":       { "en": "Give this PIN to the user. It is shown only now.", "pt": "Entregue este PIN ao utilizador. É mostrado apenas agora." },
+    "account_temporary_pin_done":       { "en": "Done", "pt": "Concluído" },
+    "account_unable_to_reset_pin":      { "en": "The PIN could not be reset. Check the connection and try again.", "pt": "Não foi possível repor o PIN. Verifique a ligação e tente novamente." }
   },
   "task": {
     "task_title":          { "en": "Title", "pt": "Título" },

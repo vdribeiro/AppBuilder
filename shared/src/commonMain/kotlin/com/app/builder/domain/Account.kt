@@ -15,6 +15,7 @@ import com.app.builder.core.security.uuid
  * @property deletedAt The timestamp indicating when this account was disabled, or null while it is active.
  * @property username The unique login username.
  * @property permissions The permissions granted to this account by permission type. If the permission type is not listed, then the account has no access to it.
+ * @property loginMethods The ways this account can log in, set by an administrator and never empty.
  * @property minTagLoginTier Whether this account's tag is enough to log in or also needs its PIN, set by an administrator. A lower tier never weakens an account that has a PIN, whose tag always needs it.
  * @property tagCreatedAt The timestamp at which the tag of this account was created, or `null` while it has none. Set by the server only.
  * @property pinSetAt The timestamp at which the PIN of this account was set, or `null` while it has none, which it always is while it has no tag. Set by the server only.
@@ -27,6 +28,7 @@ data class Account(
     val deletedAt: Instant? = null,
     val username: String = "",
     val permissions: Map<PermissionType, Permission> = emptyMap(),
+    val loginMethods: Set<LoginMethod> = setOf(LoginMethod.PASSWORD),
     val minTagLoginTier: TagLoginTier = TagLoginTier.TAG,
     val tagCreatedAt: Instant? = null,
     val pinSetAt: Instant? = null,
