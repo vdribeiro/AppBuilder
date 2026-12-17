@@ -35,11 +35,14 @@ import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
 import com.app.builder.data.http.TIER_CURRENT_PIN
 import com.app.builder.data.http.WRONG_CURRENT_PIN
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.PinFailure
+import com.app.builder.domain.RegisteredCode
 import com.app.builder.domain.TagLogin
 import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.gateway.registeredcode.toRegisteredCodeSchema
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -457,6 +460,24 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
         assertEquals(expected = tagLogin.userUuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
         assertEquals(expected = Job.State.CANCELED, actual = queuedJobs().single().state)
+    }
+
+    /** Verifies that, while registered codes are on, an offline tag login of an account with a registered tag stored on this device is refused from another tag and logs in from the registered one. */
+    @Test
+    fun loginWithRegisteredTagOffline() = runUnitTest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val tagLogin = TagLogin(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET)
+        assertIs<LoginResult.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+        awaitSession(userUuid = tagLogin.userUuid) { it.tagVerifier != null }
+        allowTag()
+        val registeredCode = RegisteredCode(identifier = "04LOGIN", instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.ACCOUNT, entityUuid = tagLogin.userUuid)
+        dependency.get().database.registeredCodeQueries.upsertRegisteredCode(RegisteredCode = registeredCode.toRegisteredCodeSchema())
+
+        ClientFlags.set { it.copy(http = false, registeredCodes = true) }
+        authenticationUseCases.logout(userUuid = tagLogin.userUuid)
+        assertEquals(expected = LoginResult.WrongCredentials, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+        assertEquals(expected = LoginResult.WrongCredentials, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04COPY")))
+        assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN")))
     }
 
     /** Verifies that a tag logged in online with its PIN asks for it offline, counts wrong PINs, clearing the count on the right one, and that the device forgets the tag on the last wrong PIN. */

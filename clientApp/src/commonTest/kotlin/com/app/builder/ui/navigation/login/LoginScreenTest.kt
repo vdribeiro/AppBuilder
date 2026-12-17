@@ -268,8 +268,8 @@ class LoginScreenTest: TestCase() {
         val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
         authenticationUseCases.login(credentials = FakeData.credentials)
 
-        store.send(action = LoginScreenAction.LoginWithTag(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET))
-        store.send(action = LoginScreenAction.LoginWithTag(userUuid = FakeData.user.uuid, secret = PIN_TAG_SECRET))
+        store.send(action = LoginScreenAction.LoginWithTag(tagLogin = TagLogin(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET)))
+        store.send(action = LoginScreenAction.LoginWithTag(tagLogin = TagLogin(userUuid = FakeData.user.uuid, secret = PIN_TAG_SECRET)))
         store.stateFlow.first { it.pinRequired && !it.loading }
 
         assertEquals(expected = FakeData.user.uuid, actual = store.state.tag?.userUuid)
@@ -283,18 +283,18 @@ class LoginScreenTest: TestCase() {
         val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
 
         listOf("unknown_secret" to "login_tag_rejected", LOCKED_TAG_SECRET to "login_tag_locked").forEach { (secret, message) ->
-            store.send(action = LoginScreenAction.LoginWithTag(userUuid = FakeData.adminUser.uuid, secret = secret))
+            store.send(action = LoginScreenAction.LoginWithTag(tagLogin = TagLogin(userUuid = FakeData.adminUser.uuid, secret = secret)))
             store.stateFlow.first { !it.loading && it.message == message && it.tag == null }
         }
 
         ClientFlags.set { it.copy(http = false) }
-        store.send(action = LoginScreenAction.LoginWithTag(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET))
+        store.send(action = LoginScreenAction.LoginWithTag(tagLogin = TagLogin(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET)))
         store.stateFlow.first { !it.loading && it.message == "login_tag_no_connection" && it.tag == null }
 
         val state = LoginScreenState(tag = TagLogin(userUuid = FakeData.adminUser.uuid, secret = "secret_1"), pinRequired = true, pin = "secret_2")
         val printed = listOf(
             state.toString(),
-            LoginScreenAction.LoginWithTag(userUuid = FakeData.adminUser.uuid, secret = "secret_1").toString(),
+            LoginScreenAction.LoginWithTag(tagLogin = TagLogin(userUuid = FakeData.adminUser.uuid, secret = "secret_1")).toString(),
             LoginScreenAction.UpdatePin(pin = "secret_2").toString(),
         )
         printed.forEach { text -> assertFalse(actual = text.contains(other = "secret_"), message = text) }

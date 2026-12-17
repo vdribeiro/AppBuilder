@@ -18,6 +18,8 @@ import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.PushPayload
+import com.app.builder.domain.RegisteredCode
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
@@ -35,13 +37,35 @@ class TagManagerTest: TestCase() {
     /** The tag reads fed to the manager under test. */
     private val tags = Channel<NfcTag>(capacity = Channel.BUFFERED)
 
+    /** The notifications the manager under test showed. */
+    private val notifications = mutableListOf<PushPayload>()
+
+    /** A location of this device. */
+    private val location = DeviceLocationFix(
+        uuid = Uuid.random(),
+        provider = "gps",
+        fixTime = 0L,
+        deviceTime = 0L,
+        latitude = 38.7223,
+        longitude = -9.1393,
+        altitude = null,
+        accuracy = 5.0,
+        bearing = null,
+        speed = null
+    )
+
     /**
      * Builds a [TagManager] that processes [tags].
      *
      * @param lastKnownLocation The last known location of this device, or `null` when there is none.
      * @return The fixture [TagManager] instance.
      */
-    private suspend fun tagManager(lastKnownLocation: DeviceLocationFix? = null): TagManager = TagManager(appGraph = dependency.get(), tags = tags.receiveAsFlow(), lastKnownLocation = { lastKnownLocation })
+    private suspend fun tagManager(lastKnownLocation: DeviceLocationFix? = null): TagManager = TagManager(
+        appGraph = dependency.get(),
+        tags = tags.receiveAsFlow(),
+        lastKnownLocation = { lastKnownLocation },
+        showNotification = { notifications.add(element = it) }
+    )
 
     /**
      * Logs in as the admin, so tag writes go through a user allowed to make them.
@@ -90,6 +114,46 @@ class TagManagerTest: TestCase() {
 
         assertEquals(expected = DeepLink.Login(userUuid = uuid, secret = "secret"), actual = deepLink)
         assertFalse(actual = deepLink.toString().contains(other = "secret=secret"))
+    }
+
+    /** Verifies that, while registered codes are on, a login record also carries the serial number of the tag and the place it was tapped in. */
+    @Test
+    fun loginRecordCarriesTheTagAndThePlace() = runUnitTest {
+        ClientFlags.set { it.copy(registeredCodes = true) }
+        val uuid = Uuid.random()
+        val tagManager = tagManager(lastKnownLocation = location)
+
+        tagManager.start()
+        sendTag(record = NfcRecord.Login(userUuid = uuid, secret = "secret"))
+        val deepLink = DeepLink.deepLink.filterNotNull().first()
+        tagManager.stop()
+
+        assertEquals(expected = DeepLink.Login(userUuid = uuid, secret = "secret", identifier = "tag", latitude = location.latitude, longitude = location.longitude), actual = deepLink)
+    }
+
+    /** Verifies that, while registered codes are on, an instruction with registered tags still runs from another tag or away from its place, after a notification, and runs without one from its registered tag in its place. */
+    @Test
+    fun registeredCodeCheckWarns() = runUnitTest {
+        ClientFlags.set { it.copy(registeredCodes = true) }
+        val useCases = loggedInUseCases()
+        val record = NfcRecord.Open(entityType = EntityType.TASK, entityUuid = Uuid.random())
+        val registeredCode = RegisteredCode(identifier = "other", instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.TASK, entityUuid = record.entityUuid)
+        val tagManager = tagManager(lastKnownLocation = location)
+        tagManager.start()
+
+        listOf(
+            null to 0,
+            registeredCode to 1,
+            registeredCode.copy(identifier = "tag", latitude = location.latitude + 1.0, longitude = location.longitude) to 2,
+            registeredCode.copy(identifier = "tag", latitude = location.latitude, longitude = location.longitude) to 2,
+        ).forEach { (registered, count) ->
+            registered?.let { useCases.registeredCodeUseCases.registerCode(registeredCode = it.copy(uuid = uuid())) }
+            DeepLink.reset()
+            sendTag(record = record)
+            DeepLink.deepLink.filterNotNull().first()
+            assertEquals(expected = count, actual = notifications.size)
+        }
+        tagManager.stop()
     }
 
     /** Verifies that a task upsert record creates a task with the record's UUID. */

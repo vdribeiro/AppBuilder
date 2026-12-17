@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.createVerifier
 import com.app.builder.core.security.hashRefreshToken
@@ -24,6 +25,7 @@ import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.database.table.UserSessionTable
 import com.app.builder.domain.BearerToken
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
@@ -31,6 +33,7 @@ import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.PinChange
 import com.app.builder.domain.PinFailure
+import com.app.builder.domain.RegisteredCode
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.TagLogin
 import com.app.builder.domain.TagLoginTier
@@ -558,6 +561,37 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = TagLoginOutcome.Rejected, actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = userUuid, secret = newSecret)))
         assertEquals(expected = Outcome.NotFound, actual = authenticationUseCases.deleteTag(userUuid = uuid()))
         assertFalse(actual = TagLogin(userUuid = userUuid, secret = newSecret, pin = "123456").toString().let { it.contains(other = newSecret) || it.contains(other = "123456") })
+    }
+
+    /** Verifies that, while registered codes are on, an account with a registered tag only logs in with that tag and, when the tag stays in a place, from that place, and logs in with any tag again once the registration is deleted. */
+    @Test
+    fun loginWithRegisteredTag() = runServerTest {
+        ServerFlags.set { it.copy(registeredCodes = true) }
+        ServerConfigs.set { it.copy(registeredCodeRadius = 100) }
+        val useCases = dependency.get().useCases
+        val authenticationUseCases = useCases.authenticationUseCases
+        val form = tagForm(username = "registered_tag_user")
+        seedUser(registrationForm = form)
+        val secret = authenticationUseCases.createTag(userUuid = form.user.uuid).successData()
+        val tagLogin = TagLogin(userUuid = form.user.uuid, secret = secret)
+        assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+
+        val registeredCode = RegisteredCode(identifier = "04LOGIN", instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.ACCOUNT, entityUuid = form.user.uuid)
+        useCases.registeredCodeUseCases.upsertRegisteredCode(registeredCode = registeredCode).successData()
+        assertEquals(expected = TagLoginOutcome.Rejected, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+        assertEquals(expected = TagLoginOutcome.Rejected, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04COPY")))
+        assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN")))
+
+        useCases.registeredCodeUseCases.upsertRegisteredCode(registeredCode = registeredCode.copy(latitude = 38.7223, longitude = -9.1393)).successData()
+        assertEquals(expected = TagLoginOutcome.Rejected, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN")))
+        assertEquals(expected = TagLoginOutcome.Rejected, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN", latitude = 38.7323, longitude = -9.1393)))
+        assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN", latitude = 38.7227, longitude = -9.1393)))
+
+        ServerFlags.set { it.copy(registeredCodes = false) }
+        assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+        ServerFlags.set { it.copy(registeredCodes = true) }
+        useCases.registeredCodeUseCases.upsertRegisteredCode(registeredCode = registeredCode.copy(deletedAt = now())).successData()
+        assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
     }
 
     /** Verifies that a set PIN is required by the tag login, that wrong PINs tell the attempts left and lock the tag login, even for the right PIN, and that a password login unlocks it. */

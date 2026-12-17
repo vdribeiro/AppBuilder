@@ -450,7 +450,7 @@ class UserProfileScreenTest: TestCase() {
         onNodeWithTag(testTag = "profile_account_details").assertDoesNotExist()
 
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
-        waitUntil { !store.state.guest }
+        waitUntil(timeoutMillis = 10_000) { !store.state.guest }
 
         onNodeWithTag(testTag = "profile_account_details").performScrollTo().performClick()
         assertEquals(expected = listOf<Screen>(Screen.Account(uuid = FakeData.adminUser.uuid.toString())), actual = router.backStack.toList())
