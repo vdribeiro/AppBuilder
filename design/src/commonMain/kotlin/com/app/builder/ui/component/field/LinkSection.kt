@@ -64,7 +64,7 @@ data class LinkItem(
 )
 
 /**
- * The entities linked to the one being shown, in a [Section] that starts expanded.
+ * The entities linked to the one being shown, in a [Section] that starts expanded, and stays expanded when not [collapsible].
  * While [editing], each linked entity shows a remove button, and a link button calls [onLinkClick].
  * A linked entity with a [LinkItem.extra] shows it after its name, editable while [editing].
  *
@@ -72,6 +72,7 @@ data class LinkItem(
  * @param label The label of the section, translated. Its key is the test tag of this section, and the prefix of the test tags of its header row, expand button and rows.
  * @param items The linked entities.
  * @param editing Whether linked entities can be added and removed.
+ * @param collapsible Whether the linked entities can be collapsed and expanded.
  * @param linkLabel The label of the link button, translated.
  * @param onLinkClick Callback for when the link button is clicked, or `null` to hide it.
  * @param onRemove Callback for when a linked entity is removed.
@@ -84,6 +85,7 @@ fun LinkSection(
     label: String = "",
     items: ImmutableList<LinkItem> = persistentListOf(),
     editing: Boolean = false,
+    collapsible: Boolean = true,
     linkLabel: String = "",
     onLinkClick: (() -> Unit)? = null,
     onRemove: (LinkItem) -> Unit = {},
@@ -92,7 +94,7 @@ fun LinkSection(
 ) {
     val typography = LocalTypography.current
 
-    Section(modifier = modifier, label = label) {
+    Section(modifier = modifier, label = label, collapsible = collapsible) {
         if (items.isEmpty()) FieldValue(value = null)
         items.forEach { item ->
             Row(

@@ -290,7 +290,7 @@ class UserDetailScreenTest: TestCase() {
         assertNull(actual = useCases.userUseCases.observeUser(uuid = userUuid).first())
     }
 
-    /** Verifies that saving a new user stores it without an account, and then shows an empty account section. */
+    /** Verifies that saving a new user stores it without an account, and then shows no account section. */
     @Test
     fun saveNewUser() = runUITest {
         val useCases = storedUserUseCases()
@@ -306,8 +306,7 @@ class UserDetailScreenTest: TestCase() {
         assertNull(actual = store.state.account)
         assertEquals(expected = "New user", actual = useCases.userUseCases.observeUser(uuid = userUuid).first { it != null }?.name)
         assertNull(actual = useCases.accountUseCases.observeAccount(userUuid = userUuid).firstOrNull())
-        onNodeWithTag(testTag = "user_account").assertExists()
-        onNodeWithTag(testTag = "user_account_$userUuid").assertDoesNotExist()
+        onNodeWithTag(testTag = "user_account").assertDoesNotExist()
     }
 
     /** Verifies that canceling a new user leaves the screen without storing it. */
@@ -379,7 +378,7 @@ class UserDetailScreenTest: TestCase() {
 
         waitUntil { store.state.item != null && store.state.accountReadable && store.state.accountWritable }
         assertNull(actual = store.state.account)
-        onNodeWithTag(testTag = "user_account_link").assertDoesNotExist()
+        onNodeWithTag(testTag = "user_account").assertDoesNotExist()
 
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
@@ -606,6 +605,19 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "user_buildings_${FakeData.building.uuid}").assertDoesNotExist()
         onNodeWithTag(testTag = "user_buildings_header").performScrollTo().performClick()
         onNodeWithTag(testTag = "user_buildings_${FakeData.building.uuid}").assertExists()
+    }
+
+    /** Verifies that the account section has no expand button, and that clicking its header row keeps the account shown. */
+    @Test
+    fun accountSectionDoesNotCollapse() = runUITest {
+        val [store, _] = setUserDetailScreen(useCases = storedUserUseCases())
+
+        waitUntil { store.state.item != null && store.state.account != null && store.state.accountReadable }
+        onNodeWithTag(testTag = "user_account_${FakeData.user.uuid}").assertExists()
+        onNodeWithTag(testTag = "user_account_expand").assertDoesNotExist()
+
+        onNodeWithTag(testTag = "user_account_header").performScrollTo().performClick()
+        onNodeWithTag(testTag = "user_account_${FakeData.user.uuid}").assertExists()
     }
 
     /** Verifies that the metadata section starts collapsed, and that its expand button and its header row each expand and collapse its entries. */

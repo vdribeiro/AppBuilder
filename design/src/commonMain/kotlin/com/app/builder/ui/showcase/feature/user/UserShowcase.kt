@@ -113,7 +113,7 @@ private fun UserCardReadOnlyPreview() {
     UserCard(
         item = item,
         enabled = false,
-        links = { LinkSection(label = "user_account", items = links) }
+        links = { LinkSection(label = "user_account", items = links, collapsible = false) }
     )
 }
 
@@ -125,7 +125,7 @@ private fun UserCardEditablePreview() {
         item = item,
         enabled = true,
         onNameChange = { item = item.copy(user = item.user.copy(name = it)) },
-        links = { LinkSection(label = "user_account", editing = true, linkLabel = "user_link_account", onLinkClick = {}) }
+        links = { LinkSection(label = "user_account", editing = true, collapsible = false, linkLabel = "user_link_account", onLinkClick = {}) }
     )
 }
 

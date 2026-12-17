@@ -52,6 +52,24 @@ class UserListScreenStoreTest: TestCase() {
         assertEquals(expected = listOf(Screen.UserList, Screen.UserDetail(uuid = userUuid)), actual = router.backStack.toList())
     }
 
+    /** Verifies that selecting an account opens its account screen in place of the screens on top of the list, and reports its user as the selected user. */
+    @Test
+    fun selectAccountNavigatesToTheAccountScreen() = runUnitTest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        val userUuid = uuid().toString()
+        router.navigate(screen = Screen.UserList)
+        router.navigate(screen = Screen.UserDetail(uuid = uuid().toString()))
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = authenticatedUseCases.userUseCases, accountUseCases = authenticatedUseCases.accountUseCases) }
+
+        store.send(action = UserListScreenAction.SelectAccount(userUuid = userUuid))
+
+        val state = store.stateFlow.first { it.openUserUuid == userUuid }
+        assertEquals(expected = listOf(Screen.UserList, Screen.Account(uuid = userUuid)), actual = router.backStack.toList())
+        assertEquals(expected = userUuid, actual = state.selectedUserUuid)
+    }
+
     /** Verifies that a user with an account is listed with it. */
     @Test
     fun accountsAreListedWithTheirUsers() = runUnitTest {

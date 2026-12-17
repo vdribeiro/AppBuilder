@@ -94,12 +94,12 @@ private fun UserCardPreview() = Preview {
         UserCard(
             item = UserItem(user = User(modifiedAt = Instant.parse(input = "2026-11-04T10:00:00Z"), name = "Vitor Ribeiro")),
             enabled = false,
-            links = { LinkSection(label = "user_account", items = persistentListOf(LinkItem(name = "vribeiro"))) }
+            links = { LinkSection(label = "user_account", items = persistentListOf(LinkItem(name = "vribeiro")), collapsible = false) }
         )
         UserCard(
             item = UserItem(user = User(name = "Vitor Ribeiro")),
             enabled = true,
-            links = { LinkSection(label = "user_account", editing = true, linkLabel = "user_link_account", onLinkClick = {}) }
+            links = { LinkSection(label = "user_account", editing = true, collapsible = false, linkLabel = "user_link_account", onLinkClick = {}) }
         )
     }
 }

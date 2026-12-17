@@ -114,6 +114,26 @@ class UserListScreenTest: TestCase() {
         waitUntil { store.state.openUserUuid == users.first().user.uuid.toString() }
     }
 
+    /** Verifies that the account button of a row navigates to the account screen of its user, and that a row without an account has no button. */
+    @Test
+    fun accountButton() = runUITest {
+        val useCases = loggedInUseCases()
+        val otherUser = FakeData.user.copy(uuid = uuid(), name = "Other")
+        useCases.accountUseCases.createAccount(registrationForm = FakeData.registrationForm)
+        useCases.userUseCases.upsertUser(user = otherUser)
+        val [store, _, _] = setUserListScreen(useCases = useCases)
+
+        waitUntil { store.state.users.any { it.user.uuid == FakeData.user.uuid && it.account != null } && store.state.users.any { it.user.uuid == otherUser.uuid } }
+        val users = store.state.users
+
+        onNodeWithTag(testTag = "user_account_${users.indexOfFirst { it.user.uuid == otherUser.uuid }}").assertDoesNotExist()
+        onNodeWithTag(testTag = "user_account_${users.indexOfFirst { it.user.uuid == FakeData.user.uuid }}").assertIsDisplayed().performClick()
+
+        waitUntil { router.backStack.isNotEmpty() }
+        assertEquals(expected = listOf(Screen.Account(uuid = FakeData.user.uuid.toString())), actual = router.backStack.toList())
+        waitUntil { store.state.openUserUuid == FakeData.user.uuid.toString() }
+    }
+
     /** Verifies that the selected user follows the user detail screen in the backstack, however it got there. */
     @Test
     fun selectionFollowsDetailScreen() = runUITest {

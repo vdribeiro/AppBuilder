@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
@@ -32,10 +33,12 @@ import com.app.builder.ui.getTranslation
 /**
  * A group of fields set apart below a divider, under a header row with its [label] at the start and a button at the end.
  * Clicking the header row or its button expands or collapses [content].
+ * A section that is not [collapsible] has no button and always shows [content].
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param label The label of the section, translated. Its key is the test tag of this section, and the prefix of the test tags of its header row and expand button.
  * @param expanded Whether [content] is shown at first.
+ * @param collapsible Whether [content] can be collapsed and expanded.
  * @param content The fields of the section, shown while expanded.
  */
 @Composable
@@ -43,6 +46,7 @@ internal fun Section(
     modifier: Modifier = Modifier,
     label: String = "",
     expanded: Boolean = true,
+    collapsible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val typography = LocalTypography.current
@@ -54,7 +58,8 @@ internal fun Section(
             modifier = Modifier
                 .testTag(tag = "${label}_header")
                 .fillMaxWidth()
-                .clickable { isExpanded = !isExpanded }
+                .heightIn(min = 48.dp)
+                .then(if (collapsible) Modifier.clickable { isExpanded = !isExpanded } else Modifier)
                 .padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -65,7 +70,7 @@ internal fun Section(
                 marquee = true,
                 style = typography.labelMedium
             )
-            Button(
+            if (collapsible) Button(
                 modifier = Modifier.testTag(tag = "${label}_expand"),
                 style = ButtonStyle.TEXT,
                 content = {
@@ -77,7 +82,7 @@ internal fun Section(
                 onClick = { isExpanded = !isExpanded }
             )
         }
-        if (isExpanded) content()
+        if (isExpanded || !collapsible) content()
     }
 }
 
@@ -88,6 +93,7 @@ private fun SectionPreview() = Preview {
         translations = mapOf(
             "building_equipments" to "Equipment",
             "section_metadata" to "Metadata",
+            "user_account" to "Account",
         )
     )
     Column {
@@ -96,6 +102,9 @@ private fun SectionPreview() = Preview {
         }
         Section(label = "section_metadata", expanded = false) {
             FieldValue(label = "UUID", value = "6f1c2a8e-0b7d-4c2e-9a51-3f0e6d4b8c21")
+        }
+        Section(label = "user_account", collapsible = false) {
+            FieldValue(value = "vribeiro")
         }
     }
 }
