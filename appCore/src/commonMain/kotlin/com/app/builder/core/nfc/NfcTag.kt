@@ -5,12 +5,15 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
 import com.app.builder.NfcInfo
 import com.app.builder.data.serializer.CompactHexSerializer
 import com.app.builder.data.serializer.CompactUuidSerializer
-import com.app.builder.data.serializer.json
+import com.app.builder.data.serializer.decodeOrNull
+import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
+import com.app.builder.hasUriScheme
+import com.app.builder.isMimeType
+import com.app.builder.isUri
 
 /**
  * An NFC tag that was read.
@@ -125,9 +128,9 @@ data class NfcContent(val type: String, val value: String) {
          * @return The instruction with its secret replaced by [SECRET_MASK], or this text for any other instruction and for a text that is no instruction.
          */
         private fun String.maskSecret(): String {
-            if (runCatching { json.decodeFromString<NfcRecord>(string = this) }.getOrNull() !is NfcRecord.Login) return this
-            val instruction = runCatching { json.parseToJsonElement(string = this).jsonObject }.getOrNull() ?: return this
-            return JsonObject(content = instruction + (SECRET_NAME to JsonPrimitive(value = SECRET_MASK))).toString()
+            if (decodeOrNull<NfcRecord>(value = this) !is NfcRecord.Login) return this
+            val instruction = decodeOrNull<JsonObject>(value = this) ?: return this
+            return encode(value = JsonObject(content = instruction + (SECRET_NAME to JsonPrimitive(value = SECRET_MASK)))) ?: this
         }
 
         /**
@@ -141,18 +144,6 @@ data class NfcContent(val type: String, val value: String) {
             ?: joinToString(separator = "") { byte -> (byte.toInt() and 0xFF).toString(radix = 16).padStart(length = 2, padChar = '0').uppercase() }
     }
 }
-
-/** A mime type with a major and a minor part. */
-private val mimeTypePattern: Regex = Regex(pattern = "[^\\s/]+/[^\\s/]+")
-
-/** The scheme at the start of a URI, not followed by a digit so that a host with a port has none. */
-private val uriSchemePattern: Regex = Regex(pattern = "^[A-Za-z][A-Za-z0-9+.-]*:(?!\\d)")
-
-/** A web address: a scheme, then a host with at least two labels, `localhost` or an IPv6 address, an optional port and an optional path, query or fragment. */
-private val webUriPattern: Regex = Regex(pattern = "^[A-Za-z]+://([^/?#@\\s]*@)?(localhost|\\[[0-9A-Fa-f:.]+]|[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+)(:\\d{1,5})?([/?#]\\S*)?$")
-
-/** Any other URI: a scheme followed by at least one character, without whitespace. */
-private val otherUriPattern: Regex = Regex(pattern = "^[A-Za-z][A-Za-z0-9+.-]*:\\S+$")
 
 /** A record this app writes to and reads from an NFC tag: an instruction triggered by tapping the tag, or a record. A tag can carry multiple records to combine behaviors. */
 @Serializable
@@ -226,18 +217,15 @@ sealed interface NfcRecord {
 
         /** Whether [mimeType] can be written: always for a format other than [Format.MIME], a type with a major and a minor part otherwise. */
         val mimeTypeValid: Boolean
-            get() = format != Format.MIME || mimeTypePattern.matches(input = mimeType)
+            get() = format != Format.MIME || mimeType.isMimeType()
 
         /** Whether [content] can be written: not blank, a valid URI for a [Format.URI] record, and a valid instruction for a record of this app's mime type. */
         val contentValid: Boolean
             get() = when {
                 content.isBlank() -> false
-                format == Format.URI -> when (content.substringBefore(delimiter = ':').lowercase()) {
-                    "http", "https" -> webUriPattern.matches(input = content)
-                    else -> otherUriPattern.matches(input = content)
-                }
+                format == Format.URI -> content.isUri()
 
-                format == Format.MIME && mimeType == NfcInfo.NFC_ACTION_MIME_TYPE -> runCatching { json.decodeFromString<NfcRecord>(string = content) }.isSuccess
+                format == Format.MIME && mimeType == NfcInfo.NFC_ACTION_MIME_TYPE -> decodeOrNull<NfcRecord>(value = content) != null
                 else -> true
             }
 
@@ -254,7 +242,7 @@ sealed interface NfcRecord {
              */
             fun uri(address: String): Raw {
                 val trimmed = address.trim()
-                val content = if (trimmed.isEmpty() || uriSchemePattern.containsMatchIn(input = trimmed)) trimmed else "https://$trimmed"
+                val content = if (trimmed.isEmpty() || trimmed.hasUriScheme()) trimmed else "https://$trimmed"
                 return Raw(format = Format.URI, content = content)
             }
         }

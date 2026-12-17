@@ -40,6 +40,15 @@ class JsonTest: TestCase() {
         assertNull(actual = decode<Translation>(value = "{ not json }"))
     }
 
+    /** Verifies decodeOrNull decodes valid JSON like decode does, and returns null for malformed JSON and for a blank string. */
+    @Test
+    fun decodeOrNull() = runUnitTest {
+        val translation = FakeData.translations.first()
+        assertEquals(expected = translation, actual = decodeOrNull<Translation>(value = assertNotNull(actual = encode(value = translation))))
+        assertNull(actual = decodeOrNull<Translation>(value = "{ not json }"))
+        assertNull(actual = decodeOrNull<Translation>(value = ""))
+    }
+
     /** Verifies decode ignores unknown JSON keys not present in the target type. */
     @Test
     fun decodeIgnoresUnknownKeys() = runUnitTest {

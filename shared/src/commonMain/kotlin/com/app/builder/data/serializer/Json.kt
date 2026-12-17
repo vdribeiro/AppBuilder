@@ -92,6 +92,18 @@ fun <T> decode(jsonSerializer: Json = json, serializer: KSerializer<T>, value: S
 }.getOrNull()
 
 /**
+ * Deserializes a JSON [String] back into an object of type [T], without reporting a failure, for a string that is not expected to always be valid.
+ *
+ * @param T The expected target data model type.
+ * @param jsonSerializer The [Json] instance containing parsing rules. Defaults to [json].
+ * @param value The raw JSON string to deserialize.
+ * @return A parsed instance of [T], or null if deserialization fails.
+ */
+inline fun <reified T> decodeOrNull(jsonSerializer: Json = json, value: String): T? = runCatching {
+    jsonSerializer.decodeFromString<T>(string = value)
+}.getOrNull()
+
+/**
  * Serializes an object of type [T] into a [JsonElement].
  *
  * @param T The type of the object to encode.
