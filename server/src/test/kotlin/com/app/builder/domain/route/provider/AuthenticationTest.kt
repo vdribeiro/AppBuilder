@@ -354,7 +354,7 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = "notification_account_created", actual = notification.description)
     }
 
-    /** Verifies that creating a tag takes both account write and NFC write permission, even for the own account, while a user removes its own tag without either, and that malformed and unauthenticated requests are refused. */
+    /** Verifies that creating a tag takes account write permission, even for the own account, while a user removes its own tag without it, and that malformed and unauthenticated requests are refused. */
     @Test
     fun createAndRemoveTag() = runServerTest {
         installRouting()
@@ -366,12 +366,10 @@ class AuthenticationTest: TestCase() {
         // FakeData.account only has ACCOUNT -> READ.
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
 
-        val accountWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_account_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = accountWriter.bearer.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
         val nfcWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_nfc_writer", permissions = mapOf(PermissionType.NFC to Permission.WRITE)))
         assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = nfcWriter.bearer.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = nfcWriter.user.uuid.toString()).status)
 
-        val tagWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE, PermissionType.NFC to Permission.WRITE)))
+        val tagWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
         val writerClient = createClient(token = tagWriter.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.NotFound, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = uuid().toString()).status)
         val created = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString())

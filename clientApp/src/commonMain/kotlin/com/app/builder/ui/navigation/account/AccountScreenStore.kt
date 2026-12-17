@@ -21,7 +21,7 @@ import com.app.builder.ui.store.Store
  *
  * @param state Initial Account Screen state.
  * @property userUseCases Use cases used to observe the user the account belongs to.
- * @property accountUseCases Use cases used to observe and update the account.
+ * @property accountUseCases Use cases used to observe and update the account, reset its password and remove its tag.
  * @property authenticationUseCases Use cases used to observe the current user's account permissions.
  * @property userUuid UUID of the user whose account is displayed.
  */
@@ -69,10 +69,8 @@ class AccountScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is AccountScreenAction.ChangeUsername -> updateState { it.edited { account -> account.copy(username = action.username) } }
-            is AccountScreenAction.TogglePermission -> if (!state.own) updateState { current ->
-                current.edited { account -> account.copy(permissions = account.permissions.withPermission(permission = action.permission)) }
-            }
-
+            is AccountScreenAction.TogglePermission -> if (!state.own) updateState { current -> current.edited { account -> account.copy(permissions = account.permissions.withPermission(permission = action.permission)) } }
+            is AccountScreenAction.ChangeTagLoginTier -> if (!state.own) updateState { current -> current.edited { account -> account.copy(minTagLoginTier = action.tier) } }
             AccountScreenAction.Edit -> updateState { it.copy(editing = true) }
             AccountScreenAction.Save -> save(state = state)
             AccountScreenAction.Cancel -> updateState { it.withAccount(account = it.savedAccount).copy(editing = false) }
@@ -82,6 +80,9 @@ class AccountScreenStore(
             AccountScreenAction.DismissResetPasswordDialog -> updateState { it.copy(resetPasswordDialogOpen = false) }
             AccountScreenAction.ResetPassword -> resetPassword(state = state)
             AccountScreenAction.DismissTemporaryPassword -> updateState { it.copy(temporaryPassword = null) }
+            AccountScreenAction.OpenRemoveTagDialog -> if (state.tagRemovable) updateState { it.copy(removeTagDialogOpen = true) }
+            AccountScreenAction.DismissRemoveTagDialog -> updateState { it.copy(removeTagDialogOpen = false) }
+            AccountScreenAction.RemoveTag -> removeTag(state = state)
             AccountScreenAction.DismissMessage -> updateState { it.copy(message = null) }
         }
     }
@@ -146,6 +147,21 @@ class AccountScreenStore(
                 message = if (temporaryPassword == null) "account_unable_to_reset_password" else null
             )
         }
+    }
+
+    /**
+     * Removes the tag of the stored account, which the account then follows once it is synced.
+     * It needs a connection, so a message is shown when it fails.
+     *
+     * @param state Account Screen state at the time the removal was requested.
+     * @return The [Job] representing this execution.
+     */
+    private fun removeTag(state: AccountScreenState): Job = launch(id = "removeTag", replace = false) {
+        val account = state.savedAccount ?: return@launch
+        if (!state.tagRemovable) return@launch
+        updateState { it.copy(removeTagDialogOpen = false, removingTag = true) }
+        val removed = accountUseCases.removeTag(userUuid = account.userUuid)
+        updateState { it.copy(removingTag = false, message = if (removed) null else "account_unable_to_remove_tag") }
     }
 
     /**

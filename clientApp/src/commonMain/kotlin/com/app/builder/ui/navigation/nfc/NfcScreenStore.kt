@@ -9,7 +9,7 @@ import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the NFC screen, exposing whether the current user can write NFC tags and holding the selected tab, the text or instruction to write and the last tag read.
+ * Store backing the NFC screen, exposing whether the current user can write NFC tags and login instructions, and holding the selected tab, the text or instruction to write and the last tag read.
  * A login instruction gets a new tag secret from the server each time it is written.
  *
  * @param state The initial [NfcScreenState].
@@ -26,7 +26,8 @@ class NfcScreenStore(
     }
 
     /**
-     * Observes the current account and updates [NfcScreenState.writable] from its [PermissionType.NFC] permission.
+     * Observes the current account and updates [NfcScreenState.writable] from its [PermissionType.NFC] permission, and [NfcScreenState.loginWritable] from that and its [PermissionType.ACCOUNT] permission.
+     * A login instruction being written goes back to an open instruction once it can no longer be written.
      *
      * @return The [Job] representing this execution.
      */
@@ -35,7 +36,11 @@ class NfcScreenStore(
 
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
             val writable = account?.hasPermission(permissionType = PermissionType.NFC, permission = Permission.WRITE) ?: false
-            updateState { it.copy(writable = writable) }
+            val loginWritable = writable && account.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)
+            updateState { state ->
+                val updated = state.copy(writable = writable, loginWritable = loginWritable)
+                if (updated.kind in updated.kinds) updated else changeKind(state = updated, kind = NfcRecordKind.OPEN)
+            }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -49,7 +54,7 @@ class NfcScreenStore(
             is NfcScreenAction.ChangeFormat -> updateState { it.copy(format = action.format) }
             is NfcScreenAction.ChangeType -> updateState { it.copy(type = action.type) }
             is NfcScreenAction.ChangeContent -> updateState { it.copy(content = action.content) }
-            is NfcScreenAction.ChangeKind -> updateState { changeKind(state = it, kind = action.kind) }
+            is NfcScreenAction.ChangeKind -> updateState { if (action.kind in it.kinds) changeKind(state = it, kind = action.kind) else it }
             is NfcScreenAction.ChangeEntityType -> updateState { if (action.entityType in it.entityTypes) it.copy(entityType = action.entityType, entity = null) else it }
             is NfcScreenAction.ChangeEntity -> updateState { if (it.entityPickable) it.copy(entity = action.entity) else it }
             is NfcScreenAction.ChangeTag -> updateState { it.copy(tag = action.tag) }

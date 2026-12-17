@@ -113,7 +113,7 @@ enum class NfcRecordKind(val translationKey: String) {
  * State for the NFC screen.
  *
  * @property writable Whether the current user can write NFC tags.
- * @property loginWritable Whether the current user can write login instructions, which also takes the account write permission.
+ * @property loginWritable Whether the current user can write login instructions: it can write NFC tags and has the account write permission, which creating the tag of an account takes.
  * @property tab The selected tab.
  * @property mode What is written to a tag.
  * @property format The format of the custom record to write.

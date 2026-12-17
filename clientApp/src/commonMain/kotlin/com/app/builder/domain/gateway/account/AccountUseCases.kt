@@ -51,7 +51,7 @@ interface AccountUseCases {
 
     /**
      * Creates a new tag secret for a user's account on the server, which requires a connection, and requests a sync of the account. The tag holding the previous secret stops working.
-     * It takes the account write and the NFC write permissions, whichever account it is for.
+     * It takes the account write permission, whichever account it is for.
      *
      * @param userUuid The unique identifier of the user whose tag secret to create.
      * @return The secret to store on the tag, or null if it wasn't created.
