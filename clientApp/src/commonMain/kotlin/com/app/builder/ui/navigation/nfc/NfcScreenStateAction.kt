@@ -1,12 +1,10 @@
 package com.app.builder.ui.navigation.nfc
 
-import androidx.compose.runtime.Composable
-import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.RegisteredCode
 import com.app.builder.ui.component.link.Link
-import com.app.builder.ui.getTranslation
 
 /** Actions that can be dispatched to the NFC screen store. */
 sealed interface NfcScreenAction {
@@ -65,6 +63,29 @@ sealed interface NfcScreenAction {
      * @param tag The tag that was read.
      */
     data class ChangeTag(val tag: NfcTag): NfcScreenAction
+    /**
+     * Changes whether the tag an instruction is written to is registered.
+     *
+     * @param register Whether the tag is registered. Turning it off also turns [NfcScreenState.fixedPlace] off.
+     */
+    data class ChangeRegister(val register: Boolean): NfcScreenAction
+    /**
+     * Changes whether the tag an instruction is written to is registered with the place this device is in, while [NfcScreenState.register].
+     *
+     * @param fixedPlace Whether the tag stays in this place.
+     */
+    data class ChangeFixedPlace(val fixedPlace: Boolean): NfcScreenAction
+    /**
+     * Registers the tag that was written with what its instruction does, while [NfcScreenState.registrable] and [NfcScreenState.register], and removes its registration otherwise.
+     *
+     * @param id The serial number of the tag, or an empty string if the tag's type exposes none.
+     * @param records The records written to the tag.
+     */
+    data class TagWritten(val id: String, val records: List<NfcRecord>): NfcScreenAction
+    /** Removes the registration of the last tag read, while [NfcScreenState.registrationRemovable]. */
+    data object RemoveRegistration: NfcScreenAction
+    /** Clears the message about the registration of the tag that was written, once the screen showed it. */
+    data object ClearRegistrationMessage: NfcScreenAction
     /** Creates a new tag secret for the account the instruction logs in to, which [NfcScreenState.record] then carries. The tag holding the previous secret stops working. */
     data object CreateTagSecret: NfcScreenAction
     /** Clears the tag secret and the message telling why none was created, once the screen started writing the secret or showed the message. */
@@ -121,6 +142,11 @@ enum class NfcRecordKind(val translationKey: String) {
  * @property entityType The type of entity the instruction acts on.
  * @property entity The entity an open instruction opens, or `null` to open the list of [entityType]. An account is logged in to.
  * @property tag The last tag read, or `null` before any is read.
+ * @property registrable Whether tags can be registered: the registered codes flag is on.
+ * @property register Whether the tag an instruction is written to is registered.
+ * @property fixedPlace Whether the tag an instruction is written to is registered with the place this device is in.
+ * @property registeredCode The registration of [tag], or `null` when it has none.
+ * @property registrationMessage Translation key of the message about the registration of the tag that was written, or `null` when there is nothing to report.
  * @property creatingTagSecret Whether the tag secret of a login instruction is being created.
  * @property tagSecret The tag secret created for the account a login instruction logs in to, or `null` before it is created and once it is being written.
  * @property tagSecretMessage Translation key of the message telling why the tag secret could not be created, or `null` when there is nothing to report.
@@ -137,6 +163,11 @@ data class NfcScreenState(
     val entityType: EntityType = EntityType.ACCOUNT,
     val entity: Link? = null,
     val tag: NfcTag? = null,
+    val registrable: Boolean = false,
+    val register: Boolean = false,
+    val fixedPlace: Boolean = false,
+    val registeredCode: RegisteredCode? = null,
+    val registrationMessage: String? = null,
     val creatingTagSecret: Boolean = false,
     val tagSecret: String? = null,
     val tagSecretMessage: String? = null,
@@ -152,6 +183,14 @@ data class NfcScreenState(
     /** Whether an entity can be picked: for an open instruction, and of an account only while [loginWritable]. */
     val entityPickable: Boolean
         get() = kind == NfcRecordKind.OPEN && (entityType != EntityType.ACCOUNT || loginWritable)
+
+    /** Whether the registration of [tag] can be removed: by a user who can write tags, and who can also write a login instruction when the registration logs in to an account. */
+    val registrationRemovable: Boolean
+        get() = when (registeredCode?.login) {
+            null -> false
+            true -> loginWritable
+            false -> writable
+        }
 
     /** Whether a tag can be written: a login while no tag secret is being created, any other instruction once it has a record, a custom record only while valid. */
     val writeReady: Boolean
@@ -201,6 +240,11 @@ data class NfcScreenState(
                 "entityType=$entityType, " +
                 "entity=$entity, " +
                 "tag=$tag, " +
+                "registrable=$registrable, " +
+                "register=$register, " +
+                "fixedPlace=$fixedPlace, " +
+                "registeredCode=$registeredCode, " +
+                "registrationMessage=$registrationMessage, " +
                 "creatingTagSecret=$creatingTagSecret, " +
                 "tagSecret=${tagSecret?.let { "********" }}, " +
                 "tagSecretMessage=$tagSecretMessage" +
@@ -225,48 +269,4 @@ data class NfcScreenState(
             EntityType.DEVICE_LOCATION,
         )
     }
-}
-
-/** The translation key of the content's type for a text or a URI record, the type of the record otherwise. */
-internal val NfcContent.translationKey: String
-    get() = when (type) {
-        "text" -> "nfc_tag_content_text"
-        "uri" -> "nfc_tag_content_uri"
-        else -> type
-    }
-
-/** The translation key of the format's label. */
-internal val NfcRecord.Raw.Format.translationKey: String
-    get() = "nfc_tag_content_${name.lowercase()}"
-
-/** The translation key of the entity type's label. */
-internal val EntityType.translationKey: String
-    get() = "nfc_entity_type_${name.lowercase()}"
-
-/**
- * Describes what the records of this tag do, one line per record this app recognizes, followed by a line for the records it does not recognize.
- *
- * @return The description, or an empty string for a tag without records.
- */
-@Composable
-internal fun NfcTag.description(): String {
-    val recognized = records.map { record ->
-        when (record) {
-            is NfcRecord.Open -> getTranslation(
-                key = if (record.entityUuid == null) "nfc_tag_action_open_list" else "nfc_tag_action_open",
-                args = arrayOf(getTranslation(key = record.entityType.translationKey))
-            )
-
-            is NfcRecord.Login -> getTranslation(key = "nfc_tag_action_login")
-            is NfcRecord.Upsert -> getTranslation(key = "nfc_tag_action_upsert", args = arrayOf(getTranslation(key = record.entityType.translationKey)))
-
-            is NfcRecord.Raw -> when (record.format) {
-                NfcRecord.Raw.Format.URI -> getTranslation(key = "nfc_tag_action_uri")
-                NfcRecord.Raw.Format.TEXT -> getTranslation(key = "nfc_tag_action_text")
-                NfcRecord.Raw.Format.MIME -> getTranslation(key = "nfc_tag_action_mime", args = arrayOf(record.mimeType))
-            }
-        }
-    }
-    val unrecognized = if (contents.size > records.size) listOf(getTranslation(key = "nfc_tag_action_unknown")) else emptyList()
-    return (recognized + unrecognized).joinToString(separator = "\n")
 }

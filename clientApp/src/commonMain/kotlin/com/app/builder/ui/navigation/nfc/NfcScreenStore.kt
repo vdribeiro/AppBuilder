@@ -1,26 +1,39 @@
 package com.app.builder.ui.navigation.nfc
 
 import kotlinx.coroutines.Job
+import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.devicelocation.getLastKnownLocation
+import com.app.builder.core.nfc.NfcRecord
+import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.RegisteredCode
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.account.TagResult
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
 import com.app.builder.ui.store.Store
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 /**
  * Store backing the NFC screen, exposing whether the current user can write NFC tags and login instructions, and holding the selected tab, the text or instruction to write and the last tag read.
  * An instruction that logs in to an account gets a new tag secret from the server each time it is written.
+ * While the registered codes flag is on, the tag an instruction is written to is registered with what the instruction does, and the registration of the last tag read is shown.
  *
  * @param state The initial [NfcScreenState].
  * @property authenticationUseCases The use cases used to observe the current user's permissions.
  * @property accountUseCases The use cases used to create the tag secret of a login instruction.
+ * @property registeredCodeUseCases The use cases used to observe, register and unregister tags.
+ * @property lastKnownLocation Returns the last known location of this device, or `null` when there is none.
  */
 class NfcScreenStore(
     state: NfcScreenState,
     private val authenticationUseCases: AuthenticationUseCases,
     private val accountUseCases: AccountUseCases,
+    private val registeredCodeUseCases: RegisteredCodeUseCases,
+    private val lastKnownLocation: suspend () -> DeviceLocationFix? = ::getLastKnownLocation,
 ): Store<NfcScreenState, NfcScreenAction>(initialState = state) {
     init {
         setup()
@@ -44,6 +57,10 @@ class NfcScreenStore(
             }
         }
 
+        ClientFlags.flow.observe(id = "client_flags") { flags ->
+            updateState { it.copy(registrable = flags.registeredCodes) }
+        }
+
         Telemetry.info(tag = TAG, message = "Setup complete")
     }
 
@@ -58,7 +75,12 @@ class NfcScreenStore(
             is NfcScreenAction.ChangeKind -> updateState { changeKind(state = it, kind = action.kind) }
             is NfcScreenAction.ChangeEntityType -> updateState { if (action.entityType in it.entityTypes) it.copy(entityType = action.entityType, entity = null) else it }
             is NfcScreenAction.ChangeEntity -> updateState { if (it.entityPickable) it.copy(entity = action.entity) else it }
-            is NfcScreenAction.ChangeTag -> updateState { it.copy(tag = action.tag) }
+            is NfcScreenAction.ChangeTag -> changeTag(tag = action.tag)
+            is NfcScreenAction.ChangeRegister -> updateState { it.copy(register = action.register, fixedPlace = action.register && it.fixedPlace) }
+            is NfcScreenAction.ChangeFixedPlace -> updateState { it.copy(fixedPlace = it.register && action.fixedPlace) }
+            is NfcScreenAction.TagWritten -> tagWritten(state = state, id = action.id, records = action.records)
+            NfcScreenAction.RemoveRegistration -> removeRegistration(state = state)
+            NfcScreenAction.ClearRegistrationMessage -> updateState { it.copy(registrationMessage = null) }
             NfcScreenAction.CreateTagSecret -> createTagSecret(state = state)
             NfcScreenAction.ClearTagSecret -> updateState { it.copy(tagSecret = null, tagSecretMessage = null) }
         }
@@ -87,6 +109,82 @@ class NfcScreenStore(
                 )
             }
         }
+    }
+
+    /**
+     * Sets [tag] as the last tag read, clears [NfcScreenState.registeredCode] and observes the registration of [tag].
+     *
+     * @param tag The tag that was read.
+     * @return The [Job] representing this execution.
+     */
+    private fun changeTag(tag: NfcTag): Job {
+        updateState { it.copy(tag = tag, registeredCode = null) }
+        return observeRegistration(id = tag.id)
+    }
+
+    /**
+     * Observes the registration of the tag with the serial number [id] into [NfcScreenState.registeredCode], which stays `null` for a tag without a serial number.
+     *
+     * @param id The serial number of the tag, or an empty string if the tag's type exposes none.
+     * @return The [Job] representing this execution.
+     */
+    private fun observeRegistration(id: String): Job = when {
+        id.isBlank() -> launch(id = "registered_code") {}
+        else -> registeredCodeUseCases.observeRegisteredCode(type = RegisteredCode.Type.NFC, identifier = id).observe(id = "registered_code") { registeredCode ->
+            updateState { if (it.tag?.id == id) it.copy(registeredCode = registeredCode) else it }
+        }
+    }
+
+    /**
+     * Registers the tag that was written with what its instruction does, with the place this device is in when [NfcScreenState.fixedPlace], or removes its registration when it is not to be registered.
+     * A tag without a serial number is not registered, and a tag whose place is unavailable is registered without one: each sets [NfcScreenState.registrationMessage].
+     *
+     * @param state The screen state at the time the tag was written.
+     * @param id The serial number of the tag, or an empty string if the tag's type exposes none.
+     * @param records The records written to the tag.
+     * @return The [Job] representing this execution, or `null` when tags can't be registered.
+     */
+    private fun tagWritten(state: NfcScreenState, id: String, records: List<NfcRecord>): Job? {
+        if (!state.registrable) return null
+        val registration = records.firstNotNullOfOrNull { it.toRegisteredCode(identifier = id) }?.takeIf { state.register && state.mode == NfcWriteMode.INSTRUCTION }
+        return launch(id = "tagWritten") {
+            when {
+                id.isBlank() -> if (registration != null) updateState { it.copy(registrationMessage = "nfc_register_no_identifier") }
+                registration == null -> registeredCodeUseCases.unregisterCode(type = RegisteredCode.Type.NFC, identifier = id)
+                else -> {
+                    val location = if (state.fixedPlace) lastKnownLocation() else null
+                    registeredCodeUseCases.registerCode(registeredCode = registration.copy(latitude = location?.latitude, longitude = location?.longitude))
+                    if (state.fixedPlace && location == null) updateState { it.copy(registrationMessage = "nfc_register_no_place") }
+                }
+            }
+        }
+    }
+
+    /**
+     * Removes the registration of the last tag read, while it can be removed.
+     *
+     * @param state The screen state at the time the removal was requested.
+     * @return The [Job] representing this execution, or `null` when there is nothing to remove.
+     */
+    private fun removeRegistration(state: NfcScreenState): Job? {
+        val registeredCode = state.registeredCode?.takeIf { state.registrationRemovable } ?: return null
+        return launch(id = "removeRegistration") {
+            registeredCodeUseCases.unregisterCode(type = registeredCode.type, identifier = registeredCode.identifier)
+        }
+    }
+
+    /**
+     * Maps this record to the registration of the tag it is written to.
+     *
+     * @receiver The record written to the tag.
+     * @param identifier The serial number of the tag.
+     * @return The registration, or `null` for a record that is not an instruction of this app.
+     */
+    private fun NfcRecord.toRegisteredCode(identifier: String): RegisteredCode? = when (this) {
+        is NfcRecord.Open -> RegisteredCode(identifier = identifier, instruction = RegisteredCode.Instruction.OPEN, entityType = entityType, entityUuid = entityUuid)
+        is NfcRecord.Upsert -> RegisteredCode(identifier = identifier, instruction = RegisteredCode.Instruction.CREATE, entityType = entityType, entityUuid = entityUuid)
+        is NfcRecord.Login -> RegisteredCode(identifier = identifier, instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.ACCOUNT, entityUuid = userUuid)
+        is NfcRecord.Raw -> null
     }
 
     /**
