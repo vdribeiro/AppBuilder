@@ -67,7 +67,7 @@ class RegisteredCodeTest: TestCase() {
         assertEquals(expected = registeredCode, actual = item.body<RegisteredCode>().unstamped())
     }
 
-    /** Verifies that writing a registered code requires the NFC write permission, or the account write permission when it logs in to an account, and rejects invalid bodies and values. */
+    /** Verifies that writing a registered code requires the NFC write permission, and the account write permission too when it logs in to an account, and rejects invalid bodies and values. */
     @Test
     fun upsertRegisteredCode() = runServerTest {
         installRouting()
@@ -89,6 +89,8 @@ class RegisteredCodeTest: TestCase() {
 
         val login = RegisteredCode(identifier = "04LOGIN", instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.ACCOUNT, entityUuid = FakeData.user.uuid)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = writer.post(request = request, body = login).status)
+        val accountWriter = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "registered_code_account_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE))).bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = accountWriter.post(request = request, body = login).status)
         val admin = createClient(token = adminBearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = admin.post(request = request, body = login).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = writer.post(request = request, body = login.copy(entityUuid = null)).status)

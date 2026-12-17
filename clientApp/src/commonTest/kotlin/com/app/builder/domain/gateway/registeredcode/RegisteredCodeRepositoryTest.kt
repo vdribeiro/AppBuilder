@@ -121,6 +121,12 @@ class RegisteredCodeRepositoryTest: TestCase() {
             .registeredCodeUseCases
         writer.registerCode(registeredCode = login)
         assertNull(actual = writer.observeRegisteredCode(type = RegisteredCode.Type.NFC, identifier = login.identifier).first())
+        val accountWriter = dependency.get()
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
+            .useCases
+            .registeredCodeUseCases
+        accountWriter.registerCode(registeredCode = login)
+        assertNull(actual = writer.observeRegisteredCode(type = RegisteredCode.Type.NFC, identifier = login.identifier).first())
         admin.registerCode(registeredCode = login)
         assertEquals(expected = login, actual = writer.observeRegisteredCode(type = RegisteredCode.Type.NFC, identifier = login.identifier).first())
     }

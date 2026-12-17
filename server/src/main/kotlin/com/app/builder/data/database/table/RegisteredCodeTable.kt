@@ -1,13 +1,11 @@
 package com.app.builder.data.database.table
 
-import com.app.builder.domain.RegisteredCode
-
 /** Table for storing registered codes. */
 object RegisteredCodeTable: SyncedTable(name = "registered_code") {
     /** The kind of code. */
     val type = text(name = "type")
     /** What tells the code apart from every other code of its type. */
-    val identifier = varchar(name = "identifier", length = RegisteredCode.MAX_IDENTIFIER_LENGTH)
+    val identifier = text(name = "identifier")
     /** What the instruction of the code does. */
     val instruction = text(name = "instruction")
     /** The type of entity the instruction acts on. */

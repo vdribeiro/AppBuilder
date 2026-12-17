@@ -35,14 +35,6 @@ data class RegisteredCode(
     val latitude: Double? = null,
     val longitude: Double? = null,
 ) {
-    /** Whether the values can be stored: an [identifier] that is not blank and no longer than [MAX_IDENTIFIER_LENGTH], and a [latitude] and a [longitude] that are both set or both `null` and within their ranges. */
-    val valid: Boolean
-        get() = identifier.isNotBlank() &&
-                identifier.length <= MAX_IDENTIFIER_LENGTH &&
-                (latitude == null) == (longitude == null) &&
-                (latitude == null || latitude in -90.0..90.0) &&
-                (longitude == null || longitude in -180.0..180.0)
-
     /** Whether the instruction logs in to an account: it opens one account. */
     val login: Boolean
         get() = instruction == Instruction.OPEN && entityType == EntityType.ACCOUNT && entityUuid != null
@@ -61,10 +53,5 @@ data class RegisteredCode(
         OPEN,
         /** Creates a new entity of an entity type. */
         CREATE
-    }
-
-    companion object {
-        /** The most characters an [identifier] can have. */
-        const val MAX_IDENTIFIER_LENGTH = 128
     }
 }

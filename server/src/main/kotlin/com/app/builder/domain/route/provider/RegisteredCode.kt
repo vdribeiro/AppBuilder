@@ -40,7 +40,7 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
 /**
  * Configures the registered code routing endpoints for the server.
  * This function sets up the HTTP routes for listing, fetching and writing registered codes.
- * Every active account reads the registered codes. Writing one takes the [Permission.WRITE] permission on [PermissionType.NFC], or on [PermissionType.ACCOUNT] for a registered code that logs in to an account.
+ * Every active account reads the registered codes. Writing one takes the [Permission.WRITE] permission on the type of permission of its kind of code, and on [PermissionType.ACCOUNT] for a registered code that logs in to an account.
  * It delegates the core registered code business logic to the provided [RegisteredCodeUseCases].
  *
  * @param permissionService The permission service.
@@ -112,12 +112,18 @@ fun Route.registeredCodeRoutes(
                         return@post
                     }
                 }
-                // A registered code that logs in to an account, before or after the change, is written by a user who can write accounts
-                val login = registeredCode.login || dbRegisteredCode?.login == true
-                val permissionType = if (login) PermissionType.ACCOUNT else PermissionType.NFC
-                if (!call.validatePermission(permissionService = permissionService, permissionType = permissionType, permission = Permission.WRITE)) return@post
+                // The user can write the registered code as it is stored and as it is received
+                val permissionTypes = registeredCode.writePermissionTypes + dbRegisteredCode?.writePermissionTypes.orEmpty()
+                for (permissionType in permissionTypes) {
+                    if (!call.validatePermission(permissionService = permissionService, permissionType = permissionType, permission = Permission.WRITE)) return@post
+                }
 
-                if (!registeredCode.valid) {
+                val identifierValid = registeredCode.identifier.isNotBlank() && registeredCode.identifier.length <= MAX_IDENTIFIER_LENGTH
+                val placeValid = when (val latitude = registeredCode.latitude) {
+                    null -> registeredCode.longitude == null
+                    else -> latitude in -90.0..90.0 && registeredCode.longitude?.let { it in -180.0..180.0 } == true
+                }
+                if (!identifierValid || !placeValid) {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid registered code parameters")
                     return@post
                 }
@@ -144,5 +150,17 @@ fun Route.registeredCodeRoutes(
         }
     }
 }
+
+/** The types of permission writing this registered code takes: the one of its kind of code, and [PermissionType.ACCOUNT] when it logs in to an account. */
+private val RegisteredCode.writePermissionTypes: Set<PermissionType>
+    get() = setOfNotNull(
+        when (type) {
+            RegisteredCode.Type.NFC -> PermissionType.NFC
+        },
+        PermissionType.ACCOUNT.takeIf { login }
+    )
+
+/** The most characters the identifier of a registered code can have. */
+private const val MAX_IDENTIFIER_LENGTH = 128
 
 private const val TAG = "RegisteredCodeRoute"

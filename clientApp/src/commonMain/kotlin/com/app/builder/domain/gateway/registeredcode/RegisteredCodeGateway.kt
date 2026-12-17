@@ -37,7 +37,7 @@ import database.AppDatabase
 /**
  * Gateway implementation for RegisteredCode Use Cases and Repository.
  * Every account reads the registered codes.
- * An account writes one with the [Permission.WRITE] permission on [PermissionType.NFC], or on [PermissionType.ACCOUNT] for a registered code that logs in to an account.
+ * An account writes one with the [Permission.WRITE] permission on the type of permission of its kind of code, and on [PermissionType.ACCOUNT] for a registered code that logs in to an account.
  *
  * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for registered code data.
@@ -68,7 +68,7 @@ class RegisteredCodeGateway(
             }
 
     override suspend fun registerCode(registeredCode: RegisteredCode) = withContext(context = Dispatcher.IO) {
-        if (!registeredCode.valid || registeredCode.deletedAt != null) return@withContext
+        if (registeredCode.identifier.isBlank() || registeredCode.deletedAt != null) return@withContext
         validateWrite(registeredCode = registeredCode)?.let { return@withContext }
 
         val now = now()
@@ -154,16 +154,20 @@ class RegisteredCodeGateway(
     }
 
     /**
-     * Checks that the account can write a registered code: with the [Permission.WRITE] permission on [PermissionType.ACCOUNT] when it logs in to an account, on [PermissionType.NFC] otherwise.
+     * Checks that the account can write a registered code: with the [Permission.WRITE] permission on the type of permission of its kind of code, and on [PermissionType.ACCOUNT] when it logs in to an account.
      *
      * @param registeredCode The registered code to write.
      * @return `null` when the account can write it, the failure otherwise.
      */
-    private fun validateWrite(registeredCode: RegisteredCode) = account.validatePermission(
-        tag = TAG,
-        permissionType = if (registeredCode.login) PermissionType.ACCOUNT else PermissionType.NFC,
-        permission = Permission.WRITE
-    )
+    private fun validateWrite(registeredCode: RegisteredCode): Throwable? {
+        val permissionTypes = setOfNotNull(
+            when (registeredCode.type) {
+                RegisteredCode.Type.NFC -> PermissionType.NFC
+            },
+            PermissionType.ACCOUNT.takeIf { registeredCode.login }
+        )
+        return permissionTypes.firstNotNullOfOrNull { account.validatePermission(tag = TAG, permissionType = it, permission = Permission.WRITE) }
+    }
 
     /**
      * Queues the delivery of a registered code to the server.
