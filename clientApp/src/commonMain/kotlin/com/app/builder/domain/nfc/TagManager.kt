@@ -130,6 +130,7 @@ class TagManager(
             EntityType.EQUIPMENT -> useCases.equipmentUseCases.upsertEquipment(equipment = Equipment(uuid = uuid, name = dateTime))
             EntityType.MATERIAL -> useCases.materialUseCases.upsertMaterial(material = Material(uuid = uuid, name = dateTime))
             EntityType.FILE,
+            EntityType.REGISTERED_CODE,
             EntityType.CLIENT_FLAG,
             EntityType.CLIENT_CONFIG,
             EntityType.SERVER_FLAG,

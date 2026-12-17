@@ -35,6 +35,8 @@ class SyncFile: StorageFile<Map<String, String>>(path = "sync") {
         DEVICE_LOCATIONS_LAST_SYNC_UTC,
         /** The delta sync watermark of the device locations of one user alone: the latest server receipt time received, less the sync overlap. */
         OWN_DEVICE_LOCATIONS_LAST_SYNC_UTC,
+        /** The delta sync watermark of registered codes: the latest server receipt time received, less the sync overlap. */
+        REGISTERED_CODES_LAST_SYNC_UTC,
         /** The delta sync watermark of tasks: the latest server receipt time received, less the sync overlap. */
         TASKS_LAST_SYNC_UTC,
         /** The delta sync watermark of buildings: the latest server receipt time received, less the sync overlap. */
