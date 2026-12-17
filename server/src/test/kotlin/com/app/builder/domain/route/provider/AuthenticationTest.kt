@@ -411,7 +411,7 @@ class AuthenticationTest: TestCase() {
         val authentication = login.body<Authentication>()
         assertEquals(expected = FakeData.user.uuid, actual = authentication.user.uuid)
 
-        val pinChange = PinChange(refreshToken = authentication.bearer.refreshToken, password = FakeData.credentials.password, pin = "123456")
+        val pinChange = PinChange(refreshToken = authentication.bearer.refreshToken, pin = "123456")
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Pin), body = "No PIN change").status)
         val invalidPin = client.post(request = HttpRequest(url = URL.Pin), body = pinChange.copy(pin = "12ab56"))
         assertEquals(expected = HttpStatusCode.BadRequest, actual = invalidPin.status)
@@ -441,7 +441,7 @@ class AuthenticationTest: TestCase() {
         allowTags()
         val client = createClient(token = null)
         val secret = createClient(token = adminBearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
-        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Pin), body = PinChange(refreshToken = bearerToken.refreshToken, password = FakeData.credentials.password, pin = "123456")).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Pin), body = PinChange(refreshToken = bearerToken.refreshToken, pin = "123456")).status)
         val tagLogin = TagLogin(userUuid = FakeData.user.uuid, secret = secret, pin = "000000")
 
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = tagLogin).status)

@@ -64,10 +64,9 @@ interface AuthenticationUseCases {
 
     /**
      * Sets or removes the PIN of the account the session of a submitted [pinChange] belongs to, and clears its wrong PINs.
-     * An account with [LoginMethod.PASSWORD] among its login methods proves the change with its password, which counts towards [ServerConfigs.maxPasswordAttempts] like the current password of [changePassword] does.
-     * Any other account proves it with its current PIN while it has one, which counts towards [ServerConfigs.maxPinAttempts] like the PIN of [loginWithTag] does.
+     * An account that has a PIN proves the change with it, which counts towards [ServerConfigs.maxPinAttempts] like the PIN of [loginWithTag] does. An account without a PIN sets its first one without proof.
      *
-     * @param pinChange The refresh token of the session, the password or the current PIN, and the new PIN, or `null` to remove it.
+     * @param pinChange The refresh token of the session, the current PIN, and the new PIN, or `null` to remove it.
      * @return [PinChangeOutcome.Success] with the UUID of the user the account belongs to, or the [PinChangeOutcome] telling why it wasn't changed. A PIN that isn't [TagLogin.PIN_LENGTH] digits, a PIN for an account without a tag, or its removal while the minimum tier of the account is [TagLoginTier.PIN], is refused.
      */
     suspend fun changePin(pinChange: PinChange): PinChangeOutcome

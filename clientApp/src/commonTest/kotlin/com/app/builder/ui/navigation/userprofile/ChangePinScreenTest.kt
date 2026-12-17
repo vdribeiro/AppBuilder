@@ -20,7 +20,6 @@ import com.app.builder.data.http.LOCKED_CURRENT_PIN
 import com.app.builder.data.http.REFUSED_PIN
 import com.app.builder.data.http.WRONG_CURRENT_PIN
 import com.app.builder.domain.Account
-import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.TagLoginTier
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.authentication.toAccountSchema
@@ -53,9 +52,9 @@ class ChangePinScreenTest: TestCase() {
         return authenticationUseCases
     }
 
-    /** Verifies that an account without a PIN is warned about it and can't remove one, that the PIN keeps digits only, that the submit button stays disabled until the password is filled, the PIN is complete and its confirmation matches, then submits on click and leaves the screen. */
+    /** Verifies that an account without a PIN is warned about it, is asked for no password or current PIN and can't remove one, that the PIN keeps digits only, that the submit button stays disabled until the PIN is complete and its confirmation matches, then submits on click and leaves the screen. */
     @Test
-    fun changePin() = runUITest {
+    fun setFirstPin() = runUITest {
         val authenticationUseCases = loggedIn()
         val store = store { ChangePinScreenStore(state = ChangePinScreenState(), router = router, authenticationUseCases = authenticationUseCases) }
 
@@ -63,10 +62,11 @@ class ChangePinScreenTest: TestCase() {
 
         waitUntil { store.state.userUuid == FakeData.adminUser.uuid }
         onNodeWithTag(testTag = "pin_status").assertTextEquals("change_pin_none")
+        onNodeWithTag(testTag = "password").assertDoesNotExist()
+        onNodeWithTag(testTag = "current_pin").assertDoesNotExist()
         onNodeWithTag(testTag = "remove_pin").assertDoesNotExist()
         onNodeWithTag(testTag = "change_pin").assertIsDisplayed().assertIsNotEnabled()
 
-        onNodeWithTag(testTag = "password").performTextInput(text = FakeData.adminCredentials.password)
         onNodeWithTag(testTag = "new_pin").performTextInput(text = "12a34")
         waitUntil { store.state.pin == "1234" }
         onNodeWithTag(testTag = "change_pin").assertIsNotEnabled()
@@ -83,7 +83,38 @@ class ChangePinScreenTest: TestCase() {
         assertNull(actual = store.state.message)
     }
 
-    /** Verifies that an account with a PIN says so and can remove it with the password alone, leaving the screen. */
+    /** Verifies that an account with a PIN proves the change with its current PIN, tells the attempts left after a wrong one and that it is locked after too many, and changes the PIN with the right one. */
+    @Test
+    fun changePinWithTheCurrentPin() = runUITest {
+        val authenticationUseCases = loggedIn(account = FakeData.adminAccount.copy(pinSetAt = now(), modifiedAt = now()))
+        val store = store { ChangePinScreenStore(state = ChangePinScreenState(), router = router, authenticationUseCases = authenticationUseCases) }
+
+        setUI { ChangePinScreen(store = store) }
+
+        waitUntil { store.state.pinSet }
+        onNodeWithTag(testTag = "pin_status").assertTextEquals("change_pin_set")
+        onNodeWithTag(testTag = "password").assertDoesNotExist()
+        onNodeWithTag(testTag = "current_pin").assertIsDisplayed()
+        onNodeWithTag(testTag = "new_pin").performTextInput(text = "123456")
+        onNodeWithTag(testTag = "confirm_pin").performTextInput(text = "123456")
+        onNodeWithTag(testTag = "change_pin").assertIsNotEnabled()
+
+        onNodeWithTag(testTag = "current_pin").performTextInput(text = WRONG_CURRENT_PIN)
+        onNodeWithTag(testTag = "change_pin").assertIsEnabled().performClick()
+        waitUntil(timeoutMillis = 10_000) { store.state.message == "login_pin_wrong" && store.state.messageArgs == persistentListOf("2") }
+        assertTrue(actual = store.state.currentPin.isEmpty())
+        assertFalse(actual = store.state.loading)
+
+        onNodeWithTag(testTag = "current_pin").performTextInput(text = LOCKED_CURRENT_PIN)
+        onNodeWithTag(testTag = "change_pin").performClick()
+        waitUntil(timeoutMillis = 10_000) { store.state.message == "change_pin_locked" }
+
+        onNodeWithTag(testTag = "current_pin").performTextInput(text = "654321")
+        onNodeWithTag(testTag = "change_pin").performClick()
+        waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
+    }
+
+    /** Verifies that an account with a PIN says so and can remove it with its current PIN alone, leaving the screen. */
     @Test
     fun removePin() = runUITest {
         val authenticationUseCases = loggedIn(account = FakeData.adminAccount.copy(pinSetAt = now(), modifiedAt = now()))
@@ -95,7 +126,7 @@ class ChangePinScreenTest: TestCase() {
         onNodeWithTag(testTag = "pin_status").assertTextEquals("change_pin_set")
         onNodeWithTag(testTag = "remove_pin").assertIsDisplayed().assertIsNotEnabled()
 
-        onNodeWithTag(testTag = "password").performTextInput(text = FakeData.adminCredentials.password)
+        onNodeWithTag(testTag = "current_pin").performTextInput(text = "123456")
         onNodeWithTag(testTag = "remove_pin").assertIsEnabled().performClick()
 
         waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
@@ -114,13 +145,13 @@ class ChangePinScreenTest: TestCase() {
         assertFalse(actual = store.state.removable)
         onNodeWithTag(testTag = "remove_pin").assertDoesNotExist()
 
-        store.send(action = ChangePinScreenAction.UpdatePassword(password = FakeData.adminCredentials.password))
+        store.send(action = ChangePinScreenAction.UpdateCurrentPin(pin = "123456"))
         store.send(action = ChangePinScreenAction.Remove)
         waitForIdle()
         assertEquals(expected = listOf(Screen.UserProfile, Screen.ChangePin), actual = router.backStack.toList())
     }
 
-    /** Verifies that a wrong password, a PIN the server refuses and a change without a connection each keep the screen open and show why, in a message that can be dismissed. */
+    /** Verifies that a PIN the server refuses and a change without a connection each keep the screen open and show why, in a message that can be dismissed. */
     @Test
     fun failedPinChange() = runUITest {
         val authenticationUseCases = loggedIn()
@@ -129,82 +160,28 @@ class ChangePinScreenTest: TestCase() {
         setUI { ChangePinScreen(store = store) }
 
         waitUntil { store.state.userUuid == FakeData.adminUser.uuid }
-        onNodeWithTag(testTag = "password").performTextInput(text = "wrong_password")
-        onNodeWithTag(testTag = "new_pin").performTextInput(text = "123456")
-        onNodeWithTag(testTag = "confirm_pin").performTextInput(text = "123456")
-        onNodeWithTag(testTag = "change_pin").performClick()
-        waitUntil(timeoutMillis = 10_000) { store.state.message == "password_wrong" && store.state.messageArgs == persistentListOf("2") }
-        assertFalse(actual = store.state.loading)
-
-        onNodeWithTag(testTag = "password").performTextReplacement(text = FakeData.adminCredentials.password)
-        onNodeWithTag(testTag = "new_pin").performTextReplacement(text = REFUSED_PIN)
-        onNodeWithTag(testTag = "confirm_pin").performTextReplacement(text = REFUSED_PIN)
+        onNodeWithTag(testTag = "new_pin").performTextInput(text = REFUSED_PIN)
+        onNodeWithTag(testTag = "confirm_pin").performTextInput(text = REFUSED_PIN)
         onNodeWithTag(testTag = "change_pin").performClick()
         waitUntil(timeoutMillis = 10_000) { store.state.message == "change_pin_invalid" && store.state.messageArgs == persistentListOf("6") }
+        assertFalse(actual = store.state.loading)
 
         ClientFlags.set { it.copy(http = false) }
         onNodeWithTag(testTag = "change_pin").performClick()
         waitUntil(timeoutMillis = 10_000) { store.state.message == "change_pin_failed" }
-        assertTrue(actual = store.state.password.isNotEmpty())
+        assertTrue(actual = store.state.pin.isNotEmpty())
         assertEquals(expected = listOf(Screen.UserProfile, Screen.ChangePin), actual = router.backStack.toList())
 
         store.send(action = ChangePinScreenAction.DismissMessage)
         assertNull(actual = store.state.message)
     }
 
-    /** Verifies that an account that can't log in with a password proves the change with its current PIN instead, tells the attempts left after a wrong one and that it is locked after too many, and changes the PIN with the right one. */
+    /** Verifies that the change PIN state and its actions print without any PIN. */
     @Test
-    fun tagOnlyAccountProvesWithTheCurrentPin() = runUITest {
-        val authenticationUseCases = loggedIn(account = FakeData.adminAccount.copy(loginMethods = setOf(LoginMethod.TAG), pinSetAt = now(), modifiedAt = now()))
-        val store = store { ChangePinScreenStore(state = ChangePinScreenState(), router = router, authenticationUseCases = authenticationUseCases) }
-
-        setUI { ChangePinScreen(store = store) }
-
-        waitUntil { store.state.pinSet && !store.state.passwordAllowed }
-        onNodeWithTag(testTag = "password").assertDoesNotExist()
-        onNodeWithTag(testTag = "current_pin").assertIsDisplayed()
-        onNodeWithTag(testTag = "new_pin").performTextInput(text = "123456")
-        onNodeWithTag(testTag = "confirm_pin").performTextInput(text = "123456")
-        onNodeWithTag(testTag = "change_pin").assertIsNotEnabled()
-
-        onNodeWithTag(testTag = "current_pin").performTextInput(text = WRONG_CURRENT_PIN)
-        onNodeWithTag(testTag = "change_pin").assertIsEnabled().performClick()
-        waitUntil(timeoutMillis = 10_000) { store.state.message == "login_pin_wrong" && store.state.messageArgs == persistentListOf("2") }
-        assertTrue(actual = store.state.currentPin.isEmpty())
-
-        onNodeWithTag(testTag = "current_pin").performTextInput(text = LOCKED_CURRENT_PIN)
-        onNodeWithTag(testTag = "change_pin").performClick()
-        waitUntil(timeoutMillis = 10_000) { store.state.message == "change_pin_locked" }
-
-        onNodeWithTag(testTag = "current_pin").performTextInput(text = "654321")
-        onNodeWithTag(testTag = "change_pin").performClick()
-        waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
-    }
-
-    /** Verifies that an account that can't log in with a password and has no PIN yet sets its first PIN without any proof. */
-    @Test
-    fun tagOnlyAccountSetsItsFirstPin() = runUITest {
-        val authenticationUseCases = loggedIn(account = FakeData.adminAccount.copy(loginMethods = setOf(LoginMethod.TAG), modifiedAt = now()))
-        val store = store { ChangePinScreenStore(state = ChangePinScreenState(), router = router, authenticationUseCases = authenticationUseCases) }
-
-        setUI { ChangePinScreen(store = store) }
-
-        waitUntil { store.state.userUuid == FakeData.adminUser.uuid && !store.state.passwordAllowed }
-        onNodeWithTag(testTag = "password").assertDoesNotExist()
-        onNodeWithTag(testTag = "current_pin").assertDoesNotExist()
-        onNodeWithTag(testTag = "new_pin").performTextInput(text = "123456")
-        onNodeWithTag(testTag = "confirm_pin").performTextInput(text = "123456")
-        onNodeWithTag(testTag = "change_pin").assertIsEnabled().performClick()
-        waitUntil(timeoutMillis = 10_000) { router.backStack.toList() == listOf(Screen.UserProfile) }
-    }
-
-    /** Verifies that the change PIN state and its actions print without the password or any PIN. */
-    @Test
-    fun toStringMasksThePasswordAndThePins() = runUnitTest {
+    fun toStringMasksThePins() = runUnitTest {
         val printed = listOf(
-            ChangePinScreenState(password = "secret_1", pin = "secret_2", confirmPin = "secret_3", currentPin = "secret_4").toString(),
-            ChangePinScreenAction.UpdateCurrentPin(pin = "secret_4").toString(),
-            ChangePinScreenAction.UpdatePassword(password = "secret_1").toString(),
+            ChangePinScreenState(currentPin = "secret_1", pin = "secret_2", confirmPin = "secret_3").toString(),
+            ChangePinScreenAction.UpdateCurrentPin(pin = "secret_1").toString(),
             ChangePinScreenAction.UpdatePin(pin = "secret_2").toString(),
             ChangePinScreenAction.UpdateConfirmPin(pin = "secret_3").toString(),
         )

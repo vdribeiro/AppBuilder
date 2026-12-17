@@ -570,7 +570,7 @@ class AuthenticationUseCasesTest: TestCase() {
         val secret = authenticationUseCases.createTag(userUuid = form.user.uuid).successData()
         val tagLogin = TagLogin(userUuid = form.user.uuid, secret = secret)
 
-        val pinChange = PinChange(refreshToken = session.bearer.refreshToken, password = form.password, pin = "123456")
+        val pinChange = PinChange(refreshToken = session.bearer.refreshToken, pin = "123456")
         assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = pinChange))
         assertEquals(expected = TagLoginOutcome.InvalidPin(failure = PinFailure.Required), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
         assertEquals(expected = TagLoginOutcome.InvalidPin(failure = PinFailure.WrongPin(remainingAttempts = 2)), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(pin = "000000")))
@@ -585,7 +585,7 @@ class AuthenticationUseCasesTest: TestCase() {
         assertIs<LoginOutcome.Success>(value = authenticationUseCases.login(credentials = form.credentials))
         assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(pin = "123456")))
 
-        val removal = pinChange.copy(pin = null)
+        val removal = pinChange.copy(currentPin = "123456", pin = null)
         assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = removal))
         assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
     }
@@ -598,7 +598,7 @@ class AuthenticationUseCasesTest: TestCase() {
         val form = tagForm(username = "tag_pin_removal_user")
         val session = seedUser(registrationForm = form)
         authenticationUseCases.createTag(userUuid = form.user.uuid).successData()
-        assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = PinChange(refreshToken = session.bearer.refreshToken, password = form.password, pin = "123456")))
+        assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = PinChange(refreshToken = session.bearer.refreshToken, pin = "123456")))
 
         val replaced = authenticationUseCases.createTag(userUuid = form.user.uuid).successData()
         assertEquals(expected = TagLoginOutcome.InvalidPin(failure = PinFailure.Required), actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = form.user.uuid, secret = replaced)))
@@ -622,20 +622,20 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = TagLoginTier.PIN, actual = useCases.accountUseCases.getAccount(userUuid = form.user.uuid).successData().minTagLoginTier)
 
         assertEquals(expected = TagLoginOutcome.InvalidPin(failure = PinFailure.NotSet), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
-        val pinChange = PinChange(refreshToken = session.bearer.refreshToken, password = form.password, pin = "654321")
+        val pinChange = PinChange(refreshToken = session.bearer.refreshToken, pin = "654321")
         assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = pinChange))
         assertEquals(expected = PinChangeOutcome.InvalidPin(failure = PinFailure.RequiredByTier), actual = authenticationUseCases.changePin(pinChange = pinChange.copy(pin = null)))
         assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(pin = "654321")))
     }
 
-    /** Verifies that changing the PIN refuses a PIN for an account without a tag, a PIN that isn't six digits, a wrong password with the attempts left, an invalid refresh token and a disabled account, and masks its values. */
+    /** Verifies that changing the PIN refuses a PIN for an account without a tag, a PIN that isn't six digits, a change of a set PIN without its current PIN or with a wrong one, with the attempts left, an invalid refresh token and a disabled account, and masks its values. */
     @Test
     fun changePinFailures() = runServerTest {
         val useCases = dependency.get().useCases
         val authenticationUseCases = useCases.authenticationUseCases
         val form = tagForm(username = "pin_failures_user")
         val session = seedUser(registrationForm = form)
-        val pinChange = PinChange(refreshToken = session.bearer.refreshToken, password = form.password, pin = "123456")
+        val pinChange = PinChange(refreshToken = session.bearer.refreshToken, pin = "123456")
 
         assertEquals(expected = PinChangeOutcome.InvalidPin(failure = PinFailure.NoTag), actual = authenticationUseCases.changePin(pinChange = pinChange))
         assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = pinChange.copy(pin = null)))
@@ -644,12 +644,14 @@ class AuthenticationUseCasesTest: TestCase() {
         listOf("12345", "1234567", "12345a", "").forEach {
             assertEquals(expected = PinChangeOutcome.InvalidPin(failure = PinFailure.Invalid), actual = authenticationUseCases.changePin(pinChange = pinChange.copy(pin = it)))
         }
+        assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = pinChange))
+        assertEquals(expected = PinChangeOutcome.InvalidPin(failure = PinFailure.Required), actual = authenticationUseCases.changePin(pinChange = pinChange.copy(pin = "654321")))
         assertEquals(
-            expected = PinChangeOutcome.InvalidPassword(failure = PasswordFailure.WrongPassword(remainingAttempts = ServerConfigs.value.maxPasswordAttempts - 1)),
-            actual = authenticationUseCases.changePin(pinChange = pinChange.copy(password = "wrong_password"))
+            expected = PinChangeOutcome.InvalidPin(failure = PinFailure.WrongPin(remainingAttempts = ServerConfigs.value.maxPinAttempts - 1)),
+            actual = authenticationUseCases.changePin(pinChange = pinChange.copy(currentPin = "000000", pin = "654321"))
         )
         assertEquals(expected = PinChangeOutcome.Rejected, actual = authenticationUseCases.changePin(pinChange = pinChange.copy(refreshToken = "invalid_refresh_token")))
-        assertFalse(actual = pinChange.toString().let { it.contains(other = form.password) || it.contains(other = "123456") || it.contains(other = session.bearer.refreshToken) })
+        assertFalse(actual = pinChange.copy(currentPin = "000000").toString().let { it.contains(other = "000000") || it.contains(other = "123456") || it.contains(other = session.bearer.refreshToken) })
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = form.account.copy(deletedAt = now(), modifiedAt = now())))
         assertEquals(expected = PinChangeOutcome.Rejected, actual = authenticationUseCases.changePin(pinChange = pinChange))
@@ -663,7 +665,7 @@ class AuthenticationUseCasesTest: TestCase() {
         val form = tagForm(username = "tag_refusals_user")
         val session = seedUser(registrationForm = form)
         val secret = authenticationUseCases.createTag(userUuid = form.user.uuid).successData()
-        authenticationUseCases.changePin(pinChange = PinChange(refreshToken = session.bearer.refreshToken, password = form.password, pin = "123456"))
+        authenticationUseCases.changePin(pinChange = PinChange(refreshToken = session.bearer.refreshToken, pin = "123456"))
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = form.account.copy(deletedAt = now(), modifiedAt = now())))
         assertEquals(expected = TagLoginOutcome.Disabled, actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = form.user.uuid, secret = secret, pin = "123456")))
@@ -693,7 +695,7 @@ class AuthenticationUseCasesTest: TestCase() {
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = form.account.copy(modifiedAt = now())))
         val secret = authenticationUseCases.createTag(userUuid = form.user.uuid).successData()
-        assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = PinChange(refreshToken = session.bearer.refreshToken, password = form.password, pin = "123456")))
+        assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = PinChange(refreshToken = session.bearer.refreshToken, pin = "123456")))
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = passwordOnly.copy(modifiedAt = now())))
         val account = useCases.accountUseCases.getAccount(userUuid = form.user.uuid).successData()
@@ -706,7 +708,7 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = RegisterOutcome.Invalid, actual = authenticationUseCases.register(registrationForm = empty))
     }
 
-    /** Verifies that an account that can only log in with a tag is refused the password login and the password reset, sets its first PIN without proof, and then changes it with its current PIN only, whose wrong tries count and lock like in a tag login. */
+    /** Verifies that an account that can only log in with a tag is refused the password login and the password reset, sets its first PIN without proof, and then changes it with its current PIN, whose wrong tries count and lock like in a tag login. */
     @Test
     fun tagOnlyAccount() = runServerTest {
         ServerConfigs.set { it.copy(maxPinAttempts = 3) }
@@ -725,7 +727,6 @@ class AuthenticationUseCasesTest: TestCase() {
         val pinChange = PinChange(refreshToken = session.bearer.refreshToken, pin = "123456")
         assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = pinChange))
         assertEquals(expected = PinChangeOutcome.InvalidPin(failure = PinFailure.Required), actual = authenticationUseCases.changePin(pinChange = pinChange.copy(pin = "654321")))
-        assertEquals(expected = PinChangeOutcome.InvalidPin(failure = PinFailure.Required), actual = authenticationUseCases.changePin(pinChange = pinChange.copy(password = form.password, pin = "654321")))
         assertEquals(expected = PinChangeOutcome.InvalidPin(failure = PinFailure.WrongPin(remainingAttempts = 2)), actual = authenticationUseCases.changePin(pinChange = pinChange.copy(currentPin = "000000", pin = "654321")))
         assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = pinChange.copy(currentPin = "123456", pin = "654321")))
         assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = form.user.uuid, secret = secret, pin = "654321")))
@@ -751,7 +752,7 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = PinResetOutcome.NoTag, actual = authenticationUseCases.resetPin(userUuid = form.user.uuid))
 
         val secret = authenticationUseCases.createTag(userUuid = form.user.uuid).successData()
-        assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = PinChange(refreshToken = session.bearer.refreshToken, password = form.password, pin = "123456")))
+        assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = PinChange(refreshToken = session.bearer.refreshToken, pin = "123456")))
         val tagLogin = TagLogin(userUuid = form.user.uuid, secret = secret)
         assertEquals(expected = TagLoginOutcome.Locked, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(pin = "000000")))
 

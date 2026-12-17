@@ -105,7 +105,7 @@ fun AccountScreen(
                 modifier = Modifier
                     .testTag(tag = "account_reset_password")
                     .fillMaxWidth()
-                    .padding(all = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 text = getTranslation(key = "account_reset_password"),
                 loading = state.resettingPassword,
                 onClick = { store.send(action = AccountScreenAction.OpenResetPasswordDialog) }
@@ -114,7 +114,7 @@ fun AccountScreen(
                 modifier = Modifier
                     .testTag(tag = "account_reset_pin")
                     .fillMaxWidth()
-                    .padding(all = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 text = getTranslation(key = "account_reset_pin"),
                 loading = state.resettingPin,
                 onClick = { store.send(action = AccountScreenAction.OpenResetPinDialog) }
@@ -123,7 +123,7 @@ fun AccountScreen(
                 modifier = Modifier
                     .testTag(tag = "account_remove_tag")
                     .fillMaxWidth()
-                    .padding(all = 16.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
                 text = getTranslation(key = "account_remove_tag"),
                 loading = state.removingTag,
                 onClick = { store.send(action = AccountScreenAction.OpenRemoveTagDialog) }

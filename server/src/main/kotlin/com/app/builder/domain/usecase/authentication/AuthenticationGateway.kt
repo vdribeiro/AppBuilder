@@ -302,26 +302,13 @@ class AuthenticationGateway(
         if (pin != null && account[UserAccountTable.tagHash] == null) return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.NoTag)
         if (pin == null && account[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() != TagLoginTier.TAG) return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.RequiredByTier)
 
-        val storedPinHash = account[UserAccountTable.pinHash]
-        when {
-            LoginMethod.PASSWORD in decode<Set<LoginMethod>>(value = account[UserAccountTable.loginMethods]).orEmpty() -> {
-                val password = pinChange.password ?: return@withContext PinChangeOutcome.Rejected
-                when (val check = checkPassword(session = session, account = account, password = password)) {
-                    PasswordCheck.Verified -> Unit
-                    is PasswordCheck.Wrong -> return@withContext PinChangeOutcome.InvalidPassword(failure = PasswordFailure.WrongPassword(remainingAttempts = check.remainingAttempts))
-                    PasswordCheck.Ended -> return@withContext PinChangeOutcome.Rejected
-                    PasswordCheck.Error -> return@withContext PinChangeOutcome.Error
-                }
-            }
-
-            storedPinHash != null -> {
-                val currentPin = pinChange.currentPin ?: return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.Required)
-                when (val check = checkPin(account = account, pin = currentPin)) {
-                    PinCheck.Verified -> Unit
-                    is PinCheck.Wrong -> return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.WrongPin(remainingAttempts = check.remainingAttempts))
-                    PinCheck.Locked -> return@withContext PinChangeOutcome.Locked
-                    PinCheck.Error -> return@withContext PinChangeOutcome.Error
-                }
+        if (account[UserAccountTable.pinHash] != null) {
+            val currentPin = pinChange.currentPin ?: return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.Required)
+            when (val check = checkPin(account = account, pin = currentPin)) {
+                PinCheck.Verified -> Unit
+                is PinCheck.Wrong -> return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.WrongPin(remainingAttempts = check.remainingAttempts))
+                PinCheck.Locked -> return@withContext PinChangeOutcome.Locked
+                PinCheck.Error -> return@withContext PinChangeOutcome.Error
             }
         }
         val pinHash = pin?.let { hashPassword(password = it) ?: return@withContext PinChangeOutcome.Error }
@@ -332,9 +319,6 @@ class AuthenticationGateway(
                 it[UserAccountTable.pinSetAt] = pinHash?.let { now }
                 it[UserAccountTable.pinAttempts] = 0
                 it[UserAccountTable.receivedAt] = now
-            }
-            UserSessionTable.update(where = { UserSessionTable.uuid eq session[UserSessionTable.uuid] }) {
-                it[UserSessionTable.passwordAttempts] = 0
             }
             PinChangeOutcome.Success(userUuid = userUuid)
         }.onFailure {

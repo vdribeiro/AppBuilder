@@ -158,17 +158,13 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
 
                 URL.Pin.path -> {
                     val pinChange = request.decodeBody<PinChange>() ?: return@TestEngine badRequest(request = request)
-                    val authentication = mockServer.logins.entries.firstOrNull { [credentials, authentication] ->
-                        authentication.bearer.refreshToken == pinChange.refreshToken && (pinChange.password == null || credentials.password == pinChange.password)
-                    }?.value
+                    val authentication = mockServer.logins.values.firstOrNull { it.bearer.refreshToken == pinChange.refreshToken }
                     when {
+                        authentication == null || pinChange.currentPin == ENDED_SESSION_CURRENT_PIN -> respondMock(status = HttpStatusCode.Unauthorized)
                         pinChange.currentPin == WRONG_CURRENT_PIN -> pinRefused(failure = PinFailure.WrongPin(remainingAttempts = 2))
                         pinChange.currentPin == LOCKED_CURRENT_PIN -> respondMock(status = HttpStatusCode.TooManyRequests)
-                        pinChange.password == WRONG_PASSWORD -> passwordRefused(failure = PasswordFailure.WrongPassword(remainingAttempts = 2))
-                        pinChange.password == LAST_WRONG_PASSWORD -> respondMock(status = HttpStatusCode.Unauthorized)
                         pinChange.pin == REFUSED_PIN -> pinRefused(failure = PinFailure.Invalid)
-                        pinChange.pin == null && pinChange.password == PIN_TIER_PASSWORD -> pinRefused(failure = PinFailure.RequiredByTier)
-                        authentication == null -> badRequest(request = request)
+                        pinChange.pin == null && pinChange.currentPin == TIER_CURRENT_PIN -> pinRefused(failure = PinFailure.RequiredByTier)
                         else -> respondMock(content = encode(value = authentication.user.uuid.toString()))
                     }
                 }
@@ -370,8 +366,11 @@ internal const val TAG_ONLY_USERNAME = "tag_only_user"
 /** A PIN the mock server refuses as invalid. */
 internal const val REFUSED_PIN = "999999"
 
-/** A password the mock server answers the removal of a PIN with by refusing it as required by the minimum tier of the account. */
-internal const val PIN_TIER_PASSWORD = "pin_tier_password"
+/** A current PIN the mock server answers the removal of a PIN with by refusing it as required by the minimum tier of the account. */
+internal const val TIER_CURRENT_PIN = "333333"
+
+/** A current PIN the mock server answers by ending the session. */
+internal const val ENDED_SESSION_CURRENT_PIN = "222222"
 
 /** A tag secret the mock server answers as locked after too many wrong PINs. */
 internal const val LOCKED_TAG_SECRET = "locked_tag_secret"

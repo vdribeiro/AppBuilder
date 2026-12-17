@@ -56,9 +56,7 @@ fun ChangePinScreen(store: Store<ChangePinScreenState, ChangePinScreenAction>) {
             ),
             loading = state.loading,
             pinSet = state.pinSet,
-            password = state.password.takeIf { state.passwordAllowed },
-            onPasswordValueChange = { store.send(action = ChangePinScreenAction.UpdatePassword(password = it)) },
-            currentPin = state.currentPin.takeIf { !state.passwordAllowed && state.pinSet },
+            currentPin = state.currentPin.takeIf { state.pinSet },
             onCurrentPinValueChange = { store.send(action = ChangePinScreenAction.UpdateCurrentPin(pin = it)) },
             pin = state.pin,
             onPinValueChange = { store.send(action = ChangePinScreenAction.UpdatePin(pin = it)) },
@@ -80,7 +78,7 @@ private fun ChangePinScreenPreview() = Preview {
         translations = mapOf(
             "change_pin_title" to "Tag PIN",
             "change_pin_set" to "Your tag asks for this PIN when you log in with it.",
-            "change_pin_password" to "Password",
+            "change_pin_current" to "Current PIN",
             "change_pin_new" to "New PIN",
             "change_pin_confirm" to "Confirm PIN",
             "change_pin_submit" to "Submit",
@@ -93,7 +91,7 @@ private fun ChangePinScreenPreview() = Preview {
             initialState = ChangePinScreenState(
                 pinSet = true,
                 removable = true,
-                password = "password123",
+                currentPin = "654321",
                 pin = "123456",
                 confirmPin = "123456",
                 message = "change_pin_failed"

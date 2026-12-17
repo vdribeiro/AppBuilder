@@ -1,19 +1,11 @@
 package com.app.builder.domain.gateway.authentication
 
-import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.PinFailure
 
 /** The result of a request that sets or removes the PIN of an account. */
 sealed interface PinResult {
     /** The PIN was set or removed. */
     data object Success: PinResult
-
-    /**
-     * The server refused the password of the account.
-     *
-     * @property failure Why it refused it.
-     */
-    data class PasswordRefused(val failure: PasswordFailure): PinResult
 
     /**
      * The server refused the current PIN, the new PIN, or its removal.

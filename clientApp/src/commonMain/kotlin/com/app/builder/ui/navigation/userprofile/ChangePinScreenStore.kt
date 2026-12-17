@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.PinFailure
 import com.app.builder.domain.TagLogin
 import com.app.builder.domain.TagLoginTier
@@ -16,7 +15,8 @@ import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the Change PIN Screen, observing the current user's account and handling the password and PIN updates, the PIN change submission and the PIN removal.
+ * Store backing the Change PIN Screen, observing the current user's account and handling the PIN updates, the PIN change submission and the PIN removal.
+ * The change is proven with the current PIN of an account that has one, and with nothing for an account without a PIN.
  *
  * @param state Initial Change PIN Screen state.
  * @property router The router used for navigation.
@@ -34,7 +34,6 @@ class ChangePinScreenStore(
     override fun reducer(state: ChangePinScreenState, action: ChangePinScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is ChangePinScreenAction.UpdatePassword -> updateState { it.copy(password = action.password) }
             is ChangePinScreenAction.UpdateCurrentPin -> updateState { it.copy(currentPin = action.pin.toPin()) }
             is ChangePinScreenAction.UpdatePin -> updateState { it.copy(pin = action.pin.toPin()) }
             is ChangePinScreenAction.UpdateConfirmPin -> updateState { it.copy(confirmPin = action.pin.toPin()) }
@@ -57,7 +56,6 @@ class ChangePinScreenStore(
             updateState {
                 it.copy(
                     userUuid = account?.userUuid,
-                    passwordAllowed = account == null || LoginMethod.PASSWORD in account.loginMethods,
                     pinSet = pinSet,
                     removable = pinSet && account.minTagLoginTier == TagLoginTier.TAG
                 )
@@ -68,7 +66,7 @@ class ChangePinScreenStore(
     }
 
     /**
-     * Sets or removes the PIN of the current user when the change is proven, with the password or the current PIN, then leaves the screen.
+     * Sets or removes the PIN of the current user when the change is proven, with the current PIN while the account has one, then leaves the screen.
      * The screen stays open with a message telling why when the change fails.
      *
      * @param state Change PIN Screen state at the time the change was requested.
@@ -83,8 +81,7 @@ class ChangePinScreenStore(
         updateState { it.copy(loading = true, message = null, messageArgs = persistentListOf()) }
         val result = authenticationUseCases.changePin(
             userUuid = userUuid,
-            password = state.password.takeIf { state.passwordAllowed },
-            currentPin = state.currentPin.takeIf { !state.passwordAllowed && state.pinSet },
+            currentPin = state.currentPin.takeIf { state.pinSet },
             pin = pin
         )
         when (result) {
@@ -121,7 +118,6 @@ private fun PinResult.toMessage(): Pair<String, ImmutableList<String>> = when (t
     PinResult.Success, PinResult.Failed -> "change_pin_failed" to persistentListOf()
     PinResult.Locked -> "change_pin_locked" to persistentListOf()
     PinResult.SessionEnded -> PasswordResult.SessionEnded.toMessage(fallback = "change_pin_failed")
-    is PinResult.PasswordRefused -> PasswordResult.Refused(failure = failure).toMessage(fallback = "change_pin_failed")
     is PinResult.PinRefused -> when (val failure = failure) {
         PinFailure.RequiredByTier -> "change_pin_required" to persistentListOf()
         PinFailure.NoTag -> "change_pin_no_tag" to persistentListOf()

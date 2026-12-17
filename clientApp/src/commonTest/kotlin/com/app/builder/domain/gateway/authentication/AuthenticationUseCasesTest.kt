@@ -24,15 +24,16 @@ import com.app.builder.core.security.deriveKey
 import com.app.builder.core.security.encrypt
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.SessionSchema
+import com.app.builder.data.http.ENDED_SESSION_CURRENT_PIN
 import com.app.builder.data.http.LOCKED_CURRENT_PIN
 import com.app.builder.data.http.LOCKED_TAG_SECRET
 import com.app.builder.data.http.PIN_TAG_SECRET
-import com.app.builder.data.http.PIN_TIER_PASSWORD
 import com.app.builder.data.http.REFUSED_PIN
 import com.app.builder.data.http.TAG_ONLY_USERNAME
 import com.app.builder.data.http.TAG_PIN
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
+import com.app.builder.data.http.TIER_CURRENT_PIN
 import com.app.builder.data.http.WRONG_CURRENT_PIN
 import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.PasswordFailure
@@ -485,36 +486,32 @@ class AuthenticationUseCasesTest: TestCase() {
         assertNull(actual = session?.tagPinVerifier)
     }
 
-    /** Verifies that changing the PIN deletes the tag verifiers stored on the device and requests a sync of the account, that it is also proven with the current PIN alone, and that a wrong password, a wrong or locked current PIN, a refused PIN, a refused removal, an ended session and a change without a connection or a session each tell why. */
+    /** Verifies that changing the PIN deletes the tag verifiers stored on the device and requests a sync of the account, and that a wrong or locked current PIN, a refused PIN, a refused removal, an ended session and a change without a connection or a session each tell why. */
     @Test
     fun changePin() = runUnitTest {
         val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
         val userUuid = FakeData.adminUser.uuid
-        val password = FakeData.adminCredentials.password
-        assertEquals(expected = PinResult.Failed, actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, currentPin = null, pin = TAG_PIN))
+        assertEquals(expected = PinResult.Failed, actual = authenticationUseCases.changePin(userUuid = userUuid, currentPin = null, pin = TAG_PIN))
 
         assertIs<LoginResult.Success>(value = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = userUuid, secret = TAG_SECRET)))
         awaitSession(userUuid = userUuid) { it.tagVerifier != null }
 
-        assertEquals(expected = PinResult.PasswordRefused(failure = PasswordFailure.WrongPassword(remainingAttempts = 2)), actual = authenticationUseCases.changePin(userUuid = userUuid, password = "wrong_password", currentPin = null, pin = TAG_PIN))
-        assertEquals(expected = PinResult.PinRefused(failure = PinFailure.Invalid), actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, currentPin = null, pin = REFUSED_PIN))
-        assertEquals(expected = PinResult.PinRefused(failure = PinFailure.RequiredByTier), actual = authenticationUseCases.changePin(userUuid = userUuid, password = PIN_TIER_PASSWORD, currentPin = null, pin = null))
+        assertEquals(expected = PinResult.PinRefused(failure = PinFailure.WrongPin(remainingAttempts = 2)), actual = authenticationUseCases.changePin(userUuid = userUuid, currentPin = WRONG_CURRENT_PIN, pin = TAG_PIN))
+        assertEquals(expected = PinResult.Locked, actual = authenticationUseCases.changePin(userUuid = userUuid, currentPin = LOCKED_CURRENT_PIN, pin = TAG_PIN))
+        assertEquals(expected = PinResult.PinRefused(failure = PinFailure.Invalid), actual = authenticationUseCases.changePin(userUuid = userUuid, currentPin = null, pin = REFUSED_PIN))
+        assertEquals(expected = PinResult.PinRefused(failure = PinFailure.RequiredByTier), actual = authenticationUseCases.changePin(userUuid = userUuid, currentPin = TIER_CURRENT_PIN, pin = null))
         assertNotNull(actual = awaitSession(userUuid = userUuid) { true }.tagVerifier)
 
-        assertEquals(expected = PinResult.Success, actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, currentPin = null, pin = TAG_PIN))
+        assertEquals(expected = PinResult.Success, actual = authenticationUseCases.changePin(userUuid = userUuid, currentPin = null, pin = TAG_PIN))
         assertNull(actual = awaitSession(userUuid = userUuid) { true }.tagVerifier)
         assertTrue(actual = queuedJobs().any { it.type == Job.Type.GET && it.entityUuid == userUuid })
-        assertEquals(expected = PinResult.Success, actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, currentPin = null, pin = null))
+        assertEquals(expected = PinResult.Success, actual = authenticationUseCases.changePin(userUuid = userUuid, currentPin = TAG_PIN, pin = null))
 
-        assertEquals(expected = PinResult.PinRefused(failure = PinFailure.WrongPin(remainingAttempts = 2)), actual = authenticationUseCases.changePin(userUuid = userUuid, password = null, currentPin = WRONG_CURRENT_PIN, pin = TAG_PIN))
-        assertEquals(expected = PinResult.Locked, actual = authenticationUseCases.changePin(userUuid = userUuid, password = null, currentPin = LOCKED_CURRENT_PIN, pin = TAG_PIN))
-        assertEquals(expected = PinResult.Success, actual = authenticationUseCases.changePin(userUuid = userUuid, password = null, currentPin = TAG_PIN, pin = TAG_PIN))
-
-        assertEquals(expected = PinResult.SessionEnded, actual = authenticationUseCases.changePin(userUuid = userUuid, password = "last_wrong_password", currentPin = null, pin = TAG_PIN))
+        assertEquals(expected = PinResult.SessionEnded, actual = authenticationUseCases.changePin(userUuid = userUuid, currentPin = ENDED_SESSION_CURRENT_PIN, pin = TAG_PIN))
         assertTrue(actual = authenticationUseCases.observeSessionExpired().first())
 
         ClientFlags.set { it.copy(http = false) }
-        assertEquals(expected = PinResult.Failed, actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, currentPin = null, pin = TAG_PIN))
+        assertEquals(expected = PinResult.Failed, actual = authenticationUseCases.changePin(userUuid = userUuid, currentPin = null, pin = TAG_PIN))
     }
 
     /** Verifies that a password login the server refuses as not allowed says so, and that a tag is only logged in offline while the stored account can log in with a tag. */

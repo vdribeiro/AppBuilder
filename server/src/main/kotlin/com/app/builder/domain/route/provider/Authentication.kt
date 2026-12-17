@@ -323,7 +323,6 @@ fun Route.authenticationRoutes(
             is PinChangeOutcome.Success -> outcome.userUuid
             PinChangeOutcome.Rejected -> return@post call.respondFailure(status = HttpStatusCode.Unauthorized, message = "Invalid or expired refresh token")
             PinChangeOutcome.Locked -> return@post call.respondFailure(status = HttpStatusCode.TooManyRequests, message = "Too many wrong PINs")
-            is PinChangeOutcome.InvalidPassword -> return@post call.respondFailure(status = HttpStatusCode.BadRequest, message = outcome.failure)
             is PinChangeOutcome.InvalidPin -> return@post call.respondFailure(status = HttpStatusCode.BadRequest, message = outcome.failure)
             PinChangeOutcome.Error -> return@post call.respondFailure(status = HttpStatusCode.InternalServerError, message = "Unable to change PIN")
         }

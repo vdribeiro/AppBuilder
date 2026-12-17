@@ -288,7 +288,7 @@ class AuthenticationGateway(
         PasswordResult.Success(data = Unit)
     }
 
-    override suspend fun changePin(userUuid: Uuid, password: String?, currentPin: String?, pin: String?): PinResult = withContext(context = Dispatcher.IO) {
+    override suspend fun changePin(userUuid: Uuid, currentPin: String?, pin: String?): PinResult = withContext(context = Dispatcher.IO) {
         val session = database.safeTransaction {
             sessionDao.getSession(userUuid = userUuid).awaitAsOneOrNull()
         }.getOrElse {
@@ -305,16 +305,14 @@ class AuthenticationGateway(
 
         when (val result = httpClient.post<PinChange, String>(
             request = HttpRequest(url = URL.Pin),
-            body = PinChange(refreshToken = refreshToken, password = password, currentPin = currentPin, pin = pin)
+            body = PinChange(refreshToken = refreshToken, currentPin = currentPin, pin = pin)
         )) {
             is HttpResult.Error -> {
                 Telemetry.error(tag = TAG, message = "Unable to change PIN", throwable = result.error)
                 return@withContext when (val error = result.error) {
                     is UnauthorizedException -> PinResult.SessionEnded.also { expireSession(userUuid = userUuid) }
                     is UnsuccessfulStatusException if error.status == HttpStatusCode.BadRequest ->
-                        decode<PasswordFailure>(value = error.body)?.let { PinResult.PasswordRefused(failure = it) }
-                            ?: decode<PinFailure>(value = error.body)?.let { PinResult.PinRefused(failure = it) }
-                            ?: PinResult.Failed
+                        decode<PinFailure>(value = error.body)?.let { PinResult.PinRefused(failure = it) } ?: PinResult.Failed
 
                     is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> PinResult.Locked
                     else -> PinResult.Failed

@@ -166,17 +166,17 @@ private fun ChangePasswordPreview() {
     )
 }
 
-/** Shows a change PIN form whose password and PINs follow what is typed, of an account with a PIN that can be removed. */
+/** Shows a change PIN form whose PINs follow what is typed, of an account with a PIN that can be removed. */
 @Composable
 private fun ChangePinPreview() {
-    var password by remember { mutableStateOf(value = "") }
+    var currentPin by remember { mutableStateOf(value = "") }
     var pin by remember { mutableStateOf(value = "") }
     var confirmPin by remember { mutableStateOf(value = "") }
     ChangePin(
         loading = false,
         pinSet = true,
-        password = password,
-        onPasswordValueChange = { password = it },
+        currentPin = currentPin,
+        onCurrentPinValueChange = { currentPin = it },
         pin = pin,
         onPinValueChange = { pin = it },
         confirmPin = confirmPin,

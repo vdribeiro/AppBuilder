@@ -24,15 +24,13 @@ import com.app.builder.ui.getTranslation
 
 /**
  * A change PIN form of PINs that can be shown, below a text telling whether the account has a PIN.
- * The change is proven with the password of the account, or with its current PIN when [currentPin] is given, or with nothing when [password] is `null` too.
+ * The change is proven with the current PIN of the account when [currentPin] is given, and with nothing otherwise.
  * The submit button is enabled once the proof is filled, the PIN has [pinLength] digits and its confirmation matches it.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param loading Whether the PIN change is currently loading.
  * @param pinSet Whether the account has a PIN, which changes the text above the form.
- * @param password The password of the account, or `null` to hide it.
- * @param onPasswordValueChange Callback invoked with the edited password when the user makes a change.
- * @param currentPin The current PIN of the account, or `null` to hide it.
+ * @param currentPin The current PIN of the account, or `null` to hide it, for an account without a PIN.
  * @param onCurrentPinValueChange Callback invoked with the edited current PIN when the user makes a change.
  * @param pin The new PIN.
  * @param onPinValueChange Callback invoked with the edited PIN when the user makes a change.
@@ -47,8 +45,6 @@ fun ChangePin(
     modifier: Modifier = Modifier,
     loading: Boolean = false,
     pinSet: Boolean = false,
-    password: String? = "",
-    onPasswordValueChange: (String) -> Unit = {},
     currentPin: String? = null,
     onCurrentPinValueChange: (String) -> Unit = {},
     pin: String = "",
@@ -59,7 +55,7 @@ fun ChangePin(
     onSubmit: () -> Unit = {},
     onRemove: (() -> Unit)? = null,
 ) {
-    val proven = password?.isNotBlank() != false && currentPin?.let { it.length == pinLength } != false
+    val proven = currentPin?.let { it.length == pinLength } != false
 
     Column(
         modifier = modifier,
@@ -72,16 +68,6 @@ fun ChangePin(
                 .padding(horizontal = 16.dp),
             text = getTranslation(key = if (pinSet) "change_pin_set" else "change_pin_none"),
             style = LocalTypography.current.bodyMedium
-        )
-
-        if (password != null) TextField(
-            modifier = Modifier.testTag(tag = "password"),
-            value = password,
-            editing = true,
-            keyboardType = KeyboardType.Password,
-            onValueChange = onPasswordValueChange,
-            label = "change_pin_password",
-            enabled = !loading,
         )
 
         if (currentPin != null) TextField(
@@ -144,7 +130,7 @@ private fun ChangePinPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
             "change_pin_set" to "Your tag asks for this PIN when you log in with it.",
-            "change_pin_password" to "Password",
+            "change_pin_current" to "Current PIN",
             "change_pin_new" to "New PIN",
             "change_pin_confirm" to "Confirm PIN",
             "change_pin_submit" to "Submit",
@@ -153,7 +139,7 @@ private fun ChangePinPreview() = Preview {
     )
     ChangePin(
         pinSet = true,
-        password = "password123",
+        currentPin = "654321",
         pin = "123456",
         confirmPin = "12345",
         onRemove = {}
