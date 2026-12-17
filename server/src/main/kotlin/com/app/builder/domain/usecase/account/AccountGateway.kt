@@ -24,6 +24,7 @@ import com.app.builder.data.database.table.getPage
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
 import com.app.builder.domain.TagLoginTier
@@ -84,6 +85,10 @@ class AccountGateway(
                 Telemetry.error(tag = TAG, message = "Rejected the account of user ${account.userUuid}, the username is taken")
                 return@safeTransaction Outcome.Conflict
             }
+            if (account.loginMethods.isEmpty()) {
+                Telemetry.error(tag = TAG, message = "Rejected the account of user ${account.userUuid}, it has no login method")
+                return@safeTransaction Outcome.Invalid
+            }
             if (!keepsAccountWriter(account = account)) {
                 Telemetry.error(tag = TAG, message = "Rejected the account of user ${account.userUuid}, no active account would keep account write permission")
                 return@safeTransaction Outcome.Invalid
@@ -95,7 +100,15 @@ class AccountGateway(
                 it[UserAccountTable.deletedAt] = account.deletedAt
                 it[UserAccountTable.username] = account.username
                 it[UserAccountTable.permissions] = encode(value = account.permissions).orEmpty()
+                it[UserAccountTable.loginMethods] = encode(value = account.loginMethods).orEmpty()
                 it[UserAccountTable.minTagLoginTier] = account.minTagLoginTier.name
+                if (LoginMethod.TAG !in account.loginMethods) {
+                    it[UserAccountTable.tagHash] = null
+                    it[UserAccountTable.tagCreatedAt] = null
+                    it[UserAccountTable.pinHash] = null
+                    it[UserAccountTable.pinSetAt] = null
+                    it[UserAccountTable.pinAttempts] = 0
+                }
             }
             if (account.deletedAt != null) DeviceTokenTable.deleteWhere { DeviceTokenTable.userUuid eq account.userUuid }
             Outcome.Success(data = Unit)
@@ -142,6 +155,7 @@ class AccountGateway(
         deletedAt = this[UserAccountTable.deletedAt],
         username = this[UserAccountTable.username],
         permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty(),
+        loginMethods = decode<Set<LoginMethod>>(value = this[UserAccountTable.loginMethods]).orEmpty(),
         minTagLoginTier = this[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() ?: TagLoginTier.PIN,
         tagCreatedAt = this[UserAccountTable.tagCreatedAt],
         pinSetAt = this[UserAccountTable.pinSetAt]
@@ -158,6 +172,7 @@ class AccountGateway(
             UserAccountTable.deletedAt,
             UserAccountTable.username,
             UserAccountTable.permissions,
+            UserAccountTable.loginMethods,
             UserAccountTable.minTagLoginTier,
             UserAccountTable.tagCreatedAt,
             UserAccountTable.pinSetAt

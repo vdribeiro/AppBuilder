@@ -346,6 +346,7 @@ class SeedGateway(
             this[UserAccountTable.username] = account.username
             this[UserAccountTable.passwordHash] = passwordHashes.getValue(key = account.userUuid)
             this[UserAccountTable.permissions] = encode(value = account.permissions).orEmpty()
+            this[UserAccountTable.loginMethods] = encode(value = account.loginMethods).orEmpty()
             this[UserAccountTable.minTagLoginTier] = account.minTagLoginTier.name
         }
     }

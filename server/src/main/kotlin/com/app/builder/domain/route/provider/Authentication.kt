@@ -33,6 +33,7 @@ import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.domain.usecase.authentication.PasswordChangeOutcome
 import com.app.builder.domain.usecase.authentication.PasswordResetOutcome
 import com.app.builder.domain.usecase.authentication.PinChangeOutcome
+import com.app.builder.domain.usecase.authentication.PinResetOutcome
 import com.app.builder.domain.usecase.authentication.RegisterOutcome
 import com.app.builder.domain.usecase.authentication.TagLoginOutcome
 import com.app.builder.domain.usecase.authentication.TemporaryPasswordChangeOutcome
@@ -110,6 +111,7 @@ fun Route.authenticationRoutes(
             val temporaryPassword = when (val outcome = authenticationUseCases.resetPassword(userUuid = userUuid)) {
                 is PasswordResetOutcome.Success -> outcome.temporaryPassword
                 PasswordResetOutcome.NotFound -> return@post call.respondFailure(status = HttpStatusCode.NotFound, message = "Account not found")
+                PasswordResetOutcome.NotAllowed -> return@post call.respondFailure(status = HttpStatusCode.Conflict, message = "The account can't log in with a password")
                 PasswordResetOutcome.Error -> return@post call.respondFailure(status = HttpStatusCode.InternalServerError, message = "Unable to reset password")
             }
 
@@ -131,6 +133,46 @@ fun Route.authenticationRoutes(
             )?.let { registryUseCases.upsertRegistry(registry = it) }
         }
 
+        post(path = URL.ResetPin.path) {
+            if (!call.validateRegistryHeaders()) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+            val callerUuid = call.getUserUuid() ?: return@post
+            val userUuid = call.receive<String>()?.toUuid() ?: run {
+                call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid user uuid")
+                return@post
+            }
+
+            // A user doesn't reset its own PIN, which it changes instead
+            if (userUuid == callerUuid) {
+                call.respondFailure(status = HttpStatusCode.Forbidden, message = "Not authorized to reset the PIN of the own account")
+                return@post
+            }
+
+            val temporaryPin = when (val outcome = authenticationUseCases.resetPin(userUuid = userUuid)) {
+                is PinResetOutcome.Success -> outcome.temporaryPin
+                PinResetOutcome.NotFound -> return@post call.respondFailure(status = HttpStatusCode.NotFound, message = "Account not found")
+                PinResetOutcome.NoTag -> return@post call.respondFailure(status = HttpStatusCode.Conflict, message = "The account has no tag")
+                PinResetOutcome.Error -> return@post call.respondFailure(status = HttpStatusCode.InternalServerError, message = "Unable to reset PIN")
+            }
+
+            call.respondSafely(status = HttpStatusCode.OK, message = temporaryPin)
+            Telemetry.info(tag = TAG, message = "Reset the PIN of user $userUuid")
+
+            call.saveNotification(
+                notificationsUseCases = notificationsUseCases,
+                entityType = EntityType.ACCOUNT,
+                entityUuid = userUuid,
+                ownerUuid = userUuid,
+                description = "notification_account_pin_reset"
+            )
+
+            call.toRegistry(
+                entityType = EntityType.ACCOUNT,
+                entityUuid = userUuid,
+                payload = "reset_pin"
+            )?.let { registryUseCases.upsertRegistry(registry = it) }
+        }
+
         post(path = URL.CreateTag.path) {
             if (!call.validateRegistryHeaders()) return@post
             val userUuid = call.receive<String>()?.toUuid() ?: run {
@@ -143,6 +185,7 @@ fun Route.authenticationRoutes(
             val secret = call.getOrRespond(
                 outcome = authenticationUseCases.createTag(userUuid = userUuid),
                 notFound = "Account not found",
+                conflict = "The account can't log in with a tag",
                 error = "Unable to create tag"
             ) ?: return@post
 
@@ -231,6 +274,7 @@ fun Route.authenticationRoutes(
             LoginOutcome.Rejected -> return@post call.respondFailure(status = HttpStatusCode.Unauthorized, message = "Invalid credentials")
             LoginOutcome.Disabled -> return@post call.respondFailure(status = HttpStatusCode.Forbidden, message = "Account disabled")
             LoginOutcome.PasswordChangeRequired -> return@post call.respondFailure(status = HttpStatusCode.Conflict, message = "The temporary password has to be replaced")
+            LoginOutcome.NotAllowed -> return@post call.respondFailure(status = HttpStatusCode.MethodNotAllowed, message = "The account can't log in with a password")
             LoginOutcome.Locked -> return@post call.respondFailure(status = HttpStatusCode.TooManyRequests, message = "Too many failed logins")
             LoginOutcome.Error -> return@post call.respondFailure(status = HttpStatusCode.InternalServerError, message = "Unable to login")
         }
@@ -278,6 +322,7 @@ fun Route.authenticationRoutes(
         val userUuid = when (val outcome = authenticationUseCases.changePin(pinChange = pinChange)) {
             is PinChangeOutcome.Success -> outcome.userUuid
             PinChangeOutcome.Rejected -> return@post call.respondFailure(status = HttpStatusCode.Unauthorized, message = "Invalid or expired refresh token")
+            PinChangeOutcome.Locked -> return@post call.respondFailure(status = HttpStatusCode.TooManyRequests, message = "Too many wrong PINs")
             is PinChangeOutcome.InvalidPassword -> return@post call.respondFailure(status = HttpStatusCode.BadRequest, message = outcome.failure)
             is PinChangeOutcome.InvalidPin -> return@post call.respondFailure(status = HttpStatusCode.BadRequest, message = outcome.failure)
             PinChangeOutcome.Error -> return@post call.respondFailure(status = HttpStatusCode.InternalServerError, message = "Unable to change PIN")

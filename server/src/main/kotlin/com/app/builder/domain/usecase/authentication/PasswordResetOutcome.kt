@@ -22,6 +22,9 @@ sealed interface PasswordResetOutcome {
     /** The user has no account. */
     data object NotFound: PasswordResetOutcome
 
+    /** The account can't log in with its password, so it isn't reset. */
+    data object NotAllowed: PasswordResetOutcome
+
     /** It failed on the server's side. */
     data object Error: PasswordResetOutcome
 }

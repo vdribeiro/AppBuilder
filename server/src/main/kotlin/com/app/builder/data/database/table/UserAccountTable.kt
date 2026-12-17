@@ -3,6 +3,7 @@ package com.app.builder.data.database.table
 import kotlin.uuid.Uuid
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.datetime.timestamp
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.TagLoginTier
 
 /** Table for storing user accounts, holding the login credentials and permissions of a user. */
@@ -21,6 +22,8 @@ object UserAccountTable: PagedTable(name = "user_account") {
     val temporaryPasswordExpiresAt = timestamp(name = "temporary_password_expires_at").nullable()
     /** The permissions granted to this account, stored as JSON-encoded text and keyed by entity type. */
     val permissions = text(name = "permissions")
+    /** The ways the account can log in, stored as a JSON-encoded list of [LoginMethod] names. */
+    val loginMethods = text(name = "login_methods").default(defaultValue = "[\"PASSWORD\"]")
     /** The name of the [TagLoginTier] telling whether the account's tag is enough to log in or also needs its PIN. */
     val minTagLoginTier = text(name = "min_tag_login_tier").default(defaultValue = TagLoginTier.TAG.name)
     /** The hashed secret of the tag of the account, or null while it has none. */

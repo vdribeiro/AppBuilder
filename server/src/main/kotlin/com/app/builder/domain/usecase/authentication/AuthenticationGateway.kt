@@ -29,6 +29,7 @@ import com.app.builder.contentEqualsInConstantTime
 import com.app.builder.core.security.createRefreshToken
 import com.app.builder.core.security.createTagSecret
 import com.app.builder.core.security.createTemporaryPassword
+import com.app.builder.core.security.createTemporaryPin
 import com.app.builder.core.security.hashPassword
 import com.app.builder.core.security.hashRefreshToken
 import com.app.builder.core.security.hashTagSecret
@@ -45,6 +46,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.Account
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.Permission
@@ -76,6 +78,10 @@ class AuthenticationGateway(
         val account = registrationForm.account
         if (account.userUuid != user.uuid) {
             Telemetry.error(tag = TAG, message = "Rejected registration for user ${user.uuid} with an account of user ${account.userUuid}")
+            return@withContext RegisterOutcome.Invalid
+        }
+        if (account.loginMethods.isEmpty()) {
+            Telemetry.error(tag = TAG, message = "Rejected registration for user ${user.uuid} without any login method")
             return@withContext RegisterOutcome.Invalid
         }
         validatePassword(password = registrationForm.password)?.let {
@@ -115,6 +121,8 @@ class AuthenticationGateway(
                 it[UserAccountTable.username] = account.username
                 it[UserAccountTable.passwordHash] = password
                 it[UserAccountTable.permissions] = encode(value = account.permissions).orEmpty()
+                it[UserAccountTable.loginMethods] = encode(value = account.loginMethods).orEmpty()
+                it[UserAccountTable.minTagLoginTier] = account.minTagLoginTier.name
             }
             RegisterOutcome.Success
         }.onFailure {
@@ -164,6 +172,10 @@ class AuthenticationGateway(
             Telemetry.error(tag = TAG, message = "Rejected login for disabled account of user ${user.uuid}")
             return@withContext LoginOutcome.Disabled
         }
+        if (LoginMethod.PASSWORD !in account.loginMethods) {
+            Telemetry.error(tag = TAG, message = "Rejected login of user ${user.uuid}, who can't log in with a password")
+            return@withContext LoginOutcome.NotAllowed
+        }
         row[UserAccountTable.temporaryPasswordExpiresAt]?.let { expiresAt ->
             if (expiresAt < now) {
                 Telemetry.error(tag = TAG, message = "Rejected login with the expired temporary password of user ${user.uuid}")
@@ -197,6 +209,10 @@ class AuthenticationGateway(
 
         val user = runCatching { row.toUser() }.getOrNull() ?: return@withContext TagLoginOutcome.Error
         val account = runCatching { row.toAccount() }.getOrNull() ?: return@withContext TagLoginOutcome.Error
+        if (LoginMethod.TAG !in account.loginMethods) {
+            Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, who can't log in with a tag")
+            return@withContext TagLoginOutcome.Rejected
+        }
         if (account.deletedAt != null) {
             Telemetry.error(tag = TAG, message = "Rejected tag login for disabled account of user ${user.uuid}")
             return@withContext TagLoginOutcome.Disabled
@@ -206,10 +222,8 @@ class AuthenticationGateway(
             return@withContext TagLoginOutcome.PasswordChangeRequired
         }
 
-        val maxAttempts = ServerConfigs.value.maxPinAttempts.coerceAtLeast(minimumValue = 1)
-        val attempts = row[UserAccountTable.pinAttempts]
-        if (attempts >= maxAttempts) {
-            Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, locked after $maxAttempts wrong PINs")
+        if (row[UserAccountTable.pinAttempts] >= ServerConfigs.value.maxPinAttempts.coerceAtLeast(minimumValue = 1)) {
+            Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, locked after too many wrong PINs")
             return@withContext TagLoginOutcome.Locked
         }
 
@@ -217,22 +231,11 @@ class AuthenticationGateway(
         if (account.minTagLoginTier == TagLoginTier.PIN || pinHash != null) {
             if (pinHash == null) return@withContext TagLoginOutcome.InvalidPin(failure = PinFailure.NotSet)
             val pin = tagLogin.pin ?: return@withContext TagLoginOutcome.InvalidPin(failure = PinFailure.Required)
-            val counted = database.safeTransaction {
-                UserAccountTable.update(where = { (UserAccountTable.userUuid eq user.uuid) and (UserAccountTable.pinAttempts less maxAttempts) }) {
-                    it[UserAccountTable.pinAttempts] = UserAccountTable.pinAttempts + 1
-                } > 0
-            }.getOrElse {
-                Telemetry.error(tag = TAG, message = "Unable to count the PIN attempt of user ${user.uuid}", throwable = it)
-                return@withContext TagLoginOutcome.Error
-            }
-            if (!counted) return@withContext TagLoginOutcome.Locked
-            if (!verifyPassword(password = pin, hash = pinHash)) {
-                val remainingAttempts = maxAttempts - attempts - 1
-                if (remainingAttempts <= 0) {
-                    Telemetry.error(tag = TAG, message = "Locked the tag login of user ${user.uuid} after $maxAttempts wrong PINs")
-                    return@withContext TagLoginOutcome.Locked
-                }
-                return@withContext TagLoginOutcome.InvalidPin(failure = PinFailure.WrongPin(remainingAttempts = remainingAttempts))
+            when (val check = checkPin(account = row, pin = pin)) {
+                PinCheck.Verified -> Unit
+                is PinCheck.Wrong -> return@withContext TagLoginOutcome.InvalidPin(failure = PinFailure.WrongPin(remainingAttempts = check.remainingAttempts))
+                PinCheck.Locked -> return@withContext TagLoginOutcome.Locked
+                PinCheck.Error -> return@withContext TagLoginOutcome.Error
             }
         }
 
@@ -244,12 +247,21 @@ class AuthenticationGateway(
         val secret = createTagSecret() ?: return@withContext Outcome.Error
         val now = now()
         database.safeTransaction {
-            val updated = UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
+            val loginMethods = UserAccountTable.select(UserAccountTable.loginMethods)
+                .where { UserAccountTable.userUuid eq userUuid }
+                .firstOrNull()
+                ?.get(UserAccountTable.loginMethods)
+                ?: return@safeTransaction Outcome.NotFound
+            if (LoginMethod.TAG !in decode<Set<LoginMethod>>(value = loginMethods).orEmpty()) {
+                Telemetry.error(tag = TAG, message = "Rejected the tag of user $userUuid, who can't log in with a tag")
+                return@safeTransaction Outcome.Conflict
+            }
+            UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
                 it[UserAccountTable.tagHash] = hashTagSecret(secret = secret)
                 it[UserAccountTable.tagCreatedAt] = now
                 it[UserAccountTable.receivedAt] = now
-            } > 0
-            if (updated) Outcome.Success(data = secret) else Outcome.NotFound
+            }
+            Outcome.Success(data = secret)
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to create the tag of user $userUuid", throwable = it)
         }.getOrDefault(defaultValue = Outcome.Error)
@@ -290,11 +302,27 @@ class AuthenticationGateway(
         if (pin != null && account[UserAccountTable.tagHash] == null) return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.NoTag)
         if (pin == null && account[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() != TagLoginTier.TAG) return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.RequiredByTier)
 
-        when (val check = checkPassword(session = session, account = account, password = pinChange.password)) {
-            PasswordCheck.Verified -> Unit
-            is PasswordCheck.Wrong -> return@withContext PinChangeOutcome.InvalidPassword(failure = PasswordFailure.WrongPassword(remainingAttempts = check.remainingAttempts))
-            PasswordCheck.Ended -> return@withContext PinChangeOutcome.Rejected
-            PasswordCheck.Error -> return@withContext PinChangeOutcome.Error
+        val storedPinHash = account[UserAccountTable.pinHash]
+        when {
+            LoginMethod.PASSWORD in decode<Set<LoginMethod>>(value = account[UserAccountTable.loginMethods]).orEmpty() -> {
+                val password = pinChange.password ?: return@withContext PinChangeOutcome.Rejected
+                when (val check = checkPassword(session = session, account = account, password = password)) {
+                    PasswordCheck.Verified -> Unit
+                    is PasswordCheck.Wrong -> return@withContext PinChangeOutcome.InvalidPassword(failure = PasswordFailure.WrongPassword(remainingAttempts = check.remainingAttempts))
+                    PasswordCheck.Ended -> return@withContext PinChangeOutcome.Rejected
+                    PasswordCheck.Error -> return@withContext PinChangeOutcome.Error
+                }
+            }
+
+            storedPinHash != null -> {
+                val currentPin = pinChange.currentPin ?: return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.Required)
+                when (val check = checkPin(account = account, pin = currentPin)) {
+                    PinCheck.Verified -> Unit
+                    is PinCheck.Wrong -> return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.WrongPin(remainingAttempts = check.remainingAttempts))
+                    PinCheck.Locked -> return@withContext PinChangeOutcome.Locked
+                    PinCheck.Error -> return@withContext PinChangeOutcome.Error
+                }
+            }
         }
         val pinHash = pin?.let { hashPassword(password = it) ?: return@withContext PinChangeOutcome.Error }
 
@@ -452,11 +480,12 @@ class AuthenticationGateway(
         val expiresAt = now() + ServerConfigs.value.temporaryPasswordValidity.milliseconds
 
         database.safeTransaction {
-            val username = UserAccountTable.select(UserAccountTable.username)
+            val account = UserAccountTable.select(UserAccountTable.username, UserAccountTable.loginMethods)
                 .where { UserAccountTable.userUuid eq userUuid }
                 .firstOrNull()
-                ?.get(UserAccountTable.username)
                 ?: return@safeTransaction PasswordResetOutcome.NotFound
+            if (LoginMethod.PASSWORD !in decode<Set<LoginMethod>>(value = account[UserAccountTable.loginMethods]).orEmpty()) return@safeTransaction PasswordResetOutcome.NotAllowed
+            val username = account[UserAccountTable.username]
             UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
                 it[UserAccountTable.passwordHash] = hash
                 it[UserAccountTable.temporaryPasswordExpiresAt] = expiresAt
@@ -473,6 +502,29 @@ class AuthenticationGateway(
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to reset the password of user $userUuid", throwable = it)
         }.getOrDefault(defaultValue = PasswordResetOutcome.Error)
+    }
+
+    override suspend fun resetPin(userUuid: Uuid): PinResetOutcome = withContext(context = Dispatcher.IO) {
+        val temporaryPin = createTemporaryPin(length = TagLogin.PIN_LENGTH)
+        val hash = hashPassword(password = temporaryPin) ?: return@withContext PinResetOutcome.Error
+        val now = now()
+
+        database.safeTransaction {
+            val account = UserAccountTable.select(UserAccountTable.tagHash)
+                .where { UserAccountTable.userUuid eq userUuid }
+                .firstOrNull()
+                ?: return@safeTransaction PinResetOutcome.NotFound
+            if (account[UserAccountTable.tagHash] == null) return@safeTransaction PinResetOutcome.NoTag
+            UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
+                it[UserAccountTable.pinHash] = hash
+                it[UserAccountTable.pinSetAt] = now
+                it[UserAccountTable.pinAttempts] = 0
+                it[UserAccountTable.receivedAt] = now
+            }
+            PinResetOutcome.Success(userUuid = userUuid, temporaryPin = temporaryPin)
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to reset the PIN of user $userUuid", throwable = it)
+        }.getOrDefault(defaultValue = PinResetOutcome.Error)
     }
 
     override suspend fun changeTemporaryPassword(temporaryPasswordChange: TemporaryPasswordChange): TemporaryPasswordChangeOutcome = withContext(context = Dispatcher.IO) {
@@ -655,6 +707,34 @@ class AuthenticationGateway(
         }
 
     /**
+     * Checks [pin] against the PIN of [account], counting it as an attempt of the account.
+     * An account that gives [ServerConfigs.maxPinAttempts] wrong PINs without a successful login in between has its PIN locked.
+     *
+     * @param account The row of the account giving the PIN, which has one.
+     * @param pin The PIN given.
+     * @return The [PinCheck] telling whether the PIN is right.
+     */
+    private suspend fun checkPin(account: ResultRow, pin: String): PinCheck {
+        val userUuid = account[UserAccountTable.userUuid]
+        val maxAttempts = ServerConfigs.value.maxPinAttempts.coerceAtLeast(minimumValue = 1)
+        val counted = database.safeTransaction {
+            UserAccountTable.update(where = { (UserAccountTable.userUuid eq userUuid) and (UserAccountTable.pinAttempts less maxAttempts) }) {
+                it[UserAccountTable.pinAttempts] = UserAccountTable.pinAttempts + 1
+            } > 0
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to count the PIN attempt of user $userUuid", throwable = it)
+            return PinCheck.Error
+        }
+        if (!counted) return PinCheck.Locked
+        if (verifyPassword(password = pin, hash = account[UserAccountTable.pinHash])) return PinCheck.Verified
+
+        val remainingAttempts = maxAttempts - account[UserAccountTable.pinAttempts] - 1
+        if (remainingAttempts > 0) return PinCheck.Wrong(remainingAttempts = remainingAttempts)
+        Telemetry.error(tag = TAG, message = "Locked the PIN of user $userUuid after $maxAttempts wrong PINs")
+        return PinCheck.Locked
+    }
+
+    /**
      * Checks [password] against the password of [account], counting it as an attempt of [session].
      * A session that gives [ServerConfigs.maxPasswordAttempts] wrong passwords without a right one in between is ended.
      *
@@ -745,6 +825,7 @@ class AuthenticationGateway(
         deletedAt = this[UserAccountTable.deletedAt],
         username = this[UserAccountTable.username],
         permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty(),
+        loginMethods = decode<Set<LoginMethod>>(value = this[UserAccountTable.loginMethods]).orEmpty(),
         minTagLoginTier = this[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() ?: TagLoginTier.PIN,
         tagCreatedAt = this[UserAccountTable.tagCreatedAt],
         pinSetAt = this[UserAccountTable.pinSetAt]

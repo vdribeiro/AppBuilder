@@ -46,6 +46,17 @@ fun createTemporaryPassword(length: Int): String {
     return String(chars = CharArray(size = length) { TEMPORARY_PASSWORD_ALPHABET[random.nextInt(TEMPORARY_PASSWORD_ALPHABET.length)] })
 }
 
+/**
+ * Generates a random PIN of [length] digits, drawn with [SecureRandom].
+ *
+ * @param length The number of digits.
+ * @return The PIN.
+ */
+fun createTemporaryPin(length: Int): String {
+    val random = SecureRandom()
+    return String(chars = CharArray(size = length) { '0' + random.nextInt(10) })
+}
+
 /** The hash of a random password, made with the same salt settings as [hashPassword]. */
 private val placeholderHash: String by lazy { BCrypt.hashpw(uuid().toString(), BCrypt.gensalt()) }
 

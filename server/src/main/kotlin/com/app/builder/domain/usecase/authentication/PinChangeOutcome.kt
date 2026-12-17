@@ -13,6 +13,9 @@ sealed interface PinChangeOutcome {
      */
     data class Success(val userUuid: Uuid): PinChangeOutcome
 
+    /** The current PIN of the account is locked after too many wrong PINs. */
+    data object Locked: PinChangeOutcome
+
     /** No session matches, the session is expired, the account is disabled or the session was ended by its last wrong password. */
     data object Rejected: PinChangeOutcome
 

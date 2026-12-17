@@ -4,6 +4,7 @@ import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
+import com.app.builder.domain.LoginMethod
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PinChange
 import com.app.builder.domain.RegistrationForm
@@ -28,6 +29,7 @@ interface AuthenticationUseCases {
      * Authenticates a user using their unique [credentials], opening a new session.
      * Failed logins are counted per username, and a username that reaches [ServerConfigs.maxLoginAttempts] is refused for [ServerConfigs.loginLockDuration], even with the right password. A right password clears the count.
      * A temporary password set by [resetPassword] opens no session: it is refused once expired, and asks for its replacement with [changeTemporaryPassword] before that.
+     * An account without [LoginMethod.PASSWORD] among its login methods opens no session either.
      *
      * @param credentials The user's login credentials.
      * @return [LoginOutcome.Success] with the [Authentication], or the [LoginOutcome] telling why the login failed.
@@ -35,7 +37,7 @@ interface AuthenticationUseCases {
     suspend fun login(credentials: UserCredentials): LoginOutcome
 
     /**
-     * Authenticates a user with the tag of its account, opening a new session like [login] does.
+     * Authenticates a user with the tag of its account, opening a new session like [login] does. An account without [LoginMethod.TAG] among its login methods is rejected.
      * The login also needs the PIN of the account when its minimum tier is [TagLoginTier.PIN] or it has a PIN set.
      * Wrong PINs are counted per account, and an account that reaches [ServerConfigs.maxPinAttempts] is refused every login with its tag until it logs in with its password. Any successful login clears the count.
      *
@@ -48,7 +50,7 @@ interface AuthenticationUseCases {
      * Creates a new tag secret for the account of the user with [userUuid], replacing the previous one, whose tag stops working.
      *
      * @param userUuid The UUID of the user the account belongs to.
-     * @return [Outcome.Success] with the secret to store on the tag, [Outcome.NotFound] when the account doesn't exist, or [Outcome.Error] when the operation failed.
+     * @return [Outcome.Success] with the secret to store on the tag, [Outcome.NotFound] when the account doesn't exist, [Outcome.Conflict] when it has no [LoginMethod.TAG] among its login methods, or [Outcome.Error] when the operation failed.
      */
     suspend fun createTag(userUuid: Uuid): Outcome<String>
 
@@ -62,9 +64,10 @@ interface AuthenticationUseCases {
 
     /**
      * Sets or removes the PIN of the account the session of a submitted [pinChange] belongs to, and clears its wrong PINs.
-     * The password counts towards [ServerConfigs.maxPasswordAttempts] like the current password of [changePassword] does.
+     * An account with [LoginMethod.PASSWORD] among its login methods proves the change with its password, which counts towards [ServerConfigs.maxPasswordAttempts] like the current password of [changePassword] does.
+     * Any other account proves it with its current PIN while it has one, which counts towards [ServerConfigs.maxPinAttempts] like the PIN of [loginWithTag] does.
      *
-     * @param pinChange The refresh token of the session, the password and the new PIN, or `null` to remove it.
+     * @param pinChange The refresh token of the session, the password or the current PIN, and the new PIN, or `null` to remove it.
      * @return [PinChangeOutcome.Success] with the UUID of the user the account belongs to, or the [PinChangeOutcome] telling why it wasn't changed. A PIN that isn't [TagLogin.PIN_LENGTH] digits, a PIN for an account without a tag, or its removal while the minimum tier of the account is [TagLoginTier.PIN], is refused.
      */
     suspend fun changePin(pinChange: PinChange): PinChangeOutcome
@@ -100,9 +103,17 @@ interface AuthenticationUseCases {
      * Ends every session of the account, removes its tag and PIN, and clears the failed logins of its username.
      *
      * @param userUuid The UUID of the user the account belongs to.
-     * @return [PasswordResetOutcome.Success] with the temporary password, or the [PasswordResetOutcome] telling why it wasn't reset.
+     * @return [PasswordResetOutcome.Success] with the temporary password, [PasswordResetOutcome.NotAllowed] when the account has no [LoginMethod.PASSWORD] among its login methods, or the [PasswordResetOutcome] telling why it wasn't reset.
      */
     suspend fun resetPassword(userUuid: Uuid): PasswordResetOutcome
+
+    /**
+     * Replaces the PIN of the account of the user with [userUuid] with a generated temporary PIN of [TagLogin.PIN_LENGTH] digits, and clears its wrong PINs.
+     *
+     * @param userUuid The UUID of the user the account belongs to.
+     * @return [PinResetOutcome.Success] with the temporary PIN, [PinResetOutcome.NoTag] when the account has no tag, or the [PinResetOutcome] telling why it wasn't reset.
+     */
+    suspend fun resetPin(userUuid: Uuid): PinResetOutcome
 
     /**
      * Replaces the temporary password of an account with one chosen by the user, without a session. No session is opened.
