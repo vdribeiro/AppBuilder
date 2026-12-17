@@ -73,6 +73,7 @@ class UserProfileScreenStore(
             updateState {
                 it.copy(
                     guest = user == null,
+                    userUuid = user?.uuid?.toString(),
                     name = user?.name,
                     image = userImage
                 )

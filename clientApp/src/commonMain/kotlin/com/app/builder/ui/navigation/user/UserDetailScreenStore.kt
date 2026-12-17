@@ -83,7 +83,7 @@ class UserDetailScreenStore(
             flow2 = ClientFlags.flow
         ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
             val userWritable = account?.hasPermission(permissionType = PermissionType.USER, permission = Permission.WRITE) ?: false
-            val accountReadable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ) ?: false
+            val accountReadable = account != null && (account.userUuid.toString() == userUuid || account.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ))
             val accountWritable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) ?: false
             val buildingLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = PermissionType.BUILDING, link = PermissionType.BUILDING_USER)
             val equipmentLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = PermissionType.EQUIPMENT, link = PermissionType.EQUIPMENT_USER)

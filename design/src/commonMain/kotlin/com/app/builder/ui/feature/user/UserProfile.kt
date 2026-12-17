@@ -55,6 +55,7 @@ data class UserProfileHardware(
  * @param appVersion The app version, shown as an informative label.
  * @param onAppVersionClick Callback invoked when the app version is clicked, or `null` for an app version row that can't be clicked.
  * @param onEditProfileClick Callback invoked when edit profile is clicked.
+ * @param onAccountClick Callback invoked when account details is clicked, or `null` to hide account details.
  * @param onChangePasswordClick Callback invoked when change password is clicked, or `null` to hide change password.
  * @param onChangePinClick Callback invoked when PIN is clicked, or `null` to hide PIN.
  * @param hardware The hardware rows, each with a switch, drawn disabled while the hardware is unavailable.
@@ -80,6 +81,7 @@ fun UserProfile(
     appVersion: String = "",
     onAppVersionClick: (() -> Unit)? = null,
     onEditProfileClick: () -> Unit = {},
+    onAccountClick: (() -> Unit)? = null,
     onChangePasswordClick: (() -> Unit)? = {},
     onChangePinClick: (() -> Unit)? = null,
     hardware: ImmutableList<UserProfileHardware> = persistentListOf(),
@@ -116,6 +118,15 @@ fun UserProfile(
                     headlineText = getTranslation(key = "profile_edit_profile"),
                 )
                 Divider()
+                if (onAccountClick != null) {
+                    ListItem(
+                        modifier = Modifier
+                            .testTag(tag = "profile_account_details")
+                            .clickable { onAccountClick() },
+                        headlineText = getTranslation(key = "profile_account_details"),
+                    )
+                    Divider()
+                }
                 if (onChangePasswordClick != null) {
                     ListItem(
                         modifier = Modifier.clickable { onChangePasswordClick() },
