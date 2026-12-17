@@ -78,6 +78,8 @@ data class ServerConfigs(
     val tombstoneRetention: Long,
     /** Interval in milliseconds at which each server instance purges the deleted rows older than [tombstoneRetention]. */
     val tombstonePurgeInterval: Long,
+    /** Distance in meters a registered code that stays in a place may be read from that place. A code read farther away, or from an unknown place, fails the check of its instruction. */
+    val registeredCodeRadius: Int,
 ) {
     /** Holds the server configs. */
     companion object: StateHolder<ServerConfigs>(
@@ -118,6 +120,7 @@ data class ServerConfigs(
             maxFileSize = 209_715_200L,
             tombstoneRetention = 7_776_000_000L,
             tombstonePurgeInterval = 86_400_000L,
+            registeredCodeRadius = 100,
         )
     )
 }

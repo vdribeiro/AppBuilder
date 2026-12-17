@@ -3,7 +3,9 @@ package com.app.builder.domain.usecase.registeredcode
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.RegisteredCodeCheck
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for registered codes. */
@@ -41,4 +43,26 @@ interface RegisteredCodeUseCases {
      * @return [Outcome.Success] with the unique identifiers of the registered codes it replaced, or [Outcome.Error] when the operation failed.
      */
     suspend fun upsertRegisteredCode(registeredCode: RegisteredCode): Outcome<List<Uuid>>
+
+    /**
+     * Checks a physical code against the registered codes of the instruction it carries, within [ServerConfigs.registeredCodeRadius] of the place a registered code stays in.
+     *
+     * @param type The kind of the code.
+     * @param identifier What tells the code apart from every other code of its [type], or `null` when it is unknown.
+     * @param instruction What the instruction of the code does.
+     * @param entityType The type of entity the instruction acts on.
+     * @param entityUuid The unique identifier of the entity the instruction acts on, or `null` when it acts on the type alone.
+     * @param latitude The latitude in degrees of the place the code is in, or `null` when it is unknown.
+     * @param longitude The longitude in degrees of the place the code is in, or `null` when it is unknown.
+     * @return [Outcome.Success] with the [RegisteredCodeCheck], or [Outcome.Error] when the operation failed.
+     */
+    suspend fun checkRegisteredCode(
+        type: RegisteredCode.Type,
+        identifier: String?,
+        instruction: RegisteredCode.Instruction,
+        entityType: EntityType,
+        entityUuid: Uuid?,
+        latitude: Double?,
+        longitude: Double?
+    ): Outcome<RegisteredCodeCheck>
 }
