@@ -23,14 +23,14 @@ import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.Account
-import com.app.builder.domain.LoginMethod
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.TagLoginTier
-import com.app.builder.domain.grants
-import com.app.builder.toEnumOrNull
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.account.LoginMethod
+import com.app.builder.domain.account.TagLoginTier
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.grants
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.toEnumOrNull
 
 /**
  * Gateway implementation for accounts use cases. Password, tag and PIN hashes are never read, and the tag and PIN are never written.

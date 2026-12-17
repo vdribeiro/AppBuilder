@@ -3,7 +3,7 @@ package com.app.builder.domain.usecase.timepunch
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.domain.TimePunch
+import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing time punches. */

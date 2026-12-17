@@ -19,13 +19,13 @@ import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.file.SyncFile
-import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Equipment
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult

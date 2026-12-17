@@ -15,7 +15,7 @@ import com.app.builder.core.flow.runSuspendCatching
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.FileTable
-import com.app.builder.domain.FileMetadata
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.file.FileStorage
 import com.app.builder.domain.usecase.Outcome
 

@@ -16,10 +16,9 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.User
+import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionService
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
@@ -37,6 +36,7 @@ import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 import com.app.builder.domain.usecase.user.UserUseCases
+import com.app.builder.domain.user.User
 
 /**
  * Configures the user routes.

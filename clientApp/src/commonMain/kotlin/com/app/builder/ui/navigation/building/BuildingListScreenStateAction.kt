@@ -4,7 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import com.app.builder.domain.Building
+import com.app.builder.domain.building.Building
 import com.app.builder.ui.feature.building.BuildingItem
 
 /** Actions that can be dispatched to a building list store. */

@@ -1,6 +1,6 @@
 package com.app.builder.domain.usecase.authentication
 
-import com.app.builder.domain.Authentication
+import com.app.builder.domain.authentication.Authentication
 
 /** The outcome of a login. */
 sealed interface LoginOutcome {

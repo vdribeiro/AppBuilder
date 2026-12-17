@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.material
 
 import com.app.builder.data.database.MaterialSchema
-import com.app.builder.domain.Material
+import com.app.builder.domain.material.Material
 
 /**
  * Maps an [MaterialSchema] entity to an [Material] domain model.

@@ -4,7 +4,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
-import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.ui.feature.timepunch.TimePunchItem
 
 /** Actions supported by the Time Punch Detail Screen. */

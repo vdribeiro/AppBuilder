@@ -13,7 +13,7 @@ import com.app.builder.data.database.table.DeviceLocationTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
 

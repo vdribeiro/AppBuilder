@@ -13,8 +13,8 @@ import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.core.platform.Env
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.createAccessToken
 import com.app.builder.domain.permission.getAccess

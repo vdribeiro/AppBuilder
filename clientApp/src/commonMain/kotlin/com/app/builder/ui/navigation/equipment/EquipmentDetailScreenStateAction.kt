@@ -4,7 +4,7 @@ import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
-import com.app.builder.domain.Equipment
+import com.app.builder.domain.equipment.Equipment
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
 import com.app.builder.ui.feature.equipment.EquipmentItem

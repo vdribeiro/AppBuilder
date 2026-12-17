@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import com.app.builder.core.locale.DEFAULT_LANGUAGE
 import com.app.builder.data.translation.TranslationCache
-import com.app.builder.domain.Translation
 import com.app.builder.test.TestCase
 
 class TranslationServiceTest: TestCase() {

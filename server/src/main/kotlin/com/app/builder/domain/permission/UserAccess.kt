@@ -3,9 +3,6 @@ package com.app.builder.domain.permission
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.grants
 
 /**
  * The authorization state of a user.

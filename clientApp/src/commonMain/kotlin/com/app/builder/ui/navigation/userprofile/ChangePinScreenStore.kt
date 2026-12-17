@@ -4,9 +4,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.PinFailure
-import com.app.builder.domain.TagLogin
-import com.app.builder.domain.TagLoginTier
+import com.app.builder.domain.account.TagLoginTier
+import com.app.builder.domain.authentication.PinFailure
+import com.app.builder.domain.authentication.TagLogin
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.domain.gateway.authentication.PinResult

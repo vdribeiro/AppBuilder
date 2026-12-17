@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.building
 
 import com.app.builder.data.database.BuildingSchema
-import com.app.builder.domain.Building
+import com.app.builder.domain.building.Building
 
 /**
  * Maps a [BuildingSchema] entity to a [Building] domain model.

@@ -15,7 +15,7 @@ import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.TranslationTable
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 import com.app.builder.domain.usecase.Outcome
 
 /**

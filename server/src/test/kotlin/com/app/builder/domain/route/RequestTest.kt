@@ -25,7 +25,7 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.core.telemetry.TelemetryEngine
 import com.app.builder.data.http.Header
 import com.app.builder.data.http.Query
-import com.app.builder.domain.Task
+import com.app.builder.domain.task.Task
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped

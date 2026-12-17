@@ -18,11 +18,11 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.locale.observeLanguage
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.Translation
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.translation.Translation
 import com.app.builder.ui.feature.translation.TranslationItem
 import com.app.builder.ui.feature.translation.filtered
 import com.app.builder.ui.feature.translation.toTranslationProperties

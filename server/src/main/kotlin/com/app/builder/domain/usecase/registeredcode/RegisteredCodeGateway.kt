@@ -14,21 +14,21 @@ import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.toEnumOrNull
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.RegisteredCodeTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.RegisteredCode
-import com.app.builder.domain.RegisteredCodeCheck
-import com.app.builder.domain.check
+import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.registeredcode.RegisteredCodeCheck
+import com.app.builder.domain.registeredcode.check
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.toEnumOrNull
 
 /**
  * Gateway implementation for registered code use cases.

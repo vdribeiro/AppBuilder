@@ -14,8 +14,8 @@ import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.data.http.FakeWebSocketSession
-import com.app.builder.domain.DeviceToken
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.devicetoken.DeviceToken
 import com.app.builder.domain.file.NoOpFileStorage
 import com.app.builder.domain.usecase.Gateways
 import com.app.builder.domain.usecase.Outcome

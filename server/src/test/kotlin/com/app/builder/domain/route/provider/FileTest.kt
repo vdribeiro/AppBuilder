@@ -19,7 +19,7 @@ import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.http.URL
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.FileMetadata
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase

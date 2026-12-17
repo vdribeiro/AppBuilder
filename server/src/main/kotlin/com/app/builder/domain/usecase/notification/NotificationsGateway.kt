@@ -31,12 +31,12 @@ import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.signal.InstanceSignal
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.NotificationPreference
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.PushPayload
-import com.app.builder.domain.grants
-import com.app.builder.domain.notificationShownByDefault
+import com.app.builder.domain.notification.NotificationPreference
+import com.app.builder.domain.notification.notificationShownByDefault
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.grants
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.toEnumOrNull
 

@@ -7,8 +7,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.firstOrNull
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.toUserSchema
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

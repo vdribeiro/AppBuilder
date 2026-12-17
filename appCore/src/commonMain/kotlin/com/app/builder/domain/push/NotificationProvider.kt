@@ -1,7 +1,5 @@
 package com.app.builder.domain.push
 
-import com.app.builder.domain.PushPayload
-
 /** Provider to manage notifications intended to be extended by platform-specific implementations. */
 expect object NotificationProvider {
 

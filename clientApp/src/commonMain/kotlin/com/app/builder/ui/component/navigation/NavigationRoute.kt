@@ -24,10 +24,10 @@ import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.domain.Account
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.grants
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.grants
 import com.app.builder.ui.navigation.Screen
 
 /** The sections of the navigation bar, each showing its own routes. */

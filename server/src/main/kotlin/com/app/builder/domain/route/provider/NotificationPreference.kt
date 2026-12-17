@@ -8,7 +8,7 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.URL
-import com.app.builder.domain.NotificationPreference
+import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getUserUuid

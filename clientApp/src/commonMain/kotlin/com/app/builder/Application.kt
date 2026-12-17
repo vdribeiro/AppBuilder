@@ -63,9 +63,9 @@ import com.app.builder.data.storage.logFiles
 import com.app.builder.data.theme.CustomTheme
 import com.app.builder.data.theme.ThemeCache
 import com.app.builder.data.translation.TranslationCache
-import com.app.builder.domain.Account
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.account.Account
 import com.app.builder.domain.deeplink.DeepLink
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.push.PushProvider
 import com.app.builder.domain.push.show
 import com.app.builder.ui.core.image.clearImageCache

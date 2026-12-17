@@ -1,7 +1,7 @@
 package com.app.builder.ui.feature.translation
 
 import androidx.compose.runtime.Immutable
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 
 /**
  * A translation as shown by [TranslationList].

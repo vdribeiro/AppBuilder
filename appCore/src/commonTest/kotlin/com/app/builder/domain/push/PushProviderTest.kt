@@ -12,7 +12,6 @@ import kotlinx.coroutines.launch
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.PushPayload
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase

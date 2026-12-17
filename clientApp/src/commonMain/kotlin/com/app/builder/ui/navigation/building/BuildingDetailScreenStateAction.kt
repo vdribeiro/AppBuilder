@@ -3,7 +3,7 @@ package com.app.builder.ui.navigation.building
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.domain.Building
+import com.app.builder.domain.building.Building
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
 import com.app.builder.ui.feature.building.BuildingItem

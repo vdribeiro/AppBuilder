@@ -1,9 +1,9 @@
 package com.app.builder.domain.gateway.buildingmaterial
 
 import com.app.builder.data.database.BuildingMaterialSchema
-import com.app.builder.domain.Building
-import com.app.builder.domain.BuildingMaterial
-import com.app.builder.domain.Material
+import com.app.builder.domain.building.Building
+import com.app.builder.domain.buildingmaterial.BuildingMaterial
+import com.app.builder.domain.material.Material
 import database.GetBuildingsOfMaterial
 import database.GetMaterialsInBuilding
 

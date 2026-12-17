@@ -4,9 +4,9 @@ import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.PushPayload
 import com.app.builder.domain.gateway.push.PushUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.ui.feature.push.PushPayloadType
 import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.feature.user.toUserItem

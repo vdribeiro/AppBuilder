@@ -3,10 +3,10 @@ package com.app.builder.domain.gateway.authentication
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.domain.Account
-import com.app.builder.domain.TagLogin
-import com.app.builder.domain.User
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.authentication.TagLogin
+import com.app.builder.domain.authentication.UserCredentials
+import com.app.builder.domain.user.User
 
 /** Defines the core contract for managing user authentication. */
 interface AuthenticationUseCases {

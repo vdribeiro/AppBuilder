@@ -3,7 +3,7 @@ package com.app.builder.ui.feature.account
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.runtime.Immutable
-import com.app.builder.domain.Account
+import com.app.builder.domain.account.Account
 
 /**
  * An account as shown by [AccountCard].

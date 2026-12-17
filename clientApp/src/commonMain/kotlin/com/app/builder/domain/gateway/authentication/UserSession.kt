@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.authentication
 
-import com.app.builder.domain.Account
-import com.app.builder.domain.User
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.user.User
 
 /**
  * A user and its account, with a session salt and tokens.

@@ -1,7 +1,7 @@
 package com.app.builder.ui.feature.timepunch
 
 import androidx.compose.runtime.Immutable
-import com.app.builder.domain.TimePunch
+import com.app.builder.domain.timepunch.TimePunch
 
 /**
  * A time punch as shown by [TimePunchList] and [TimePunchCard].

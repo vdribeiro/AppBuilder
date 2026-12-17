@@ -4,7 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import com.app.builder.domain.Material
+import com.app.builder.domain.material.Material
 import com.app.builder.ui.feature.material.MaterialItem
 
 /** Actions that can be dispatched to a material list store. */

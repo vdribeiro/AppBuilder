@@ -3,8 +3,8 @@ package com.app.builder.domain.usecase.user
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.domain.User
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.domain.user.User
 
 /** Defines the business workflows for managing users. */
 interface UserUseCases {

@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import com.app.builder.domain.decodeTranslations
+import com.app.builder.domain.translation.decodeTranslations
 import com.app.builder.test.TestCase
 
 class ResourceLoaderTest: TestCase() {

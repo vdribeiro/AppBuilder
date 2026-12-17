@@ -1,24 +1,24 @@
 package com.app.builder.data.http
 
-import com.app.builder.domain.Account
-import com.app.builder.domain.Authentication
-import com.app.builder.domain.Building
-import com.app.builder.domain.BuildingEquipment
-import com.app.builder.domain.BuildingMaterial
-import com.app.builder.domain.BuildingUser
-import com.app.builder.domain.DeviceLocation
-import com.app.builder.domain.RegisteredCode
-import com.app.builder.domain.Equipment
-import com.app.builder.domain.EquipmentUser
-import com.app.builder.domain.Material
-import com.app.builder.domain.NotificationPreference
-import com.app.builder.domain.PushPayload
-import com.app.builder.domain.Registry
-import com.app.builder.domain.Task
-import com.app.builder.domain.TimePunch
-import com.app.builder.domain.Translation
-import com.app.builder.domain.User
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.authentication.Authentication
+import com.app.builder.domain.authentication.UserCredentials
+import com.app.builder.domain.building.Building
+import com.app.builder.domain.buildingequipment.BuildingEquipment
+import com.app.builder.domain.buildingmaterial.BuildingMaterial
+import com.app.builder.domain.buildinguser.BuildingUser
+import com.app.builder.domain.devicelocation.DeviceLocation
+import com.app.builder.domain.equipment.Equipment
+import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.material.Material
+import com.app.builder.domain.notification.NotificationPreference
+import com.app.builder.domain.push.PushPayload
+import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.registry.Registry
+import com.app.builder.domain.task.Task
+import com.app.builder.domain.timepunch.TimePunch
+import com.app.builder.domain.translation.Translation
+import com.app.builder.domain.user.User
 
 /**
  * The data the mock server answers with.

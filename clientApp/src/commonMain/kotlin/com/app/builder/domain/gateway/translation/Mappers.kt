@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.translation
 
 import com.app.builder.data.database.TranslationSchema
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 
 /**
  * Maps a [TranslationSchema] entity to a [Translation] domain model.

@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.DeviceLocation
-import com.app.builder.domain.DeviceLocation.Property
+import com.app.builder.domain.devicelocation.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation.Property
 import com.app.builder.test.TestCase
 
 class DeviceLocationFiltersTest: TestCase() {

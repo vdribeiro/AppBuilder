@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.map
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.timepunch.Shift

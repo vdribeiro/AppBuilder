@@ -29,8 +29,8 @@ import com.app.builder.data.database.createMockSqlDriver
 import com.app.builder.data.http.NoOpHttpClientEngine
 import com.app.builder.data.http.createMockHttpEngine
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.toAccountSchema
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

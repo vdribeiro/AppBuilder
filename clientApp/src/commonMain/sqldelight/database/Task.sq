@@ -1,4 +1,4 @@
-import com.app.builder.domain.Task;
+import com.app.builder.domain.task.Task;
 import kotlin.time.Instant;
 import kotlin.uuid.Uuid;
 

@@ -23,7 +23,6 @@ import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.PushPayload
 import com.app.builder.domain.usecase.connection.ConnectionUseCases
 import com.app.builder.domain.usecase.devicetoken.DeviceTokenUseCases
 import com.app.builder.domain.usecase.getOrNull

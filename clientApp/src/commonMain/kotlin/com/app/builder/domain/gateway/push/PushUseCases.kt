@@ -2,8 +2,8 @@ package com.app.builder.domain.gateway.push
 
 import kotlinx.coroutines.flow.Flow
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.NotificationPreference
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.notification.NotificationPreference
+import com.app.builder.domain.push.PushPayload
 
 /** Defines the business workflows for sending push payloads and for the notification preferences of the current user. */
 interface PushUseCases {

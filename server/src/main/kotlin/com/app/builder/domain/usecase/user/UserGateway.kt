@@ -13,9 +13,9 @@ import com.app.builder.data.database.table.UserTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.User
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
+import com.app.builder.domain.user.User
 
 /**
  * Gateway implementation for users use cases.

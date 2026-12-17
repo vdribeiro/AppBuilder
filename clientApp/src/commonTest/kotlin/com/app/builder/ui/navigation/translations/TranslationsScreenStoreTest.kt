@@ -10,11 +10,11 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.Account
-import com.app.builder.domain.Translation
-import com.app.builder.domain.Translation.Property
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.gateway.translation.toTranslationSchema
+import com.app.builder.domain.translation.Translation
+import com.app.builder.domain.translation.Translation.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

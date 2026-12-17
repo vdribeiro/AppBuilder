@@ -19,8 +19,7 @@ import com.app.builder.data.http.notFound
 import com.app.builder.data.http.respondMock
 import com.app.builder.data.http.respondSse
 import com.app.builder.data.serializer.decode
-import com.app.builder.domain.DeviceToken
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.devicetoken.DeviceToken
 import com.app.builder.test.TestCase
 
 class BroadcastServiceTest: TestCase() {

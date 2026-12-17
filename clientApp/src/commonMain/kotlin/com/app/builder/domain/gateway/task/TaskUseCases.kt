@@ -2,7 +2,7 @@ package com.app.builder.domain.gateway.task
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.Task
+import com.app.builder.domain.task.Task
 
 /** Defines the business workflows for tasks. */
 interface TaskUseCases {

@@ -13,7 +13,7 @@ import com.app.builder.data.database.table.TimePunchTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.TimePunch
+import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
 import com.app.builder.toEnumOrNull

@@ -15,11 +15,11 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionService
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond

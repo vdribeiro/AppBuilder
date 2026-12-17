@@ -2,7 +2,6 @@ package com.app.builder.domain.push
 
 import kotlin.uuid.Uuid
 import io.ktor.websocket.DefaultWebSocketSession
-import com.app.builder.domain.PushPayload
 
 /** Manages push payloads and its single-use, short-lived tickets for connections. */
 interface PushService {

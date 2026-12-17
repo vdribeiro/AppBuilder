@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.equipmentuser
 
 import com.app.builder.data.database.EquipmentUserSchema
-import com.app.builder.domain.EquipmentUser
+import com.app.builder.domain.equipmentuser.EquipmentUser
 
 /**
  * Maps a [EquipmentUser] domain model to a [EquipmentUserSchema] entity.

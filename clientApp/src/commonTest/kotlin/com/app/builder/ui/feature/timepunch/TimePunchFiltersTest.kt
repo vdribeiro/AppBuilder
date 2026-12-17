@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.TimePunch
-import com.app.builder.domain.TimePunch.Property
+import com.app.builder.domain.timepunch.TimePunch
+import com.app.builder.domain.timepunch.TimePunch.Property
 import com.app.builder.test.TestCase
 
 class TimePunchFiltersTest: TestCase() {

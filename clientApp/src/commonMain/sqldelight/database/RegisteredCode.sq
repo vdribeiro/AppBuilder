@@ -1,6 +1,6 @@
 import com.app.builder.domain.EntityType;
-import com.app.builder.domain.RegisteredCode.Instruction;
-import com.app.builder.domain.RegisteredCode.Type;
+import com.app.builder.domain.registeredcode.RegisteredCode.Instruction;
+import com.app.builder.domain.registeredcode.RegisteredCode.Type;
 import kotlin.time.Instant;
 import kotlin.uuid.Uuid;
 

@@ -3,9 +3,9 @@ package com.app.builder.domain.usecase.account
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.domain.Account
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing accounts. */

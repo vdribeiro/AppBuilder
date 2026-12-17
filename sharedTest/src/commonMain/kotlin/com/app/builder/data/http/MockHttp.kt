@@ -33,8 +33,8 @@ import io.ktor.websocket.WebSocketExtension
 import io.ktor.websocket.WebSocketSession
 import com.app.builder.core.security.toUuid
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.PasswordFailure
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.authentication.PasswordFailure
+import com.app.builder.domain.push.PushPayload
 
 /**
  * A [MockEngine] with the required capabilities for test cases.

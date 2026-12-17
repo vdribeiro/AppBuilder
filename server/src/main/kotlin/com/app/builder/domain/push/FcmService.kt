@@ -1,7 +1,5 @@
 package com.app.builder.domain.push
 
-import com.app.builder.domain.PushPayload
-
 /** Sends push payloads via Firebase Cloud Messaging. */
 interface FcmService {
 

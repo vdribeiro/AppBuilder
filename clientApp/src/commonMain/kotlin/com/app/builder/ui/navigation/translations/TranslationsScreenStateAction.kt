@@ -4,7 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 import com.app.builder.ui.feature.translation.TranslationItem
 
 /** Actions that can be dispatched to a translations store. */

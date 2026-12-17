@@ -21,7 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.domain.User
+import com.app.builder.domain.user.User
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.field.LinkItem
 import com.app.builder.ui.component.field.LinkSection

@@ -12,10 +12,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Equipment
-import com.app.builder.domain.User
+import com.app.builder.domain.building.Building
+import com.app.builder.domain.equipment.Equipment
+import com.app.builder.domain.user.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview

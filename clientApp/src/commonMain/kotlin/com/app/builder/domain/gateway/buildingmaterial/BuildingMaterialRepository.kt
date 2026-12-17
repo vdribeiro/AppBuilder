@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.buildingmaterial
 
 import kotlin.uuid.Uuid
-import com.app.builder.domain.BuildingMaterial
+import com.app.builder.domain.buildingmaterial.BuildingMaterial
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 

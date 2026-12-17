@@ -3,7 +3,7 @@ package com.app.builder.ui.navigation.nfc
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.ui.component.link.Link
 
 /** Actions that can be dispatched to the NFC screen store. */

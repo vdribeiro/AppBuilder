@@ -26,10 +26,10 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.plugin.UnauthorizedException
 import com.app.builder.data.http.respondMock
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
 import com.app.builder.domain.gateway.authentication.encrypt
 import com.app.builder.domain.gateway.authentication.toAccountSchema
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

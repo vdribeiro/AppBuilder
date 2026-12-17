@@ -21,7 +21,6 @@ import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.signal.InstanceSignal
-import com.app.builder.domain.PushPayload
 
 /**
  * Manages broadcast connections and fan-out delivery.

@@ -9,13 +9,13 @@ import com.app.builder.data.database.SessionSchema
 import com.app.builder.data.database.UserSchema
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.Account
-import com.app.builder.domain.BearerToken
-import com.app.builder.domain.LoginMethod
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.User
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.account.LoginMethod
+import com.app.builder.domain.authentication.BearerToken
+import com.app.builder.domain.authentication.UserCredentials
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.user.User
 
 /**
  * Maps a [UserSchema] entity to a [User] domain model.

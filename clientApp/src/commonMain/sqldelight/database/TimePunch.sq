@@ -1,4 +1,4 @@
-import com.app.builder.domain.TimePunch;
+import com.app.builder.domain.timepunch.TimePunch;
 import kotlin.time.Instant;
 import kotlin.uuid.Uuid;
 

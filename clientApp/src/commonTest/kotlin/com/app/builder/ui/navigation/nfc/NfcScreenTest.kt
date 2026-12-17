@@ -26,11 +26,11 @@ import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcController
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
-import com.app.builder.domain.Building
-import com.app.builder.domain.EntityType
-import com.app.builder.domain.User
-import com.app.builder.domain.UserCredentials
 import com.app.builder.data.http.TAG_SECRET
+import com.app.builder.domain.EntityType
+import com.app.builder.domain.authentication.UserCredentials
+import com.app.builder.domain.building.Building
+import com.app.builder.domain.user.User
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.LocalNfcController

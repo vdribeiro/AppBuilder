@@ -27,8 +27,8 @@ import com.app.builder.data.http.respondMock
 import com.app.builder.data.http.respondWebSocket
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.DeviceToken
-import com.app.builder.domain.User
+import com.app.builder.domain.devicetoken.DeviceToken
+import com.app.builder.domain.user.User
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

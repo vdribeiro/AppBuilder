@@ -13,7 +13,7 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview

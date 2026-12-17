@@ -6,8 +6,8 @@ import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.Material
-import com.app.builder.domain.Material.Property
+import com.app.builder.domain.material.Material
+import com.app.builder.domain.material.Material.Property
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
 

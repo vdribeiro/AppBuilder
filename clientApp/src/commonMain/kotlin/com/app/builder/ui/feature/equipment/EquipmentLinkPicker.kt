@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.data.storage.AppFile
-import com.app.builder.domain.Equipment
+import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview

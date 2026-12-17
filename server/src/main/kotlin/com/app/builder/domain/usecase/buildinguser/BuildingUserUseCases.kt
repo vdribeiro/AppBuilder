@@ -3,7 +3,7 @@ package com.app.builder.domain.usecase.buildinguser
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.domain.BuildingUser
+import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing building users. */

@@ -2,19 +2,19 @@ package com.app.builder.domain.usecase.seed
 
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
-import com.app.builder.domain.Building
-import com.app.builder.domain.BuildingEquipment
-import com.app.builder.domain.BuildingMaterial
-import com.app.builder.domain.BuildingUser
-import com.app.builder.domain.DeviceLocation
-import com.app.builder.domain.Equipment
-import com.app.builder.domain.EquipmentUser
-import com.app.builder.domain.Material
-import com.app.builder.domain.RegistrationForm
-import com.app.builder.domain.Registry
-import com.app.builder.domain.Task
-import com.app.builder.domain.TimePunch
-import com.app.builder.domain.User
+import com.app.builder.domain.authentication.RegistrationForm
+import com.app.builder.domain.building.Building
+import com.app.builder.domain.buildingequipment.BuildingEquipment
+import com.app.builder.domain.buildingmaterial.BuildingMaterial
+import com.app.builder.domain.buildinguser.BuildingUser
+import com.app.builder.domain.devicelocation.DeviceLocation
+import com.app.builder.domain.equipment.Equipment
+import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.material.Material
+import com.app.builder.domain.registry.Registry
+import com.app.builder.domain.task.Task
+import com.app.builder.domain.timepunch.TimePunch
+import com.app.builder.domain.user.User
 
 /**
  * The content of a seed file.

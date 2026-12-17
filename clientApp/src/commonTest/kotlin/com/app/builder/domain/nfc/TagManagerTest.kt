@@ -18,11 +18,11 @@ import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.PushPayload
-import com.app.builder.domain.RegisteredCode
-import com.app.builder.domain.TimePunch
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.domain.push.PushPayload
+import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix

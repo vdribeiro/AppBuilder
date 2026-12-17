@@ -12,8 +12,8 @@ import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.post
 import com.app.builder.data.http.sse
-import com.app.builder.domain.DeviceToken
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.devicetoken.DeviceToken
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.test.TestCase
 
 class BroadcastTest: TestCase() {

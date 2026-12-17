@@ -5,10 +5,10 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.PasswordFailure
-import com.app.builder.domain.PinFailure
-import com.app.builder.domain.TagLogin
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.authentication.PasswordFailure
+import com.app.builder.domain.authentication.PinFailure
+import com.app.builder.domain.authentication.TagLogin
+import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.authentication.LoginResult
 import com.app.builder.ui.store.Store

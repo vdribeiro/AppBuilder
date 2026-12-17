@@ -1,6 +1,6 @@
 package com.app.builder.domain.gateway.authentication
 
-import com.app.builder.domain.PinFailure
+import com.app.builder.domain.authentication.PinFailure
 
 /** The result of a request that sets or removes the PIN of an account. */
 sealed interface PinResult {

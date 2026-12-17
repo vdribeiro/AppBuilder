@@ -3,7 +3,7 @@ package com.app.builder.ui.navigation.userprofile
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.domain.TagLogin
+import com.app.builder.domain.authentication.TagLogin
 
 /** Actions supported by the Change PIN Screen. */
 sealed interface ChangePinScreenAction {

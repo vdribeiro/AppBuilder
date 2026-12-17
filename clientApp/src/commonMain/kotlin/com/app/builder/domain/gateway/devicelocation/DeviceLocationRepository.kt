@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.devicelocation
 
 import kotlin.uuid.Uuid
-import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 

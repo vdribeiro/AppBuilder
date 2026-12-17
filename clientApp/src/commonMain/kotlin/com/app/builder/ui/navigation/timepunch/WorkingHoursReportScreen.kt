@@ -8,7 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.locale.toInstant
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.User
+import com.app.builder.domain.user.User
 import com.app.builder.ui.LocalSplitScreen
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar

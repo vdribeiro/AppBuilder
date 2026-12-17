@@ -20,8 +20,8 @@ import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.SyncFile
-import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.authentication.toUserSchema
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult

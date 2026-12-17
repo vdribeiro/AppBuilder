@@ -12,7 +12,6 @@ import platform.UserNotifications.UNUserNotificationCenter
 import com.app.builder.core.flow.runSuspendCatching
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.PushPayload
 import com.app.builder.test.ExcludeFromTesting
 
 @ExcludeFromTesting

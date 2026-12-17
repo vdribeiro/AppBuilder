@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.buildingequipment
 
 import com.app.builder.data.database.BuildingEquipmentSchema
-import com.app.builder.domain.BuildingEquipment
+import com.app.builder.domain.buildingequipment.BuildingEquipment
 
 /**
  * Maps a [BuildingEquipment] domain model to a [BuildingEquipmentSchema] entity.

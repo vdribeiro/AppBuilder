@@ -2,7 +2,7 @@ package com.app.builder.ui.navigation.task
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
-import com.app.builder.domain.Task
+import com.app.builder.domain.task.Task
 import com.app.builder.ui.feature.task.TaskItem
 
 /** Actions supported by the Task Detail Screen. */

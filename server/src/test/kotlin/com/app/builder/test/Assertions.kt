@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import com.app.builder.data.serializer.decodeFromJson
 import com.app.builder.data.serializer.encodeToJson
-import com.app.builder.domain.Authentication
+import com.app.builder.domain.authentication.Authentication
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 

@@ -2,7 +2,6 @@ package com.app.builder.domain.push
 
 import kotlinx.coroutines.delay
 import com.app.builder.core.flow.runSuspendCatching
-import com.app.builder.domain.PushPayload
 
 /**
  * Attempts [send] up to [maxAttempts] times, doubling the wait between failed attempts starting from [retryDelay].

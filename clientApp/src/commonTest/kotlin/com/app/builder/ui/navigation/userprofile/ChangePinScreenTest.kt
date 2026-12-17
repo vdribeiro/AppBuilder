@@ -19,8 +19,8 @@ import com.app.builder.core.locale.now
 import com.app.builder.data.http.LOCKED_CURRENT_PIN
 import com.app.builder.data.http.REFUSED_PIN
 import com.app.builder.data.http.WRONG_CURRENT_PIN
-import com.app.builder.domain.Account
-import com.app.builder.domain.TagLoginTier
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.account.TagLoginTier
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.authentication.toAccountSchema
 import com.app.builder.test.FakeData

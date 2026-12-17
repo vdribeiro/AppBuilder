@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

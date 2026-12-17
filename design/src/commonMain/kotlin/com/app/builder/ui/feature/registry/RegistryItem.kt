@@ -1,7 +1,7 @@
 package com.app.builder.ui.feature.registry
 
 import androidx.compose.runtime.Immutable
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 
 /**
  * A registry as shown by [RegistryList] and [RegistryCard].

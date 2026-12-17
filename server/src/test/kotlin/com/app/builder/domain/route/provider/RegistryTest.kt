@@ -10,7 +10,7 @@ import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

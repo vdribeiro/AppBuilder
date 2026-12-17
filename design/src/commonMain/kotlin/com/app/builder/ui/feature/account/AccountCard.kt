@@ -15,10 +15,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.domain.Account
-import com.app.builder.domain.LoginMethod
-import com.app.builder.domain.TagLoginTier
-import com.app.builder.domain.User
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.account.LoginMethod
+import com.app.builder.domain.account.TagLoginTier
+import com.app.builder.domain.user.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.field.BooleanField

@@ -6,9 +6,9 @@ import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.DeviceLocation
-import com.app.builder.domain.DeviceLocation.Property
-import com.app.builder.domain.User
+import com.app.builder.domain.devicelocation.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation.Property
+import com.app.builder.domain.user.User
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
 

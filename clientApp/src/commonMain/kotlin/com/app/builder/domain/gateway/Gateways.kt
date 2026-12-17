@@ -2,7 +2,7 @@ package com.app.builder.domain.gateway
 
 import kotlinx.coroutines.flow.StateFlow
 import io.ktor.client.HttpClient
-import com.app.builder.domain.Account
+import com.app.builder.domain.account.Account
 import com.app.builder.domain.clock.ClockService
 import com.app.builder.domain.gateway.account.AccountGateway
 import com.app.builder.domain.gateway.account.AccountRepository
@@ -28,9 +28,6 @@ import com.app.builder.domain.gateway.config.ConfigUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationGateway
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationRepository
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
-import com.app.builder.domain.gateway.registeredcode.RegisteredCodeGateway
-import com.app.builder.domain.gateway.registeredcode.RegisteredCodeRepository
-import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentGateway
 import com.app.builder.domain.gateway.equipment.EquipmentRepository
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
@@ -43,6 +40,9 @@ import com.app.builder.domain.gateway.material.MaterialUseCases
 import com.app.builder.domain.gateway.push.PushGateway
 import com.app.builder.domain.gateway.push.PushRepository
 import com.app.builder.domain.gateway.push.PushUseCases
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeGateway
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeRepository
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.gateway.registry.RegistryGateway
 import com.app.builder.domain.gateway.registry.RegistryRepository
 import com.app.builder.domain.gateway.registry.RegistryUseCases

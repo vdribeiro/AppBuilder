@@ -8,7 +8,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.notificationShownByDefault
+import com.app.builder.domain.notification.notificationShownByDefault
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar

@@ -9,7 +9,7 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.NotificationPreference
+import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.test.FakeData

@@ -3,7 +3,6 @@ package com.app.builder.domain.push
 import com.app.builder.Application
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.decode
-import com.app.builder.domain.PushPayload
 import com.app.builder.test.ExcludeFromTesting
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage

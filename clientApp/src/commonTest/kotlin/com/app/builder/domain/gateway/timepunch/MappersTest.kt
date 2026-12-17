@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.TimePunch
+import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

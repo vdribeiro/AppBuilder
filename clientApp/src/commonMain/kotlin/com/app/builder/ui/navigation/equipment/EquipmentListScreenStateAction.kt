@@ -4,7 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import com.app.builder.domain.Equipment
+import com.app.builder.domain.equipment.Equipment
 import com.app.builder.ui.feature.equipment.EquipmentItem
 
 /** Actions that can be dispatched to an equipment list store. */

@@ -11,9 +11,9 @@ import androidx.compose.ui.test.performScrollTo
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.Registry
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.registry.toRegistrySchema
+import com.app.builder.domain.registry.Registry
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState

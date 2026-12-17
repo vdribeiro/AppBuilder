@@ -19,7 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.locale.getLocalDateTime
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
-import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.user.UserUseCases

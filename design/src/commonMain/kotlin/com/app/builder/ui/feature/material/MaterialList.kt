@@ -16,8 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import com.app.builder.domain.Material
-import com.app.builder.domain.Material.Property
+import com.app.builder.domain.material.Material
+import com.app.builder.domain.material.Material.Property
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.list.EntityRow
 import com.app.builder.ui.component.list.ScrollToItem

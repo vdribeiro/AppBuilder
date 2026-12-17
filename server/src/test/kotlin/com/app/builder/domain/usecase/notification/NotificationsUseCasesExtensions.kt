@@ -3,8 +3,8 @@ package com.app.builder.domain.usecase.notification
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.NotificationPreference
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.notification.NotificationPreference
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.test.FakeData
 
 /**

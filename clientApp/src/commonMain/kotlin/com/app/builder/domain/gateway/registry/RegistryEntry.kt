@@ -1,6 +1,6 @@
 package com.app.builder.domain.gateway.registry
 
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 
 /**
  * A [Registry] paired with the name of the user that made the request.

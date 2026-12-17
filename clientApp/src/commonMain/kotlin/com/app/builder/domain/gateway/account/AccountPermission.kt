@@ -6,9 +6,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.Account
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 
 /**
  * Validates that the account has the given [permission] for the given [permissionType], reporting a denial through telemetry.

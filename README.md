@@ -546,7 +546,7 @@ Gate every new feature behind a flag, and give it the flag before its first scre
 
 **Shared**
 
-1. Add the domain model(s) to the `domain` package.
+1. Add the domain model(s) to the `domain/{feature}` package.
 2. Add the entity to `EntityType` for offline support.
 3. Add the client and server flags: `val {feature}: Boolean`.
 
@@ -627,7 +627,7 @@ Adding something is a compile-time change in one known place, and removing it br
 | Endpoint          | `shared/data/http/URL`                                                                                               |
 | HTTP header       | `shared/data/http/Header`                                                                                            |
 | Query parameter   | `shared/data/http/Query`                                                                                             |
-| Push payload type | `shared/domain/PushPayload`, then handle it in `clientApp/domain/push/PayloadManager`                                |
+| Push payload type | `shared/domain/push/PushPayload`, then handle it in `clientApp/domain/push/PayloadManager`                           |
 | Feature toggle    | `ClientFlags` and `ServerFlags`                                                                                      |
 | Tunable value     | `ClientConfigs` and `ServerConfigs`                                                                                  |
 | Translation       | A new key in `main/resources/static/translations.json`, mirrored in `composeResources/files/translations.json`       |
@@ -1451,7 +1451,7 @@ Declarations that resolve to a distinct implementation per source set:
 * **theme**: Runtime theme overrides.
 * **translation**: Translation tools.
 
-**domain** (also holds the domain models at the package root)
+**domain** (each domain model sits in the package of its feature, `EntityType` at the package root)
 
 * **clock**: Clock services.
 * **deeplink**: Deep link dispatch.

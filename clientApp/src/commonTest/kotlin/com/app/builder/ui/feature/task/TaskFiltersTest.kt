@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.Task
-import com.app.builder.domain.Task.Property
+import com.app.builder.domain.task.Task
+import com.app.builder.domain.task.Task.Property
 import com.app.builder.test.TestCase
 
 class TaskFiltersTest: TestCase() {

@@ -14,7 +14,7 @@ import com.app.builder.core.locale.now
 import com.app.builder.data.database.DatabaseFactory
 import com.app.builder.data.http.Configurations
 import com.app.builder.data.http.HttpClientFactory
-import com.app.builder.domain.Account
+import com.app.builder.domain.account.Account
 import com.app.builder.domain.clock.ClockManager
 import com.app.builder.domain.clock.ClockService
 import com.app.builder.domain.gateway.Gateways

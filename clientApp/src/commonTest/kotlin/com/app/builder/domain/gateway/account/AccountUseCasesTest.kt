@@ -14,15 +14,15 @@ import com.app.builder.core.security.toUuid
 import com.app.builder.data.http.PASSWORD_ONLY_USER_UUID
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
-import com.app.builder.domain.Account
+import com.app.builder.data.http.TEMPORARY_PIN
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.PasswordFailure
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.authentication.PasswordFailure
 import com.app.builder.domain.gateway.authentication.PasswordResult
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
-import com.app.builder.data.http.TEMPORARY_PIN
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

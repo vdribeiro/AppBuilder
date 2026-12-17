@@ -2,9 +2,9 @@ package com.app.builder.domain.gateway.buildingequipment
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.Building
-import com.app.builder.domain.BuildingEquipment
-import com.app.builder.domain.Equipment
+import com.app.builder.domain.building.Building
+import com.app.builder.domain.buildingequipment.BuildingEquipment
+import com.app.builder.domain.equipment.Equipment
 
 /** Defines the business workflows for building equipments. */
 interface BuildingEquipmentUseCases {

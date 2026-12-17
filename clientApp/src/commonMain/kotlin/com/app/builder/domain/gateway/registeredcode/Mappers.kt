@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.registeredcode
 
 import com.app.builder.data.database.RegisteredCodeSchema
-import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.registeredcode.RegisteredCode
 
 /**
  * Maps a [RegisteredCodeSchema] entity to a [RegisteredCode] domain model.

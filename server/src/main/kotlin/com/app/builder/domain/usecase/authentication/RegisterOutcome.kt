@@ -1,6 +1,6 @@
 package com.app.builder.domain.usecase.authentication
 
-import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.authentication.PasswordFailure
 
 /** The outcome of registering an account. */
 sealed interface RegisterOutcome {

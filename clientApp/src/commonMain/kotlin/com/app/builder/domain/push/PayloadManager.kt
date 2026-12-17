@@ -20,7 +20,6 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.device.getDeviceUuid
 import com.app.builder.data.translation.TranslationCache
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.PushPayload
 import com.app.builder.domain.gateway.Repositories
 
 /**

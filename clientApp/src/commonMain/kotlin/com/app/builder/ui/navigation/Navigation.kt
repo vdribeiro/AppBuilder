@@ -9,8 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.Application
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.account.Account
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.ui.LocalApplicationState

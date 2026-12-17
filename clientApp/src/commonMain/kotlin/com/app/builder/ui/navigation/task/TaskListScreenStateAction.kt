@@ -4,7 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import com.app.builder.domain.Task
+import com.app.builder.domain.task.Task
 import com.app.builder.ui.feature.task.TaskItem
 
 /** Actions that can be dispatched to a task list store. */

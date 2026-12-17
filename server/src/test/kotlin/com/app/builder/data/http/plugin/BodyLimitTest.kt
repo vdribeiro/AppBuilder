@@ -8,7 +8,7 @@ import com.app.builder.core.config.ServerFlags
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.post
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.test.TestCase
 
 class BodyLimitTest: TestCase() {

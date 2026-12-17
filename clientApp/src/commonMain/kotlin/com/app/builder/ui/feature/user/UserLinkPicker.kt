@@ -17,9 +17,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.data.storage.AppFile
-import com.app.builder.domain.User
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.domain.user.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.filters.FiltersAction

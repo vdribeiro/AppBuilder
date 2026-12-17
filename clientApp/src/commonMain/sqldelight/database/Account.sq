@@ -1,6 +1,6 @@
 import kotlin.time.Instant;
 import kotlin.uuid.Uuid;
-import com.app.builder.domain.TagLoginTier;
+import com.app.builder.domain.account.TagLoginTier;
 
 CREATE TABLE IF NOT EXISTS Account (
     userUuid TEXT AS Uuid NOT NULL PRIMARY KEY,

@@ -4,13 +4,13 @@ import kotlinx.coroutines.Job
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.Account
-import com.app.builder.domain.LoginMethod
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.account.LoginMethod
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.ui.feature.account.AccountItem
 import com.app.builder.ui.feature.account.toPermissionItems
 import com.app.builder.ui.feature.account.withPermission

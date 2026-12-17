@@ -25,7 +25,7 @@ import com.app.builder.core.nfc.NfcController
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.theme.ThemeCache
 import com.app.builder.data.theme.ThemeMode
-import com.app.builder.domain.LoginMethod
+import com.app.builder.domain.account.LoginMethod
 import com.app.builder.domain.gateway.authentication.toAccountSchema
 import com.app.builder.domain.gateway.translation.toTranslationSchema
 import com.app.builder.test.FakeData

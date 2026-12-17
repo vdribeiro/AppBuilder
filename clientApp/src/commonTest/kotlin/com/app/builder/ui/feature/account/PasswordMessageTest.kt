@@ -2,7 +2,7 @@ package com.app.builder.ui.feature.account
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.authentication.PasswordFailure
 import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.test.TestCase
 

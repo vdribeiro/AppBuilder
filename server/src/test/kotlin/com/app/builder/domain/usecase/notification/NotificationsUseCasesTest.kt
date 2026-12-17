@@ -23,8 +23,8 @@ import com.app.builder.data.database.reset
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.NotificationTable
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.NotificationPreference
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.notification.NotificationPreference
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.successData

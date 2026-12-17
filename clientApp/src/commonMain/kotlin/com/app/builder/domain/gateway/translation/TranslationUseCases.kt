@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.translation
 
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 
 /** Defines the business workflows for browsing and editing the stored translations. */
 interface TranslationUseCases {

@@ -13,9 +13,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.User
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.user.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview

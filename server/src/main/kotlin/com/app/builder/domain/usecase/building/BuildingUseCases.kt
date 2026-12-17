@@ -3,7 +3,7 @@ package com.app.builder.domain.usecase.building
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.domain.Building
+import com.app.builder.domain.building.Building
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing buildings. */

@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.ui.Preview
 import com.app.builder.ui.feature.devicelocation.DeviceLocationCard
 import com.app.builder.ui.feature.devicelocation.DeviceLocationItem

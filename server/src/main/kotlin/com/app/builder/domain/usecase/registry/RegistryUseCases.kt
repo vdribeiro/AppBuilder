@@ -3,7 +3,7 @@ package com.app.builder.domain.usecase.registry
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing the request registry. */

@@ -6,9 +6,9 @@ import kotlinx.collections.immutable.toImmutableSet
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.TimePunch
-import com.app.builder.domain.TimePunch.Property
-import com.app.builder.domain.User
+import com.app.builder.domain.timepunch.TimePunch
+import com.app.builder.domain.timepunch.TimePunch.Property
+import com.app.builder.domain.user.User
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
 

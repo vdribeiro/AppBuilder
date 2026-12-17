@@ -8,7 +8,7 @@ import com.app.builder.data.http.TestEngine
 import com.app.builder.data.http.baseUrl
 import com.app.builder.data.http.respondSse
 import com.app.builder.data.serializer.decode
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

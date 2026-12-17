@@ -23,7 +23,7 @@ import com.app.builder.data.http.PIN_TAG_SECRET
 import com.app.builder.data.http.TAG_PIN
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
-import com.app.builder.domain.TagLogin
+import com.app.builder.domain.authentication.TagLogin
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase

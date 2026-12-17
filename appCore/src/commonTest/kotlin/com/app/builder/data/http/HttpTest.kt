@@ -24,7 +24,7 @@ import com.app.builder.data.http.plugin.installSse
 import com.app.builder.data.http.plugin.installWebSocket
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

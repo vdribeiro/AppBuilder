@@ -2,7 +2,7 @@ package com.app.builder.domain.gateway.building
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.Building
+import com.app.builder.domain.building.Building
 
 /** Defines the business workflows for buildings. */
 interface BuildingUseCases {

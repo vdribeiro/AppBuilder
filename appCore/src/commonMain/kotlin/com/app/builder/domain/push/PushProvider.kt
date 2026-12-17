@@ -11,7 +11,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.PushPayload
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.push.PushProvider.handledPayloads
 

@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.buildingequipment
 
 import kotlin.uuid.Uuid
-import com.app.builder.domain.BuildingEquipment
+import com.app.builder.domain.buildingequipment.BuildingEquipment
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 

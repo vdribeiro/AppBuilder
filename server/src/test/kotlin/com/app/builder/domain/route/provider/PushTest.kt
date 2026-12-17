@@ -18,9 +18,9 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.post
 import com.app.builder.data.http.webSocket
-import com.app.builder.domain.DeviceToken
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.devicetoken.DeviceToken
 import com.app.builder.domain.permission.UserAccess
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

@@ -5,7 +5,7 @@ import kotlin.uuid.Uuid
 import com.app.builder.core.platform.OS
 import com.app.builder.data.database.RegistrySchema
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 
 /**
  * Maps the columns of a registry row joined with its user to a [RegistryEntry].

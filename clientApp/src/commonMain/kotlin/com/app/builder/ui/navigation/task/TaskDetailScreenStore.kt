@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.firstOrNull
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.Task
 import com.app.builder.domain.gateway.task.TaskUseCases
+import com.app.builder.domain.task.Task
 import com.app.builder.ui.feature.task.TaskItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store

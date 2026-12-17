@@ -1,4 +1,4 @@
-import com.app.builder.domain.Equipment;
+import com.app.builder.domain.equipment.Equipment;
 import kotlin.time.Instant;
 import kotlin.uuid.Uuid;
 

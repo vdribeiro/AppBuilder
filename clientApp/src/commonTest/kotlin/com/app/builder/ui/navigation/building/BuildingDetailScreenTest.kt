@@ -32,12 +32,12 @@ import com.app.builder.core.devicelocation.DeviceLocation
 import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.Equipment
-import com.app.builder.domain.Material
-import com.app.builder.domain.User
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.authentication.UserCredentials
+import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.buildingmaterial.MaterialInBuilding
+import com.app.builder.domain.material.Material
+import com.app.builder.domain.user.User
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState

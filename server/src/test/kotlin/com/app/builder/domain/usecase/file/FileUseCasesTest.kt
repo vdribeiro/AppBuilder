@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.toByteArray
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.FileMetadata
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.file.NoOpFileStorage
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.TestCase

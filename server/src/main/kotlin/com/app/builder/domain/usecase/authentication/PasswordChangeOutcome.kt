@@ -1,7 +1,7 @@
 package com.app.builder.domain.usecase.authentication
 
 import kotlin.uuid.Uuid
-import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.authentication.PasswordFailure
 
 /** The outcome of changing a password. */
 sealed interface PasswordChangeOutcome {

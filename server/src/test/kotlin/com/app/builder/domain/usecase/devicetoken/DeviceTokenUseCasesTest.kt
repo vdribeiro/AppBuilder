@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
-import com.app.builder.domain.DeviceToken
+import com.app.builder.domain.devicetoken.DeviceToken
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase

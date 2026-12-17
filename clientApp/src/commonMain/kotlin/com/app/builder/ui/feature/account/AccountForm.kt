@@ -2,9 +2,9 @@ package com.app.builder.ui.feature.account
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.grants
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.grants
 import com.app.builder.toEnumOrNull
 
 /**

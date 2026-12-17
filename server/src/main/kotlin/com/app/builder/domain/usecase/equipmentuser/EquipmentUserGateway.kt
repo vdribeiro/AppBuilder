@@ -12,7 +12,7 @@ import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.EquipmentUser
+import com.app.builder.domain.equipmentuser.EquipmentUser
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
 

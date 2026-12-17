@@ -8,8 +8,8 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.Task
-import com.app.builder.domain.Task.Property
+import com.app.builder.domain.task.Task
+import com.app.builder.domain.task.Task.Property
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.feature.task.TaskItem

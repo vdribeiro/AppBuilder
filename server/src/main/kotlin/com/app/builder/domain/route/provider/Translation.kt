@@ -10,12 +10,11 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.PushPayload
-import com.app.builder.domain.Translation
+import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionService
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.push.BroadcastService
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
@@ -24,6 +23,7 @@ import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
+import com.app.builder.domain.translation.Translation
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 import com.app.builder.domain.usecase.translation.TranslationUseCases
 

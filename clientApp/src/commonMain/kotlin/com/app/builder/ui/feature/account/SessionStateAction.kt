@@ -1,7 +1,7 @@
 package com.app.builder.ui.feature.account
 
-import com.app.builder.domain.Account
-import com.app.builder.domain.User
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.user.User
 
 /**
  * State of the current session, shared by every screen of a navigation host.

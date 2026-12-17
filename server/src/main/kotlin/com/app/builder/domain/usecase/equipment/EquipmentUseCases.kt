@@ -3,7 +3,7 @@ package com.app.builder.domain.usecase.equipment
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.domain.Equipment
+import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing equipments. */

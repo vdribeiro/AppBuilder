@@ -11,7 +11,6 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.device.getDeviceUuid
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.PushPayload
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase

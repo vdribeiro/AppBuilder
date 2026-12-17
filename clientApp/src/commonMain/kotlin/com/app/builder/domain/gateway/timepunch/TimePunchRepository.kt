@@ -1,9 +1,9 @@
 package com.app.builder.domain.gateway.timepunch
 
 import kotlin.uuid.Uuid
-import com.app.builder.domain.TimePunch
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.timepunch.TimePunch
 
 /** Defines the repository for timePunches. */
 interface TimePunchRepository {

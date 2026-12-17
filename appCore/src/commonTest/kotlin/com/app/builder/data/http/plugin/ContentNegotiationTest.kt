@@ -12,7 +12,7 @@ import io.ktor.http.headersOf
 import com.app.builder.data.http.TestEngine
 import com.app.builder.data.http.baseUrl
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 import com.app.builder.test.TestCase
 
 class ContentNegotiationTest: TestCase() {

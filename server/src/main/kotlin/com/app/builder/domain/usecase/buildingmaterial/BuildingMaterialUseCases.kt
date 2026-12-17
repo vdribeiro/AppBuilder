@@ -3,7 +3,7 @@ package com.app.builder.domain.usecase.buildingmaterial
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.domain.BuildingMaterial
+import com.app.builder.domain.buildingmaterial.BuildingMaterial
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing building materials. */

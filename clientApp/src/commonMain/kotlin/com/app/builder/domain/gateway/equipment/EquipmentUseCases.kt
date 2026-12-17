@@ -2,7 +2,7 @@ package com.app.builder.domain.gateway.equipment
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.Equipment
+import com.app.builder.domain.equipment.Equipment
 
 /** Defines the business workflows for equipments. */
 interface EquipmentUseCases {

@@ -1,7 +1,7 @@
 package com.app.builder.domain.usecase.authentication
 
-import com.app.builder.domain.Authentication
-import com.app.builder.domain.PinFailure
+import com.app.builder.domain.authentication.Authentication
+import com.app.builder.domain.authentication.PinFailure
 
 /** The outcome of a login with a tag. */
 sealed interface TagLoginOutcome {

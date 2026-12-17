@@ -1,8 +1,8 @@
 package com.app.builder.ui.component.link
 
-import com.app.builder.domain.Account
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 
 /**
  * What an account can do with the links of the entity being shown.

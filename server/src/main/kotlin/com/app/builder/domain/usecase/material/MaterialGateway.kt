@@ -12,7 +12,7 @@ import com.app.builder.data.database.table.MaterialTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.Material
+import com.app.builder.domain.material.Material
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
 

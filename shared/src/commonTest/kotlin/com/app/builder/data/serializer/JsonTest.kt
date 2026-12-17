@@ -8,7 +8,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonPrimitive
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

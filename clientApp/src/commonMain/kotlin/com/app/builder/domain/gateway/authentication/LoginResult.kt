@@ -1,8 +1,8 @@
 package com.app.builder.domain.gateway.authentication
 
-import com.app.builder.domain.PasswordFailure
-import com.app.builder.domain.PinFailure
-import com.app.builder.domain.User
+import com.app.builder.domain.authentication.PasswordFailure
+import com.app.builder.domain.authentication.PinFailure
+import com.app.builder.domain.user.User
 
 /** The result of a login. */
 sealed interface LoginResult {

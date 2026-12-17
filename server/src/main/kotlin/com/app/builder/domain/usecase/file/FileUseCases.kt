@@ -2,7 +2,7 @@ package com.app.builder.domain.usecase.file
 
 import kotlin.uuid.Uuid
 import io.ktor.utils.io.ByteReadChannel
-import com.app.builder.domain.FileMetadata
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing files. */

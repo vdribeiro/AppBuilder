@@ -5,7 +5,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import com.app.builder.domain.TimePunch
+import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.ui.feature.timepunch.TimePunchItem
 
 /** Actions that can be dispatched to a time punch list store. */

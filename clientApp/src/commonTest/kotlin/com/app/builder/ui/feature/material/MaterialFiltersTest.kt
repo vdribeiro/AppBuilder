@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.Material
-import com.app.builder.domain.Material.Property
+import com.app.builder.domain.material.Material
+import com.app.builder.domain.material.Material.Property
 import com.app.builder.test.TestCase
 
 class MaterialFiltersTest: TestCase() {

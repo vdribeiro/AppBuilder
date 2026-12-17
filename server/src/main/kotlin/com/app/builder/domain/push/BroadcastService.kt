@@ -1,7 +1,6 @@
 package com.app.builder.domain.push
 
 import io.ktor.server.sse.ServerSSESession
-import com.app.builder.domain.PushPayload
 
 /** Manages the lifecycle of SSE broadcast connections and event dispatch. */
 interface BroadcastService {

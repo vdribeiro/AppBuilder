@@ -2,7 +2,7 @@ package com.app.builder.domain.gateway.user
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.User
+import com.app.builder.domain.user.User
 
 /** Defines the business workflows for users. */
 interface UserUseCases {

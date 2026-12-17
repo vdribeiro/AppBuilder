@@ -15,8 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.domain.Account
-import com.app.builder.domain.User
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.user.User
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.text.Text

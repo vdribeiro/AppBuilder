@@ -26,18 +26,18 @@ import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.CoreFile
 import com.app.builder.data.storage.file.DeviceFile
-import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.Translation
-import com.app.builder.domain.decodeTranslations
+import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.account.validatePermission
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.Success.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.toHeaderMap
+import com.app.builder.domain.translation.Translation
+import com.app.builder.domain.translation.decodeTranslations
 import database.AppDatabase
 
 /**

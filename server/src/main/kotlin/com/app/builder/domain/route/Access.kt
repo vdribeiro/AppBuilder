@@ -12,11 +12,11 @@ import com.app.builder.core.locale.toInstant
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Header
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.grants
+import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionService
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.UserAccess
+import com.app.builder.domain.permission.grants
 import com.auth0.jwt.interfaces.Payload
 
 /**

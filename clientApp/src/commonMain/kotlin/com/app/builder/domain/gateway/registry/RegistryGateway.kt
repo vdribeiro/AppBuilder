@@ -14,12 +14,12 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.http.URL
 import com.app.builder.data.storage.file.SyncFile
-import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.Registry
+import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.account.flatMapPermissions
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.Scheduler

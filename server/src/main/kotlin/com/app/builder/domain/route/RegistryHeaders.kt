@@ -11,7 +11,7 @@ import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Header
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 
 /**
  * Checks that the request carries every registry header with a valid value, responding with 400 when it does not.

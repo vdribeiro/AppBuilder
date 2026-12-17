@@ -14,7 +14,7 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.RegistryTable
 import com.app.builder.data.database.table.getPage
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
 import com.app.builder.toEnumOrNull

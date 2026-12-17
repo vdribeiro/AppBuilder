@@ -15,8 +15,8 @@ import com.app.builder.data.serializer.prettyJson
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Registry.Property
 import com.app.builder.domain.gateway.registry.RegistryEntry
+import com.app.builder.domain.registry.Registry.Property
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
 

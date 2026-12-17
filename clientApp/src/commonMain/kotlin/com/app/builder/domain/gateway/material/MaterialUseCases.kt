@@ -2,7 +2,7 @@ package com.app.builder.domain.gateway.material
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.Material
+import com.app.builder.domain.material.Material
 
 /** Defines the business workflows for materials. */
 interface MaterialUseCases {

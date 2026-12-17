@@ -1,7 +1,7 @@
 package com.app.builder.ui.feature.user
 
 import androidx.compose.runtime.Immutable
-import com.app.builder.domain.User
+import com.app.builder.domain.user.User
 import com.app.builder.ui.core.image.Image
 
 /**

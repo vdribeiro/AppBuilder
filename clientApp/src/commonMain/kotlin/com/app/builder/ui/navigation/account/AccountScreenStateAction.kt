@@ -1,8 +1,8 @@
 package com.app.builder.ui.navigation.account
 
-import com.app.builder.domain.Account
-import com.app.builder.domain.LoginMethod
-import com.app.builder.domain.TagLoginTier
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.account.LoginMethod
+import com.app.builder.domain.account.TagLoginTier
 import com.app.builder.ui.feature.account.AccountItem
 import com.app.builder.ui.feature.account.PermissionItem
 import com.app.builder.ui.feature.user.UserItem

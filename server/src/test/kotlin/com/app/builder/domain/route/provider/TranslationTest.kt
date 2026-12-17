@@ -17,8 +17,8 @@ import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.data.http.sse
 import com.app.builder.data.serializer.decode
-import com.app.builder.domain.PushPayload
-import com.app.builder.domain.Translation
+import com.app.builder.domain.push.PushPayload
+import com.app.builder.domain.translation.Translation
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase

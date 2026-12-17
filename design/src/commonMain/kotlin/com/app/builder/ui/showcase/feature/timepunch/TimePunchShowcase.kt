@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.TimePunch
+import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.ui.Preview
 import com.app.builder.ui.feature.timepunch.ShiftItem
 import com.app.builder.ui.feature.timepunch.TimePunchCard

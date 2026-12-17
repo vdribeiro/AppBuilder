@@ -3,8 +3,8 @@ package com.app.builder.data.database.table
 import kotlin.uuid.Uuid
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.datetime.timestamp
-import com.app.builder.domain.LoginMethod
-import com.app.builder.domain.TagLoginTier
+import com.app.builder.domain.account.LoginMethod
+import com.app.builder.domain.account.TagLoginTier
 
 /** Table for storing user accounts, holding the login credentials and permissions of a user. */
 object UserAccountTable: PagedTable(name = "user_account") {

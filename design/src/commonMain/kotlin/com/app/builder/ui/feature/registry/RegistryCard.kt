@@ -12,7 +12,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.core.platform.OS
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.field.FieldValue

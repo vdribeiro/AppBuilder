@@ -8,7 +8,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import com.app.builder.data.storage.StorageFile
-import com.app.builder.domain.NotificationPreference
+import com.app.builder.domain.notification.NotificationPreference
 
 /** The notification preferences of each user, keyed by user UUID. */
 class NotificationPreferencesFile: StorageFile<Map<String, List<NotificationPreference>>>(path = "notification_preferences") {

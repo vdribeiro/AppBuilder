@@ -2,7 +2,7 @@ package com.app.builder.ui.feature.account
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.authentication.PasswordFailure
 import com.app.builder.domain.gateway.authentication.PasswordResult
 
 /**

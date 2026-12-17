@@ -4,8 +4,8 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.RegisteredCode
-import com.app.builder.domain.RegisteredCodeCheck
+import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.registeredcode.RegisteredCodeCheck
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for registered codes. */

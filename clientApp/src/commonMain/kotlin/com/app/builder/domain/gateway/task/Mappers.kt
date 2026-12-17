@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.task
 
 import com.app.builder.data.database.TaskSchema
-import com.app.builder.domain.Task
+import com.app.builder.domain.task.Task
 
 /**
  * Maps a [TaskSchema] entity to a [Task] domain model.

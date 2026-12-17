@@ -3,7 +3,7 @@ package com.app.builder.domain.gateway.task
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import com.app.builder.core.locale.now
-import com.app.builder.domain.Task
+import com.app.builder.domain.task.Task
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

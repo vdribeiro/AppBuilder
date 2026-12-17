@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Registry
 import com.app.builder.domain.gateway.registry.RegistryEntry
+import com.app.builder.domain.registry.Registry
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

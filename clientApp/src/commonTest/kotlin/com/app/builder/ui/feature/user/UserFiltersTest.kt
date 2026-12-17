@@ -5,9 +5,9 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.Account
-import com.app.builder.domain.User
-import com.app.builder.domain.User.Property
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.user.User
+import com.app.builder.domain.user.User.Property
 import com.app.builder.test.TestCase
 
 class UserFiltersTest: TestCase() {

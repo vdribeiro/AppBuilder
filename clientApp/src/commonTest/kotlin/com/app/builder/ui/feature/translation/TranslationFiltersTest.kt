@@ -3,8 +3,8 @@ package com.app.builder.ui.feature.translation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.Translation
-import com.app.builder.domain.Translation.Property
+import com.app.builder.domain.translation.Translation
+import com.app.builder.domain.translation.Translation.Property
 import com.app.builder.test.TestCase
 
 class TranslationFiltersTest: TestCase() {

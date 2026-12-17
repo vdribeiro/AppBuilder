@@ -4,7 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
-import com.app.builder.domain.User
+import com.app.builder.domain.user.User
 import com.app.builder.ui.feature.user.UserItem
 
 /** Actions that can be dispatched to a user list store. */

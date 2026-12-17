@@ -1,7 +1,6 @@
 package com.app.builder.domain.push
 
 import kotlinx.coroutines.channels.Channel
-import com.app.builder.domain.PushPayload
 
 /**
  * A [FcmService] recording every topic and multicast send, so tests can assert exactly what was delivered and to which tokens.

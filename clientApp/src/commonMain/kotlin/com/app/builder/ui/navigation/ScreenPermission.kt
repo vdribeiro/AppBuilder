@@ -2,10 +2,10 @@ package com.app.builder.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import com.app.builder.domain.Account
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.grants
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.grants
 import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.component.container.NoAccess
 import com.app.builder.ui.screen.Screen

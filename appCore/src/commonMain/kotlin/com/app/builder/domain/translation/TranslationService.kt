@@ -3,7 +3,6 @@ package com.app.builder.domain.translation
 import com.app.builder.core.locale.DEFAULT_LANGUAGE
 import com.app.builder.core.locale.observeLanguage
 import com.app.builder.data.translation.TranslationCache
-import com.app.builder.domain.Translation
 
 /** Service to monitor locale and translations. */
 interface TranslationService {

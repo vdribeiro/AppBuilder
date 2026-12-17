@@ -1,7 +1,7 @@
 package com.app.builder.ui.feature.building
 
 import androidx.compose.runtime.Immutable
-import com.app.builder.domain.Building
+import com.app.builder.domain.building.Building
 
 /**
  * A building as shown by [BuildingList] and [BuildingCard].

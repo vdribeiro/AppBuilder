@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.timepunch
 
 import com.app.builder.data.database.TimePunchSchema
-import com.app.builder.domain.TimePunch
+import com.app.builder.domain.timepunch.TimePunch
 
 /**
  * Maps a [TimePunchSchema] entity to a [TimePunch] domain model.

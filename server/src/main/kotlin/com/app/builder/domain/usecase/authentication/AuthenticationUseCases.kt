@@ -3,16 +3,16 @@ package com.app.builder.domain.usecase.authentication
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
-import com.app.builder.domain.Authentication
-import com.app.builder.domain.BearerToken
-import com.app.builder.domain.LoginMethod
-import com.app.builder.domain.PasswordChange
-import com.app.builder.domain.PinChange
-import com.app.builder.domain.RegistrationForm
-import com.app.builder.domain.TagLogin
-import com.app.builder.domain.TagLoginTier
-import com.app.builder.domain.TemporaryPasswordChange
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.account.LoginMethod
+import com.app.builder.domain.account.TagLoginTier
+import com.app.builder.domain.authentication.Authentication
+import com.app.builder.domain.authentication.BearerToken
+import com.app.builder.domain.authentication.PasswordChange
+import com.app.builder.domain.authentication.PinChange
+import com.app.builder.domain.authentication.RegistrationForm
+import com.app.builder.domain.authentication.TagLogin
+import com.app.builder.domain.authentication.TemporaryPasswordChange
+import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for user registration, login, and session management. */

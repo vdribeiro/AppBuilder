@@ -2,7 +2,7 @@ package com.app.builder.ui.navigation.login
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.domain.TagLogin
+import com.app.builder.domain.authentication.TagLogin
 
 /** Actions supported by the Login Screen. */
 sealed interface LoginScreenAction {

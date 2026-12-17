@@ -7,13 +7,13 @@ import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.RegisteredCode
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.account.TagResult
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.ui.store.Store
 import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 

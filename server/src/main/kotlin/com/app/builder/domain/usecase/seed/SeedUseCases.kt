@@ -1,7 +1,7 @@
 package com.app.builder.domain.usecase.seed
 
 import kotlin.uuid.Uuid
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 import com.app.builder.domain.usecase.Outcome
 
 /** Seed use cases. */

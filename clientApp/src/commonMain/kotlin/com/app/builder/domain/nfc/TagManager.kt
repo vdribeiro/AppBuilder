@@ -23,21 +23,21 @@ import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.nfc.TagProvider
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Equipment
-import com.app.builder.domain.Material
-import com.app.builder.domain.PushPayload
-import com.app.builder.domain.RegisteredCode
-import com.app.builder.domain.RegisteredCodeCheck
-import com.app.builder.domain.Task
-import com.app.builder.domain.TimePunch
-import com.app.builder.domain.User
+import com.app.builder.domain.building.Building
 import com.app.builder.domain.deeplink.DeepLink
+import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.gateway.Repositories
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
+import com.app.builder.domain.material.Material
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.push.show
+import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.registeredcode.RegisteredCodeCheck
+import com.app.builder.domain.task.Task
+import com.app.builder.domain.timepunch.TimePunch
+import com.app.builder.domain.user.User
 import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 /**

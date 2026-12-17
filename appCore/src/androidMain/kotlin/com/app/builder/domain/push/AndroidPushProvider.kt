@@ -7,7 +7,6 @@ import kotlinx.coroutines.launch
 import android.content.Intent
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.decode
-import com.app.builder.domain.PushPayload
 import com.app.builder.test.ExcludeFromTesting
 import com.google.firebase.messaging.FirebaseMessaging
 

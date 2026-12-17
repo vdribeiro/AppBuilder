@@ -3,7 +3,7 @@ package com.app.builder.domain.gateway.timepunch
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
-import com.app.builder.domain.TimePunch
+import com.app.builder.domain.timepunch.TimePunch
 
 /**
  * A shift of a user: the time between two consecutive time punches, the first starting it and the second ending it.

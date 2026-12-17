@@ -12,7 +12,7 @@ import com.app.builder.data.database.table.TaskTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
-import com.app.builder.domain.Task
+import com.app.builder.domain.task.Task
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
 import com.app.builder.toEnumOrNull

@@ -1,7 +1,6 @@
 package com.app.builder.domain.translation
 
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.Translation
 
 /** Persistence contract for observing localized translation data. */
 interface TranslationStore {

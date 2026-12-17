@@ -22,8 +22,8 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.platform.Env
 import com.app.builder.data.http.Header
 import com.app.builder.data.http.URL
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase

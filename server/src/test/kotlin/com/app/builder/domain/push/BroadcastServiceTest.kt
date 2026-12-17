@@ -9,7 +9,6 @@ import kotlinx.coroutines.withTimeout
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.data.http.FakeSSESession
-import com.app.builder.domain.PushPayload
 import com.app.builder.test.TestCase
 
 class BroadcastServiceTest: TestCase() {

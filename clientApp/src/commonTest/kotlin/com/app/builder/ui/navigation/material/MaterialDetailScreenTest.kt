@@ -27,8 +27,8 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.Building
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.authentication.UserCredentials
+import com.app.builder.domain.building.Building
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.buildingmaterial.BuildingOfMaterial
 import com.app.builder.test.FakeData

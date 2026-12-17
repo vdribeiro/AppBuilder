@@ -1,6 +1,6 @@
 package com.app.builder.domain.usecase.translation
 
-import com.app.builder.domain.Translation
+import com.app.builder.domain.translation.Translation
 import com.app.builder.domain.usecase.Outcome
 
 /** Translation use cases. */

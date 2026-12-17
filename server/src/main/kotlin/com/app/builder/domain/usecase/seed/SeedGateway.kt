@@ -35,19 +35,19 @@ import com.app.builder.data.database.table.UserAccountTable
 import com.app.builder.data.database.table.UserTable
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.Account
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.RegistrationForm
-import com.app.builder.domain.Translation
-import com.app.builder.domain.User
-import com.app.builder.domain.decodeTranslations
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.authentication.RegistrationForm
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.translation.Translation
+import com.app.builder.domain.translation.decodeTranslations
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.authentication.AuthenticationUseCases
 import com.app.builder.domain.usecase.authentication.RegisterOutcome
 import com.app.builder.domain.usecase.seed.SeedGateway.Companion.SEED_RESOURCE
 import com.app.builder.domain.usecase.seed.SeedGateway.Companion.TRANSLATIONS_RESOURCE
+import com.app.builder.domain.user.User
 
 /**
  * Gateway implementation for seed use cases.

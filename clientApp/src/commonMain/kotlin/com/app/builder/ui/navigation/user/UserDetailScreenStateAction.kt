@@ -3,8 +3,8 @@ package com.app.builder.ui.navigation.user
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import com.app.builder.domain.Account
-import com.app.builder.domain.User
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.user.User
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
 import com.app.builder.ui.feature.account.AccountForm

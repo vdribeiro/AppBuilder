@@ -12,7 +12,7 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.http.Header
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 import com.app.builder.test.TestCase
 
 class RegistryHeadersTest: TestCase() {

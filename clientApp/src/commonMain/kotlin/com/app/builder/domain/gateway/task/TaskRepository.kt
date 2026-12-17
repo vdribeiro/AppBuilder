@@ -1,9 +1,9 @@
 package com.app.builder.domain.gateway.task
 
 import kotlin.uuid.Uuid
-import com.app.builder.domain.Task
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.task.Task
 
 /** Defines the repository for tasks. */
 interface TaskRepository {

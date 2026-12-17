@@ -13,7 +13,7 @@ import com.app.builder.data.resource.ImageResource
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.theme.CustomTheme
 import com.app.builder.data.theme.ThemeCache
-import com.app.builder.domain.LoginMethod
+import com.app.builder.domain.account.LoginMethod
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
 import com.app.builder.ui.component.image.toImage

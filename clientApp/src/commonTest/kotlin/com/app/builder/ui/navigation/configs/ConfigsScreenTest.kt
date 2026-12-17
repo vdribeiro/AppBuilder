@@ -26,7 +26,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.data.resource.JsonResource
 import com.app.builder.data.resource.loadResource
-import com.app.builder.domain.decodeTranslations
+import com.app.builder.domain.translation.decodeTranslations
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.feature.account.SessionState

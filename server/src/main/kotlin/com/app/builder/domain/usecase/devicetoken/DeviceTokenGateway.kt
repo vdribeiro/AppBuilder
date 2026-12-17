@@ -15,7 +15,7 @@ import com.app.builder.core.platform.OS
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.DeviceTokenTable
-import com.app.builder.domain.DeviceToken
+import com.app.builder.domain.devicetoken.DeviceToken
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
 

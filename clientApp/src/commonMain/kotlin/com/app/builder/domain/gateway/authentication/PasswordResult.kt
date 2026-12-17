@@ -4,7 +4,7 @@ import io.ktor.http.HttpStatusCode
 import com.app.builder.data.http.plugin.UnauthorizedException
 import com.app.builder.data.http.plugin.UnsuccessfulStatusException
 import com.app.builder.data.serializer.decode
-import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.authentication.PasswordFailure
 
 /**
  * The result of a request that sets a password.

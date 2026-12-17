@@ -2,8 +2,8 @@ package com.app.builder.domain.gateway.account
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.Account
-import com.app.builder.domain.RegistrationForm
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.authentication.RegistrationForm
 import com.app.builder.domain.gateway.authentication.PasswordResult
 
 /** Defines the business workflows for accounts. */

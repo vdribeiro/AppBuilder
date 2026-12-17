@@ -2,7 +2,7 @@ package com.app.builder.ui.feature.devicelocation
 
 import kotlin.math.round
 import androidx.compose.runtime.Immutable
-import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation
 
 /**
  * A device location as shown by [DeviceLocationList] and [DeviceLocationCard].

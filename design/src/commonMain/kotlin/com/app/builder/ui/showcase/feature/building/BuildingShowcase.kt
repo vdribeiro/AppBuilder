@@ -18,7 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.domain.Building
+import com.app.builder.domain.building.Building
 import com.app.builder.ui.Preview
 import com.app.builder.ui.feature.building.BuildingCard
 import com.app.builder.ui.feature.building.BuildingItem

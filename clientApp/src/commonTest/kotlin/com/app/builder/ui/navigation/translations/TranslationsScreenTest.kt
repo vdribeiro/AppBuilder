@@ -14,9 +14,9 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.domain.Translation
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.translation.toTranslationSchema
+import com.app.builder.domain.translation.Translation
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState

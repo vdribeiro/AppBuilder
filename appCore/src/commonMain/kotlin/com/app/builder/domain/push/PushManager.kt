@@ -35,8 +35,7 @@ import com.app.builder.data.http.getInternetAvailabilityFlow
 import com.app.builder.data.http.post
 import com.app.builder.data.http.webSocket
 import com.app.builder.data.serializer.decode
-import com.app.builder.domain.DeviceToken
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.devicetoken.DeviceToken
 
 /**
  * Manager implementation for push workflows.

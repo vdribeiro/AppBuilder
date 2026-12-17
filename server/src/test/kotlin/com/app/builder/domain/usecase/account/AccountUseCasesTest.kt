@@ -6,10 +6,10 @@ import kotlin.test.assertTrue
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
-import com.app.builder.domain.DeviceToken
-import com.app.builder.domain.Permission
-import com.app.builder.domain.PermissionType
-import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.authentication.UserCredentials
+import com.app.builder.domain.devicetoken.DeviceToken
+import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase

@@ -10,7 +10,7 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.NotificationPreference
+import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.test.TestCase
 
 class NotificationPreferenceTest: TestCase() {

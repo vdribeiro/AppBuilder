@@ -1,7 +1,5 @@
 package com.app.builder.domain.push
 
-import com.app.builder.domain.PushPayload
-
 /** A no-op [FcmService]. */
 object NoOpFcmService: FcmService {
     override suspend fun subscribeToBroadcastTopic(token: String): Boolean = true

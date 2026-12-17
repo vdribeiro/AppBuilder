@@ -19,8 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import com.app.builder.domain.User
-import com.app.builder.domain.User.Property
+import com.app.builder.domain.user.User
+import com.app.builder.domain.user.User.Property
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.image.Avatar

@@ -2,7 +2,7 @@ package com.app.builder.domain.usecase.registry
 
 import kotlin.time.Instant
 import com.app.builder.core.locale.UNIX_EPOCH
-import com.app.builder.domain.Registry
+import com.app.builder.domain.registry.Registry
 import com.app.builder.test.successData
 
 /**

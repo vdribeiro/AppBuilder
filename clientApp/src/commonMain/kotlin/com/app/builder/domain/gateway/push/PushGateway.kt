@@ -18,10 +18,10 @@ import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
-import com.app.builder.domain.Account
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.NotificationPreference
-import com.app.builder.domain.PushPayload
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.notification.NotificationPreference
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult

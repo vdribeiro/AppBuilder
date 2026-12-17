@@ -1,6 +1,6 @@
 package com.app.builder.ui.navigation.userprofile
 
-import com.app.builder.domain.User
+import com.app.builder.domain.user.User
 
 /** Actions supported by the Edit Profile Screen. */
 sealed interface EditProfileScreenAction {

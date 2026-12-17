@@ -1,7 +1,7 @@
 package com.app.builder.domain.usecase.devicetoken
 
 import kotlin.uuid.Uuid
-import com.app.builder.domain.DeviceToken
+import com.app.builder.domain.devicetoken.DeviceToken
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing device push tokens. */

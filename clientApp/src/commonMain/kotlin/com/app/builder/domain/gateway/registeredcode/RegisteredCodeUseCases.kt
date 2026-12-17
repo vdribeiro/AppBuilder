@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.registeredcode
 
 import kotlinx.coroutines.flow.Flow
-import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.registeredcode.RegisteredCode
 
 /** Defines the business workflows for registered codes. */
 interface RegisteredCodeUseCases {

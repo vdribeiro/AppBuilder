@@ -3,7 +3,7 @@ package com.app.builder.domain.gateway.devicelocation
 import kotlin.uuid.Uuid
 import com.app.builder.core.locale.toInstant
 import com.app.builder.data.database.DeviceLocationSchema
-import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 /**

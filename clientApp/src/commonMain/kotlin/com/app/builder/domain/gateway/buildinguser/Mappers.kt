@@ -1,7 +1,7 @@
 package com.app.builder.domain.gateway.buildinguser
 
 import com.app.builder.data.database.BuildingUserSchema
-import com.app.builder.domain.BuildingUser
+import com.app.builder.domain.buildinguser.BuildingUser
 
 /**
  * Maps a [BuildingUser] domain model to a [BuildingUserSchema] entity.

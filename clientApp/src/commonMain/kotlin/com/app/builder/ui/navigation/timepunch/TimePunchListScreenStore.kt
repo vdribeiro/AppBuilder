@@ -12,12 +12,12 @@ import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
-import com.app.builder.domain.TimePunch
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
 import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.ui.feature.timepunch.filtered
 import com.app.builder.ui.feature.timepunch.named
 import com.app.builder.ui.feature.timepunch.toTimePunchProperties
