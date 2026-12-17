@@ -32,6 +32,11 @@ SELECT *
 FROM RegisteredCode
 WHERE type = :type AND identifier = :identifier AND deletedAt IS NULL;
 
+getRegisteredCodesByInstruction:
+SELECT *
+FROM RegisteredCode
+WHERE instruction = :instruction AND entityType = :entityType AND entityUuid IS :entityUuid AND deletedAt IS NULL;
+
 getRegisteredCodeUuids:
 SELECT uuid
 FROM RegisteredCode;

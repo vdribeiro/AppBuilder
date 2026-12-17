@@ -26,12 +26,18 @@ sealed interface DeepLink {
      *
      * @property userUuid The unique identifier of the user the account belongs to.
      * @property secret The secret of the tag of the account.
+     * @property identifier The serial number of the tag that was tapped, or `null` when it is unknown.
+     * @property latitude The latitude in degrees of the place the tag was tapped in, or `null` when it is unknown.
+     * @property longitude The longitude in degrees of the place the tag was tapped in, or `null` when it is unknown.
      */
     @Serializable
     @SerialName(value = "login")
     data class Login(
         val userUuid: Uuid,
-        val secret: String
+        val secret: String,
+        val identifier: String? = null,
+        val latitude: Double? = null,
+        val longitude: Double? = null,
     ): DeepLink {
         /**
          * Returns a string representation of the deep link with the secret masked.
