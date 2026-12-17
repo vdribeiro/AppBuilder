@@ -177,6 +177,20 @@ class UserDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
     }
 
+    /** Verifies that a user without the account permission sees the account of its own user, and opens it. */
+    @Test
+    fun ownAccountShowsWithoutTheAccountPermission() = runUITest {
+        val account = FakeData.account.copy(permissions = FakeData.account.permissions - PermissionType.ACCOUNT)
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
+        val [store, sessionStore] = setUserDetailScreen(useCases = storedUserUseCases(credentials = FakeData.credentials))
+
+        waitUntil { store.state.item != null && store.state.accountReadable && sessionStore.state.user?.name == FakeData.user.name }
+        assertFalse(actual = sessionStore.state.account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ) ?: true)
+
+        onNodeWithTag(testTag = "user_account_${FakeData.user.uuid}").performScrollTo().performClick()
+        assertEquals(expected = Screen.Account(uuid = FakeData.user.uuid.toString()), actual = router.backStack.last())
+    }
+
     /** Verifies that the viewed user follows the changes to the stored user, but not while it is being edited. */
     @Test
     fun viewFollowsUser() = runUITest {

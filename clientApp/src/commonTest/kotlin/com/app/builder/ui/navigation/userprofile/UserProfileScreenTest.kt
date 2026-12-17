@@ -438,6 +438,24 @@ class UserProfileScreenTest: TestCase() {
         assertEquals(expected = listOf<Screen>(Screen.NotificationPreferences), actual = router.backStack.toList())
     }
 
+    /** Verifies that the account details row is hidden for a guest, and opens the account of the logged in user. */
+    @Test
+    fun accountDetailsOpensTheOwnAccount() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+        onNodeWithTag(testTag = "profile_account_details").assertDoesNotExist()
+
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        waitUntil { !store.state.guest }
+
+        onNodeWithTag(testTag = "profile_account_details").performScrollTo().performClick()
+        assertEquals(expected = listOf<Screen>(Screen.Account(uuid = FakeData.adminUser.uuid.toString())), actual = router.backStack.toList())
+    }
+
     /** Verifies that the app version opens the easter egg screen only while the easter eggs client flag is enabled. */
     @Test
     fun appVersionOpensEasterEgg() = runUITest {

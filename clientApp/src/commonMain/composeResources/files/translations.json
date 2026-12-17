@@ -52,6 +52,7 @@
   "profile": {
     "profile_account":         { "en": "Account", "pt": "Conta" },
     "profile_edit_profile":    { "en": "Edit Profile", "pt": "Editar Perfil" },
+    "profile_account_details": { "en": "Account details", "pt": "Detalhes da conta" },
     "profile_change_password": { "en": "Change Password", "pt": "Alterar Palavra-passe" },
     "profile_change_pin":      { "en": "PIN", "pt": "PIN" },
     "profile_notifications":   { "en": "Notifications", "pt": "Notificações" },
