@@ -23,6 +23,7 @@ import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 import org.jetbrains.exposed.v1.r2dbc.upsert
 import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
 import com.app.builder.contentEqualsInConstantTime
@@ -57,20 +58,26 @@ import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.TagLogin
 import com.app.builder.domain.TagLoginTier
 import com.app.builder.domain.TemporaryPasswordChange
+import com.app.builder.domain.EntityType
+import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.RegisteredCodeCheck
 import com.app.builder.domain.User
 import com.app.builder.domain.UserCredentials
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.createAccessToken
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.domain.usecase.registeredcode.RegisteredCodeUseCases
 import com.app.builder.toEnumOrNull
 
 /**
  * Gateway implementation for authentication use cases.
  *
  * @property database The database instance used to execute transactions.
+ * @property registeredCodeUseCases The use cases checking the tag of a tag login against the registered codes.
  */
 class AuthenticationGateway(
-    private val database: R2dbcDatabase
+    private val database: R2dbcDatabase,
+    private val registeredCodeUseCases: RegisteredCodeUseCases
 ): AuthenticationUseCases {
 
     override suspend fun register(registrationForm: RegistrationForm): RegisterOutcome = withContext(context = Dispatcher.IO) {
@@ -212,6 +219,25 @@ class AuthenticationGateway(
         if (LoginMethod.TAG !in account.loginMethods) {
             Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, who can't log in with a tag")
             return@withContext TagLoginOutcome.Rejected
+        }
+        if (ServerFlags.value.registeredCodes) {
+            val check = registeredCodeUseCases.checkRegisteredCode(
+                type = RegisteredCode.Type.NFC,
+                identifier = tagLogin.identifier,
+                instruction = RegisteredCode.Instruction.OPEN,
+                entityType = EntityType.ACCOUNT,
+                entityUuid = user.uuid,
+                latitude = tagLogin.latitude,
+                longitude = tagLogin.longitude
+            )
+            when (check) {
+                is Outcome.Success -> if (check.data != RegisteredCodeCheck.PASSED) {
+                    Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, whose tag failed the registered code check: ${check.data}")
+                    return@withContext TagLoginOutcome.Rejected
+                }
+
+                else -> return@withContext TagLoginOutcome.Error
+            }
         }
         if (account.deletedAt != null) {
             Telemetry.error(tag = TAG, message = "Rejected tag login for disabled account of user ${user.uuid}")

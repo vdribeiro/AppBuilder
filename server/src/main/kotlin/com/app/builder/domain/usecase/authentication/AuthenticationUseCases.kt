@@ -2,6 +2,7 @@ package com.app.builder.domain.usecase.authentication
 
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.config.ServerFlags
 import com.app.builder.domain.Authentication
 import com.app.builder.domain.BearerToken
 import com.app.builder.domain.LoginMethod
@@ -40,8 +41,9 @@ interface AuthenticationUseCases {
      * Authenticates a user with the tag of its account, opening a new session like [login] does. An account without [LoginMethod.TAG] among its login methods is rejected.
      * The login also needs the PIN of the account when its minimum tier is [TagLoginTier.PIN] or it has a PIN set.
      * Wrong PINs are counted per account, and an account that reaches [ServerConfigs.maxPinAttempts] is refused every login with its tag until it logs in with its password. Any successful login clears the count.
+     * While [ServerFlags.registeredCodes], an account that has registered codes logging in to it is rejected unless the tag is one of them and, when it stays in a place, it was tapped there.
      *
-     * @param tagLogin The user, the secret of the tag and the PIN, if any.
+     * @param tagLogin The user, the secret of the tag, the PIN, if any, and the serial number of the tag and the place it was tapped in, if known.
      * @return [TagLoginOutcome.Success] with the [Authentication], or the [TagLoginOutcome] telling why the login failed.
      */
     suspend fun loginWithTag(tagLogin: TagLogin): TagLoginOutcome

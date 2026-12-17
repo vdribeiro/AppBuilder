@@ -12,6 +12,7 @@ import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.select
+import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
@@ -22,7 +23,11 @@ import com.app.builder.data.database.table.RegisteredCodeTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.RegisteredCodeCheck
+import com.app.builder.domain.check
 import com.app.builder.domain.usecase.Outcome
 
 /**
@@ -100,6 +105,34 @@ class RegisteredCodeGateway(
             Outcome.Success(data = replaced)
         }.getOrElse {
             Telemetry.error(tag = TAG, message = "Unable to upsert registered code ${registeredCode.uuid}", throwable = it)
+            Outcome.Error
+        }
+    }
+
+    override suspend fun checkRegisteredCode(
+        type: RegisteredCode.Type,
+        identifier: String?,
+        instruction: RegisteredCode.Instruction,
+        entityType: EntityType,
+        entityUuid: Uuid?,
+        latitude: Double?,
+        longitude: Double?
+    ): Outcome<RegisteredCodeCheck> = withContext(context = Dispatcher.IO) {
+        database.safeTransaction {
+            RegisteredCodeTable
+                .selectAll()
+                .where {
+                    (RegisteredCodeTable.instruction eq instruction.name) and
+                            (RegisteredCodeTable.entityType eq entityType.name) and
+                            (if (entityUuid == null) RegisteredCodeTable.entityUuid.isNull() else RegisteredCodeTable.entityUuid eq entityUuid) and
+                            RegisteredCodeTable.deletedAt.isNull()
+                }
+                .toList()
+                .mapNotNull { it.toRegisteredCode() }
+                .check(type = type, identifier = identifier, latitude = latitude, longitude = longitude, radius = ServerConfigs.value.registeredCodeRadius)
+                .let { Outcome.Success(data = it) }
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to check a registered code", throwable = it)
             Outcome.Error
         }
     }
