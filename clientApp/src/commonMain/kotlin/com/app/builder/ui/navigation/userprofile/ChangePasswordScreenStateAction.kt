@@ -77,5 +77,13 @@ data class ChangePasswordScreenState(
      * @return A sanitized string excluding the raw password values.
      */
     override fun toString(): String =
-        "ChangePasswordScreenState(userUuid=$userUuid, loading=$loading, currentPassword=********, newPassword=********, confirmPassword=********, message=$message, messageArgs=$messageArgs)"
+        "ChangePasswordScreenState(" +
+                "userUuid=$userUuid, " +
+                "loading=$loading, " +
+                "currentPassword=********, " +
+                "newPassword=********, " +
+                "confirmPassword=********, " +
+                "message=$message, " +
+                "messageArgs=$messageArgs" +
+                ")"
 }

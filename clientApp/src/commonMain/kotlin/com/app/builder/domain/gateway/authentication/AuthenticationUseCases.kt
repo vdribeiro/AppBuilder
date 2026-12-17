@@ -78,4 +78,15 @@ interface AuthenticationUseCases {
      * @return [PasswordResult.Success] when the password was changed, or why it wasn't.
      */
     suspend fun changePassword(userUuid: Uuid, currentPassword: String, newPassword: String): PasswordResult<Unit>
+
+    /**
+     * Sets or removes the PIN of a user's account, which requires a connection.
+     * The tag verifiers stored on this device are deleted, so the next login with the tag needs a connection, and a sync of the account is requested.
+     *
+     * @param userUuid The unique identifier of the user whose PIN to change.
+     * @param password The password of the account.
+     * @param pin The PIN to change to, or `null` to remove it.
+     * @return [PinResult.Success] when the PIN was changed, or why it wasn't.
+     */
+    suspend fun changePin(userUuid: Uuid, password: String, pin: String?): PinResult
 }
