@@ -3,6 +3,7 @@ package com.app.builder.core.nfc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
@@ -93,18 +94,31 @@ class NfcTagTest: TestCase() {
         assertEquals(expected = NfcContent(type = "application/json", value = "00FF10"), actual = NfcContent.from(format = 2, type = type, payload = byteArrayOf(0x00, 0xFF.toByte(), 0x10)))
     }
 
+    /** Verifies that a login instruction is stored under one letter names with its user and secret in Base64, reads back as it was written, fits the smallest tags with the type of this app's instructions, and can't be stored with a secret that isn't hexadecimal. */
+    @Test
+    fun loginInstructionIsCompact() = runUnitTest {
+        val login = NfcRecord.Login(userUuid = Uuid.parse(uuidString = "0195c2a4-7b3e-7d10-9f41-2c6a8e5b3d77"), secret = "9f2c4a7e1b3d5f60a8c2e4f6b1d3a5c7")
+
+        val content = json.encodeToString<NfcRecord>(value = login)
+        assertEquals(expected = """{"type":"login","u":"AZXCpHs-fRCfQSxqjls9dw","s":"nyxKfhs9X2CowuT2sdOlxw"}""", actual = content)
+        assertEquals(expected = login, actual = json.decodeFromString<NfcRecord>(string = content))
+        assertTrue(actual = 3 + NfcInfo.NFC_ACTION_MIME_TYPE.length + content.length <= 137, message = "${content.length}")
+
+        assertTrue(actual = runCatching { json.encodeToString<NfcRecord>(value = login.copy(secret = "not hexadecimal")) }.isFailure)
+        assertTrue(actual = runCatching { json.decodeFromString<NfcRecord>(string = """{"type":"login","u":"short","s":"nyxKfhs9X2CowuT2sdOlxw"}""") }.isFailure)
+    }
+
     /** Verifies that the content of a login instruction shows with its secret masked, while any other instruction, and the same payload under another type, show as they are. */
     @Test
     fun loginInstructionContentMasksTheSecret() = runUnitTest {
         val type = NfcInfo.NFC_ACTION_MIME_TYPE.encodeToByteArray()
         val userUuid = Uuid.random()
-        val login = json.encodeToString<NfcRecord>(value = NfcRecord.Login(userUuid = userUuid, secret = "tag_secret"))
+        val login = json.encodeToString<NfcRecord>(value = NfcRecord.Login(userUuid = userUuid, secret = "9f2c4a7e1b3d5f60a8c2e4f6b1d3a5c7"))
         val open = json.encodeToString<NfcRecord>(value = NfcRecord.Open(entityType = EntityType.TASK))
 
-        val content = NfcContent.from(format = 2, type = type, payload = login.encodeToByteArray())
-        assertEquals(expected = NfcContent(type = NfcInfo.NFC_ACTION_MIME_TYPE, value = json.encodeToString<NfcRecord>(value = NfcRecord.Login(userUuid = userUuid, secret = "********"))), actual = content)
-        assertFalse(actual = content.toString().contains(other = "tag_secret"))
-        assertTrue(actual = content.toString().contains(other = userUuid.toString()))
+        val content = assertNotNull(actual = NfcContent.from(format = 2, type = type, payload = login.encodeToByteArray()))
+        assertEquals(expected = login.replace(oldValue = "nyxKfhs9X2CowuT2sdOlxw", newValue = "********"), actual = content.value)
+        assertFalse(actual = content.toString().contains(other = "nyxKfhs9X2CowuT2sdOlxw"))
 
         assertEquals(expected = NfcContent(type = NfcInfo.NFC_ACTION_MIME_TYPE, value = open), actual = NfcContent.from(format = 2, type = type, payload = open.encodeToByteArray()))
         assertEquals(expected = NfcContent(type = NfcInfo.NFC_ACTION_MIME_TYPE, value = "not json"), actual = NfcContent.from(format = 2, type = type, payload = "not json".encodeToByteArray()))

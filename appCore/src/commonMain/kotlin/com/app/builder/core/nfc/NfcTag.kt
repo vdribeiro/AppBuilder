@@ -3,7 +3,12 @@ package com.app.builder.core.nfc
 import kotlin.uuid.Uuid
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import com.app.builder.NfcInfo
+import com.app.builder.data.serializer.CompactHexSerializer
+import com.app.builder.data.serializer.CompactUuidSerializer
 import com.app.builder.data.serializer.json
 import com.app.builder.domain.EntityType
 
@@ -47,6 +52,8 @@ data class NfcContent(val type: String, val value: String) {
         private const val FORMAT_ABSOLUTE_URI = 3
         /** Shown in place of the secret of a login instruction. */
         private const val SECRET_MASK = "********"
+        /** The name a login instruction stores its secret under. */
+        private const val SECRET_NAME = "s"
 
         /** The URI prefixes of an NFC Forum URI record, indexed by its identifier code. */
         private val uriPrefixes = listOf(
@@ -117,11 +124,11 @@ data class NfcContent(val type: String, val value: String) {
          *
          * @return The instruction with its secret replaced by [SECRET_MASK], or this text for any other instruction and for a text that is no instruction.
          */
-        private fun String.maskSecret(): String = runCatching { json.decodeFromString<NfcRecord>(string = this) }
-            .getOrNull()
-            ?.let { it as? NfcRecord.Login }
-            ?.let { json.encodeToString<NfcRecord>(value = it.copy(secret = SECRET_MASK)) }
-            ?: this
+        private fun String.maskSecret(): String {
+            if (runCatching { json.decodeFromString<NfcRecord>(string = this) }.getOrNull() !is NfcRecord.Login) return this
+            val instruction = runCatching { json.parseToJsonElement(string = this).jsonObject }.getOrNull() ?: return this
+            return JsonObject(content = instruction + (SECRET_NAME to JsonPrimitive(value = SECRET_MASK))).toString()
+        }
 
         /**
          * Converts these bytes to text.
@@ -179,14 +186,19 @@ sealed interface NfcRecord {
 
     /**
      * Logs in to the account of a user.
+     * It is stored compactly, to fit the smallest tags: under one letter names, with [userUuid] and [secret] as the texts [CompactUuidSerializer] and [CompactHexSerializer] make.
      *
      * @property userUuid The unique identifier of the user the account belongs to.
-     * @property secret The secret of the tag of the account.
+     * @property secret The secret of the tag of the account, in hexadecimal.
      */
     @Serializable
     @SerialName(value = "login")
     data class Login(
+        @SerialName(value = "u")
+        @Serializable(with = CompactUuidSerializer::class)
         val userUuid: Uuid,
+        @SerialName(value = "s")
+        @Serializable(with = CompactHexSerializer::class)
         val secret: String
     ): NfcRecord {
         /**
