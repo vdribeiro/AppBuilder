@@ -13,7 +13,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.container.Scaffold
@@ -66,14 +65,14 @@ fun Dropdown(
  * @property enabled Whether a specific item choice can be selected. Defaults to `true`.
  * @property text The text label string for a given item choice. Defaults to empty.
  * @property onClick A callback invoked when its option row is clicked.
- * @property leadingIcon An optional slot-based composable to render as a leading icon. A fallback empty spacing icon is applied.
+ * @property leadingIcon An optional slot-based composable to render as a leading icon, or `null` for an item without one, whose text starts at the edge of the row.
  */
 @Stable
 data class DropdownItem(
     val enabled: Boolean = true,
     val text: String = "",
     val onClick: () -> Unit = {},
-    val leadingIcon: @Composable () -> Unit = { Icon(emptySize = 8.dp) }
+    val leadingIcon: (@Composable () -> Unit)? = null
 )
 
 @PreviewLightDark

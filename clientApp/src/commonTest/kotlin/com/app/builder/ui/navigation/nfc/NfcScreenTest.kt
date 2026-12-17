@@ -317,18 +317,19 @@ class NfcScreenTest: TestCase() {
         }
     }
 
-    /** Verifies that the write button writes the open instruction of the default entity type and turns into the cancel button until the write is canceled, with the write form disabled while writing. */
+    /** Verifies that the write button writes the open instruction of the default entity type, which opens the user list, and turns into the cancel button until the write is canceled, with the write form disabled while writing. */
     @Test
     fun write() = runUITest {
         val nfcController = FakeNfcController(available = true)
         val [store, _] = setUpScreen(nfcController = nfcController)
 
         openWriteTab(store = store)
+        waitUntil { store.state.loginWritable }
         onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any")
         onNodeWithTag(testTag = "nfc_write_tag").assertIsEnabled().performClick()
         waitUntil { nfcController.state.value == NfcController.State.Writing }
 
-        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Open(entityType = EntityType.TASK))), actual = nfcController.written)
+        assertEquals(expected = listOf(listOf<NfcRecord>(NfcRecord.Open(entityType = EntityType.ACCOUNT))), actual = nfcController.written)
         onNodeWithText(text = "nfc_write_tag").assertDoesNotExist()
         onNodeWithTag(testTag = "nfc_entity_pick").assertIsNotEnabled()
 
@@ -406,7 +407,7 @@ class NfcScreenTest: TestCase() {
         onNodeWithTag(testTag = "nfc_entity_clear").assertDoesNotExist()
     }
 
-    /** Verifies that a login instruction acts on an account, picked in the account picker and confirmed, and is written for the user of that account with a tag secret created by the server. */
+    /** Verifies that opening an account, picked in the account picker and confirmed, is written as a login for the user of that account with a tag secret created by the server. */
     @Test
     fun writeLoginForPickedAccount() = runUITest {
         val nfcController = FakeNfcController(available = true)
@@ -414,10 +415,10 @@ class NfcScreenTest: TestCase() {
         val user = FakeData.adminUser
 
         openWriteTab(store = store)
-        onNodeWithText(text = "nfc_record_login").performClick()
-        waitUntil { store.state.kind == NfcRecordKind.LOGIN && store.state.entityType == EntityType.ACCOUNT }
+        waitUntil { store.state.kind == NfcRecordKind.OPEN && store.state.entityType == EntityType.ACCOUNT && store.state.loginWritable }
+        onNodeWithText(text = "nfc_record_login").assertDoesNotExist()
         waitUntil { accountPickerStore.state.items.any { it.user.uuid == user.uuid } }
-        onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_account").performClick()
+        onNodeWithTag(testTag = "nfc_entity_pick").assertTextEquals("nfc_entity_any").performClick()
         waitUntil { accountPickerStore.state.open }
         onNodeWithTag(testTag = "user_row_${accountPickerStore.state.items.indexOfFirst { it.user.uuid == user.uuid }}").performClick()
         waitUntil { accountPickerStore.state.picked.toSet() == setOf(element = user.uuid) }

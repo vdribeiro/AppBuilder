@@ -85,7 +85,7 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
  * The read content has a button that starts and stops a scan and every value of the last tag read, with a description of what its records do. A scan only reads the tag, without running its instructions.
  * The write content has a button that writes to a tag, and cancels the write in progress, an instruction for this app or a custom record: a link, a text or a payload under a mime type.
  * Changing tab or leaving the screen stops the active session.
- * A login instruction is offered only to a user who can also edit accounts, and writing it first creates a new tag secret for its account, which needs a connection.
+ * An instruction opens the list of a type, or one of its items, or creates a time punch or a device location. Opening an account logs in to it: an account can be picked only by a user who can also edit accounts, and writing it first creates a new tag secret for the account, which needs a connection.
  * The outcome of each scan and write shows in a snackbar.
  *
  * @param sessionStore The session store shared by every screen.
@@ -282,16 +282,17 @@ fun NfcScreen(
                                     ChoiceField(
                                         label = "nfc_record",
                                         selected = state.kind.translationKey,
-                                        options = state.kinds.map { it.translationKey }.toImmutableList(),
+                                        options = NfcRecordKind.entries.map { it.translationKey }.toImmutableList(),
                                         editing = idle,
-                                        onSelect = { key -> state.kinds.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeKind(kind = it)) } },
+                                        onSelect = { key -> NfcRecordKind.entries.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeKind(kind = it)) } },
                                     )
-                                    if (state.kind != NfcRecordKind.LOGIN) ChoiceField(
+                                    ChoiceField(
                                         label = "nfc_entity_type",
                                         selected = state.entityType.translationKey,
                                         options = state.entityTypes.map { it.translationKey }.toImmutableList(),
                                         editing = idle,
                                         onSelect = { key -> state.entityTypes.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeEntityType(entityType = it)) } },
+                                        maxSegments = 0,
                                     )
                                     if (state.entityPickable) Column(
                                         modifier = Modifier
@@ -311,7 +312,7 @@ fun NfcScreen(
                                             Chip(
                                                 modifier = Modifier.testTag(tag = "nfc_entity_pick"),
                                                 enabled = idle,
-                                                text = state.entity?.name ?: getTranslation(key = if (state.kind == NfcRecordKind.LOGIN) "nfc_entity_account" else "nfc_entity_any"),
+                                                text = state.entity?.name ?: getTranslation(key = "nfc_entity_any"),
                                                 onClick = {
                                                     val action = LinkPickerAction.Open(picked = picked)
                                                     when (state.entityType) {

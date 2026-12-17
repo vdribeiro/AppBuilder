@@ -44,13 +44,35 @@ class NfcScreenStoreTest: TestCase() {
         return store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases, accountUseCases = useCases.accountUseCases) }
     }
 
-    /** Verifies that a user with NFC write permission can write tags, starting with an instruction to open the task list. */
+    /** Verifies that a user with NFC write permission can write tags, starting with an instruction to open the user list, which the accounts type opens without a picked account. */
     @Test
     fun writableWithPermission() = runUnitTest {
-        val state = store().stateFlow.first { it.writable }
+        val state = store().stateFlow.first { it.loginWritable }
 
-        assertEquals(expected = NfcRecord.Open(entityType = EntityType.TASK), actual = state.record)
-        assertTrue(actual = state.entityPickable)
+        assertTrue(actual = state.writable)
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.ACCOUNT), actual = state.record)
+        assertFalse(actual = state.login)
+        assertTrue(actual = state.entityPickable && state.writeReady)
+    }
+
+    /** Verifies the types an open instruction and a create instruction are offered, in order. */
+    @Test
+    fun entityTypesByKind() = runUnitTest {
+        val store = store()
+
+        assertEquals(
+            expected = listOf(EntityType.ACCOUNT, EntityType.USER, EntityType.TIME_PUNCH, EntityType.BUILDING, EntityType.EQUIPMENT, EntityType.MATERIAL, EntityType.TASK, EntityType.DEVICE_LOCATION),
+            actual = store.stateFlow.value.entityTypes
+        )
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.DEVICE_LOCATION))
+        assertFalse(actual = store.stateFlow.value.entityPickable)
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.DEVICE_LOCATION), actual = store.stateFlow.value.record)
+
+        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.UPSERT))
+        assertEquals(expected = listOf(EntityType.TIME_PUNCH, EntityType.DEVICE_LOCATION), actual = store.stateFlow.value.entityTypes)
+        assertEquals(expected = NfcRecord.Upsert(entityType = EntityType.DEVICE_LOCATION), actual = store.stateFlow.value.record)
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.TASK))
+        assertEquals(expected = EntityType.DEVICE_LOCATION, actual = store.stateFlow.value.entityType)
     }
 
     /** Verifies that a user without NFC write permission cannot write tags. */
@@ -61,17 +83,19 @@ class NfcScreenStoreTest: TestCase() {
         assertFalse(actual = store.stateFlow.value.writable)
     }
 
-    /** Verifies that a login instruction is offered to a user with NFC write and account write permission, and can't be chosen by a user without them. */
+    /** Verifies that an account can be picked by a user with NFC write and account write permission, and not by a user without them, who still opens the user list. */
     @Test
-    fun loginNeedsAccountWritePermission() = runUnitTest {
+    fun accountIsPickedOnlyWithAccountWritePermission() = runUnitTest {
+        val account = Link(uuid = FakeData.adminUser.uuid, name = FakeData.adminUser.name)
         val state = store().stateFlow.first { it.loginWritable }
-        assertTrue(actual = NfcRecordKind.LOGIN in state.kinds)
+        assertTrue(actual = state.entityPickable)
 
         val store = store(credentials = FakeData.credentials)
         store.stateFlow.first { !it.loginWritable }
-        assertFalse(actual = NfcRecordKind.LOGIN in store.stateFlow.value.kinds)
-        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.LOGIN))
-        assertEquals(expected = NfcRecordKind.OPEN, actual = store.stateFlow.value.kind)
+        assertFalse(actual = store.stateFlow.value.entityPickable)
+        store.send(action = NfcScreenAction.ChangeEntity(entity = account))
+        assertNull(actual = store.stateFlow.value.entity)
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.ACCOUNT), actual = store.stateFlow.value.record)
     }
 
     /** Verifies that an entity picked for an open instruction becomes the entity it opens. */
@@ -117,29 +141,19 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = EntityType.EQUIPMENT, actual = store.stateFlow.value.entityType)
     }
 
-    /** Verifies that a login instruction acts only on an account, needs one picked to be written, carries the tag secret created for that account, masked when printed, tells when the account can't log in with a tag, and that changing back to an open instruction goes back to the first entity type. */
+    /** Verifies that opening a picked account logs in to it: its record carries the tag secret created for that account, masked when printed, the screen is told when the account can't log in with a tag, and clearing the account goes back to opening the user list. */
     @Test
-    fun loginNeedsAnAccount() = runUnitTest {
+    fun openingAnAccountLogsIn() = runUnitTest {
         val store = store()
         val account = Link(uuid = FakeData.adminUser.uuid, name = FakeData.adminUser.name)
         store.stateFlow.first { it.loginWritable }
-        assertFalse(actual = EntityType.ACCOUNT in store.stateFlow.value.entityTypes)
-
-        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.LOGIN))
-
-        assertEquals(expected = listOf(EntityType.ACCOUNT), actual = store.stateFlow.value.entityTypes)
-        assertEquals(expected = EntityType.ACCOUNT, actual = store.stateFlow.value.entityType)
-        assertNull(actual = store.stateFlow.value.record)
-        assertFalse(actual = store.stateFlow.value.writeReady)
-
-        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.TASK))
-        assertEquals(expected = EntityType.ACCOUNT, actual = store.stateFlow.value.entityType)
 
         store.send(action = NfcScreenAction.CreateTagSecret)
         assertNull(actual = store.stateFlow.value.tagSecret)
 
         store.send(action = NfcScreenAction.ChangeEntity(entity = account))
 
+        assertTrue(actual = store.stateFlow.value.login)
         assertNull(actual = store.stateFlow.value.record)
         assertTrue(actual = store.stateFlow.value.writeReady)
 
@@ -159,10 +173,10 @@ class NfcScreenStoreTest: TestCase() {
         store.send(action = NfcScreenAction.ClearTagSecret)
         assertNull(actual = store.stateFlow.value.tagSecretMessage)
 
-        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.OPEN))
+        store.send(action = NfcScreenAction.ChangeEntity(entity = null))
 
-        assertEquals(expected = NfcRecord.Open(entityType = EntityType.TASK), actual = store.stateFlow.value.record)
-        assertNull(actual = store.stateFlow.value.entity)
+        assertFalse(actual = store.stateFlow.value.login)
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.ACCOUNT), actual = store.stateFlow.value.record)
     }
 
     /** Verifies that the screen starts on the read tab and changes to the selected tab. */
@@ -238,19 +252,20 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = tag, actual = store.stateFlow.value.tag)
     }
 
-    /** Verifies that changing back to the open instruction keeps the entity type of the create instruction. */
+    /** Verifies that changing between the open and the create instruction keeps an entity type both can act on. */
     @Test
     fun changeKindKeepsTheEntityType() = runUnitTest {
         val store = store()
-        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.DEVICE_LOCATION))
         store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.UPSERT))
+        assertEquals(expected = NfcRecord.Upsert(entityType = EntityType.DEVICE_LOCATION), actual = store.stateFlow.value.record)
 
         store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.OPEN))
 
-        assertEquals(expected = NfcRecord.Open(entityType = EntityType.BUILDING), actual = store.stateFlow.value.record)
+        assertEquals(expected = NfcRecord.Open(entityType = EntityType.DEVICE_LOCATION), actual = store.stateFlow.value.record)
     }
 
-    /** Verifies that the create instruction acts on the entity type alone, clearing the picked entity. */
+    /** Verifies that the create instruction acts on the entity type alone, clearing the picked entity and going to its first type when it can't act on the type of the open instruction. */
     @Test
     fun changeKind() = runUnitTest {
         val store = store()
@@ -262,6 +277,6 @@ class NfcScreenStoreTest: TestCase() {
         val state = store.stateFlow.value
         assertFalse(actual = state.entityPickable)
         assertNull(actual = state.entity)
-        assertEquals(expected = NfcRecord.Upsert(entityType = EntityType.BUILDING), actual = state.record)
+        assertEquals(expected = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH), actual = state.record)
     }
 }

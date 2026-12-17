@@ -11,7 +11,7 @@ import com.app.builder.ui.store.Store
 
 /**
  * Store backing the NFC screen, exposing whether the current user can write NFC tags and login instructions, and holding the selected tab, the text or instruction to write and the last tag read.
- * A login instruction gets a new tag secret from the server each time it is written.
+ * An instruction that logs in to an account gets a new tag secret from the server each time it is written.
  *
  * @param state The initial [NfcScreenState].
  * @property authenticationUseCases The use cases used to observe the current user's permissions.
@@ -28,7 +28,7 @@ class NfcScreenStore(
 
     /**
      * Observes the current account and updates [NfcScreenState.writable] from its [PermissionType.NFC] permission, and [NfcScreenState.loginWritable] from that and its [PermissionType.ACCOUNT] permission.
-     * A login instruction being written goes back to an open instruction once it can no longer be written.
+     * A picked account is cleared once it can no longer be picked.
      *
      * @return The [Job] representing this execution.
      */
@@ -40,7 +40,7 @@ class NfcScreenStore(
             val loginWritable = writable && account.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)
             updateState { state ->
                 val updated = state.copy(writable = writable, loginWritable = loginWritable)
-                if (updated.kind in updated.kinds) updated else changeKind(state = updated, kind = NfcRecordKind.OPEN)
+                if (updated.entityPickable) updated else updated.copy(entity = null)
             }
         }
 
@@ -55,7 +55,7 @@ class NfcScreenStore(
             is NfcScreenAction.ChangeFormat -> updateState { it.copy(format = action.format) }
             is NfcScreenAction.ChangeType -> updateState { it.copy(type = action.type) }
             is NfcScreenAction.ChangeContent -> updateState { it.copy(content = action.content) }
-            is NfcScreenAction.ChangeKind -> updateState { if (action.kind in it.kinds) changeKind(state = it, kind = action.kind) else it }
+            is NfcScreenAction.ChangeKind -> updateState { changeKind(state = it, kind = action.kind) }
             is NfcScreenAction.ChangeEntityType -> updateState { if (action.entityType in it.entityTypes) it.copy(entityType = action.entityType, entity = null) else it }
             is NfcScreenAction.ChangeEntity -> updateState { if (it.entityPickable) it.copy(entity = action.entity) else it }
             is NfcScreenAction.ChangeTag -> updateState { it.copy(tag = action.tag) }
@@ -65,7 +65,7 @@ class NfcScreenStore(
     }
 
     /**
-     * Creates a new tag secret for the account a login instruction logs in to, if it has one and is ready to be written, or sets the message telling why none was created.
+     * Creates a new tag secret for the account the instruction logs in to, if it logs in to one and is ready to be written, or sets the message telling why none was created.
      *
      * @param state The current screen state, providing the account to log in to.
      * @return The [Job] representing this execution, or `null` when there is nothing to create.
