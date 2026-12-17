@@ -95,7 +95,7 @@
     "change_password_failed":  { "en": "Unable to change the password", "pt": "Não foi possível alterar a palavra-passe" }
   },
   "change_pin": {
-    "change_pin_title":    { "en": "PIN", "pt": "PIN" },
+    "change_pin_title":    { "en": "Change PIN", "pt": "Alterar PIN" },
     "change_pin_none":     { "en": "Your account has no PIN. Anyone with your NFC Tag, or a copy of it, can log in as you.", "pt": "A sua conta não tem PIN. Qualquer pessoa com a sua Tag NFC, ou uma cópia dela, pode iniciar sessão em seu nome." },
     "change_pin_set":      { "en": "Your NFC Tag asks for this PIN when you log in with it.", "pt": "A sua Tag NFC pede este PIN quando inicia sessão com ela." },
     "change_pin_new":      { "en": "New PIN", "pt": "Novo PIN" },

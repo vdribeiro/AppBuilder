@@ -32,7 +32,7 @@ import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getDateTime
 
 /**
- * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password, the ways it can log in, whether its tag is enough to log in or also needs its PIN, shown while the account has a tag, and permissions.
+ * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password, the ways it can log in, whether its tag is enough to log in or also needs its PIN, shown while the account can log in with a tag, and permissions.
  * The user is shown when there is a [user], and the account when there is an [item].
  *
  * @param modifier The [Modifier] to be applied to the root layout.
@@ -45,7 +45,7 @@ import com.app.builder.ui.getDateTime
  * @param onPasswordChange Callback for when the password changes.
  * @param onPermissionToggled Callback for when a permission is toggled.
  * @param onLoginMethodChange Callback for when a login method of the account is switched on or off, with the method and whether it is allowed, or `null` to hide the login methods. They are editable whenever the permissions are.
- * @param onTagLoginTierChange Callback for when the choice between the account's tag being enough to log in and also needing its PIN changes, or `null` to hide the choice, which is also hidden while the account has no tag. The choice is editable whenever the permissions are.
+ * @param onTagLoginTierChange Callback for when the choice between the account's tag being enough to log in and also needing its PIN changes, or `null` to hide the choice, which is also hidden while the account can't log in with a tag. The choice is editable whenever the permissions are.
  */
 @Composable
 fun AccountCard(
@@ -115,7 +115,7 @@ fun AccountCard(
                     onCheckedChange = { onLoginMethodChange(loginMethod, it) },
                 )
             }
-            if (account?.tagCreatedAt != null && onTagLoginTierChange != null) ChoiceField(
+            if (account != null && LoginMethod.TAG in account.loginMethods && onTagLoginTierChange != null) ChoiceField(
                 label = "account_tag_login_tier",
                 selected = account.minTagLoginTier.translationKey,
                 options = TagLoginTier.entries.map { it.translationKey }.toImmutableList(),

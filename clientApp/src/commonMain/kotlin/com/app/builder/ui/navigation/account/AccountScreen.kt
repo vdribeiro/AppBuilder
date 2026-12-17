@@ -41,7 +41,7 @@ import com.app.builder.ui.store.previewStore
  * The delete toggle of the action bar disables the account and activates it again.
  * On the current user's own account the permissions and the login methods cannot be edited and there is no delete toggle.
  * On another user's active account, a user who can edit accounts can reset its password, while the account can log in with it, and its PIN, while the account has a tag. Each reset is confirmed first, and the temporary password or PIN is then shown once.
- * The tag login choice, which sets whether the account's tag is enough to log in or also needs its PIN, is shown above the permissions while the account has a tag, and is editable whenever the permissions are.
+ * The tag login choice, which sets whether the account's tag is enough to log in or also needs its PIN, is shown above the permissions while the account can log in with a tag, and is editable whenever the permissions are.
  * The account's own user, and any user who can edit accounts, can remove the account's tag after confirming it.
  *
  * @param sessionStore The session store shared by every screen.

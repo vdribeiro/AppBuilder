@@ -76,7 +76,7 @@ fun ChangePinScreen(store: Store<ChangePinScreenState, ChangePinScreenAction>) {
 private fun ChangePinScreenPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
-            "change_pin_title" to "Tag PIN",
+            "change_pin_title" to "Change PIN",
             "change_pin_set" to "Your tag asks for this PIN when you log in with it.",
             "change_pin_current" to "Current PIN",
             "change_pin_new" to "New PIN",

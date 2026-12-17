@@ -302,19 +302,21 @@ class AccountScreenTest: TestCase() {
         assertEquals(expected = account, actual = store.state.item?.account)
     }
 
-    /** Verifies that the minimum tag login tier is shown only for an account with a tag, and is edited and saved with the account of another user. */
+    /** Verifies that the minimum tag login tier is shown only while the account can log in with a tag, following the switch while editing, and is edited and saved with the account of another user. */
     @Test
     fun changeTagLoginTier() = runUITest {
         val useCases = storedUserUseCases()
         val [store, _] = setAccountScreen(useCases = useCases)
 
         waitUntil { store.state.savedAccount != null && store.state.accountWritable }
-        onNodeWithText(text = "account_tag_login_tier_tag").assertDoesNotExist()
-        dependency.get().database.accountQueries.upsertAccount(Account = FakeData.account.copy(tagCreatedAt = now(), modifiedAt = now()).toAccountSchema())
-        waitUntil { store.state.savedAccount?.tagCreatedAt != null }
         onNodeWithText(text = "account_tag_login_tier_tag").performScrollTo().assertIsDisplayed()
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "login_method_${LoginMethod.TAG.name}").performScrollTo().performClick()
+        waitUntil { store.state.item?.account?.loginMethods == setOf(LoginMethod.PASSWORD) }
+        onNodeWithText(text = "account_tag_login_tier").assertDoesNotExist()
+        onNodeWithTag(testTag = "login_method_${LoginMethod.TAG.name}").performScrollTo().performClick()
+        waitUntil { store.state.item?.account?.loginMethods == setOf(LoginMethod.PASSWORD, LoginMethod.TAG) }
         onNodeWithText(text = "account_tag_login_tier_pin").performScrollTo().performClick()
         waitUntil { store.state.item?.account?.minTagLoginTier == TagLoginTier.PIN }
         onNodeWithTag(testTag = "action_save").performClick()
