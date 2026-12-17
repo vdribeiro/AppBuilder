@@ -12,6 +12,7 @@ import database.BuildingEquipment
 import database.BuildingMaterial
 import database.BuildingUser
 import database.DeviceLocation
+import database.RegisteredCode
 import database.Equipment
 import database.EquipmentUser
 import database.Job
@@ -31,6 +32,7 @@ typealias SessionSchema = Session
 typealias AccountSchema = Account
 typealias UserSchema = User
 typealias DeviceLocationSchema = DeviceLocation
+typealias RegisteredCodeSchema = RegisteredCode
 typealias TaskSchema = Task
 typealias TimePunchSchema = TimePunch
 typealias EquipmentSchema = Equipment

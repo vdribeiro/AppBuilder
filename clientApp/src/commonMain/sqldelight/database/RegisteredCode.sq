@@ -1,0 +1,46 @@
+import com.app.builder.domain.EntityType;
+import com.app.builder.domain.RegisteredCode.Instruction;
+import com.app.builder.domain.RegisteredCode.Type;
+import kotlin.time.Instant;
+import kotlin.uuid.Uuid;
+
+CREATE TABLE IF NOT EXISTS RegisteredCode (
+    uuid TEXT AS Uuid NOT NULL PRIMARY KEY,
+    modifiedAt TEXT AS Instant NOT NULL,
+    deletedAt TEXT AS Instant,
+    type TEXT AS Type NOT NULL,
+    identifier TEXT NOT NULL,
+    instruction TEXT AS Instruction NOT NULL,
+    entityType TEXT AS EntityType NOT NULL,
+    entityUuid TEXT AS Uuid,
+    latitude REAL,
+    longitude REAL
+);
+
+CREATE INDEX IF NOT EXISTS registered_code_identifier ON RegisteredCode(type, identifier);
+
+upsertRegisteredCode:
+INSERT OR REPLACE INTO RegisteredCode VALUES ?;
+
+getRegisteredCodesByUuids:
+SELECT *
+FROM RegisteredCode
+WHERE uuid IN :registeredCodeUuids;
+
+getRegisteredCodesByIdentifier:
+SELECT *
+FROM RegisteredCode
+WHERE type = :type AND identifier = :identifier AND deletedAt IS NULL;
+
+getRegisteredCodeUuids:
+SELECT uuid
+FROM RegisteredCode;
+
+getDeletedRegisteredCodes:
+SELECT uuid, deletedAt
+FROM RegisteredCode
+WHERE deletedAt IS NOT NULL;
+
+deleteRegisteredCodesByUuids:
+DELETE FROM RegisteredCode
+WHERE uuid IN :registeredCodeUuids;

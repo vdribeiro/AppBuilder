@@ -13,6 +13,7 @@ import com.app.builder.domain.BuildingEquipment
 import com.app.builder.domain.BuildingMaterial
 import com.app.builder.domain.BuildingUser
 import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.RegisteredCode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.EquipmentUser
@@ -246,6 +247,15 @@ object FakeData {
         accuracy = 5.0,
         bearing = 90.0,
         speed = 1.5,
+    )
+
+    val registeredCode: RegisteredCode = RegisteredCode(
+        identifier = "04A1B2C3D4E5F6",
+        instruction = RegisteredCode.Instruction.OPEN,
+        entityType = EntityType.BUILDING,
+        entityUuid = building.uuid,
+        latitude = 38.7223,
+        longitude = -9.1393,
     )
 
     /**

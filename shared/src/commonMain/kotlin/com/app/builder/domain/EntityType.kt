@@ -19,6 +19,7 @@ enum class EntityType(val permissionType: PermissionType) {
     ACCOUNT(permissionType = PermissionType.ACCOUNT),
     USER(permissionType = PermissionType.USER),
     DEVICE_LOCATION(permissionType = PermissionType.DEVICE_LOCATION),
+    REGISTERED_CODE(permissionType = PermissionType.NFC),
     TASK(permissionType = PermissionType.TASK),
     TIME_PUNCH(permissionType = PermissionType.TIME_PUNCH),
     FILE(permissionType = PermissionType.FILE),

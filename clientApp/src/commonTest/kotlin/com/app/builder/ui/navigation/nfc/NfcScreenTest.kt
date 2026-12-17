@@ -124,7 +124,7 @@ class NfcScreenTest: TestCase() {
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
-        val store = store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases, accountUseCases = useCases.accountUseCases) }
+        val store = store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases, accountUseCases = useCases.accountUseCases, registeredCodeUseCases = useCases.registeredCodeUseCases) }
         val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, single = true) }
         val equipmentPickerStore = store { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true) }
         val materialPickerStore = store { materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true) }

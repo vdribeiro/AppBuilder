@@ -25,6 +25,7 @@ import com.app.builder.data.database.table.BuildingTable
 import com.app.builder.data.database.table.BuildingUserTable
 import com.app.builder.data.database.table.ConnectionTable
 import com.app.builder.data.database.table.DeviceLocationTable
+import com.app.builder.data.database.table.RegisteredCodeTable
 import com.app.builder.data.database.table.DeviceTokenTable
 import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.EquipmentUserTable
@@ -71,6 +72,7 @@ class TombstoneGateway(
                 TaskTable.purge(before = before),
                 TimePunchTable.purge(before = before),
                 DeviceLocationTable.purge(before = before),
+                RegisteredCodeTable.purge(before = before),
                 BuildingTable.purge(before = before),
                 EquipmentTable.purge(before = before),
                 MaterialTable.purge(before = before),

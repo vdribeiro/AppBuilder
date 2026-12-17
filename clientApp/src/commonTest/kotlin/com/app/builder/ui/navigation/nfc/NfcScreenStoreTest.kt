@@ -12,13 +12,16 @@ import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.security.toUuid
+import com.app.builder.core.security.uuid
 import com.app.builder.data.http.PASSWORD_ONLY_USER_UUID
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.RegisteredCode
 import com.app.builder.domain.UserCredentials
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.link.Link
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 class NfcScreenStoreTest: TestCase() {
 
@@ -36,12 +39,106 @@ class NfcScreenStoreTest: TestCase() {
      * @param credentials The credentials to log in with.
      * @return The NFC screen store.
      */
-    private suspend fun store(credentials: UserCredentials = FakeData.adminCredentials): NfcScreenStore {
+    private suspend fun store(credentials: UserCredentials = FakeData.adminCredentials, lastKnownLocation: DeviceLocationFix? = null): NfcScreenStore {
         val useCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
         useCases.authenticationUseCases.login(credentials = credentials)
-        return store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases, accountUseCases = useCases.accountUseCases) }
+        return store {
+            NfcScreenStore(
+                state = NfcScreenState(),
+                authenticationUseCases = useCases.authenticationUseCases,
+                accountUseCases = useCases.accountUseCases,
+                registeredCodeUseCases = useCases.registeredCodeUseCases,
+                lastKnownLocation = { lastKnownLocation }
+            )
+        }
+    }
+
+    /** The serial number of the tag that is written and read. */
+    private val tagId = "04A1B2C3D4E5F6"
+
+    /** A location of this device. */
+    private val fix = DeviceLocationFix(
+        uuid = uuid(),
+        provider = "gps",
+        fixTime = 1_600_000_000_000,
+        deviceTime = 1_600_000_001_000,
+        latitude = 38.7223,
+        longitude = -9.1393,
+        altitude = null,
+        accuracy = 5.0,
+        bearing = null,
+        speed = null,
+    )
+
+    /** Verifies that tags can be registered only while the registered codes flag is on, and that the place switch follows the register switch. */
+    @Test
+    fun registrationSwitches() = runUnitTest {
+        val store = store()
+        assertFalse(actual = store.stateFlow.first { it.writable }.registrable)
+
+        ClientFlags.set { it.copy(registeredCodes = true) }
+        store.stateFlow.first { it.registrable }
+
+        store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = true))
+        assertFalse(actual = store.stateFlow.value.fixedPlace)
+        store.send(action = NfcScreenAction.ChangeRegister(register = true))
+        store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = true))
+        assertTrue(actual = store.stateFlow.value.register && store.stateFlow.value.fixedPlace)
+        store.send(action = NfcScreenAction.ChangeRegister(register = false))
+        assertFalse(actual = store.stateFlow.value.register || store.stateFlow.value.fixedPlace)
+    }
+
+    /** Verifies that a written tag is registered with what its instruction does and the place of this device, is shown as the registration of that tag once read, and loses it when its registration is removed. */
+    @Test
+    fun registerWrittenTag() = runUnitTest {
+        ClientFlags.set { it.copy(registeredCodes = true) }
+        val store = store(lastKnownLocation = fix)
+        store.stateFlow.first { it.writable && it.registrable }
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
+        store.send(action = NfcScreenAction.ChangeEntity(entity = building))
+        store.send(action = NfcScreenAction.ChangeRegister(register = true))
+        store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = true))
+
+        store.send(action = NfcScreenAction.TagWritten(id = tagId, records = listOfNotNull(store.stateFlow.value.record)))
+        store.send(action = NfcScreenAction.ChangeTag(tag = NfcTag(id = tagId, records = emptyList())))
+
+        val registeredCode = store.stateFlow.first { it.registeredCode != null }.registeredCode
+        assertEquals(expected = RegisteredCode.Instruction.OPEN, actual = registeredCode?.instruction)
+        assertEquals(expected = EntityType.BUILDING to building.uuid, actual = registeredCode?.entityType to registeredCode?.entityUuid)
+        assertEquals(expected = fix.latitude to fix.longitude, actual = registeredCode?.latitude to registeredCode?.longitude)
+        assertTrue(actual = store.stateFlow.value.registrationRemovable)
+        assertNull(actual = store.stateFlow.value.registrationMessage)
+
+        store.send(action = NfcScreenAction.RemoveRegistration)
+        store.stateFlow.first { it.registeredCode == null }
+    }
+
+    /** Verifies that a tag registered without an available location is registered without a place and says so, that a tag without a serial number is not registered and says so, and that writing a tag without registering it removes its registration. */
+    @Test
+    fun registerWrittenTagMessages() = runUnitTest {
+        ClientFlags.set { it.copy(registeredCodes = true) }
+        val store = store()
+        store.stateFlow.first { it.writable && it.registrable }
+        store.send(action = NfcScreenAction.ChangeRegister(register = true))
+        store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = true))
+        val record = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH)
+
+        store.send(action = NfcScreenAction.TagWritten(id = "", records = listOf(record)))
+        assertEquals(expected = "nfc_register_no_identifier", actual = store.stateFlow.first { it.registrationMessage != null }.registrationMessage)
+        store.send(action = NfcScreenAction.ClearRegistrationMessage)
+
+        store.send(action = NfcScreenAction.TagWritten(id = tagId, records = listOf(record)))
+        assertEquals(expected = "nfc_register_no_place", actual = store.stateFlow.first { it.registrationMessage != null }.registrationMessage)
+        store.send(action = NfcScreenAction.ChangeTag(tag = NfcTag(id = tagId, records = emptyList())))
+        val registeredCode = store.stateFlow.first { it.registeredCode != null }.registeredCode
+        assertEquals(expected = RegisteredCode.Instruction.CREATE to EntityType.TIME_PUNCH, actual = registeredCode?.instruction to registeredCode?.entityType)
+        assertNull(actual = registeredCode?.latitude)
+
+        store.send(action = NfcScreenAction.ChangeRegister(register = false))
+        store.send(action = NfcScreenAction.TagWritten(id = tagId, records = listOf(record)))
+        store.stateFlow.first { it.registeredCode == null }
     }
 
     /** Verifies that a user with NFC write permission can write tags, starting with an instruction to open the user list, which the accounts type opens without a picked account. */

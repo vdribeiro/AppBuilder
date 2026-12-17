@@ -70,6 +70,8 @@ sealed class URL(val path: String) {
     data object Users: URL(path = "/api/users")
     /** Endpoint to report a device location fix. */
     data object DeviceLocations: URL(path = "/api/device-location")
+    /** Endpoint for registered codes. */
+    data object RegisteredCodes: URL(path = "/api/registered-code")
     /** Endpoint for tasks. */
     data object Tasks: URL(path = "/api/tasks")
     /** Endpoint for time punches. */

@@ -40,6 +40,7 @@ import com.app.builder.ui.LocalNfcController
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
+import com.app.builder.ui.component.field.BooleanField
 import com.app.builder.ui.component.field.ChoiceField
 import com.app.builder.ui.component.field.FieldValue
 import com.app.builder.ui.component.field.TextField
@@ -89,6 +90,7 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
  * The write content has a button that writes to a tag, and cancels the write in progress, an instruction for this app or a custom record: a link, a text or a payload under a mime type.
  * Changing tab or leaving the screen stops the active session.
  * An instruction opens the list of a type, or one of its items, or creates a time punch or a device location. Opening an account logs in to it: an account can be picked only by a user who can also edit accounts, and writing it first creates a new tag secret for the account, which needs a connection.
+ * While tags can be registered, an instruction has a switch that registers the tag it is written to, and one that registers it with the place this device is in. A tag written without the first loses its registration. The read content then shows the registration of the last tag read, with a button that removes it.
  * The outcome of each scan and write shows in a snackbar.
  *
  * @param sessionStore The session store shared by every screen.
@@ -139,6 +141,7 @@ fun NfcScreen(
     var snackbarMessage by remember { mutableStateOf<String?>(value = null) }
     val onResult: (NfcController.Result) -> Unit = { result ->
         if (result is NfcController.Result.Read) store.send(action = NfcScreenAction.ChangeTag(tag = result.tag))
+        if (result is NfcController.Result.Written) store.send(action = NfcScreenAction.TagWritten(id = result.id, records = result.records))
         snackbarMessage = when (result) {
             is NfcController.Result.Read -> "nfc_tag_read"
             is NfcController.Result.Written -> "nfc_tag_written"
@@ -154,6 +157,12 @@ fun NfcScreen(
         if (record == null && state.tagSecretMessage == null) return@LaunchedEffect
         if (record != null) nfc.write(records = listOf(record), onResult = onResult) else snackbarMessage = state.tagSecretMessage
         store.send(action = NfcScreenAction.ClearTagSecret)
+    }
+
+    LaunchedEffect(key1 = state.registrationMessage) {
+        val message = state.registrationMessage ?: return@LaunchedEffect
+        snackbarMessage = message
+        store.send(action = NfcScreenAction.ClearRegistrationMessage)
     }
 
     val idle = nfcState == NfcController.State.Idle
@@ -241,6 +250,31 @@ fun NfcScreen(
                                     label = "nfc_tag_contents",
                                     value = tag?.contents?.map { "${getTranslation(key = it.translationKey)}: ${it.value}" }?.joinToString(separator = "\n")
                                 )
+                                if (state.registrable) {
+                                    val registeredCode = state.registeredCode
+                                    FieldValue(
+                                        label = "nfc_registration",
+                                        value = when {
+                                            tag == null -> null
+                                            registeredCode == null -> getTranslation(key = "nfc_registration_none")
+                                            else -> registeredCode.description()
+                                        }
+                                    )
+                                    if (registeredCode?.latitude != null && registeredCode.longitude != null) FieldValue(
+                                        label = "nfc_registration_place",
+                                        value = "${registeredCode.latitude}, ${registeredCode.longitude}"
+                                    )
+                                    if (state.registrationRemovable) Button(
+                                        modifier = Modifier
+                                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                                            .testTag(tag = "nfc_registration_remove"),
+                                        style = ButtonStyle.TEXT,
+                                        text = getTranslation(key = "nfc_registration_remove"),
+                                        content = { Icon(imageVector = Icons.Default.Close) }
+                                    ) {
+                                        store.send(action = NfcScreenAction.RemoveRegistration)
+                                    }
+                                }
                             }
                         }
                     }
@@ -345,6 +379,22 @@ fun NfcScreen(
                                                 store.send(action = NfcScreenAction.ChangeEntity(entity = null))
                                             }
                                         }
+                                    }
+                                    if (state.registrable) {
+                                        BooleanField(
+                                            modifier = Modifier.testTag(tag = "nfc_register"),
+                                            label = "nfc_register",
+                                            checked = state.register,
+                                            editing = idle,
+                                            onCheckedChange = { store.send(action = NfcScreenAction.ChangeRegister(register = it)) },
+                                        )
+                                        BooleanField(
+                                            modifier = Modifier.testTag(tag = "nfc_fixed_place"),
+                                            label = "nfc_fixed_place",
+                                            checked = state.fixedPlace,
+                                            editing = idle && state.register,
+                                            onCheckedChange = { store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = it)) },
+                                        )
                                     }
                                 }
                             }

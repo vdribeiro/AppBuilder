@@ -26,6 +26,8 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.component.image.Avatar
 import com.app.builder.ui.component.list.EntityRow
 import com.app.builder.ui.component.list.ScrollToItem
+import com.app.builder.ui.core.button.Button
+import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.getDateTime
@@ -40,6 +42,7 @@ import com.app.builder.ui.getTranslation
  * @param selectedUuid UUID of the user that is currently open, shown as selected, or `null` for none.
  * @param checkedUuids UUIDs of the users ticked in a picker, or `null` outside a picker, where rows have no checkbox.
  * @param scrollToUuid UUID of the item the list scrolls to when it is not fully visible, or `null` for none.
+ * @param onAccountClick A callback invoked when the account button of an item is clicked, or `null` to show the account as an icon.
  * @param onClick A callback invoked when an item is selected by the user.
  */
 @Composable
@@ -50,6 +53,7 @@ fun UserList(
     selectedUuid: String? = null,
     checkedUuids: ImmutableSet<Uuid>? = null,
     scrollToUuid: String? = null,
+    onAccountClick: ((UserItem) -> Unit)? = null,
     onClick: (UserItem) -> Unit = {}
 ) {
     val state = rememberLazyListState()
@@ -82,10 +86,18 @@ fun UserList(
                 leadingContent = { Avatar(name = name, image = item.avatar, contentDescription = name) },
                 trailingContent = item.account?.takeIf { Property.ACCOUNT in visibleProperties }?.let { active ->
                     {
-                        Icon(
+                        val icon = @Composable { modifier: Modifier ->
+                            Icon(
+                                modifier = modifier,
+                                imageVector = if (active) Icons.Filled.Key else Icons.Filled.KeyOff,
+                                contentDescription = getTranslation(key = if (active) "user_account" else "user_account_inactive")
+                            )
+                        }
+                        if (onAccountClick == null) icon(Modifier.testTag(tag = "user_account_$index")) else Button(
                             modifier = Modifier.testTag(tag = "user_account_$index"),
-                            imageVector = if (active) Icons.Filled.Key else Icons.Filled.KeyOff,
-                            contentDescription = getTranslation(key = if (active) "user_account" else "user_account_inactive")
+                            style = ButtonStyle.TEXT,
+                            content = { icon(Modifier) },
+                            onClick = { onAccountClick(item) }
                         )
                     }
                 }
@@ -112,7 +124,8 @@ private fun UserListPreview() = Preview {
             UserItem(user = User(name = "Gone", deletedAt = Instant.parse(input = "2026-11-09T10:00:00Z")))
         ),
         visibleProperties = persistentSetOf(Property.NAME, Property.ACCOUNT),
-        selectedUuid = selected.uuid.toString()
+        selectedUuid = selected.uuid.toString(),
+        onAccountClick = {}
     )
 }
 

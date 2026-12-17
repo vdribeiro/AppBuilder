@@ -16,6 +16,7 @@ import database.Equipment
 import database.EquipmentUser
 import database.Job
 import database.Material
+import database.RegisteredCode
 import database.Registry
 import database.Session
 import database.Task
@@ -72,6 +73,15 @@ class DatabaseFactory(driver: SqlDriver) {
             userUuidAdapter = UuidColumnAdapter,
             fixTimeAdapter = InstantColumnAdapter,
             deviceTimeAdapter = InstantColumnAdapter
+        ),
+        RegisteredCodeAdapter = RegisteredCode.Adapter(
+            uuidAdapter = UuidColumnAdapter,
+            modifiedAtAdapter = InstantColumnAdapter,
+            deletedAtAdapter = InstantColumnAdapter,
+            typeAdapter = EnumColumnAdapter(),
+            instructionAdapter = EnumColumnAdapter(),
+            entityTypeAdapter = EnumColumnAdapter(),
+            entityUuidAdapter = UuidColumnAdapter
         ),
         SessionAdapter = Session.Adapter(
             userUuidAdapter = UuidColumnAdapter,

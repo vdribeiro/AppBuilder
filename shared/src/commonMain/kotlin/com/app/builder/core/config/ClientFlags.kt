@@ -60,6 +60,8 @@ data class ClientFlags(
     val reports: Boolean,
     /** Toggles the device location screens, whether a device location is stored with each time punch, and whether device location entities are queued for background sync. When false, device location screens fall back to the error screen, their navigation item is hidden, and device location data is excluded from sync. */
     val deviceLocations: Boolean,
+    /** Toggles the registration of NFC tags on the NFC screen and whether registered code entities are queued for background sync. When false, the registration options and the registration of the last tag read are hidden, and registered code data is excluded from sync. */
+    val registeredCodes: Boolean,
     /** Toggles the equipment screens and whether equipment entities are queued for background sync. When false, equipment screens fall back to the error screen and equipment data is excluded from sync even if the user has permission to read it. */
     val equipments: Boolean,
     /** Toggles the building screens and whether building entities are queued for background sync. When false, building screens fall back to the error screen and building data is excluded from sync even if the user has permission to read it. */
@@ -105,6 +107,7 @@ data class ClientFlags(
             timePunches = true,
             reports = true,
             deviceLocations = true,
+            registeredCodes = false,
             equipments = true,
             buildings = true,
             buildingEquipments = true,
@@ -148,6 +151,7 @@ data class ClientFlags(
                 timePunches = false,
                 reports = false,
                 deviceLocations = false,
+                registeredCodes = false,
                 equipments = false,
                 buildings = false,
                 buildingEquipments = false,

@@ -13,6 +13,7 @@ import com.app.builder.data.database.table.BuildingUserTable
 import com.app.builder.data.database.table.ConfigTable
 import com.app.builder.data.database.table.ConnectionTable
 import com.app.builder.data.database.table.DeviceLocationTable
+import com.app.builder.data.database.table.RegisteredCodeTable
 import com.app.builder.data.database.table.DeviceTokenTable
 import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.EquipmentUserTable
@@ -42,6 +43,7 @@ private val tables = listOf(
     RegistryTable,
     DeviceTokenTable,
     DeviceLocationTable,
+    RegisteredCodeTable,
     TicketTable,
     ConnectionTable,
     NotificationTable,

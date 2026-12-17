@@ -571,7 +571,11 @@
     "config_server_config_tombstone_retention":                              { "en": "Deleted items retention (ms)", "pt": "Retenção dos itens apagados (ms)" },
     "config_server_config_tombstone_retention_description":                  { "en": "How long deleted items are kept on the server, so devices learn they were deleted, in milliseconds. After that they're removed for good and can't be restored, and a device that hasn't synced since then downloads everything again. A larger value uses more storage; a smaller one makes full downloads more frequent.", "pt": "Quanto tempo os itens apagados são mantidos no servidor, para que os dispositivos saibam que foram apagados, em milissegundos. Depois disso são removidos de vez e não podem ser restaurados, e um dispositivo que não sincronizou desde então volta a transferir tudo. Um valor maior ocupa mais espaço de armazenamento; um valor menor torna as transferências completas mais frequentes." },
     "config_server_config_tombstone_purge_interval":                         { "en": "Deleted items cleanup interval (ms)", "pt": "Intervalo de limpeza dos itens apagados (ms)" },
-    "config_server_config_tombstone_purge_interval_description":             { "en": "How often the server removes the deleted items older than the \"Deleted items retention\" configuration, in milliseconds. A larger value runs the cleanup less often, so old deleted items take longer to go.", "pt": "De quanto em quanto tempo o servidor remove os itens apagados mais antigos do que a configuração \"Retenção dos itens apagados\", em milissegundos. Um valor maior faz a limpeza menos vezes, pelo que os itens apagados antigos demoram mais a desaparecer." }
+    "config_server_config_tombstone_purge_interval_description":             { "en": "How often the server removes the deleted items older than the \"Deleted items retention\" configuration, in milliseconds. A larger value runs the cleanup less often, so old deleted items take longer to go.", "pt": "De quanto em quanto tempo o servidor remove os itens apagados mais antigos do que a configuração \"Retenção dos itens apagados\", em milissegundos. Um valor maior faz a limpeza menos vezes, pelo que os itens apagados antigos demoram mais a desaparecer." },
+    "config_client_flag_registered_codes":                                   { "en": "NFC Tag registration", "pt": "Registo de Tags NFC" },
+    "config_client_flag_registered_codes_description":                       { "en": "Lets NFC Tags be registered when they are written and keeps the registered NFC Tags synced. When off, the registration options are hidden and registered NFC Tags aren't synced.", "pt": "Permite registar Tags NFC quando são escritas e mantém as Tags NFC registadas sincronizadas. Quando desligado, as opções de registo ficam escondidas e as Tags NFC registadas não são sincronizadas." },
+    "config_server_flag_registered_codes":                                   { "en": "NFC Tag registration", "pt": "Registo de Tags NFC" },
+    "config_server_flag_registered_codes_description":                       { "en": "Lets the app read and save registered NFC Tags. When off, the server refuses every request about registered NFC Tags.", "pt": "Permite que a aplicação leia e guarde Tags NFC registadas. Quando desligado, o servidor recusa todos os pedidos sobre Tags NFC registadas." }
   },
   "translation": {
     "translation_language_en": { "en": "English", "pt": "English" },
@@ -625,7 +629,9 @@
     "notification_building_user":              { "en": "Building User", "pt": "Utilizador do edifício" },
     "notification_building_user_updated":      { "en": "The users of a building were updated", "pt": "Os utilizadores de um edifício foram atualizados" },
     "notification_equipment_user":             { "en": "Equipment User", "pt": "Utilizador do equipamento" },
-    "notification_equipment_user_updated":     { "en": "The users of an equipment were updated", "pt": "Os utilizadores de um equipamento foram atualizados" }
+    "notification_equipment_user_updated":     { "en": "The users of an equipment were updated", "pt": "Os utilizadores de um equipamento foram atualizados" },
+    "notification_registered_code":            { "en": "NFC Tag registration", "pt": "Registo de Tag NFC" },
+    "notification_registered_code_updated":    { "en": "The registration of an NFC Tag was updated", "pt": "O registo de uma Tag NFC foi atualizado" }
   },
   "audio": {
     "audio_not_supported":  { "en": "Not supported", "pt": "Não suportado" },
@@ -705,7 +711,16 @@
     "nfc_tag_action_uri":              { "en": "Opens a link", "pt": "Abre uma ligação" },
     "nfc_tag_action_text":             { "en": "Text only, nothing to run", "pt": "Apenas texto, nada a executar" },
     "nfc_tag_action_mime":             { "en": "Data for another app (%1$s)", "pt": "Dados para outra aplicação (%1$s)" },
-    "nfc_tag_action_unknown":          { "en": "Not recognised by this app", "pt": "Não reconhecido por esta aplicação" }
+    "nfc_tag_action_unknown":          { "en": "Not recognised by this app", "pt": "Não reconhecido por esta aplicação" },
+    "nfc_register":                    { "en": "Register this NFC Tag", "pt": "Registar esta Tag NFC" },
+    "nfc_fixed_place":                 { "en": "This NFC Tag stays in this place", "pt": "Esta Tag NFC fica neste local" },
+    "nfc_register_no_identifier":      { "en": "This NFC Tag has no identifier, so it was not registered", "pt": "Esta Tag NFC não tem identificador, por isso não foi registada" },
+    "nfc_register_no_place":           { "en": "NFC Tag registered without a place: the location is unavailable", "pt": "Tag NFC registada sem local: a localização não está disponível" },
+    "nfc_registration":                { "en": "Registration", "pt": "Registo" },
+    "nfc_registration_none":           { "en": "Not registered", "pt": "Não registada" },
+    "nfc_registration_place":          { "en": "Place", "pt": "Local" },
+    "nfc_registration_remove":         { "en": "Remove registration", "pt": "Remover registo" },
+    "nfc_entity_type_registered_code": { "en": "Registered codes", "pt": "Códigos registados" }
   },
   "camera": {
     "camera_not_supported":     { "en": "Not supported", "pt": "Não suportado" },
@@ -896,7 +911,8 @@
     "registry_entity_type_material":           { "en": "Material", "pt": "Material" },
     "registry_entity_type_building_material":  { "en": "Building Material", "pt": "Material do edifício" },
     "registry_entity_type_building_user":      { "en": "Building User", "pt": "Utilizador do edifício" },
-    "registry_entity_type_equipment_user":     { "en": "Equipment User", "pt": "Utilizador do equipamento" }
+    "registry_entity_type_equipment_user":     { "en": "Equipment User", "pt": "Utilizador do equipamento" },
+    "registry_entity_type_registered_code":    { "en": "NFC Tag registration", "pt": "Registo de Tag NFC" }
   },
   "building": {
     "building_name":                  { "en": "Name", "pt": "Nome" },

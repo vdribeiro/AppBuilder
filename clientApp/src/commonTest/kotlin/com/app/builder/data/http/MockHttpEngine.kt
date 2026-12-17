@@ -32,6 +32,7 @@ import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
 import com.app.builder.domain.PinChange
 import com.app.builder.domain.PinFailure
+import com.app.builder.domain.RegisteredCode
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.TagLogin
 import com.app.builder.domain.Task
@@ -80,6 +81,8 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 path == URL.Tasks.path -> respondMock(content = encode(value = mockServer.tasks.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.DeviceLocations) -> respondItem(request = request, rows = mockServer.deviceLocations.map { it.copy(receivedAt = now()) }) { it.uuid }
                 path == URL.DeviceLocations.path -> respondMock(content = encode(value = mockServer.deviceLocations.map { it.copy(receivedAt = now()) }))
+                path.isItemOf(url = URL.RegisteredCodes) -> respondItem(request = request, rows = mockServer.registeredCodes.map { it.copy(receivedAt = now()) }) { it.uuid }
+                path == URL.RegisteredCodes.path -> respondMock(content = encode(value = mockServer.registeredCodes.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.TimePunches) -> respondItem(request = request, rows = mockServer.timePunches.map { it.copy(receivedAt = now()) }) { it.uuid }
                 path == URL.TimePunches.path -> respondMock(content = encode(value = mockServer.timePunches.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.Buildings) -> respondItem(request = request, rows = mockServer.buildings.map { it.copy(receivedAt = now()) }) { it.uuid }
@@ -252,6 +255,11 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 URL.DeviceLocations.path -> {
                     val deviceLocation = request.decodeBody<DeviceLocation>() ?: return@TestEngine badRequest(request = request)
                     respondMock(content = encode(value = deviceLocation))
+                }
+
+                URL.RegisteredCodes.path -> {
+                    val registeredCode = request.decodeBody<RegisteredCode>() ?: return@TestEngine badRequest(request = request)
+                    respondMock(content = encode(value = registeredCode))
                 }
 
                 URL.TimePunches.path -> {

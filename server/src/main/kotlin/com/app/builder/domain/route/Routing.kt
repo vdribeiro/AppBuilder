@@ -21,6 +21,7 @@ import com.app.builder.domain.route.provider.buildingRoutes
 import com.app.builder.domain.route.provider.buildingUserRoutes
 import com.app.builder.domain.route.provider.configRoutes
 import com.app.builder.domain.route.provider.deviceLocationRoutes
+import com.app.builder.domain.route.provider.registeredCodeRoutes
 import com.app.builder.domain.route.provider.equipmentRoutes
 import com.app.builder.domain.route.provider.equipmentUserRoutes
 import com.app.builder.domain.route.provider.fileRoutes
@@ -136,6 +137,14 @@ fun Application.installRouting(dependency: Dependency) {
             deviceLocationRoutes(
                 permissionService = permissionService,
                 deviceLocationUseCases = useCases.deviceLocationUseCases,
+                registryUseCases = useCases.registryUseCases,
+                notificationsUseCases = useCases.notificationsUseCases
+            )
+        }
+        flag(enabled = { it.registeredCodes }) {
+            registeredCodeRoutes(
+                permissionService = permissionService,
+                registeredCodeUseCases = useCases.registeredCodeUseCases,
                 registryUseCases = useCases.registryUseCases,
                 notificationsUseCases = useCases.notificationsUseCases
             )

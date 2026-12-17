@@ -9,6 +9,7 @@ import com.app.builder.domain.usecase.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.usecase.config.ConfigUseCases
 import com.app.builder.domain.usecase.connection.ConnectionUseCases
 import com.app.builder.domain.usecase.devicelocation.DeviceLocationUseCases
+import com.app.builder.domain.usecase.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.usecase.devicetoken.DeviceTokenUseCases
 import com.app.builder.domain.usecase.equipment.EquipmentUseCases
 import com.app.builder.domain.usecase.equipmentuser.EquipmentUserUseCases
@@ -52,6 +53,8 @@ interface UseCases {
     val tombstoneUseCases: TombstoneUseCases
     /** The device location use cases. */
     val deviceLocationUseCases: DeviceLocationUseCases
+    /** The registered code use cases. */
+    val registeredCodeUseCases: RegisteredCodeUseCases
     /** The task use cases. */
     val taskUseCases: TaskUseCases
     /** The time punch use cases. */

@@ -26,6 +26,8 @@ data class ServerFlags(
     val accounts: Boolean,
     /** Toggles the device location ingestion route. When false, it returns 404. */
     val deviceLocations: Boolean,
+    /** Toggles the registered code routes. When false, they return 404. */
+    val registeredCodes: Boolean,
     /** Toggles task CRUD routes. When false, they return 404. */
     val tasks: Boolean,
     /** Toggles time punch CRUD routes. When false, they return 404. */
@@ -60,6 +62,7 @@ data class ServerFlags(
             users = true,
             accounts = true,
             deviceLocations = true,
+            registeredCodes = false,
             tasks = true,
             timePunches = true,
             equipments = true,
@@ -89,6 +92,7 @@ data class ServerFlags(
                 users = false,
                 accounts = false,
                 deviceLocations = false,
+                registeredCodes = false,
                 tasks = false,
                 timePunches = false,
                 equipments = false,

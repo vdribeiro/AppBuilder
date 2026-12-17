@@ -1,0 +1,44 @@
+package com.app.builder.domain.usecase.registeredcode
+
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.usecase.Outcome
+
+/** Defines the business workflows for registered codes. */
+interface RegisteredCodeUseCases {
+
+    /**
+     * Gets a page of registered codes stored after the given timestamp, newest first.
+     *
+     * @param lastSyncUtc The fixed lower bound below which results are already synced.
+     * @param cursorUtc The `receivedAt` of the last registered code consumed in the previous page, for descending cursor continuation.
+     * @param cursorUuid The UUID of the last registered code consumed in the previous page, tie-breaking [cursorUtc].
+     * @param pageSize The maximum number of entries to return, clamped to [ServerConfigs.maxPageSize].
+     * @return [Outcome.Success] with the [RegisteredCode] objects, or [Outcome.Error] when the operation failed.
+     */
+    suspend fun getRegisteredCodes(
+        lastSyncUtc: Instant,
+        cursorUtc: Instant?,
+        cursorUuid: Uuid?,
+        pageSize: Int
+    ): Outcome<List<RegisteredCode>>
+
+    /**
+     * Gets a single registered code by UUID.
+     *
+     * @param uuid The registered code's unique identifier.
+     * @return [Outcome.Success] with the [RegisteredCode], [Outcome.NotFound] when it does not exist, or [Outcome.Error] when the operation failed.
+     */
+    suspend fun getRegisteredCode(uuid: Uuid): Outcome<RegisteredCode>
+
+    /**
+     * Inserts a new registered code or updates an existing one.
+     * A registered code that is not deleted replaces every other one of the same [RegisteredCode.type] and [RegisteredCode.identifier], which are deleted.
+     *
+     * @param registeredCode The [RegisteredCode] to be inserted or updated.
+     * @return [Outcome.Success] with the unique identifiers of the registered codes it replaced, or [Outcome.Error] when the operation failed.
+     */
+    suspend fun upsertRegisteredCode(registeredCode: RegisteredCode): Outcome<List<Uuid>>
+}

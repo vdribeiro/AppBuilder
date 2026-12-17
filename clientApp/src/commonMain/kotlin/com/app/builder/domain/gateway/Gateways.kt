@@ -28,6 +28,9 @@ import com.app.builder.domain.gateway.config.ConfigUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationGateway
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationRepository
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeGateway
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeRepository
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentGateway
 import com.app.builder.domain.gateway.equipment.EquipmentRepository
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
@@ -105,6 +108,15 @@ class Gateways(
     )
     override val deviceLocationUseCases: DeviceLocationUseCases = deviceLocationGateway
     override val deviceLocationRepository: DeviceLocationRepository = deviceLocationGateway
+
+    private val registeredCodeGateway: RegisteredCodeGateway = RegisteredCodeGateway(
+        currentAccount = currentAccount,
+        database = database,
+        httpClient = httpClient,
+        scheduler = scheduler
+    )
+    override val registeredCodeUseCases: RegisteredCodeUseCases = registeredCodeGateway
+    override val registeredCodeRepository: RegisteredCodeRepository = registeredCodeGateway
 
     private val configGateway: ConfigGateway = ConfigGateway(
         currentAccount = currentAccount,

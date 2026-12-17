@@ -7,6 +7,7 @@ import com.app.builder.domain.BuildingEquipment
 import com.app.builder.domain.BuildingMaterial
 import com.app.builder.domain.BuildingUser
 import com.app.builder.domain.DeviceLocation
+import com.app.builder.domain.RegisteredCode
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.EquipmentUser
 import com.app.builder.domain.Material
@@ -30,6 +31,7 @@ import com.app.builder.domain.UserCredentials
  * @property users The rows of [URL.Users].
  * @property tasks The rows of [URL.Tasks].
  * @property deviceLocations The rows of [URL.DeviceLocations].
+ * @property registeredCodes The rows of [URL.RegisteredCodes].
  * @property timePunches The rows of [URL.TimePunches].
  * @property buildings The rows of [URL.Buildings].
  * @property equipments The rows of [URL.Equipments].
@@ -50,6 +52,7 @@ class MockServer {
     var users: List<User> = emptyList()
     var tasks: List<Task> = emptyList()
     var deviceLocations: List<DeviceLocation> = emptyList()
+    var registeredCodes: List<RegisteredCode> = emptyList()
     var timePunches: List<TimePunch> = emptyList()
     var buildings: List<Building> = emptyList()
     var equipments: List<Equipment> = emptyList()
