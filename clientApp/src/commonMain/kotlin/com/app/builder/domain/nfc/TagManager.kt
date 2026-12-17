@@ -1,5 +1,6 @@
 package com.app.builder.domain.nfc
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -12,6 +13,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.app.builder.Dependency
 import com.app.builder.Dependency.getUserGraph
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.runSuspendCatching
@@ -25,12 +27,17 @@ import com.app.builder.domain.Building
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.Equipment
 import com.app.builder.domain.Material
+import com.app.builder.domain.PushPayload
+import com.app.builder.domain.RegisteredCode
+import com.app.builder.domain.RegisteredCodeCheck
 import com.app.builder.domain.Task
 import com.app.builder.domain.TimePunch
 import com.app.builder.domain.User
 import com.app.builder.domain.deeplink.DeepLink
+import com.app.builder.domain.gateway.Repositories
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
+import com.app.builder.domain.push.show
 import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 
 /**
@@ -40,11 +47,13 @@ import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
  * @property appGraph dependency index.
  * @property tags The tag reads to process.
  * @property lastKnownLocation Returns the last known location of this device, or `null` when there is none.
+ * @property showNotification Shows a notification to the user, with its title and description translated, returning whether it was shown.
  */
 class TagManager(
     private val appGraph: Dependency.AppGraph,
     private val tags: Flow<NfcTag> = TagProvider.tags,
     private val lastKnownLocation: suspend () -> DeviceLocationFix? = ::getLastKnownLocation,
+    private val showNotification: suspend (PushPayload) -> Boolean = PushPayload::show,
 ): TagService {
 
     /** An isolated scope for the manager's coroutine operations. */
@@ -91,15 +100,64 @@ class TagManager(
         runSuspendCatching {
             tag.records.forEach { record ->
                 when (record) {
-                    is NfcRecord.Open -> DeepLink.send(deepLink = DeepLink.Entity(entityUuid = record.entityUuid, entityType = record.entityType))
-                    is NfcRecord.Login -> DeepLink.send(deepLink = DeepLink.Login(userUuid = record.userUuid, secret = record.secret))
-                    is NfcRecord.Upsert -> upsert(record = record)
+                    is NfcRecord.Open -> {
+                        check(tag = tag, instruction = RegisteredCode.Instruction.OPEN, entityType = record.entityType, entityUuid = record.entityUuid)
+                        DeepLink.send(deepLink = DeepLink.Entity(entityUuid = record.entityUuid, entityType = record.entityType))
+                    }
+
+                    is NfcRecord.Upsert -> {
+                        check(tag = tag, instruction = RegisteredCode.Instruction.CREATE, entityType = record.entityType, entityUuid = record.entityUuid)
+                        upsert(record = record)
+                    }
+
+                    is NfcRecord.Login -> {
+                        val location = if (ClientFlags.value.registeredCodes) lastKnownLocation() else null
+                        DeepLink.send(
+                            deepLink = DeepLink.Login(
+                                userUuid = record.userUuid,
+                                secret = record.secret,
+                                identifier = tag.id.takeIf { ClientFlags.value.registeredCodes && it.isNotBlank() },
+                                latitude = location?.latitude,
+                                longitude = location?.longitude
+                            )
+                        )
+                    }
+
                     is NfcRecord.Raw -> Unit
                 }
             }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to process tag ${tag.id}", throwable = it)
         }
+    }
+
+    /**
+     * Checks [tag] against the registered codes of an instruction it carries, and shows a notification warning the user when the check fails.
+     *
+     * @param tag The tag that was tapped.
+     * @param instruction What the instruction does.
+     * @param entityType The type of entity the instruction acts on.
+     * @param entityUuid The unique identifier of the entity the instruction acts on, or `null` when it acts on the type alone.
+     */
+    private suspend fun check(tag: NfcTag, instruction: RegisteredCode.Instruction, entityType: EntityType, entityUuid: Uuid?) {
+        if (!ClientFlags.value.registeredCodes) return
+        val location = lastKnownLocation()
+        val check = appGraph.getRepositories().registeredCodeRepository.checkCode(
+            type = RegisteredCode.Type.NFC,
+            identifier = tag.id.takeIf { it.isNotBlank() },
+            instruction = instruction,
+            entityType = entityType,
+            entityUuid = entityUuid,
+            latitude = location?.latitude,
+            longitude = location?.longitude
+        )
+        val description = when (check) {
+            RegisteredCodeCheck.PASSED -> return
+            RegisteredCodeCheck.UNREGISTERED -> "nfc_check_unregistered"
+            RegisteredCodeCheck.OUT_OF_PLACE -> "nfc_check_out_of_place"
+        }
+        Telemetry.error(tag = TAG, message = "Tag ${tag.id} failed the registered code check: $check")
+        showNotification(PushPayload.Notification(title = "nfc_check_title", description = description))
     }
 
     /**
@@ -147,14 +205,28 @@ class TagManager(
     }
 
     /**
+     * Get the graph of the current user.
+     *
+     * @return The [Dependency.UserGraph] of the user that is signed in, or the guest one when none is.
+     */
+    private suspend fun Dependency.AppGraph.getCurrentUserGraph(): Dependency.UserGraph {
+        val user = userGraph.useCases.authenticationUseCases.observeCurrentUser().first()
+        return getUserGraph(userUuid = user?.uuid) ?: userGraph
+    }
+
+    /**
      * Get the use cases of the current user.
      *
      * @return A [UseCases] instance.
      */
-    private suspend fun Dependency.AppGraph.getUseCases(): UseCases {
-        val user = userGraph.useCases.authenticationUseCases.observeCurrentUser().first()
-        return (getUserGraph(userUuid = user?.uuid) ?: userGraph).useCases
-    }
+    private suspend fun Dependency.AppGraph.getUseCases(): UseCases = getCurrentUserGraph().useCases
+
+    /**
+     * Get the repositories of the current user.
+     *
+     * @return A [Repositories] instance.
+     */
+    private suspend fun Dependency.AppGraph.getRepositories(): Repositories = getCurrentUserGraph().repositories
 
     companion object {
         private const val TAG = "TagManager"
