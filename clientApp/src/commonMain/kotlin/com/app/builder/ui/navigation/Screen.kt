@@ -88,6 +88,10 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_change_password")
     data object ChangePassword: Screen
+    /** The screen where the current user sets, changes or removes the PIN of their tag. */
+    @Serializable
+    @SerialName(value = "screen_change_pin")
+    data object ChangePin: Screen
     /** The screen where the current user chooses which notifications are shown. */
     @Serializable
     @SerialName(value = "screen_notification_preferences")

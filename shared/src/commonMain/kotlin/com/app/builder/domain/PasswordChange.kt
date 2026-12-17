@@ -20,6 +20,5 @@ data class PasswordChange(
      *
      * @return A sanitized string excluding the raw refresh token and password values.
      */
-    override fun toString(): String =
-        "PasswordChange(refreshToken=********, currentPassword=********, newPassword=********)"
+    override fun toString(): String = "PasswordChange(refreshToken=********, currentPassword=********, newPassword=********)"
 }

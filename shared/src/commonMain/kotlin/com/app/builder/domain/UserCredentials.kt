@@ -18,8 +18,7 @@ class UserCredentials(
      *
      * @return A sanitized string excluding the raw password value.
      */
-    override fun toString(): String =
-        "UserCredentials(username=$username, password=********)"
+    override fun toString(): String = "UserCredentials(username=$username, password=********)"
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

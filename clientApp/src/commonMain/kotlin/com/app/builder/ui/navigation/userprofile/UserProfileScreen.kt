@@ -17,6 +17,7 @@ import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.core.overlay.Dialog
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.feature.user.LanguageDialog
+import com.app.builder.ui.feature.user.ThemeDialog
 import com.app.builder.ui.feature.user.UserProfile
 import com.app.builder.ui.feature.user.UserProfileHardware
 import com.app.builder.ui.getTranslation
@@ -78,12 +79,17 @@ fun UserProfileScreen(
             onLanguageClick = if (state.languages.isNotEmpty()) {
                 { store.send(action = UserProfileScreenAction.OpenLanguageDialog) }
             } else null,
+            themeMode = state.themeMode,
+            onThemeClick = { store.send(action = UserProfileScreenAction.OpenThemeDialog) },
             appVersion = state.appVersion,
             onAppVersionClick = if (flags.easterEggs) {
                 { router.navigate(screen = Screen.EasterEgg) }
             } else null,
             onEditProfileClick = { router.navigate(screen = Screen.EditProfile) },
             onChangePasswordClick = { router.navigate(screen = Screen.ChangePassword) },
+            onChangePinClick = if (flags.nfc && !state.guest && state.tagSet) {
+                { router.navigate(screen = Screen.ChangePin) }
+            } else null,
             hardware = hardware,
             onHardwareChange = { name, enabled ->
                 val hardware = when (name) {
@@ -113,6 +119,13 @@ fun UserProfileScreen(
         onLanguageSelected = { store.send(action = UserProfileScreenAction.PickLanguage(languageIso = it)) },
         onApply = { store.send(action = UserProfileScreenAction.ApplyLanguage) },
         onDismiss = { store.send(action = UserProfileScreenAction.DismissLanguageDialog) },
+    )
+
+    if (state.themeDialogOpen) ThemeDialog(
+        selectedMode = state.pickedThemeMode,
+        onModeSelected = { store.send(action = UserProfileScreenAction.PickTheme(themeMode = it)) },
+        onApply = { store.send(action = UserProfileScreenAction.ApplyTheme) },
+        onDismiss = { store.send(action = UserProfileScreenAction.DismissThemeDialog) },
     )
 
     if (state.logoutDialogOpen) Dialog(

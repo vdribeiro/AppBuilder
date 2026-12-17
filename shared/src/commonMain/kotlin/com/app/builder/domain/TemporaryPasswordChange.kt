@@ -20,6 +20,5 @@ data class TemporaryPasswordChange(
      *
      * @return A sanitized string excluding the raw password values.
      */
-    override fun toString(): String =
-        "TemporaryPasswordChange(username=$username, temporaryPassword=********, newPassword=********)"
+    override fun toString(): String = "TemporaryPasswordChange(username=$username, temporaryPassword=********, newPassword=********)"
 }

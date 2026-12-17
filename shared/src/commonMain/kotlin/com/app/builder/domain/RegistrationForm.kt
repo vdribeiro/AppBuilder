@@ -23,6 +23,5 @@ data class RegistrationForm(
      *
      * @return A sanitized string excluding the raw password value.
      */
-    override fun toString(): String =
-        "RegistrationForm(user=$user, account=$account, password=********)"
+    override fun toString(): String = "RegistrationForm(user=$user, account=$account, password=********)"
 }

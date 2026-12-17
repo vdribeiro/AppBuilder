@@ -53,7 +53,7 @@ sealed interface LoginScreenAction {
         override fun toString(): String = "UpdateConfirmPassword(confirmPassword=********)"
     }
     /**
-     * Logs in with a tag that was tapped, asking for its PIN when the login takes one. Ignored while another user is logged in on this device.
+     * Logs in with a tag that was tapped, asking for its PIN when the login needs one. Ignored while another user is logged in on this device.
      *
      * @param userUuid The unique identifier of the user the tag belongs to.
      * @param secret The secret stored on the tag.
@@ -97,7 +97,7 @@ sealed interface LoginScreenAction {
  * @property newPassword New password input field value, shown while [passwordChangeRequired].
  * @property confirmPassword Confirmation of [newPassword], shown while [passwordChangeRequired].
  * @property tag The tag that was tapped and is logging in, without a PIN, or null when none is.
- * @property pinRequired Whether the login with [tag] takes a PIN, which the screen asks for in place of the username and password.
+ * @property pinRequired Whether the login with [tag] needs a PIN, which the screen asks for in place of the username and password.
  * @property pin PIN input field value, shown while [pinRequired].
  * @property message Translation key of the message shown to the user, or null when there is nothing to report.
  * @property messageArgs The arguments [message] is formatted with.
@@ -121,5 +121,17 @@ data class LoginScreenState(
      * @return A sanitized string excluding the raw password, secret and PIN values.
      */
     override fun toString(): String =
-        "LoginScreenState(loading=$loading, username=$username, password=********, passwordChangeRequired=$passwordChangeRequired, newPassword=********, confirmPassword=********, tag=$tag, pinRequired=$pinRequired, pin=********, message=$message, messageArgs=$messageArgs)"
+        "LoginScreenState(" +
+                "loading=$loading, " +
+                "username=$username, " +
+                "password=********, " +
+                "passwordChangeRequired=$passwordChangeRequired, " +
+                "newPassword=********, " +
+                "confirmPassword=********, " +
+                "tag=$tag, " +
+                "pinRequired=$pinRequired, " +
+                "pin=********, " +
+                "message=$message, " +
+                "messageArgs=$messageArgs" +
+                ")"
 }

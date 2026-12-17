@@ -42,4 +42,10 @@ fun EntryProviderScope<NavKey>.userProfileProvider(useCases: UseCases) {
             store = viewModel { ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = useCases.authenticationUseCases) },
         )
     }
+    entry<Screen.ChangePin> {
+        val router = LocalRouter.current
+        ChangePinScreen(
+            store = viewModel { ChangePinScreenStore(state = ChangePinScreenState(), router = router, authenticationUseCases = useCases.authenticationUseCases) },
+        )
+    }
 }

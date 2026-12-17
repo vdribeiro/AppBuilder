@@ -16,7 +16,7 @@ import com.app.builder.ui.store.Store
 /**
  * Store backing the Login Screen, handling credential updates and login submission.
  * When the server asks for a temporary password to be replaced, the screen asks for a new password, and the next submission replaces it and logs in with it.
- * A tapped tag logs in at once, unless another user is logged in on this device, and the screen asks for its PIN when the login takes one.
+ * A tapped tag logs in at once, unless another user is logged in on this device, and the screen asks for its PIN when the login needs one.
  *
  * @param state Initial Login Screen state.
  * @property authenticationUseCases Use cases used to submit the login attempt, with credentials or a tag, and to replace a temporary password.
@@ -97,7 +97,7 @@ class LoginScreenStore(
 
     /**
      * Logs in with a tag, showing a message telling why when the login fails.
-     * The PIN is asked for when the login takes one and none was given, and asked for again after a wrong one.
+     * The PIN is asked for when the login needs one and none was given, and asked for again after a wrong one.
      * The tag is kept while its PIN is asked for, also when the request got no answer or failed, and dropped otherwise.
      *
      * @param tagLogin The tag to log in with, and its PIN once given.
@@ -166,7 +166,7 @@ class LoginScreenStore(
             PinFailure.Required -> null to persistentListOf()
             PinFailure.NotSet -> "login_pin_not_set" to persistentListOf()
             is PinFailure.WrongPin -> "login_pin_wrong" to persistentListOf(failure.remainingAttempts.toString())
-            PinFailure.Invalid, PinFailure.RequiredByTier -> "login_failed" to persistentListOf()
+            PinFailure.Invalid, PinFailure.RequiredByTier, PinFailure.NoTag -> "login_failed" to persistentListOf()
         }
 
         else -> toMessage()

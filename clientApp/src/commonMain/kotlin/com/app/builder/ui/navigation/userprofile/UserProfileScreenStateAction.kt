@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import com.app.builder.AppInfo
 import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.getDeviceLanguage
+import com.app.builder.data.theme.ThemeMode
 import com.app.builder.ui.core.image.Image
 
 /** The set of user-triggered intents available within the user profile. */
@@ -42,6 +43,18 @@ sealed interface UserProfileScreenAction {
     object ApplyLanguage: UserProfileScreenAction
     /** Closes the language dialog without selecting a language. */
     object DismissLanguageDialog: UserProfileScreenAction
+    /** Opens the theme dialog with the current theme mode picked. */
+    object OpenThemeDialog: UserProfileScreenAction
+    /**
+     * Picks a theme mode in the theme dialog.
+     *
+     * @param themeMode The theme mode.
+     */
+    data class PickTheme(val themeMode: ThemeMode): UserProfileScreenAction
+    /** Applies the theme mode picked in the theme dialog and closes the dialog. */
+    object ApplyTheme: UserProfileScreenAction
+    /** Closes the theme dialog without applying a theme mode. */
+    object DismissThemeDialog: UserProfileScreenAction
 }
 
 /**
@@ -49,12 +62,16 @@ sealed interface UserProfileScreenAction {
  *
  * @property guest true if it is a guest account, false otherwise.
  * @property name Name of the current user.
+ * @property tagSet Whether the account of the current user has a tag.
  * @property image Image of the current user's avatar.
  * @property language ISO code of the language the app is shown in.
  * @property languages ISO codes of the languages holding translations.
  * @property selectedLanguage ISO code of the language selected for the app, or `null` while the app follows the device language.
  * @property languageDialogOpen Whether the language dialog is open.
  * @property pickedLanguage ISO code of the language picked in the language dialog, or `null` for the device language.
+ * @property themeMode The color scheme the app displays.
+ * @property themeDialogOpen Whether the theme dialog is open.
+ * @property pickedThemeMode The theme mode picked in the theme dialog.
  * @property logoutDialogOpen Whether the dialog asking to confirm the logout is open.
  * @property resetDialogOpen Whether the dialog asking to confirm the reset is open.
  * @property appVersion Current app version.
@@ -63,12 +80,16 @@ sealed interface UserProfileScreenAction {
 data class UserProfileScreenState(
     val guest: Boolean = true,
     val name: String? = null,
+    val tagSet: Boolean = false,
     val image: Image? = null,
     val language: String = getDeviceLanguage(),
     val languages: ImmutableList<String> = persistentListOf(),
     val selectedLanguage: String? = null,
     val languageDialogOpen: Boolean = false,
     val pickedLanguage: String? = null,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeDialogOpen: Boolean = false,
+    val pickedThemeMode: ThemeMode = ThemeMode.SYSTEM,
     val logoutDialogOpen: Boolean = false,
     val resetDialogOpen: Boolean = false,
     val appVersion: String = AppInfo.VERSION,

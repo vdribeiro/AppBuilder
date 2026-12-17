@@ -85,7 +85,7 @@ import com.app.builder.ui.core.list.LazyColumn as ListLazyColumn
  * The read content has a button that starts and stops a scan and every value of the last tag read, with a description of what its records do. A scan only reads the tag, without running its instructions.
  * The write content has a button that writes to a tag, and cancels the write in progress, an instruction for this app or a custom record: a link, a text or a payload under a mime type.
  * Changing tab or leaving the screen stops the active session.
- * Writing a login instruction first creates a new tag secret for its account, which needs a connection.
+ * A login instruction is offered only to a user who can also edit accounts, and writing it first creates a new tag secret for its account, which needs a connection.
  * The outcome of each scan and write shows in a snackbar.
  *
  * @param sessionStore The session store shared by every screen.
@@ -282,9 +282,9 @@ fun NfcScreen(
                                     ChoiceField(
                                         label = "nfc_record",
                                         selected = state.kind.translationKey,
-                                        options = NfcRecordKind.entries.map { it.translationKey }.toImmutableList(),
+                                        options = state.kinds.map { it.translationKey }.toImmutableList(),
                                         editing = idle,
-                                        onSelect = { key -> NfcRecordKind.entries.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeKind(kind = it)) } },
+                                        onSelect = { key -> state.kinds.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeKind(kind = it)) } },
                                     )
                                     if (state.kind != NfcRecordKind.LOGIN) ChoiceField(
                                         label = "nfc_entity_type",

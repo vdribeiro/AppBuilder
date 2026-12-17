@@ -21,8 +21,7 @@ data class TagLogin(
      *
      * @return A sanitized string excluding the raw secret and PIN values.
      */
-    override fun toString(): String =
-        "TagLogin(userUuid=$userUuid, secret=********, pin=${pin?.let { "********" }})"
+    override fun toString(): String = "TagLogin(userUuid=$userUuid, secret=********, pin=${pin?.let { "********" }})"
 
     companion object {
         /** The number of digits of a PIN. */

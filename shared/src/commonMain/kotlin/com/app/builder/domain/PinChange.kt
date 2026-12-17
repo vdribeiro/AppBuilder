@@ -20,6 +20,5 @@ data class PinChange(
      *
      * @return A sanitized string excluding the raw values.
      */
-    override fun toString(): String =
-        "PinChange(refreshToken=********, password=********, pin=${pin?.let { "********" }})"
+    override fun toString(): String = "PinChange(refreshToken=********, password=********, pin=${pin?.let { "********" }})"
 }

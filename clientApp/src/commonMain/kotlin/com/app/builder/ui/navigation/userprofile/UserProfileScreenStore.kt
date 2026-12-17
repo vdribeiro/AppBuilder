@@ -11,6 +11,8 @@ import com.app.builder.core.locale.observeLanguage
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.resource.ImageResource
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.theme.CustomTheme
+import com.app.builder.data.theme.ThemeCache
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
 import com.app.builder.ui.component.image.toImage
@@ -47,6 +49,10 @@ class UserProfileScreenStore(
             is UserProfileScreenAction.PickLanguage -> updateState { it.copy(pickedLanguage = action.languageIso) }
             UserProfileScreenAction.ApplyLanguage -> applyLanguage(state = state)
             UserProfileScreenAction.DismissLanguageDialog -> updateState { it.copy(languageDialogOpen = false) }
+            UserProfileScreenAction.OpenThemeDialog -> updateState { it.copy(themeDialogOpen = true, pickedThemeMode = state.themeMode) }
+            is UserProfileScreenAction.PickTheme -> updateState { it.copy(pickedThemeMode = action.themeMode) }
+            UserProfileScreenAction.ApplyTheme -> applyTheme(state = state)
+            UserProfileScreenAction.DismissThemeDialog -> updateState { it.copy(themeDialogOpen = false) }
         }
     }
 
@@ -72,8 +78,16 @@ class UserProfileScreenStore(
             }
         }
 
+        authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
+            updateState { it.copy(tagSet = account?.tagCreatedAt != null) }
+        }
+
         observeLanguage().observe(id = "language") { language ->
             updateState { it.copy(language = language) }
+        }
+
+        ThemeCache.flow.observe(id = "theme") { theme ->
+            updateState { it.copy(themeMode = theme.mode) }
         }
 
         Language.flow.observe(id = "selected_language") { selectedLanguage ->
@@ -116,6 +130,20 @@ class UserProfileScreenStore(
 
         updateState { it.copy(languageDialogOpen = false) }
         translationUseCases.selectLanguage(languageIso = state.pickedLanguage)
+    }
+
+    /**
+     * Closes the theme dialog, applies the theme mode picked in it and saves the theme, deleting the file when it holds no customizations.
+     *
+     * @param state State holding the picked theme mode.
+     * @return The [Job] representing this execution.
+     */
+    private fun applyTheme(state: UserProfileScreenState): Job = launch(id = "applyTheme") {
+        Telemetry.info(tag = TAG, message = "Apply theme ${state.pickedThemeMode}")
+
+        updateState { it.copy(themeDialogOpen = false) }
+        val theme = ThemeCache.setMode(mode = state.pickedThemeMode)
+        if (!AppFile.theme.save { theme.takeUnless { it == CustomTheme() } }) Telemetry.error(tag = TAG, message = "Unable to save the theme")
     }
 
     /**
