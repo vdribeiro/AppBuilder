@@ -172,7 +172,7 @@ class AccountGateway(
     }
 
     override suspend fun createTag(userUuid: Uuid): String? = withContext(context = Dispatcher.IO) {
-        if (userUuid != account.userUuid) account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
 
         when (val result = httpClient.post<String, String>(
             request = HttpRequest(url = URL.CreateTag, headerMap = requestHeaderMap()),

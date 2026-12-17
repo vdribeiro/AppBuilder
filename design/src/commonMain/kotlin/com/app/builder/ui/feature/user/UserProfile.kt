@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.data.theme.ThemeMode
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.image.Avatar
@@ -49,10 +50,13 @@ data class UserProfileHardware(
  * @param image The user's avatar image.
  * @param language The ISO code of the language the app is shown in, shown translated.
  * @param onLanguageClick Callback invoked when language is clicked, or `null` for a language row that can't be clicked.
+ * @param themeMode The color scheme the app displays, shown translated.
+ * @param onThemeClick Callback invoked when theme is clicked, or `null` for a theme row that can't be clicked.
  * @param appVersion The app version, shown as an informative label.
  * @param onAppVersionClick Callback invoked when the app version is clicked, or `null` for an app version row that can't be clicked.
  * @param onEditProfileClick Callback invoked when edit profile is clicked.
  * @param onChangePasswordClick Callback invoked when change password is clicked.
+ * @param onChangePinClick Callback invoked when PIN is clicked, or `null` to hide PIN.
  * @param hardware The hardware rows, each with a switch, drawn disabled while the hardware is unavailable.
  * @param onHardwareChange Callback invoked with a hardware's [UserProfileHardware.name] and the new value when its switch is clicked.
  * @param onNotificationsClick Callback invoked when notifications is clicked, or `null` to hide notifications.
@@ -71,10 +75,13 @@ fun UserProfile(
     image: Image? = null,
     language: String = "",
     onLanguageClick: (() -> Unit)? = null,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeClick: (() -> Unit)? = null,
     appVersion: String = "",
     onAppVersionClick: (() -> Unit)? = null,
     onEditProfileClick: () -> Unit = {},
     onChangePasswordClick: () -> Unit = {},
+    onChangePinClick: (() -> Unit)? = null,
     hardware: ImmutableList<UserProfileHardware> = persistentListOf(),
     onHardwareChange: (String, Boolean) -> Unit = { _, _ -> },
     onNotificationsClick: (() -> Unit)? = null,
@@ -114,6 +121,13 @@ fun UserProfile(
                     headlineText = getTranslation(key = "profile_change_password"),
                 )
                 Divider()
+                if (onChangePinClick != null) {
+                    ListItem(
+                        modifier = Modifier.clickable { onChangePinClick() },
+                        headlineText = getTranslation(key = "profile_change_pin"),
+                    )
+                    Divider()
+                }
                 ListItem(
                     modifier = Modifier.clickable { onLogoutClick() },
                     headlineText = getTranslation(key = "profile_logout"),
@@ -129,6 +143,14 @@ fun UserProfile(
                         .then(other = onLanguageClick?.let { Modifier.clickable { it() } } ?: Modifier),
                     headlineText = getTranslation(key = "profile_language"),
                     trailingContent = { Text(text = getTranslation(key = "profile_language_$language", default = language), style = typography.bodyMedium) },
+                )
+                Divider()
+                ListItem(
+                    modifier = Modifier
+                        .testTag(tag = "theme")
+                        .then(other = onThemeClick?.let { Modifier.clickable { it() } } ?: Modifier),
+                    headlineText = getTranslation(key = "profile_theme"),
+                    trailingContent = { Text(text = getTranslation(key = "profile_theme_${themeMode.name.lowercase()}"), style = typography.bodyMedium) },
                 )
                 if (onNotificationsClick != null) {
                     Divider()

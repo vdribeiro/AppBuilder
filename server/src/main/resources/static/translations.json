@@ -103,7 +103,8 @@
     "change_pin_remove":   { "en": "Remove PIN", "pt": "Remover PIN" },
     "change_pin_failed":   { "en": "Unable to change the PIN", "pt": "Não foi possível alterar o PIN" },
     "change_pin_invalid":  { "en": "The PIN must have %1$s digits", "pt": "O PIN deve ter %1$s dígitos" },
-    "change_pin_required": { "en": "Your account requires a PIN, so it can't be removed", "pt": "A sua conta exige um PIN, por isso não pode ser removido" }
+    "change_pin_required": { "en": "Your account requires a PIN, so it can't be removed", "pt": "A sua conta exige um PIN, por isso não pode ser removido" },
+    "change_pin_no_tag":   { "en": "Your account has no NFC Tag, so a PIN can't be set", "pt": "A sua conta não tem Tag NFC, por isso não pode ser definido um PIN" }
   },
   "notification_settings": {
     "notification_settings_title": { "en": "Notifications", "pt": "Notificações" },
@@ -773,7 +774,7 @@
     "account_pin_set_at":               { "en": "PIN Set At", "pt": "PIN definido em" },
     "account_remove_tag":               { "en": "Remove login NFC Tag", "pt": "Remover Tag NFC de início de sessão" },
     "account_remove_tag_title":         { "en": "Remove login NFC Tag?", "pt": "Remover Tag NFC de início de sessão?" },
-    "account_remove_tag_text":          { "en": "The NFC Tag of %1$s will stop logging in. A new NFC Tag can be written at any time.", "pt": "A Tag NFC de %1$s vai deixar de iniciar sessão. Pode ser escrita uma nova Tag NFC em qualquer altura." },
+    "account_remove_tag_text":          { "en": "The NFC Tag of %1$s will stop logging in and its PIN is removed. A new NFC Tag can be written at any time.", "pt": "A Tag NFC de %1$s vai deixar de iniciar sessão e o seu PIN é removido. Pode ser escrita uma nova Tag NFC em qualquer altura." },
     "account_remove_tag_confirm":       { "en": "Remove", "pt": "Remover" },
     "account_remove_tag_cancel":        { "en": "Cancel", "pt": "Cancelar" },
     "account_unable_to_remove_tag":     { "en": "The NFC Tag could not be removed. Check the connection and try again.", "pt": "Não foi possível remover a Tag NFC. Verifique a ligação e tente novamente." }

@@ -17,6 +17,11 @@ sealed interface PinFailure {
     @SerialName(value = "not_set")
     data object NotSet: PinFailure
 
+    /** A PIN can't be set while the account has no tag. */
+    @Serializable
+    @SerialName(value = "no_tag")
+    data object NoTag: PinFailure
+
     /** The new PIN is not [TagLogin.PIN_LENGTH] digits. */
     @Serializable
     @SerialName(value = "invalid")

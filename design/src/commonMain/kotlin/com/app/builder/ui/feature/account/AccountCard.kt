@@ -2,6 +2,7 @@ package com.app.builder.ui.feature.account
 
 import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,9 +15,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.domain.Account
+import com.app.builder.domain.TagLoginTier
 import com.app.builder.domain.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
+import com.app.builder.ui.component.field.ChoiceField
 import com.app.builder.ui.component.field.MetadataSection
 import com.app.builder.ui.component.field.TextField
 import com.app.builder.ui.component.image.Avatar
@@ -26,7 +29,7 @@ import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getDateTime
 
 /**
- * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password and permissions.
+ * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password, permissions and whether its tag is enough to log in or also needs its PIN.
  * The user is shown when there is a [user], and the account when there is an [item].
  *
  * @param modifier The [Modifier] to be applied to the root layout.
@@ -38,6 +41,7 @@ import com.app.builder.ui.getDateTime
  * @param password The password of a new account, or `null` to hide it.
  * @param onPasswordChange Callback for when the password changes.
  * @param onPermissionToggled Callback for when a permission is toggled.
+ * @param onTagLoginTierChange Callback for when the choice between the account's tag being enough to log in and also needing its PIN changes, or `null` to hide the choice. The choice is editable whenever the permissions are.
  */
 @Composable
 fun AccountCard(
@@ -50,6 +54,7 @@ fun AccountCard(
     password: String? = null,
     onPasswordChange: (String) -> Unit = {},
     onPermissionToggled: (PermissionItem) -> Unit = {},
+    onTagLoginTierChange: ((TagLoginTier) -> Unit)? = null,
 ) {
     val name = user?.user?.name
     val account = item?.account
@@ -106,11 +111,20 @@ fun AccountCard(
                     onPermissionToggled = onPermissionToggled
                 )
             }
+            if (account != null && onTagLoginTierChange != null) ChoiceField(
+                label = "account_tag_login_tier",
+                selected = account.minTagLoginTier.translationKey,
+                options = TagLoginTier.entries.map { it.translationKey }.toImmutableList(),
+                editing = permissionsEnabled,
+                onSelect = { key -> TagLoginTier.entries.firstOrNull { it.translationKey == key }?.let { onTagLoginTierChange(it) } },
+            )
             MetadataSection(
                 entries = persistentListOf(
                     "account_user_uuid" to account?.userUuid?.toString(),
                     "account_modified_at" to account?.modifiedAt?.let { getDateTime(utc = it.toString()) },
                     "account_deleted_at" to account?.deletedAt?.let { getDateTime(utc = it.toString()) },
+                    "account_tag_created_at" to account?.tagCreatedAt?.let { getDateTime(utc = it.toString()) },
+                    "account_pin_set_at" to account?.pinSetAt?.let { getDateTime(utc = it.toString()) },
                 )
             )
         }
@@ -158,3 +172,7 @@ private fun AccountCardWithoutAccountPreview() = Preview {
     InjectTranslations(translations = mapOf("user_name" to "Name"))
     AccountCard(user = UserItem(user = User(name = "Vitor Ribeiro")))
 }
+
+/** The translation key of the tier's label. */
+private val TagLoginTier.translationKey: String
+    get() = "account_tag_login_tier_${name.lowercase()}"

@@ -42,7 +42,7 @@ import com.app.builder.ui.getTranslation
  * @param onNewPasswordValueChange Callback invoked with the edited new password when the user makes a change.
  * @param confirmPassword The confirmation of the new password, in an error state while it is filled and differs from [newPassword].
  * @param onConfirmPasswordValueChange Callback invoked with the edited confirmation when the user makes a change.
- * @param pinRequired Whether the login is one with a tag that takes its PIN, which replaces the username and passwords with the PIN field.
+ * @param pinRequired Whether the login is one with a tag that needs its PIN, which replaces the username and passwords with the PIN field.
  * @param pin The PIN.
  * @param pinLength The number of digits of a PIN, which the submit button waits for.
  * @param onPinValueChange Callback invoked with the edited PIN when the user makes a change.

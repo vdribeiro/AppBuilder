@@ -41,6 +41,8 @@ import com.app.builder.ui.store.previewStore
  * The delete toggle of the action bar disables the account and activates it again.
  * On the current user's own account the permissions cannot be edited and there is no delete toggle.
  * On another user's active account, a user who can edit accounts can reset its password, after confirming it, and is then shown the temporary password once.
+ * The tag login choice, which sets whether the account's tag is enough to log in or also needs its PIN, is editable whenever the permissions are.
+ * The account's own user, and any user who can edit accounts, can remove the account's tag after confirming it.
  *
  * @param sessionStore The session store shared by every screen.
  * @param store Provides the account state and receives its actions.
@@ -96,6 +98,7 @@ fun AccountScreen(
                 permissionsEnabled = state.editing && state.accountWritable && !state.own,
                 onUsernameChange = { store.send(action = AccountScreenAction.ChangeUsername(username = it)) },
                 onPermissionToggled = { store.send(action = AccountScreenAction.TogglePermission(permission = it)) },
+                onTagLoginTierChange = { store.send(action = AccountScreenAction.ChangeTagLoginTier(tier = it)) },
             )
             if (stored && state.accountWritable && !state.own && !state.editing && !disabled) Button(
                 modifier = Modifier
@@ -106,8 +109,27 @@ fun AccountScreen(
                 loading = state.resettingPassword,
                 onClick = { store.send(action = AccountScreenAction.OpenResetPasswordDialog) }
             )
+            if (state.tagRemovable && !state.editing) Button(
+                modifier = Modifier
+                    .testTag(tag = "account_remove_tag")
+                    .fillMaxWidth()
+                    .padding(all = 16.dp),
+                text = getTranslation(key = "account_remove_tag"),
+                loading = state.removingTag,
+                onClick = { store.send(action = AccountScreenAction.OpenRemoveTagDialog) }
+            )
         }
     }
+
+    if (state.removeTagDialogOpen) Dialog(
+        modifier = Modifier.testTag(tag = "remove_tag_dialog"),
+        title = getTranslation(key = "account_remove_tag_title"),
+        text = getTranslation(key = "account_remove_tag_text", args = arrayOf(state.user?.user?.name ?: account?.username.orEmpty())),
+        confirmText = getTranslation(key = "account_remove_tag_confirm"),
+        dismissText = getTranslation(key = "account_remove_tag_cancel"),
+        onConfirm = { store.send(action = AccountScreenAction.RemoveTag) },
+        onDismiss = { store.send(action = AccountScreenAction.DismissRemoveTagDialog) },
+    )
 
     if (state.resetPasswordDialogOpen) Dialog(
         modifier = Modifier.testTag(tag = "reset_password_dialog"),

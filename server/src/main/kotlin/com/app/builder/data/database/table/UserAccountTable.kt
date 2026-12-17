@@ -21,7 +21,7 @@ object UserAccountTable: PagedTable(name = "user_account") {
     val temporaryPasswordExpiresAt = timestamp(name = "temporary_password_expires_at").nullable()
     /** The permissions granted to this account, stored as JSON-encoded text and keyed by entity type. */
     val permissions = text(name = "permissions")
-    /** The name of the [TagLoginTier] a login with the tag of the account takes at least. */
+    /** The name of the [TagLoginTier] telling whether the account's tag is enough to log in or also needs its PIN. */
     val minTagLoginTier = text(name = "min_tag_login_tier").default(defaultValue = TagLoginTier.TAG.name)
     /** The hashed secret of the tag of the account, or null while it has none. */
     val tagHash = text(name = "tag_hash").nullable()

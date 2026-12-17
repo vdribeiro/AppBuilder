@@ -24,6 +24,7 @@ import com.app.builder.ui.feature.account.AccountCard
 import com.app.builder.ui.feature.account.AccountDialog
 import com.app.builder.ui.feature.account.AccountItem
 import com.app.builder.ui.feature.account.ChangePassword
+import com.app.builder.ui.feature.account.ChangePin
 import com.app.builder.ui.feature.account.Login
 import com.app.builder.ui.feature.account.PermissionItem
 import com.app.builder.ui.feature.account.PermissionSelector
@@ -42,6 +43,7 @@ fun AccountShowcase() {
         ShowcaseSection(title = "Permission selector") { PermissionSelectorPreview() }
         ShowcaseSection(title = "Account dialog") { AccountDialogPreview() }
         ShowcaseSection(title = "Change password") { ChangePasswordPreview() }
+        ShowcaseSection(title = "Change PIN") { ChangePinPreview() }
         ShowcaseSection(title = "Login") { LoginPreview() }
     }
 }
@@ -161,6 +163,26 @@ private fun ChangePasswordPreview() {
         confirmPassword = confirmPassword,
         onConfirmPasswordValueChange = { confirmPassword = it },
         onSubmit = {}
+    )
+}
+
+/** Shows a change PIN form whose password and PINs follow what is typed, of an account with a PIN that can be removed. */
+@Composable
+private fun ChangePinPreview() {
+    var password by remember { mutableStateOf(value = "") }
+    var pin by remember { mutableStateOf(value = "") }
+    var confirmPin by remember { mutableStateOf(value = "") }
+    ChangePin(
+        loading = false,
+        pinSet = true,
+        password = password,
+        onPasswordValueChange = { password = it },
+        pin = pin,
+        onPinValueChange = { pin = it },
+        confirmPin = confirmPin,
+        onConfirmPinValueChange = { confirmPin = it },
+        onSubmit = {},
+        onRemove = {}
     )
 }
 

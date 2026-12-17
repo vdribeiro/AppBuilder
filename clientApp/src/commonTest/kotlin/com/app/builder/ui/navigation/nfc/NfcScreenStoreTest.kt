@@ -59,6 +59,19 @@ class NfcScreenStoreTest: TestCase() {
         assertFalse(actual = store.stateFlow.value.writable)
     }
 
+    /** Verifies that a login instruction is offered to a user with NFC write and account write permission, and can't be chosen by a user without them. */
+    @Test
+    fun loginNeedsAccountWritePermission() = runUnitTest {
+        val state = store().stateFlow.first { it.loginWritable }
+        assertTrue(actual = NfcRecordKind.LOGIN in state.kinds)
+
+        val store = store(credentials = FakeData.credentials)
+        store.stateFlow.first { !it.loginWritable }
+        assertFalse(actual = NfcRecordKind.LOGIN in store.stateFlow.value.kinds)
+        store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.LOGIN))
+        assertEquals(expected = NfcRecordKind.OPEN, actual = store.stateFlow.value.kind)
+    }
+
     /** Verifies that an entity picked for an open instruction becomes the entity it opens. */
     @Test
     fun changeEntity() = runUnitTest {
@@ -107,6 +120,7 @@ class NfcScreenStoreTest: TestCase() {
     fun loginNeedsAnAccount() = runUnitTest {
         val store = store()
         val account = Link(uuid = FakeData.adminUser.uuid, name = FakeData.adminUser.name)
+        store.stateFlow.first { it.loginWritable }
         assertFalse(actual = EntityType.ACCOUNT in store.stateFlow.value.entityTypes)
 
         store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.LOGIN))

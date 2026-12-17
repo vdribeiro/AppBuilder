@@ -89,15 +89,18 @@ class AccountUseCasesTest: TestCase() {
         assertNull(actual = accountUseCases.resetPassword(userUuid = FakeData.user.uuid))
     }
 
-    /** Verifies that creating a tag returns the secret the server created, for the own account even without write permission, and fails for another account without it or without a connection. */
+    /** Verifies that creating a tag returns the secret the server created, and fails without the account write or the NFC write permission, even for the own account, or without a connection. */
     @Test
     fun createTag() = runUnitTest {
         val accountUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.accountUseCases
         assertEquals(expected = TAG_SECRET, actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))
 
         val readOnlyUseCases = dependency.get().getUserDependency(account = readOnlyAccount).useCases.accountUseCases
-        assertEquals(expected = TAG_SECRET, actual = readOnlyUseCases.createTag(userUuid = readOnlyAccount.userUuid))
-        assertNull(actual = readOnlyUseCases.createTag(userUuid = FakeData.adminUser.uuid))
+        assertNull(actual = readOnlyUseCases.createTag(userUuid = readOnlyAccount.userUuid))
+        val accountWriter = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE))
+        assertNull(actual = dependency.get().getUserDependency(account = accountWriter).useCases.accountUseCases.createTag(userUuid = FakeData.adminUser.uuid))
+        val nfcWriter = FakeData.account.copy(permissions = mapOf(PermissionType.NFC to Permission.WRITE))
+        assertNull(actual = dependency.get().getUserDependency(account = nfcWriter).useCases.accountUseCases.createTag(userUuid = nfcWriter.userUuid))
 
         ClientFlags.set { it.copy(http = false) }
         assertNull(actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))

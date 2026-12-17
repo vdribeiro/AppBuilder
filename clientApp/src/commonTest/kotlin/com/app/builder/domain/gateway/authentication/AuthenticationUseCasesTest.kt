@@ -411,7 +411,7 @@ class AuthenticationUseCasesTest: TestCase() {
         }
     }
 
-    /** Verifies that a tag logs in, that a tag whose login takes a PIN is refused without it or with a wrong one, and that a tag the server refuses, a locked tag, and a tag without a stored session while the server can't be reached each tell why. */
+    /** Verifies that a tag logs in, that a tag whose login needs a PIN is refused without it or with a wrong one, and that a tag the server refuses, a locked tag, and a tag without a stored session while the server can't be reached each tell why. */
     @Test
     fun loginWithTag() = runUnitTest {
         val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases

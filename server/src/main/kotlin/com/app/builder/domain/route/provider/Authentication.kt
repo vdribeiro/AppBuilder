@@ -137,8 +137,8 @@ fun Route.authenticationRoutes(
                 call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid user uuid")
                 return@post
             }
-            // A user can create its own tag, while the tag of any other user takes account write permission
-            if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = userUuid, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+            // A tag is created with account write permission
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
 
             val secret = call.getOrRespond(
                 outcome = authenticationUseCases.createTag(userUuid = userUuid),

@@ -36,7 +36,7 @@ interface AuthenticationUseCases {
 
     /**
      * Authenticates a user with the tag of its account, opening a new session like [login] does.
-     * The login takes the PIN of the account when its minimum tier is [TagLoginTier.PIN] or it has a PIN set.
+     * The login also needs the PIN of the account when its minimum tier is [TagLoginTier.PIN] or it has a PIN set.
      * Wrong PINs are counted per account, and an account that reaches [ServerConfigs.maxPinAttempts] is refused every login with its tag until it logs in with its password. Any successful login clears the count.
      *
      * @param tagLogin The user, the secret of the tag and the PIN, if any.
@@ -53,7 +53,7 @@ interface AuthenticationUseCases {
     suspend fun createTag(userUuid: Uuid): Outcome<String>
 
     /**
-     * Removes the tag secret of the account of the user with [userUuid], so that its tag stops working.
+     * Removes the tag secret of the account of the user with [userUuid], so that its tag stops working, together with its PIN.
      *
      * @param userUuid The UUID of the user the account belongs to.
      * @return [Outcome.Success] when removed or there was none, [Outcome.NotFound] when the account doesn't exist, or [Outcome.Error] when the operation failed.
@@ -65,7 +65,7 @@ interface AuthenticationUseCases {
      * The password counts towards [ServerConfigs.maxPasswordAttempts] like the current password of [changePassword] does.
      *
      * @param pinChange The refresh token of the session, the password and the new PIN, or `null` to remove it.
-     * @return [PinChangeOutcome.Success] with the UUID of the user the account belongs to, or the [PinChangeOutcome] telling why it wasn't changed. A PIN that isn't [TagLogin.PIN_LENGTH] digits, or its removal while the minimum tier of the account is [TagLoginTier.PIN], is refused.
+     * @return [PinChangeOutcome.Success] with the UUID of the user the account belongs to, or the [PinChangeOutcome] telling why it wasn't changed. A PIN that isn't [TagLogin.PIN_LENGTH] digits, a PIN for an account without a tag, or its removal while the minimum tier of the account is [TagLoginTier.PIN], is refused.
      */
     suspend fun changePin(pinChange: PinChange): PinChangeOutcome
 

@@ -261,6 +261,9 @@ class AuthenticationGateway(
             val updated = UserAccountTable.update(where = { UserAccountTable.userUuid eq userUuid }) {
                 it[UserAccountTable.tagHash] = null
                 it[UserAccountTable.tagCreatedAt] = null
+                it[UserAccountTable.pinHash] = null
+                it[UserAccountTable.pinSetAt] = null
+                it[UserAccountTable.pinAttempts] = 0
                 it[UserAccountTable.receivedAt] = now
             } > 0
             if (updated) Outcome.Success(data = Unit) else Outcome.NotFound
@@ -284,6 +287,7 @@ class AuthenticationGateway(
             Telemetry.error(tag = TAG, message = "Rejected PIN change for disabled account of user $userUuid")
             return@withContext PinChangeOutcome.Rejected
         }
+        if (pin != null && account[UserAccountTable.tagHash] == null) return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.NoTag)
         if (pin == null && account[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() != TagLoginTier.TAG) return@withContext PinChangeOutcome.InvalidPin(failure = PinFailure.RequiredByTier)
 
         when (val check = checkPassword(session = session, account = account, password = pinChange.password)) {

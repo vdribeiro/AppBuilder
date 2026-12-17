@@ -50,11 +50,20 @@ interface AccountUseCases {
     suspend fun resetPassword(userUuid: Uuid): String?
 
     /**
-     * Creates a new tag secret for a user's account on the server, which requires a connection. The tag holding the previous secret stops working.
-     * A user creates the secret of its own account, while the account of any other user takes the account write permission.
+     * Creates a new tag secret for a user's account on the server, which requires a connection, and requests a sync of the account. The tag holding the previous secret stops working.
+     * It takes the account write and the NFC write permissions, whichever account it is for.
      *
      * @param userUuid The unique identifier of the user whose tag secret to create.
      * @return The secret to store on the tag, or null if it wasn't created.
      */
     suspend fun createTag(userUuid: Uuid): String?
+
+    /**
+     * Removes the tag secret of a user's account on the server, which requires a connection, so that its tag stops working.
+     * A user removes the secret of its own account, while the account of any other user takes the account write permission.
+     *
+     * @param userUuid The unique identifier of the user whose tag secret to remove.
+     * @return `true` if it was removed, `false` otherwise.
+     */
+    suspend fun removeTag(userUuid: Uuid): Boolean
 }

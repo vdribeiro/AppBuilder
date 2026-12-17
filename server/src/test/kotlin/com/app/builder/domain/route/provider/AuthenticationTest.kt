@@ -354,29 +354,35 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = "notification_account_created", actual = notification.description)
     }
 
-    /** Verifies that a user creates its own tag without account write permission, that the tag of another user takes it, and that malformed and unauthenticated requests are refused. */
+    /** Verifies that creating a tag takes both account write and NFC write permission, even for the own account, while a user removes its own tag without either, and that malformed and unauthenticated requests are refused. */
     @Test
     fun createAndRemoveTag() = runServerTest {
         installRouting()
         val userClient = createClient(token = bearerToken.accessToken)
+        val adminClient = createClient(token = adminBearerToken.accessToken)
 
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = userClient.post(request = HttpRequest(url = URL.CreateTag), body = "not a uuid").status)
-        val own = userClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString())
-        assertEquals(expected = HttpStatusCode.OK, actual = own.status)
-        assertEquals(expected = 32, actual = own.bodyAsText().length)
-
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = adminClient.post(request = HttpRequest(url = URL.CreateTag), body = "not a uuid").status)
         // FakeData.account only has ACCOUNT -> READ.
-        val accountWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.CreateTag), body = accountWriter.user.uuid.toString()).status)
-        val writerClient = createClient(token = accountWriter.bearer.accessToken)
-        assertEquals(expected = HttpStatusCode.NotFound, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = uuid().toString()).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = adminBearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.adminUser.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
 
-        assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.adminUser.uuid.toString()).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.user.uuid.toString()).status)
+        val accountWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_account_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = accountWriter.bearer.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
+        val nfcWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_nfc_writer", permissions = mapOf(PermissionType.NFC to Permission.WRITE)))
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = nfcWriter.bearer.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = nfcWriter.user.uuid.toString()).status)
+
+        val tagWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE, PermissionType.NFC to Permission.WRITE)))
+        val writerClient = createClient(token = tagWriter.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = uuid().toString()).status)
+        val created = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString())
+        assertEquals(expected = HttpStatusCode.OK, actual = created.status)
+        assertEquals(expected = 32, actual = created.bodyAsText().length)
+        assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.adminUser.uuid.toString()).status)
+
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.adminUser.uuid.toString()).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.user.uuid.toString()).status)
         assertEquals(expected = null, actual = userClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").body<Account>().tagCreatedAt)
+        assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.RemoveTag), body = FakeData.adminUser.uuid.toString()).status)
     }
 
     /** Verifies that a tag logs in, that a set PIN is then asked for, with the attempts left after a wrong one, and that a removed tag no longer logs in. */
@@ -385,7 +391,7 @@ class AuthenticationTest: TestCase() {
         installRouting()
         val client = createClient(token = null)
         val userClient = createClient(token = bearerToken.accessToken)
-        val secret = userClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
+        val secret = createClient(token = adminBearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
         val tagLogin = TagLogin(userUuid = FakeData.user.uuid, secret = secret)
 
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.TagLogin), body = "No tag login").status)
@@ -423,7 +429,7 @@ class AuthenticationTest: TestCase() {
         ServerConfigs.set { it.copy(maxPinAttempts = 2) }
         installRouting()
         val client = createClient(token = null)
-        val secret = createClient(token = bearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
+        val secret = createClient(token = adminBearerToken.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).bodyAsText()
         assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Pin), body = PinChange(refreshToken = bearerToken.refreshToken, password = FakeData.credentials.password, pin = "123456")).status)
         val tagLogin = TagLogin(userUuid = FakeData.user.uuid, secret = secret, pin = "000000")
 

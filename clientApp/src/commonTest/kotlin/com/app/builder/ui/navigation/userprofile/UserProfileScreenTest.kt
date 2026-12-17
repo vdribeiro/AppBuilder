@@ -20,10 +20,12 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.Language
+import com.app.builder.core.locale.now
 import com.app.builder.core.nfc.NfcController
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.theme.ThemeCache
 import com.app.builder.data.theme.ThemeMode
+import com.app.builder.domain.gateway.authentication.toAccountSchema
 import com.app.builder.domain.gateway.translation.toTranslationSchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -152,7 +154,7 @@ class UserProfileScreenTest: TestCase() {
         assertEquals(expected = listOf(Screen.ChangePassword), actual = router.backStack.toList())
     }
 
-    /** Verifies that tag PIN opens the change PIN screen for a logged in user while the NFC flag is on, and is hidden while it is off. */
+    /** Verifies that PIN opens the change PIN screen for a logged in user whose account has a tag while the NFC flag is on, and is hidden without a tag or while the flag is off. */
     @Test
     fun changePin() = runUITest {
         val authenticationUseCases = dependency.get()
@@ -170,6 +172,10 @@ class UserProfileScreenTest: TestCase() {
 
         ClientFlags.set { it.copy(nfc = true) }
         waitForIdle()
+        onNodeWithText(text = "profile_change_pin").assertDoesNotExist()
+
+        dependency.get().database.accountQueries.upsertAccount(Account = FakeData.adminAccount.copy(tagCreatedAt = now(), modifiedAt = now()).toAccountSchema())
+        waitUntil { store.state.tagSet }
         onNodeWithText(text = "profile_change_pin").performScrollTo().performClick()
         assertEquals(expected = listOf(Screen.ChangePin), actual = router.backStack.toList())
     }

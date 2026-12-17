@@ -21,7 +21,7 @@ sealed interface AccountScreenAction {
      */
     data class TogglePermission(val permission: PermissionItem): AccountScreenAction
     /**
-     * Updates the least a login with the tag of the account takes.
+     * Updates whether the account's tag is enough to log in or also needs its PIN.
      *
      * @param tier The new minimum tier.
      */

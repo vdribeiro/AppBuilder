@@ -226,7 +226,7 @@ class LoginScreenTest: TestCase() {
         assertEquals(expected = FakeData.adminUser.uuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
     }
 
-    /** Verifies that a tag whose login takes a PIN shows only the PIN field, keeps digits only, tells the attempts left after a wrong PIN, logs in with the right one, and that going back to the password drops the tag. */
+    /** Verifies that a tag whose login needs a PIN shows only the PIN field, keeps digits only, tells the attempts left after a wrong PIN, logs in with the right one, and that going back to the password drops the tag. */
     @Test
     fun tagAsksForItsPin() = runUITest {
         val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
