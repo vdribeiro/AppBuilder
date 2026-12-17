@@ -23,10 +23,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.locale.now
 import com.app.builder.data.http.TEMPORARY_PASSWORD
 import com.app.builder.domain.Permission
 import com.app.builder.domain.PermissionType
+import com.app.builder.domain.TagLoginTier
 import com.app.builder.domain.UserCredentials
+import com.app.builder.domain.gateway.authentication.toAccountSchema
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -295,5 +298,63 @@ class AccountScreenTest: TestCase() {
         store.send(action = AccountScreenAction.TogglePermission(permission = PermissionItem(id = "UNKNOWN", name = "unknown", read = true, write = true)))
         waitForIdle()
         assertEquals(expected = account, actual = store.state.item?.account)
+    }
+
+    /** Verifies that the minimum tag login tier is edited and saved with the account of another user. */
+    @Test
+    fun changeTagLoginTier() = runUITest {
+        val useCases = storedUserUseCases()
+        val [store, _] = setAccountScreen(useCases = useCases)
+
+        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
+        onNodeWithText(text = "account_tag_login_tier_tag").performScrollTo().assertIsDisplayed()
+        onNodeWithTag(testTag = "action_edit").performClick()
+        waitUntil { store.state.editing }
+        onNodeWithText(text = "account_tag_login_tier_pin").performScrollTo().performClick()
+        waitUntil { store.state.item?.account?.minTagLoginTier == TagLoginTier.PIN }
+        onNodeWithTag(testTag = "action_save").performClick()
+        waitUntil { !store.state.editing }
+        assertEquals(expected = TagLoginTier.PIN, actual = useCases.accountUseCases.observeAccount(userUuid = FakeData.user.uuid).first { it?.minTagLoginTier == TagLoginTier.PIN }?.minTagLoginTier)
+    }
+
+    /** Verifies that the minimum tag login tier of the own account is left as it is. */
+    @Test
+    fun ownTagLoginTierIsNotChanged() = runUITest {
+        val [store, _] = setAccountScreen(useCases = storedUserUseCases(), userUuid = FakeData.adminUser.uuid.toString())
+
+        waitUntil { store.state.savedAccount != null && store.state.own }
+        store.send(action = AccountScreenAction.ChangeTagLoginTier(tier = TagLoginTier.PIN))
+        waitForIdle()
+        assertEquals(expected = TagLoginTier.TAG, actual = store.state.item?.account?.minTagLoginTier)
+    }
+
+    /** Verifies that removing the tag of an account is offered only while it has one, asks for confirmation, and that a failed removal shows a message. */
+    @Test
+    fun removeTag() = runUITest {
+        val useCases = storedUserUseCases()
+        val [store, _] = setAccountScreen(useCases = useCases)
+
+        waitUntil { store.state.savedAccount != null && store.state.accountWritable }
+        assertFalse(actual = store.state.tagRemovable)
+        onNodeWithTag(testTag = "account_remove_tag").assertDoesNotExist()
+        store.send(action = AccountScreenAction.OpenRemoveTagDialog)
+        waitForIdle()
+        assertFalse(actual = store.state.removeTagDialogOpen)
+
+        dependency.get().database.accountQueries.upsertAccount(Account = FakeData.account.copy(tagCreatedAt = now(), modifiedAt = now()).toAccountSchema())
+        waitUntil { store.state.tagRemovable }
+        onNodeWithTag(testTag = "account_remove_tag").performScrollTo().assertIsDisplayed().performClick()
+        onNodeWithTag(testTag = "remove_tag_dialog").assertIsDisplayed()
+        onNodeWithText(text = "account_remove_tag_cancel").performClick()
+        waitUntil { !store.state.removeTagDialogOpen }
+
+        onNodeWithTag(testTag = "account_remove_tag").performScrollTo().performClick()
+        onNodeWithText(text = "account_remove_tag_confirm").performClick()
+        waitUntil { !store.state.removeTagDialogOpen && !store.state.removingTag }
+        assertNull(actual = store.state.message)
+
+        ClientFlags.set { it.copy(http = false) }
+        store.send(action = AccountScreenAction.RemoveTag)
+        waitUntil { store.state.message == "account_unable_to_remove_tag" }
     }
 }

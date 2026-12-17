@@ -2,6 +2,7 @@ package com.app.builder.domain.gateway.account
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
@@ -100,6 +101,20 @@ class AccountUseCasesTest: TestCase() {
 
         ClientFlags.set { it.copy(http = false) }
         assertNull(actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))
+    }
+
+    /** Verifies that removing a tag succeeds for the own account even without write permission, and fails for another account without it or without a connection. */
+    @Test
+    fun removeTag() = runUnitTest {
+        val accountUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.accountUseCases
+        assertTrue(actual = accountUseCases.removeTag(userUuid = FakeData.user.uuid))
+
+        val readOnlyUseCases = dependency.get().getUserDependency(account = readOnlyAccount).useCases.accountUseCases
+        assertTrue(actual = readOnlyUseCases.removeTag(userUuid = readOnlyAccount.userUuid))
+        assertFalse(actual = readOnlyUseCases.removeTag(userUuid = FakeData.adminUser.uuid))
+
+        ClientFlags.set { it.copy(http = false) }
+        assertFalse(actual = accountUseCases.removeTag(userUuid = FakeData.user.uuid))
     }
 
     /** Verifies that creating an account with a password the server refuses reports why and stores no account. */

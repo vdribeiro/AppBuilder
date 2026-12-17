@@ -185,7 +185,28 @@ class AccountGateway(
 
             is HttpResult.Success -> {
                 Telemetry.info(tag = TAG, message = "Successfully created the tag of user $userUuid")
+                scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT, entityUuid = userUuid)
                 result.data
+            }
+        }
+    }
+
+    override suspend fun removeTag(userUuid: Uuid): Boolean = withContext(context = Dispatcher.IO) {
+        if (userUuid != account.userUuid) account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext false }
+
+        when (val result = httpClient.post<String, String>(
+            request = HttpRequest(url = URL.RemoveTag, headerMap = requestHeaderMap()),
+            body = userUuid.toString()
+        )) {
+            is HttpResult.Error -> {
+                Telemetry.error(tag = TAG, message = "Unable to remove the tag of user $userUuid", throwable = result.error)
+                false
+            }
+
+            is HttpResult.Success -> {
+                Telemetry.info(tag = TAG, message = "Successfully removed the tag of user $userUuid")
+                scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT, entityUuid = userUuid)
+                true
             }
         }
     }

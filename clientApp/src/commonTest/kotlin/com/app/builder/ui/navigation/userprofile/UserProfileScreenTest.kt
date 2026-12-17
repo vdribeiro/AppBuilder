@@ -21,6 +21,9 @@ import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.Language
 import com.app.builder.core.nfc.NfcController
+import com.app.builder.data.storage.AppFile
+import com.app.builder.data.theme.ThemeCache
+import com.app.builder.data.theme.ThemeMode
 import com.app.builder.domain.gateway.translation.toTranslationSchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -149,6 +152,28 @@ class UserProfileScreenTest: TestCase() {
         assertEquals(expected = listOf(Screen.ChangePassword), actual = router.backStack.toList())
     }
 
+    /** Verifies that tag PIN opens the change PIN screen for a logged in user while the NFC flag is on, and is hidden while it is off. */
+    @Test
+    fun changePin() = runUITest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+        authenticationUseCases.login(credentials = FakeData.adminCredentials)
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = authenticationUseCases, translationUseCases = dependency.get().userGraph.useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+
+        waitUntil { !store.state.guest }
+        onNodeWithText(text = "profile_change_pin").assertDoesNotExist()
+
+        ClientFlags.set { it.copy(nfc = true) }
+        waitForIdle()
+        onNodeWithText(text = "profile_change_pin").performScrollTo().performClick()
+        assertEquals(expected = listOf(Screen.ChangePin), actual = router.backStack.toList())
+    }
+
     /** Verifies that a logged in user sees their name and account settings, and that logging out turns the profile back into a guest one. */
     @Test
     fun logout() = runUITest {
@@ -222,6 +247,33 @@ class UserProfileScreenTest: TestCase() {
         onNodeWithText(text = "language_dialog_apply").performClick()
 
         waitUntil { store.state.selectedLanguage == null }
+    }
+
+    /** Verifies that the theme row opens a dialog listing the theme modes, and that applying one displays it and saves it, while dismissing the dialog changes nothing. */
+    @Test
+    fun selectTheme() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+        assertEquals(expected = ThemeMode.SYSTEM, actual = store.state.themeMode)
+
+        onNodeWithTag(testTag = "theme").performScrollTo().performClick()
+        onNodeWithTag(testTag = "theme_dark").performClick()
+        onNodeWithText(text = "theme_dialog_cancel").performClick()
+        onNodeWithTag(testTag = "theme_dialog").assertDoesNotExist()
+        assertEquals(expected = ThemeMode.SYSTEM, actual = ThemeCache.value.mode)
+
+        onNodeWithTag(testTag = "theme").performScrollTo().performClick()
+        onNodeWithTag(testTag = "theme_dark").performClick()
+        onNodeWithText(text = "theme_dialog_apply").performClick()
+
+        waitUntil { store.state.themeMode == ThemeMode.DARK }
+        assertEquals(expected = ThemeMode.DARK, actual = ThemeCache.value.mode)
+        onNodeWithTag(testTag = "theme_dialog").assertDoesNotExist()
+        waitUntil { AppFile.theme.cacheFlow.value?.mode == ThemeMode.DARK }
     }
 
     /** Verifies that the device section lists only NFC and the device location, each while its client flag is on, with the switch disabled for hardware the device lacks. */

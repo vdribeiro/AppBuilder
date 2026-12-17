@@ -30,6 +30,7 @@ import com.app.builder.domain.Material
 import com.app.builder.domain.NotificationPreference
 import com.app.builder.domain.PasswordChange
 import com.app.builder.domain.PasswordFailure
+import com.app.builder.domain.PinChange
 import com.app.builder.domain.PinFailure
 import com.app.builder.domain.RegistrationForm
 import com.app.builder.domain.TagLogin
@@ -141,6 +142,26 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 URL.CreateTag.path -> {
                     request.decodeBody<String>() ?: return@TestEngine badRequest(request = request)
                     respondMock(content = TAG_SECRET)
+                }
+
+                URL.RemoveTag.path -> {
+                    val userUuid = request.decodeBody<String>() ?: return@TestEngine badRequest(request = request)
+                    respondMock(content = encode(value = userUuid))
+                }
+
+                URL.Pin.path -> {
+                    val pinChange = request.decodeBody<PinChange>() ?: return@TestEngine badRequest(request = request)
+                    val authentication = mockServer.logins.entries.firstOrNull { [credentials, authentication] ->
+                        authentication.bearer.refreshToken == pinChange.refreshToken && credentials.password == pinChange.password
+                    }?.value
+                    when {
+                        pinChange.password == WRONG_PASSWORD -> passwordRefused(failure = PasswordFailure.WrongPassword(remainingAttempts = 2))
+                        pinChange.password == LAST_WRONG_PASSWORD -> respondMock(status = HttpStatusCode.Unauthorized)
+                        pinChange.pin == REFUSED_PIN -> pinRefused(failure = PinFailure.Invalid)
+                        pinChange.pin == null && pinChange.password == PIN_TIER_PASSWORD -> pinRefused(failure = PinFailure.RequiredByTier)
+                        authentication == null -> badRequest(request = request)
+                        else -> respondMock(content = encode(value = authentication.user.uuid.toString()))
+                    }
                 }
 
                 URL.Logout.path -> respondMock(content = encode(value = "Successful logged out"))
@@ -321,6 +342,12 @@ internal const val PIN_TAG_SECRET = "pin_tag_secret"
 
 /** The PIN the mock server logs [PIN_TAG_SECRET] in with. */
 internal const val TAG_PIN = "123456"
+
+/** A PIN the mock server refuses as invalid. */
+internal const val REFUSED_PIN = "999999"
+
+/** A password the mock server answers the removal of a PIN with by refusing it as required by the minimum tier of the account. */
+internal const val PIN_TIER_PASSWORD = "pin_tier_password"
 
 /** A tag secret the mock server answers as locked after too many wrong PINs. */
 internal const val LOCKED_TAG_SECRET = "locked_tag_secret"

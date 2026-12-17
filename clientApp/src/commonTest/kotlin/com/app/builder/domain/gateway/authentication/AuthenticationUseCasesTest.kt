@@ -11,6 +11,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -25,6 +26,8 @@ import com.app.builder.core.security.uuid
 import com.app.builder.data.database.SessionSchema
 import com.app.builder.data.http.LOCKED_TAG_SECRET
 import com.app.builder.data.http.PIN_TAG_SECRET
+import com.app.builder.data.http.PIN_TIER_PASSWORD
+import com.app.builder.data.http.REFUSED_PIN
 import com.app.builder.data.http.TAG_PIN
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
@@ -474,6 +477,34 @@ class AuthenticationUseCasesTest: TestCase() {
         val session = dependency.get().database.sessionQueries.getSession(userUuid = tagLogin.userUuid).awaitAsOneOrNull()
         assertNull(actual = session?.tagVerifier)
         assertNull(actual = session?.tagPinVerifier)
+    }
+
+    /** Verifies that changing the PIN deletes the tag verifiers stored on the device and requests a sync of the account, and that a wrong password, a refused PIN, a refused removal, an ended session and a change without a connection or a session each tell why. */
+    @Test
+    fun changePin() = runUnitTest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val userUuid = FakeData.adminUser.uuid
+        val password = FakeData.adminCredentials.password
+        assertEquals(expected = PinResult.Failed, actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, pin = TAG_PIN))
+
+        assertIs<LoginResult.Success>(value = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = userUuid, secret = TAG_SECRET)))
+        awaitSession(userUuid = userUuid) { it.tagVerifier != null }
+
+        assertEquals(expected = PinResult.PasswordRefused(failure = PasswordFailure.WrongPassword(remainingAttempts = 2)), actual = authenticationUseCases.changePin(userUuid = userUuid, password = "wrong_password", pin = TAG_PIN))
+        assertEquals(expected = PinResult.PinRefused(failure = PinFailure.Invalid), actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, pin = REFUSED_PIN))
+        assertEquals(expected = PinResult.PinRefused(failure = PinFailure.RequiredByTier), actual = authenticationUseCases.changePin(userUuid = userUuid, password = PIN_TIER_PASSWORD, pin = null))
+        assertNotNull(actual = awaitSession(userUuid = userUuid) { true }.tagVerifier)
+
+        assertEquals(expected = PinResult.Success, actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, pin = TAG_PIN))
+        assertNull(actual = awaitSession(userUuid = userUuid) { true }.tagVerifier)
+        assertTrue(actual = queuedJobs().any { it.type == Job.Type.GET && it.entityUuid == userUuid })
+        assertEquals(expected = PinResult.Success, actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, pin = null))
+
+        assertEquals(expected = PinResult.SessionEnded, actual = authenticationUseCases.changePin(userUuid = userUuid, password = "last_wrong_password", pin = TAG_PIN))
+        assertTrue(actual = authenticationUseCases.observeSessionExpired().first())
+
+        ClientFlags.set { it.copy(http = false) }
+        assertEquals(expected = PinResult.Failed, actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, pin = TAG_PIN))
     }
 
     /**

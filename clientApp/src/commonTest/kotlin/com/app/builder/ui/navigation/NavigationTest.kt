@@ -206,6 +206,7 @@ class NavigationTest: TestCase() {
             Screen.UserProfile,
             Screen.EditProfile,
             Screen.ChangePassword,
+            Screen.ChangePin,
             Screen.Help,
             Screen.EasterEgg,
             Screen.UserList,
@@ -770,6 +771,7 @@ class NavigationTest: TestCase() {
         assertEquals(expected = login, actual = DeepLink.deepLink.value)
 
         appState = Application.State.AUTHENTICATED
+        waitForIdle()
         waitUntil { DeepLink.deepLink.value == null }
         assertEquals(expected = listOf<Screen>(Screen.Home), actual = authenticatedRouter.backStack.toList())
     }
