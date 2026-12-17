@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
+import io.ktor.http.HttpStatusCode
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.core.flow.Dispatcher
@@ -22,6 +23,7 @@ import com.app.builder.data.http.Header
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
+import com.app.builder.data.http.plugin.UnsuccessfulStatusException
 import com.app.builder.data.http.post
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.Account
@@ -191,8 +193,8 @@ class AccountGateway(
         }
     }
 
-    override suspend fun createTag(userUuid: Uuid): String? = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
+    override suspend fun createTag(userUuid: Uuid): TagResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext TagResult.Failed }
 
         when (val result = httpClient.post<String, String>(
             request = HttpRequest(url = URL.CreateTag, headerMap = requestHeaderMap()),
@@ -200,13 +202,16 @@ class AccountGateway(
         )) {
             is HttpResult.Error -> {
                 Telemetry.error(tag = TAG, message = "Unable to create the tag of user $userUuid", throwable = result.error)
-                null
+                when (val error = result.error) {
+                    is UnsuccessfulStatusException if error.status == HttpStatusCode.Conflict -> TagResult.NotAllowed
+                    else -> TagResult.Failed
+                }
             }
 
             is HttpResult.Success -> {
                 Telemetry.info(tag = TAG, message = "Successfully created the tag of user $userUuid")
                 scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.ACCOUNT, entityUuid = userUuid)
-                result.data
+                TagResult.Created(secret = result.data)
             }
         }
     }

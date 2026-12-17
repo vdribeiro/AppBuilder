@@ -373,6 +373,8 @@ class AccountScreenTest: TestCase() {
         onNodeWithTag(testTag = "account_reset_password").performScrollTo().assertIsDisplayed()
         onNodeWithTag(testTag = "action_edit").performClick()
         waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "login_method_${LoginMethod.TAG.name}").performScrollTo().assertIsOn().performClick()
+        waitUntil { store.state.item?.account?.loginMethods == setOf(LoginMethod.PASSWORD) }
         onNodeWithTag(testTag = "login_method_${LoginMethod.PASSWORD.name}").performScrollTo().assertIsOn().performClick()
         waitForIdle()
         assertEquals(expected = setOf(LoginMethod.PASSWORD), actual = store.state.item?.account?.loginMethods)
@@ -394,9 +396,9 @@ class AccountScreenTest: TestCase() {
         val [store, _] = setAccountScreen(useCases = storedUserUseCases(), userUuid = FakeData.adminUser.uuid.toString())
 
         waitUntil { store.state.savedAccount != null && store.state.own }
-        store.send(action = AccountScreenAction.ToggleLoginMethod(loginMethod = LoginMethod.TAG, allowed = true))
+        store.send(action = AccountScreenAction.ToggleLoginMethod(loginMethod = LoginMethod.TAG, allowed = false))
         waitForIdle()
-        assertEquals(expected = setOf(LoginMethod.PASSWORD), actual = store.state.item?.account?.loginMethods)
+        assertEquals(expected = setOf(LoginMethod.PASSWORD, LoginMethod.TAG), actual = store.state.item?.account?.loginMethods)
     }
 
     /** Verifies that resetting the PIN of another user's account is offered only while it has a tag, asks for confirmation, then shows the temporary PIN once, masked when printed, and that a failed reset shows a message. */

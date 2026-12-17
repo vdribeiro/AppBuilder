@@ -141,7 +141,8 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 }
 
                 URL.CreateTag.path -> {
-                    request.decodeBody<String>() ?: return@TestEngine badRequest(request = request)
+                    val userUuid = request.decodeBody<String>() ?: return@TestEngine badRequest(request = request)
+                    if (userUuid == PASSWORD_ONLY_USER_UUID) return@TestEngine respondMock(status = HttpStatusCode.Conflict)
                     respondMock(content = TAG_SECRET)
                 }
 
@@ -341,6 +342,9 @@ private const val LAST_WRONG_PASSWORD = "last_wrong_password"
 
 /** The temporary password the mock server sets on a password reset, and answers a login with by asking for its replacement. */
 internal const val TEMPORARY_PASSWORD = "temporary_password"
+
+/** The UUID of a user the mock server creates no tag secret for, as its account can't log in with a tag. */
+internal const val PASSWORD_ONLY_USER_UUID = "00000000-0000-4000-8000-00000000abcd"
 
 /** The tag secret the mock server creates, and logs in without a PIN. */
 internal const val TAG_SECRET = "tag_secret"

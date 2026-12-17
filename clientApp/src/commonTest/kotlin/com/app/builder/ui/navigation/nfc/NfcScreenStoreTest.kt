@@ -11,6 +11,8 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
+import com.app.builder.core.security.toUuid
+import com.app.builder.data.http.PASSWORD_ONLY_USER_UUID
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.UserCredentials
@@ -115,7 +117,7 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = EntityType.EQUIPMENT, actual = store.stateFlow.value.entityType)
     }
 
-    /** Verifies that a login instruction acts only on an account, needs one picked to be written, carries the tag secret created for that account, masked when printed, and that changing back to an open instruction goes back to the first entity type. */
+    /** Verifies that a login instruction acts only on an account, needs one picked to be written, carries the tag secret created for that account, masked when printed, tells when the account can't log in with a tag, and that changing back to an open instruction goes back to the first entity type. */
     @Test
     fun loginNeedsAnAccount() = runUnitTest {
         val store = store()
@@ -149,6 +151,13 @@ class NfcScreenStoreTest: TestCase() {
         store.send(action = NfcScreenAction.ClearTagSecret)
         assertNull(actual = store.stateFlow.value.record)
         assertTrue(actual = store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.ChangeEntity(entity = Link(uuid = PASSWORD_ONLY_USER_UUID.toUuid()!!, name = "Password only")))
+        store.send(action = NfcScreenAction.CreateTagSecret)
+        store.stateFlow.first { it.tagSecretMessage == "nfc_tag_secret_not_allowed" }
+        assertNull(actual = store.stateFlow.value.tagSecret)
+        store.send(action = NfcScreenAction.ClearTagSecret)
+        assertNull(actual = store.stateFlow.value.tagSecretMessage)
 
         store.send(action = NfcScreenAction.ChangeKind(kind = NfcRecordKind.OPEN))
 

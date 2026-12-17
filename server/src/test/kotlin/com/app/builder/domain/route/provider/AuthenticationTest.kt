@@ -456,6 +456,8 @@ class AuthenticationTest: TestCase() {
         val client = createClient(token = null)
         val adminClient = createClient(token = adminBearerToken.accessToken)
 
+        val passwordOnly = FakeData.account.copy(loginMethods = setOf(LoginMethod.PASSWORD), modifiedAt = now())
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = passwordOnly).status)
         assertEquals(expected = HttpStatusCode.Conflict, actual = adminClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
 
         val tagOnly = FakeData.account.copy(loginMethods = setOf(LoginMethod.TAG), modifiedAt = now())

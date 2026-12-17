@@ -63,9 +63,9 @@ interface AccountUseCases {
      * It takes the account write permission, whichever account it is for.
      *
      * @param userUuid The unique identifier of the user whose tag secret to create.
-     * @return The secret to store on the tag, or null if it wasn't created.
+     * @return [TagResult.Created] with the secret to store on the tag, [TagResult.NotAllowed] when the account can't log in with a tag, or [TagResult.Failed] when it wasn't created for any other reason.
      */
-    suspend fun createTag(userUuid: Uuid): String?
+    suspend fun createTag(userUuid: Uuid): TagResult
 
     /**
      * Removes the tag secret of a user's account on the server, which requires a connection, so that its tag stops working.

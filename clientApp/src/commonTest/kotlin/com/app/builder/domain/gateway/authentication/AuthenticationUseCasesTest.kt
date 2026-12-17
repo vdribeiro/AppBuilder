@@ -517,7 +517,7 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = PinResult.Failed, actual = authenticationUseCases.changePin(userUuid = userUuid, password = password, currentPin = null, pin = TAG_PIN))
     }
 
-    /** Verifies that a password login the server refuses as not allowed says so, and that a tag is only logged in offline once the stored account can log in with a tag. */
+    /** Verifies that a password login the server refuses as not allowed says so, and that a tag is only logged in offline while the stored account can log in with a tag. */
     @Test
     fun loginMethodsAreFollowed() = runUnitTest {
         val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
@@ -528,6 +528,7 @@ class AuthenticationUseCasesTest: TestCase() {
         awaitSession(userUuid = tagLogin.userUuid) { it.tagVerifier != null }
 
         ClientFlags.set { it.copy(http = false) }
+        allowTag(loginMethods = setOf(LoginMethod.PASSWORD))
         assertEquals(expected = LoginResult.NoConnection, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
         allowTag(loginMethods = setOf(LoginMethod.TAG))
         assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))

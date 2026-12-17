@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.security.toUuid
+import com.app.builder.data.http.PASSWORD_ONLY_USER_UUID
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
 import com.app.builder.domain.Account
@@ -90,21 +92,23 @@ class AccountUseCasesTest: TestCase() {
         assertNull(actual = accountUseCases.resetPassword(userUuid = FakeData.user.uuid))
     }
 
-    /** Verifies that creating a tag returns the secret the server created, with the account write permission alone, and fails without it, even for the own account, or without a connection. */
+    /** Verifies that creating a tag returns the secret the server created, masked when printed, with the account write permission alone, tells when the account can't log in with a tag, and fails without the permission, even for the own account, or without a connection. */
     @Test
     fun createTag() = runUnitTest {
         val accountUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.accountUseCases
-        assertEquals(expected = TAG_SECRET, actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))
+        assertEquals(expected = TagResult.Created(secret = TAG_SECRET), actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))
+        assertEquals(expected = TagResult.NotAllowed, actual = accountUseCases.createTag(userUuid = PASSWORD_ONLY_USER_UUID.toUuid()!!))
+        assertFalse(actual = TagResult.Created(secret = TAG_SECRET).toString().contains(other = TAG_SECRET))
 
         val readOnlyUseCases = dependency.get().getUserDependency(account = readOnlyAccount).useCases.accountUseCases
-        assertNull(actual = readOnlyUseCases.createTag(userUuid = readOnlyAccount.userUuid))
+        assertEquals(expected = TagResult.Failed, actual = readOnlyUseCases.createTag(userUuid = readOnlyAccount.userUuid))
         val accountWriter = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE))
-        assertEquals(expected = TAG_SECRET, actual = dependency.get().getUserDependency(account = accountWriter).useCases.accountUseCases.createTag(userUuid = FakeData.adminUser.uuid))
+        assertEquals(expected = TagResult.Created(secret = TAG_SECRET), actual = dependency.get().getUserDependency(account = accountWriter).useCases.accountUseCases.createTag(userUuid = FakeData.adminUser.uuid))
         val nfcWriter = FakeData.account.copy(permissions = mapOf(PermissionType.NFC to Permission.WRITE))
-        assertNull(actual = dependency.get().getUserDependency(account = nfcWriter).useCases.accountUseCases.createTag(userUuid = nfcWriter.userUuid))
+        assertEquals(expected = TagResult.Failed, actual = dependency.get().getUserDependency(account = nfcWriter).useCases.accountUseCases.createTag(userUuid = nfcWriter.userUuid))
 
         ClientFlags.set { it.copy(http = false) }
-        assertNull(actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))
+        assertEquals(expected = TagResult.Failed, actual = accountUseCases.createTag(userUuid = FakeData.user.uuid))
     }
 
     /** Verifies that resetting a PIN returns the temporary PIN the server set, and fails without a connection or without write permission. */

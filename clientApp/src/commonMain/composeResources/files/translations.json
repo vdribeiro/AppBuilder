@@ -654,6 +654,7 @@
     "nfc_tag_read_failed":        { "en": "Unable to read the NFC Tag.", "pt": "Não foi possível ler a Tag NFC." },
     "nfc_tag_write_failed":       { "en": "Unable to write the NFC Tag.", "pt": "Não foi possível escrever a Tag NFC." },
     "nfc_tag_secret_failed":      { "en": "Unable to prepare the login NFC Tag. Check your connection.", "pt": "Não foi possível preparar a Tag NFC de início de sessão. Verifique a ligação." },
+    "nfc_tag_secret_not_allowed": { "en": "NFC Tag login is off for this account", "pt": "Início de sessão com Tag NFC desativado nesta conta" },
     "nfc_not_supported":          { "en": "Not supported", "pt": "Não suportado" },
     "nfc_status_writing":         { "en": "Writing…", "pt": "A escrever…" },
     "nfc_scan":                   { "en": "Read", "pt": "Ler" },

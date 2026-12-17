@@ -28,7 +28,7 @@ data class Account(
     val deletedAt: Instant? = null,
     val username: String = "",
     val permissions: Map<PermissionType, Permission> = emptyMap(),
-    val loginMethods: Set<LoginMethod> = setOf(LoginMethod.PASSWORD),
+    val loginMethods: Set<LoginMethod> = setOf(LoginMethod.PASSWORD, LoginMethod.TAG),
     val minTagLoginTier: TagLoginTier = TagLoginTier.TAG,
     val tagCreatedAt: Instant? = null,
     val pinSetAt: Instant? = null,

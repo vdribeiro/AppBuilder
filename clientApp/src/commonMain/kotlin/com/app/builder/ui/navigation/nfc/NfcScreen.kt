@@ -142,10 +142,10 @@ fun NfcScreen(
     DisposableEffect(key1 = nfc) {
         onDispose { nfc.stop() }
     }
-    LaunchedEffect(key1 = state.tagSecret, key2 = state.tagSecretFailed) {
+    LaunchedEffect(key1 = state.tagSecret, key2 = state.tagSecretMessage) {
         val record = state.record.takeIf { state.tagSecret != null }
-        if (record == null && !state.tagSecretFailed) return@LaunchedEffect
-        if (record != null) nfc.write(records = listOf(record), onResult = onResult) else snackbarMessage = "nfc_tag_secret_failed"
+        if (record == null && state.tagSecretMessage == null) return@LaunchedEffect
+        if (record != null) nfc.write(records = listOf(record), onResult = onResult) else snackbarMessage = state.tagSecretMessage
         store.send(action = NfcScreenAction.ClearTagSecret)
     }
 

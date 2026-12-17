@@ -23,7 +23,7 @@ object UserAccountTable: PagedTable(name = "user_account") {
     /** The permissions granted to this account, stored as JSON-encoded text and keyed by entity type. */
     val permissions = text(name = "permissions")
     /** The ways the account can log in, stored as a JSON-encoded list of [LoginMethod] names. */
-    val loginMethods = text(name = "login_methods").default(defaultValue = "[\"PASSWORD\"]")
+    val loginMethods = text(name = "login_methods").default(defaultValue = "[\"PASSWORD\",\"TAG\"]")
     /** The name of the [TagLoginTier] telling whether the account's tag is enough to log in or also needs its PIN. */
     val minTagLoginTier = text(name = "min_tag_login_tier").default(defaultValue = TagLoginTier.TAG.name)
     /** The hashed secret of the tag of the account, or null while it has none. */

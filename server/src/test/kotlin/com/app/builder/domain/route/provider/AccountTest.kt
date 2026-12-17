@@ -138,7 +138,7 @@ class AccountTest: TestCase() {
     @Test
     fun upsertAccount() = runServerTest {
         installRouting()
-        val updated = FakeData.account.copy(username = "renamed", permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE), loginMethods = setOf(LoginMethod.PASSWORD, LoginMethod.TAG), minTagLoginTier = TagLoginTier.PIN)
+        val updated = FakeData.account.copy(username = "renamed", permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE), loginMethods = setOf(LoginMethod.TAG), minTagLoginTier = TagLoginTier.PIN)
 
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Accounts), body = updated).status)
@@ -172,7 +172,7 @@ class AccountTest: TestCase() {
         )
         assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed.copy(deletedAt = now())).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed.copy(minTagLoginTier = TagLoginTier.PIN)).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed.copy(loginMethods = setOf(LoginMethod.PASSWORD, LoginMethod.TAG))).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = renamed.copy(loginMethods = setOf(LoginMethod.PASSWORD))).status)
 
         assertEquals(expected = renamed, actual = adminClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.adminUser.uuid}").body<Account>().unstamped())
     }

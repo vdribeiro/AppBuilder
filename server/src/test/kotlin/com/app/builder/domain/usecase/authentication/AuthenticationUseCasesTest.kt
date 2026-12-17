@@ -679,22 +679,23 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = TagLoginOutcome.PasswordChangeRequired, actual = authenticationUseCases.loginWithTag(tagLogin = TagLogin(userUuid = form.user.uuid, secret = newSecret)))
     }
 
-    /** Verifies that an account that can't log in with a tag gets no tag, that taking the tag out of its login methods removes its tag and PIN, and that an account needs at least one login method. */
+    /** Verifies that an account logs in with its password and a tag by default, that an account that can't log in with a tag gets no tag, that taking the tag out of its login methods removes its tag and PIN, and that an account needs at least one login method. */
     @Test
     fun loginMethodsDecideTheTag() = runServerTest {
         val useCases = dependency.get().useCases
         val authenticationUseCases = useCases.authenticationUseCases
         val form = FakeData.registrationForm(username = "password_only_user", permissions = emptyMap())
         val session = seedUser(registrationForm = form)
-        assertEquals(expected = setOf(LoginMethod.PASSWORD), actual = session.account.loginMethods)
+        assertEquals(expected = setOf(LoginMethod.PASSWORD, LoginMethod.TAG), actual = session.account.loginMethods)
+        val passwordOnly = form.account.copy(loginMethods = setOf(LoginMethod.PASSWORD))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = passwordOnly.copy(modifiedAt = now())))
         assertEquals(expected = Outcome.Conflict, actual = authenticationUseCases.createTag(userUuid = form.user.uuid))
 
-        val both = form.account.copy(loginMethods = setOf(LoginMethod.PASSWORD, LoginMethod.TAG), modifiedAt = now())
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = both))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = form.account.copy(modifiedAt = now())))
         val secret = authenticationUseCases.createTag(userUuid = form.user.uuid).successData()
         assertEquals(expected = PinChangeOutcome.Success(userUuid = form.user.uuid), actual = authenticationUseCases.changePin(pinChange = PinChange(refreshToken = session.bearer.refreshToken, password = form.password, pin = "123456")))
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = form.account.copy(modifiedAt = now())))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = passwordOnly.copy(modifiedAt = now())))
         val account = useCases.accountUseCases.getAccount(userUuid = form.user.uuid).successData()
         assertEquals(expected = null, actual = account.tagCreatedAt)
         assertEquals(expected = null, actual = account.pinSetAt)

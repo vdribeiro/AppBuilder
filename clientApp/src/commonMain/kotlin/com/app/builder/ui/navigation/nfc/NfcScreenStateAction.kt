@@ -67,7 +67,7 @@ sealed interface NfcScreenAction {
     data class ChangeTag(val tag: NfcTag): NfcScreenAction
     /** Creates a new tag secret for the account a login instruction logs in to, which [NfcScreenState.record] then carries. The tag holding the previous secret stops working. */
     data object CreateTagSecret: NfcScreenAction
-    /** Clears the tag secret and the failure to create one, once the screen started writing the secret or reported the failure. */
+    /** Clears the tag secret and the message telling why none was created, once the screen started writing the secret or showed the message. */
     data object ClearTagSecret: NfcScreenAction
 }
 
@@ -125,7 +125,7 @@ enum class NfcRecordKind(val translationKey: String) {
  * @property tag The last tag read, or `null` before any is read.
  * @property creatingTagSecret Whether the tag secret of a login instruction is being created.
  * @property tagSecret The tag secret created for the account a login instruction logs in to, or `null` before it is created and once it is being written.
- * @property tagSecretFailed Whether the tag secret could not be created.
+ * @property tagSecretMessage Translation key of the message telling why the tag secret could not be created, or `null` when there is nothing to report.
  */
 data class NfcScreenState(
     val writable: Boolean = false,
@@ -141,7 +141,7 @@ data class NfcScreenState(
     val tag: NfcTag? = null,
     val creatingTagSecret: Boolean = false,
     val tagSecret: String? = null,
-    val tagSecretFailed: Boolean = false,
+    val tagSecretMessage: String? = null,
 ) {
     /** Whether the instruction to write is a login, whose record takes a tag secret created when writing. */
     val login: Boolean
@@ -209,7 +209,7 @@ data class NfcScreenState(
                 "tag=$tag, " +
                 "creatingTagSecret=$creatingTagSecret, " +
                 "tagSecret=${tagSecret?.let { "********" }}, " +
-                "tagSecretFailed=$tagSecretFailed" +
+                "tagSecretMessage=$tagSecretMessage" +
                 ")"
 
     companion object {
