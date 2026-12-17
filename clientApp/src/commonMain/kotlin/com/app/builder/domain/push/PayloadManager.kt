@@ -105,6 +105,7 @@ class PayloadManager(
             EntityType.TASK -> appGraph.getRepositories(payload = payload).taskRepository.syncTask(uuid = entityUuid)
             EntityType.TIME_PUNCH -> appGraph.getRepositories(payload = payload).timePunchRepository.syncTimePunch(uuid = entityUuid)
             EntityType.DEVICE_LOCATION -> appGraph.getRepositories(payload = payload).deviceLocationRepository.syncDeviceLocation(uuid = entityUuid)
+            EntityType.REGISTERED_CODE -> appGraph.getRepositories(payload = payload).registeredCodeRepository.syncRegisteredCode(uuid = entityUuid)
             EntityType.EQUIPMENT -> appGraph.getRepositories(payload = payload).equipmentRepository.syncEquipment(uuid = entityUuid)
             EntityType.BUILDING -> appGraph.getRepositories(payload = payload).buildingRepository.syncBuilding(uuid = entityUuid)
             EntityType.BUILDING_EQUIPMENT -> appGraph.getRepositories(payload = payload).buildingEquipmentRepository.syncBuildingEquipment(uuid = entityUuid)

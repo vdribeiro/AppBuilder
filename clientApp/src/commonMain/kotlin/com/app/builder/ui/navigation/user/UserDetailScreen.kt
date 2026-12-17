@@ -125,13 +125,15 @@ fun UserDetailScreen(
                 enabled = user != null && state.editing && state.userWritable,
                 onNameChange = { store.send(action = UserDetailScreenAction.ChangeName(name = it)) },
                 links = {
-                    if (user != null && state.accountReadable) LinkSection(
+                    val accountCreatable = state.editing && state.accountWritable && account == null
+                    if (user != null && state.accountReadable && (account != null || accountCreatable)) LinkSection(
                         label = "user_account",
                         items = listOfNotNull(
                             account?.let { LinkItem(uuid = it.userUuid.toString(), name = it.username, deleted = it.deletedAt != null) }
                                 ?: state.accountForm?.let { LinkItem(uuid = user.uuid.toString(), name = it.username) }
                         ).toImmutableList(),
-                        editing = state.editing && state.accountWritable && account == null,
+                        editing = accountCreatable,
+                        collapsible = false,
                         linkLabel = "user_link_account",
                         onLinkClick = { store.send(action = UserDetailScreenAction.OpenAccountDialog) },
                         onRemove = { store.send(action = UserDetailScreenAction.RemoveAccount) },

@@ -15,6 +15,12 @@ sealed interface UserListScreenAction {
      * @param userUuid UUID of the user that was selected.
      */
     data class SelectUser(val userUuid: String): UserListScreenAction
+    /**
+     * Selects the account of a user, navigating to its account screen.
+     *
+     * @param userUuid UUID of the user whose account was selected.
+     */
+    data class SelectAccount(val userUuid: String): UserListScreenAction
 }
 
 /**
@@ -22,8 +28,8 @@ sealed interface UserListScreenAction {
  *
  * @property users Users currently displayed.
  * @property visibleProperties User properties shown on each row.
- * @property openUserUuid UUID of the user whose detail screen is open, or `null` when none is.
- * @property selectedUserUuid UUID of the user selected last, kept after its detail screen closes, or `null` when none was selected.
+ * @property openUserUuid UUID of the user whose detail or account screen is open, or `null` when none is.
+ * @property selectedUserUuid UUID of the user selected last, kept after its detail or account screen closes, or `null` when none was selected.
  */
 data class UserListScreenState(
     val users: ImmutableList<UserItem> = persistentListOf(),

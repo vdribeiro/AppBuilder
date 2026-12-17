@@ -61,6 +61,7 @@ fun UserListScreen(
             visibleProperties = state.visibleProperties,
             selectedUuid = state.openUserUuid,
             scrollToUuid = state.selectedUserUuid,
+            onAccountClick = { store.send(action = UserListScreenAction.SelectAccount(userUuid = it.user.uuid.toString())) },
             onClick = { store.send(action = UserListScreenAction.SelectUser(userUuid = it.user.uuid.toString())) }
         )
     }

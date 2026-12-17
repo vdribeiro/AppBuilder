@@ -8,6 +8,7 @@ import com.app.builder.domain.gateway.buildingmaterial.BuildingMaterialUseCases
 import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.gateway.config.ConfigUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.gateway.material.MaterialUseCases
@@ -41,6 +42,8 @@ interface UseCases {
     val timePunchUseCases: TimePunchUseCases
     /** The use cases for managing device locations. */
     val deviceLocationUseCases: DeviceLocationUseCases
+    /** The use cases for managing registered codes. */
+    val registeredCodeUseCases: RegisteredCodeUseCases
     /** The use cases for managing equipments. */
     val equipmentUseCases: EquipmentUseCases
     /** The use cases for managing buildings. */

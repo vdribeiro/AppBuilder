@@ -43,6 +43,7 @@ class UserListScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is UserListScreenAction.SelectUser -> selectUser(action = action)
+            is UserListScreenAction.SelectAccount -> selectAccount(action = action)
         }
     }
 
@@ -59,7 +60,13 @@ class UserListScreenStore(
         val actionBarDataFlow = AppFile.userPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
-        val selectedUuidFlow = snapshotFlow { (router.backStack.lastOrNull { it is Screen.UserDetail } as? Screen.UserDetail)?.uuid }
+        val selectedUuidFlow = snapshotFlow {
+            when (val screen = router.backStack.lastOrNull { it is Screen.UserDetail || it is Screen.Account }) {
+                is Screen.UserDetail -> screen.uuid
+                is Screen.Account -> screen.uuid
+                else -> null
+            }
+        }
             .distinctUntilChanged()
         launch(id = "selectedUser") {
             selectedUuidFlow.collect { uuid -> updateState { it.copy(openUserUuid = uuid, selectedUserUuid = uuid ?: it.selectedUserUuid) } }
@@ -93,6 +100,17 @@ class UserListScreenStore(
      */
     private fun selectUser(action: UserListScreenAction.SelectUser): Job = launch(id = "selectUser") {
         router.navigate(screen = Screen.UserDetail(uuid = action.userUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Navigates to the account screen of the selected user, closing the screens open on top of the list.
+     *
+     * @param action Action carrying the UUID of the user whose account was selected.
+     * @return The [Job] representing this execution.
+     */
+    private fun selectAccount(action: UserListScreenAction.SelectAccount): Job = launch(id = "selectAccount") {
+        router.navigate(screen = Screen.UserList, option = Router.NavOption.POP)
+        router.navigate(screen = Screen.Account(uuid = action.userUuid))
     }
 
     companion object {
