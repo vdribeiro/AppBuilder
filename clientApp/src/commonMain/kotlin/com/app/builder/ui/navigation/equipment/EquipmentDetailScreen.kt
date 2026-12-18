@@ -77,7 +77,8 @@ fun EquipmentDetailScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore.takeIf { splitScreen },
                 entityType = EntityType.EQUIPMENT,
-                editEntityTypes = setOfNotNull(EntityType.BUILDING_EQUIPMENT.takeIf { state.buildingLinks.canEdit }, EntityType.EQUIPMENT_USER.takeIf { state.userLinks.canEdit }),
+                mine = state.mine,
+                linksEditable = state.buildingLinks.canEdit || state.userLinks.canEdit,
                 deleted = deleted,
                 onAddClick = if (splitScreen && !state.editing) {
                     { router.navigate(screen = Screen.EquipmentDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST) }
@@ -109,10 +110,10 @@ fun EquipmentDetailScreen(
                 links = {
                     if (equipment != null && state.buildingLinks.canRead) LinkSection(
                         label = "equipment_buildings",
-                        items = state.buildings.map { it.toLinkItem() }.toImmutableList(),
+                        items = state.buildings.map { it.toLinkItem(locked = it.uuid !in state.linkableBuildingUuids) }.toImmutableList(),
                         editing = state.editing && state.buildingLinks.canEdit,
                         linkLabel = "equipment_link_buildings",
-                        onLinkClick = { buildingPickerStore.send(action = LinkPickerAction.Open(picked = state.buildings.map { it.uuid }.toSet())) },
+                        onLinkClick = { buildingPickerStore.send(action = LinkPickerAction.Open(picked = state.buildings.map { it.uuid }.filter { it in state.linkableBuildingUuids }.toSet())) },
                         onRemove = { item -> item.uuid.toUuid()?.let { store.send(action = EquipmentDetailScreenAction.RemoveBuilding(buildingUuid = it)) } },
                         onClick = { item -> router.navigate(screen = Screen.BuildingDetail(uuid = item.uuid)) }
                     )

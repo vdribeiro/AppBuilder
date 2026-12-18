@@ -23,12 +23,15 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.building.Building
 import com.app.builder.domain.buildinguser.BuildingUser
+import com.app.builder.domain.gateway.account.filterMine
 import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.gateway.authentication.toUser
 import com.app.builder.domain.gateway.building.toBuilding
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.scope
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
@@ -63,8 +66,15 @@ class BuildingUserGateway(
     /** Query interface for the building users table. */
     private val buildingUserDao = database.buildingUserQueries
 
+    /** Whether the account can read only the buildings linked to its user, and not every building: [PermissionAction.READ] is granted in [PermissionScope.MINE]. */
+    private val readsOwnBuildings get() = account.permissions.scope(permissionType = PermissionType.BUILDING, action = PermissionAction.READ) == PermissionScope.MINE
+
+    /** The unique identifiers of the buildings linked to the user of the account, or `null` when the account reads every building. */
+    private val ownBuildingUuids: Flow<List<Uuid>>?
+        get() = database.buildingUserQueries.getLinkedBuildingUuids(userUuid = account.userUuid).asFlow { it }.takeIf { readsOwnBuildings }
+
     override fun observeUsersInBuilding(buildingUuid: Uuid): Flow<List<User>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_USER, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
         return@flatMapPermissions buildingUserDao.getUsersInBuilding(buildingUuid = buildingUuid, mapper = ::UserSchema)
             .asFlow { it.toUser() }
@@ -77,10 +87,11 @@ class BuildingUserGateway(
     }
 
     override fun observeBuildingsOfUser(userUuid: Uuid): Flow<List<Building>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_USER, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
         return@flatMapPermissions buildingUserDao.getBuildingsOfUser(userUuid = userUuid, mapper = ::BuildingSchema)
             .asFlow { it.toBuilding() }
+            .filterMine(mine = ownBuildingUuids, uuidOf = { it.uuid })
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_USER) }
             .flowOn(context = Dispatcher.IO)
             .catch {
@@ -90,7 +101,7 @@ class BuildingUserGateway(
     }
 
     override suspend fun upsertBuildingUser(buildingUser: BuildingUser) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_USER, permission = Permission.WRITE)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.LINK_USER)?.let { return@withContext }
 
         database.safeTransaction {
             upsertBuildingUserInDatabase(buildingUser = buildingUser)
@@ -108,19 +119,19 @@ class BuildingUserGateway(
     }
 
     override suspend fun syncBuildingUsers() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_USER, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_USER)
     }
 
     override suspend fun syncBuildingUser(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_USER, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_USER, entityUuid = uuid)
     }
 
     override suspend fun executeSyncBuildingUsers(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_USER, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<BuildingUser>(
             tag = TAG,
@@ -128,7 +139,8 @@ class BuildingUserGateway(
             job = job,
             database = database,
             url = URL.BuildingUsers,
-            lastSyncKey = SyncFile.Key.BUILDING_USERS_LAST_SYNC_UTC,
+            lastSyncKey = if (readsOwnBuildings) SyncFile.Key.OWN_BUILDING_USERS_LAST_SYNC_UTC else SyncFile.Key.BUILDING_USERS_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeIf { readsOwnBuildings },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncBuildingUsersInDatabase,
@@ -145,7 +157,7 @@ class BuildingUserGateway(
     }
 
     override suspend fun executeSyncBuildingUser(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_USER, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<BuildingUser>(
             tag = TAG,
@@ -158,7 +170,7 @@ class BuildingUserGateway(
     }
 
     override suspend fun executeUpsertBuildingUser(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_USER, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.LINK_USER)?.let { return@withContext it.toJobResult() }
 
         httpClient.postItem<BuildingUser>(
             tag = TAG,

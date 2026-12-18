@@ -23,6 +23,22 @@ interface BuildingUseCases {
     fun observeBuilding(uuid: Uuid): Flow<Building?>
 
     /**
+     * Observes the buildings that the current account can link equipments and materials to.
+     * With the link action granted for every building these are all the buildings it can read, with it granted for its own buildings only the ones linked to its user, and without it none.
+     *
+     * @return A [Flow] that emits the buildings.
+     */
+    fun observeLinkableBuildings(): Flow<List<Building>>
+
+    /**
+     * Observes whether a building is linked to the current user by a link that is not deleted.
+     *
+     * @param uuid The unique identifier of the building.
+     * @return A [Flow] that emits whether the building is linked to the current user.
+     */
+    fun observeBuildingMine(uuid: Uuid): Flow<Boolean>
+
+    /**
      * Inserts a new building or updates an existing one.
      *
      * @param building The [Building] to be inserted or updated.

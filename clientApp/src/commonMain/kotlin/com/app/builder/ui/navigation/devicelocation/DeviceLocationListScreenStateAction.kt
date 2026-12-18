@@ -30,6 +30,7 @@ sealed interface DeviceLocationListScreenAction {
  * @property deviceLocations Device locations currently displayed.
  * @property visibleProperties Device location properties shown on each row.
  * @property userUuid UUID of the current user, or `null` when no user is signed in.
+ * @property recordable Whether the current user can create a device location for itself.
  * @property message Translation key of the message shown to the user, or `null` when there is nothing to report.
  * @property openDeviceLocationUuid UUID of the device location whose detail screen is open, or `null` when none is.
  * @property selectedDeviceLocationUuid UUID of the device location selected or recorded last, kept after its detail screen closes, or `null` when there is none.
@@ -38,6 +39,7 @@ data class DeviceLocationListScreenState(
     val deviceLocations: ImmutableList<DeviceLocationItem> = persistentListOf(),
     val visibleProperties: ImmutableSet<DeviceLocation.Property> = persistentSetOf(),
     val userUuid: Uuid? = null,
+    val recordable: Boolean = false,
     val message: String? = null,
     val openDeviceLocationUuid: String? = null,
     val selectedDeviceLocationUuid: String? = null,

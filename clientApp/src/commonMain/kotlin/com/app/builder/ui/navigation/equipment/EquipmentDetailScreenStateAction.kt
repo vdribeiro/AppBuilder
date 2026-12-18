@@ -2,7 +2,9 @@ package com.app.builder.ui.navigation.equipment
 
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.ui.component.link.Link
@@ -73,11 +75,13 @@ sealed interface EquipmentDetailScreenAction {
  * @property editing Whether the equipment is being edited, which stops it from following the stored equipment.
  * @property new Whether the equipment is new and not stored yet.
  * @property statuses Every equipment status, in selection order.
+ * @property linkableBuildingUuids The unique identifiers of the buildings the current user can link and unlink.
  * @property buildings The buildings linked to the equipment, including the edits that are not saved yet.
  * @property storedBuildings The buildings linked to the equipment as stored.
  * @property users The users linked to the equipment, including the edits that are not saved yet.
  * @property storedUsers The users linked to the equipment as stored.
- * @property writable Whether the current user can edit, delete and restore the equipment.
+ * @property writable Whether the current user can save the equipment: create it when it is new, and edit it otherwise.
+ * @property mine Whether the equipment is linked to the current user.
  * @property buildingLinks What the current user can do with the links to the buildings of the equipment.
  * @property userLinks What the current user can do with the links to the users of the equipment.
  */
@@ -87,11 +91,13 @@ data class EquipmentDetailScreenState(
     val editing: Boolean = false,
     val new: Boolean = false,
     val statuses: ImmutableList<Equipment.Status> = Equipment.Status.entries.toPersistentList(),
+    val linkableBuildingUuids: ImmutableSet<Uuid> = persistentSetOf(),
     val buildings: ImmutableList<Link> = persistentListOf(),
     val storedBuildings: ImmutableList<Link> = persistentListOf(),
     val users: ImmutableList<Link> = persistentListOf(),
     val storedUsers: ImmutableList<Link> = persistentListOf(),
     val writable: Boolean = false,
+    val mine: Boolean = false,
     val buildingLinks: LinkPermissions = LinkPermissions(),
     val userLinks: LinkPermissions = LinkPermissions(),
 )

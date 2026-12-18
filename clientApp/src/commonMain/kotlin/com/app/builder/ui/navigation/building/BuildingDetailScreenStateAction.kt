@@ -114,7 +114,8 @@ sealed interface BuildingDetailScreenAction {
  * @property storedMaterials The materials linked to the building with their quantities, as stored.
  * @property users The users linked to the building, including the edits that are not saved yet.
  * @property storedUsers The users linked to the building as stored.
- * @property writable Whether the current user can edit, delete and restore the building.
+ * @property writable Whether the current user can save the building: create it when it is new, and edit it otherwise.
+ * @property mine Whether the building is linked to the current user.
  * @property equipmentLinks What the current user can do with the links to the equipments of the building.
  * @property materialLinks What the current user can do with the links to the materials of the building.
  * @property userLinks What the current user can do with the links to the users of the building.
@@ -132,6 +133,7 @@ data class BuildingDetailScreenState(
     val users: ImmutableList<Link> = persistentListOf(),
     val storedUsers: ImmutableList<Link> = persistentListOf(),
     val writable: Boolean = false,
+    val mine: Boolean = false,
     val equipmentLinks: LinkPermissions = LinkPermissions(),
     val materialLinks: LinkPermissions = LinkPermissions(),
     val userLinks: LinkPermissions = LinkPermissions(),

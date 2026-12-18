@@ -18,7 +18,7 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.account.validatePermission
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -65,7 +65,7 @@ class ConfigGateway(
     }
 
     override suspend fun updateFeatureFlags(flags: ClientFlags): ClientFlags? = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)?.let { return@withContext null }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.EDIT)?.let { return@withContext null }
 
         when (val result = httpClient.post<ClientFlags, ClientFlags>(request = HttpRequest(url = URL.ClientFlags), body = flags)) {
             is HttpResult.Error -> {
@@ -83,7 +83,7 @@ class ConfigGateway(
     }
 
     override suspend fun updateConfigs(configs: ClientConfigs): ClientConfigs? = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)?.let { return@withContext null }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.EDIT)?.let { return@withContext null }
 
         when (val result = httpClient.post<ClientConfigs, ClientConfigs>(request = HttpRequest(url = URL.ClientConfigs), body = configs)) {
             is HttpResult.Error -> {
@@ -101,7 +101,7 @@ class ConfigGateway(
     }
 
     override suspend fun updateServerFeatureFlags(flags: ServerFlags): ServerFlags? = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)?.let { return@withContext null }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.EDIT)?.let { return@withContext null }
 
         when (val result = httpClient.post<ServerFlags, ServerFlags>(request = HttpRequest(url = URL.ServerFlags), body = flags)) {
             is HttpResult.Error -> {
@@ -119,7 +119,7 @@ class ConfigGateway(
     }
 
     override suspend fun updateServerConfigs(configs: ServerConfigs): ServerConfigs? = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, permission = Permission.WRITE)?.let { return@withContext null }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.EDIT)?.let { return@withContext null }
 
         when (val result = httpClient.post<ServerConfigs, ServerConfigs>(request = HttpRequest(url = URL.ServerConfigs), body = configs)) {
             is HttpResult.Error -> {

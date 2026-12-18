@@ -4,6 +4,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -23,11 +24,15 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.gateway.account.flatMapPermissions
+import com.app.builder.domain.gateway.account.validateAnyPermission
 import com.app.builder.domain.gateway.account.validatePermission
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.gateway.account.validateWrite
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
@@ -39,8 +44,8 @@ import database.AppDatabase
 
 /**
  * Gateway implementation for DeviceLocation Use Cases and Repository.
- * An account reads the device locations of every user with the [Permission.READ] permission and its own without it.
- * It writes any device location with the [Permission.WRITE] permission and only creates its own without it.
+ * An account reads the device locations of every user when [PermissionAction.READ] is granted in [PermissionScope.ALL], only its own when it is granted in [PermissionScope.MINE], and none otherwise.
+ * Creating, deleting and restoring follow the same rule: an action granted in [PermissionScope.ALL] applies to the device locations of every user, and one granted in [PermissionScope.MINE] only to the account's own.
  *
  * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for device location data.
@@ -61,9 +66,13 @@ class DeviceLocationGateway(
     private val deviceLocationDao = database.deviceLocationQueries
 
     /** Whether the account can read the device locations of every user, rather than only its own. */
-    private val canReadDeviceLocations get() = account.hasPermission(permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.READ)
+    private val canReadDeviceLocations get() = account.hasPermission(permissionType = PermissionType.DEVICE_LOCATION, action = PermissionAction.READ)
+
+    /** Whether the account can read its own device locations. */
+    private val canReadOwnDeviceLocations get() = account.hasPermission(permissionType = PermissionType.DEVICE_LOCATION, action = PermissionAction.READ, scope = PermissionScope.MINE)
 
     override fun observeDeviceLocations(): Flow<List<DeviceLocation>> = currentAccount.flatMapPermissions {
+        if (!canReadOwnDeviceLocations) return@flatMapPermissions flowOf(value = emptyList())
         val query = when {
             canReadDeviceLocations -> deviceLocationDao.getDeviceLocations(mapper = ::DeviceLocationSchema)
             else -> deviceLocationDao.getDeviceLocationsOfUser(userUuid = account.userUuid, mapper = ::DeviceLocationSchema)
@@ -80,7 +89,9 @@ class DeviceLocationGateway(
     }
 
     override fun observeDeviceLocation(uuid: Uuid): Flow<DeviceLocation?> = currentAccount.flatMapPermissions {
-        deviceLocationDao.getDeviceLocation(deviceLocationUuid = uuid)
+        if (!canReadOwnDeviceLocations) return@flatMapPermissions flowOf(value = null)
+
+        return@flatMapPermissions deviceLocationDao.getDeviceLocation(deviceLocationUuid = uuid)
             .asFlow { it.toDeviceLocation() }
             .map { deviceLocations -> deviceLocations.firstOrNull()?.takeIf { canReadDeviceLocations || it.userUuid == account.userUuid } }
             .flowOn(context = Dispatcher.IO)
@@ -91,8 +102,9 @@ class DeviceLocationGateway(
     }
 
     override suspend fun upsertDeviceLocation(deviceLocation: DeviceLocation) = withContext(context = Dispatcher.IO) {
-        val created = deviceLocation.userUuid == account.userUuid && deviceLocation.deletedAt == null && deviceLocationDao.getDeviceLocation(deviceLocationUuid = deviceLocation.uuid).awaitAsOneOrNull() == null
-        if (!created) account.validatePermission(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.WRITE)?.let { return@withContext }
+        val stored = deviceLocationDao.getDeviceLocation(deviceLocationUuid = deviceLocation.uuid).awaitAsOneOrNull()
+        val mine = deviceLocation.userUuid == account.userUuid && (stored == null || stored.userUuid == account.userUuid)
+        account.validateWrite(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION, stored = stored != null, deleted = deviceLocation.deletedAt != null, storedDeleted = stored?.deletedAt != null, mine = mine)?.let { return@withContext }
 
         database.safeTransaction {
             upsertDeviceLocationInDatabase(deviceLocation = deviceLocation)
@@ -110,14 +122,20 @@ class DeviceLocationGateway(
     }
 
     override suspend fun syncDeviceLocations() = withContext(context = Dispatcher.IO) {
+        if (!canReadOwnDeviceLocations) return@withContext
+
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.DEVICE_LOCATION)
     }
 
     override suspend fun syncDeviceLocation(uuid: Uuid) = withContext(context = Dispatcher.IO) {
+        if (!canReadOwnDeviceLocations) return@withContext
+
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.DEVICE_LOCATION, entityUuid = uuid)
     }
 
     override suspend fun executeSyncDeviceLocations(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
+
         httpClient.syncCollection<DeviceLocation>(
             tag = TAG,
             name = "device locations",
@@ -147,6 +165,8 @@ class DeviceLocationGateway(
     }
 
     override suspend fun executeSyncDeviceLocation(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
+
         httpClient.syncItem<DeviceLocation>(
             tag = TAG,
             name = "device location",
@@ -164,7 +184,7 @@ class DeviceLocationGateway(
             job = job,
             database = database,
             url = URL.DeviceLocations,
-            validate = { if (it.userUuid != account.userUuid || it.deletedAt != null) account.validatePermission(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.WRITE) else null },
+            validate = { account.validateAnyPermission(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION) },
             save = { syncDeviceLocationsInDatabase(deviceLocations = listOf(it)) }
         )
     }

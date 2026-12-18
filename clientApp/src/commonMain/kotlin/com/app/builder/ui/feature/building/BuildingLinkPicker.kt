@@ -36,9 +36,9 @@ import com.app.builder.ui.store.previewStore
  * @param single Whether at most one building is ticked.
  * @return The building picker store.
  */
-internal fun buildingLinkPickerStore(buildingUseCases: BuildingUseCases, single: Boolean = false): LinkPickerStore<Building, BuildingItem> = LinkPickerStore(
+internal fun buildingLinkPickerStore(buildingUseCases: BuildingUseCases, single: Boolean = false, linkable: Boolean = false): LinkPickerStore<Building, BuildingItem> = LinkPickerStore(
     state = LinkPickerState(filters = buildingFilterDefaults),
-    candidates = buildingUseCases.observeBuildings().map { buildings -> buildings.filter { it.deletedAt == null } },
+    candidates = (if (linkable) buildingUseCases.observeLinkableBuildings() else buildingUseCases.observeBuildings()).map { buildings -> buildings.filter { it.deletedAt == null } },
     filters = flow { emitAll(flow = AppFile.buildingPreferences.cache().map { it ?: buildingFilterDefaults }) },
     uuid = { it.uuid },
     single = single,

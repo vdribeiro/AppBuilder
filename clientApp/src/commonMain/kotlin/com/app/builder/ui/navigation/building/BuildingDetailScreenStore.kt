@@ -23,7 +23,8 @@ import com.app.builder.domain.gateway.building.BuildingUseCases
 import com.app.builder.domain.gateway.buildingequipment.BuildingEquipmentUseCases
 import com.app.builder.domain.gateway.buildingmaterial.BuildingMaterialUseCases
 import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
@@ -79,13 +80,18 @@ class BuildingDetailScreenStore(
 
         combine(
             flow = authenticationUseCases.observeCurrentAccount(),
-            flow2 = ClientFlags.flow
-        ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
-            val writable = account?.hasPermission(permissionType = PermissionType.BUILDING, permission = Permission.WRITE) ?: false
-            val equipmentLinks = account.linkPermissions(enabled = flags.buildingEquipments, linked = PermissionType.EQUIPMENT, link = PermissionType.BUILDING_EQUIPMENT)
-            val materialLinks = account.linkPermissions(enabled = flags.buildingMaterials, linked = PermissionType.MATERIAL, link = PermissionType.BUILDING_MATERIAL)
-            val userLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = PermissionType.USER, link = PermissionType.BUILDING_USER)
-            updateState { it.copy(writable = writable, equipmentLinks = equipmentLinks, materialLinks = materialLinks, userLinks = userLinks) }
+            flow2 = ClientFlags.flow,
+            flow3 = buildingUseCases.observeBuildingMine(uuid = uuid)
+        ) { account, flags, mine -> Triple(first = account, second = flags, third = mine) }.observe(id = "current_account") { (account, flags, mine) ->
+            val scope = if (mine) PermissionScope.MINE else PermissionScope.ALL
+            val writable = when {
+                new -> account?.hasPermission(permissionType = PermissionType.BUILDING, action = PermissionAction.CREATE)
+                else -> account?.hasPermission(permissionType = PermissionType.BUILDING, action = PermissionAction.EDIT, scope = scope)
+            } ?: false
+            val equipmentLinks = account.linkPermissions(enabled = flags.buildingEquipments, linked = PermissionType.EQUIPMENT, owner = PermissionType.BUILDING, action = PermissionAction.LINK, mine = mine)
+            val materialLinks = account.linkPermissions(enabled = flags.buildingMaterials, linked = PermissionType.MATERIAL, owner = PermissionType.BUILDING, action = PermissionAction.LINK, mine = mine)
+            val userLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = PermissionType.USER, owner = PermissionType.BUILDING, action = PermissionAction.LINK_USER)
+            updateState { it.copy(writable = writable, mine = mine, equipmentLinks = equipmentLinks, materialLinks = materialLinks, userLinks = userLinks) }
         }
         buildingUseCases.observeBuilding(uuid = uuid).observe(id = "building") { building ->
             updateState { if (it.editing) it.copy(storedBuilding = building) else it.showing(building = building).copy(storedBuilding = building) }

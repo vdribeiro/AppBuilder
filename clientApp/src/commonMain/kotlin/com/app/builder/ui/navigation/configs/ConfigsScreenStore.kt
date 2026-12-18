@@ -19,7 +19,7 @@ import com.app.builder.data.serializer.decodeFromJson
 import com.app.builder.data.serializer.encodeToJson
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.config.ConfigUseCases
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.ui.feature.config.ConfigItem
 import com.app.builder.ui.feature.config.ConfigValue
@@ -63,9 +63,9 @@ class ConfigsScreenStore(
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
             account ?: return@observe
 
-            val editable = account.hasPermission(permissionType = PermissionType.CONFIG, permission = Permission.WRITE)
+            val editable = account.hasPermission(permissionType = PermissionType.CONFIG, action = PermissionAction.EDIT)
             val sections = ConfigType.entries
-                .takeIf { account.hasPermission(permissionType = PermissionType.CONFIG, permission = Permission.READ) }
+                .takeIf { account.hasPermission(permissionType = PermissionType.CONFIG, action = PermissionAction.READ) }
                 .orEmpty()
                 .map { ConfigSection(configType = it, items = load(configType = it), editable = editable) }
                 .toPersistentList()

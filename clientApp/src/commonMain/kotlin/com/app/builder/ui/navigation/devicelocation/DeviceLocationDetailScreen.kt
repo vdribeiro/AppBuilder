@@ -59,6 +59,7 @@ fun DeviceLocationDetailScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore.takeIf { splitScreen },
                 entityType = EntityType.DEVICE_LOCATION,
+                ownerUuid = state.item?.deviceLocation?.userUuid,
                 deleted = deleted,
                 onDeleteClick = if (deviceLocation != null) {
                     { store.send(action = if (it) DeviceLocationDetailScreenAction.Delete else DeviceLocationDetailScreenAction.Restore) }

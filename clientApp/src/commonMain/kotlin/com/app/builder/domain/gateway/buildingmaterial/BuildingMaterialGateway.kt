@@ -20,10 +20,13 @@ import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.buildingmaterial.BuildingMaterial
+import com.app.builder.domain.gateway.account.filterMine
 import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.scope
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
@@ -57,8 +60,15 @@ class BuildingMaterialGateway(
     /** Query interface for the building materials table. */
     private val buildingMaterialDao = database.buildingMaterialQueries
 
+    /** Whether the account can read only the buildings linked to its user, and not every building: [PermissionAction.READ] is granted in [PermissionScope.MINE]. */
+    private val readsOwnBuildings get() = account.permissions.scope(permissionType = PermissionType.BUILDING, action = PermissionAction.READ) == PermissionScope.MINE
+
+    /** The unique identifiers of the buildings linked to the user of the account, or `null` when the account reads every building. */
+    private val ownBuildingUuids: Flow<List<Uuid>>?
+        get() = database.buildingUserQueries.getLinkedBuildingUuids(userUuid = account.userUuid).asFlow { it }.takeIf { readsOwnBuildings }
+
     override fun observeMaterialsInBuilding(buildingUuid: Uuid): Flow<List<MaterialInBuilding>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
         return@flatMapPermissions buildingMaterialDao.getMaterialsInBuilding(buildingUuid = buildingUuid)
             .asFlow { it.toMaterialInBuilding() }
@@ -71,10 +81,11 @@ class BuildingMaterialGateway(
     }
 
     override fun observeBuildingsOfMaterial(materialUuid: Uuid): Flow<List<BuildingOfMaterial>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
         return@flatMapPermissions buildingMaterialDao.getBuildingsOfMaterial(materialUuid = materialUuid)
             .asFlow { it.toBuildingOfMaterial() }
+            .filterMine(mine = ownBuildingUuids, uuidOf = { it.building.uuid })
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL) }
             .flowOn(context = Dispatcher.IO)
             .catch {
@@ -84,7 +95,9 @@ class BuildingMaterialGateway(
     }
 
     override suspend fun upsertBuildingMaterial(buildingMaterial: BuildingMaterial) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.WRITE)?.let { return@withContext }
+        val buildingMine = database.buildingUserQueries.getLinkedBuilding(buildingUuid = buildingMaterial.buildingUuid, userUuid = account.userUuid).awaitAsList().isNotEmpty()
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.LINK, scope = if (buildingMine) PermissionScope.MINE else PermissionScope.ALL)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, action = PermissionAction.READ)?.let { return@withContext }
 
         database.safeTransaction {
             upsertBuildingMaterialInDatabase(buildingMaterial = buildingMaterial)
@@ -102,19 +115,19 @@ class BuildingMaterialGateway(
     }
 
     override suspend fun syncBuildingMaterials() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL)
     }
 
     override suspend fun syncBuildingMaterial(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_MATERIAL, entityUuid = uuid)
     }
 
     override suspend fun executeSyncBuildingMaterials(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<BuildingMaterial>(
             tag = TAG,
@@ -122,7 +135,8 @@ class BuildingMaterialGateway(
             job = job,
             database = database,
             url = URL.BuildingMaterials,
-            lastSyncKey = SyncFile.Key.BUILDING_MATERIALS_LAST_SYNC_UTC,
+            lastSyncKey = if (readsOwnBuildings) SyncFile.Key.OWN_BUILDING_MATERIALS_LAST_SYNC_UTC else SyncFile.Key.BUILDING_MATERIALS_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeIf { readsOwnBuildings },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncBuildingMaterialsInDatabase,
@@ -139,7 +153,7 @@ class BuildingMaterialGateway(
     }
 
     override suspend fun executeSyncBuildingMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<BuildingMaterial>(
             tag = TAG,
@@ -152,7 +166,7 @@ class BuildingMaterialGateway(
     }
 
     override suspend fun executeUpsertBuildingMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.LINK, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.postItem<BuildingMaterial>(
             tag = TAG,

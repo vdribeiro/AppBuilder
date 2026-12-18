@@ -16,6 +16,9 @@ import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.ui.feature.devicelocation.DeviceLocationItem
 import com.app.builder.ui.feature.devicelocation.filtered
 import com.app.builder.ui.feature.devicelocation.named
@@ -68,6 +71,10 @@ class DeviceLocationListScreenStore(
         val currentUserFlow = authenticationUseCases.observeCurrentUser().toStateFlow(initialValue = null)
         currentUserFlow.observe(id = "currentUser") { user ->
             updateState { it.copy(userUuid = user?.uuid) }
+        }
+        authenticationUseCases.observeCurrentAccount().observe(id = "currentAccount") { account ->
+            val recordable = account?.hasPermission(permissionType = PermissionType.DEVICE_LOCATION, action = PermissionAction.CREATE, scope = PermissionScope.MINE) ?: false
+            updateState { it.copy(recordable = recordable) }
         }
 
         val deviceLocationsFlow = deviceLocationUseCases.observeDeviceLocations().toStateFlow(initialValue = emptyList())
@@ -126,6 +133,7 @@ class DeviceLocationListScreenStore(
      */
     private fun punch(state: DeviceLocationListScreenState): Job = launch(id = "recordDeviceLocation") {
         val userUuid = state.userUuid ?: return@launch
+        if (!state.recordable) return@launch
         val deviceLocation = lastKnownLocation() ?: run {
             updateState { it.copy(message = "device_location_unavailable") }
             return@launch

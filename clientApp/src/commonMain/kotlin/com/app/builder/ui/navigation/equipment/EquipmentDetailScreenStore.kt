@@ -2,6 +2,7 @@ package com.app.builder.ui.navigation.equipment
 
 import kotlin.time.Instant
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
@@ -13,10 +14,12 @@ import com.app.builder.domain.buildingequipment.BuildingEquipment
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
+import com.app.builder.domain.gateway.building.BuildingUseCases
 import com.app.builder.domain.gateway.buildingequipment.BuildingEquipmentUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
@@ -30,6 +33,7 @@ import com.app.builder.ui.store.Store
  *
  * @param state Initial Equipment Detail Screen state.
  * @property router The router used for navigation.
+ * @property buildingUseCases Use cases used to observe the buildings the current user can link and unlink.
  * @property equipmentUseCases Use cases used to observe and save the equipment.
  * @property buildingEquipmentUseCases Use cases used to observe and save the building equipments of the equipment.
  * @property equipmentUserUseCases Use cases used to observe and save the equipment users of the equipment.
@@ -41,6 +45,7 @@ class EquipmentDetailScreenStore(
     state: EquipmentDetailScreenState,
     private val router: Router,
     private val equipmentUseCases: EquipmentUseCases,
+    private val buildingUseCases: BuildingUseCases,
     private val buildingEquipmentUseCases: BuildingEquipmentUseCases,
     private val equipmentUserUseCases: EquipmentUserUseCases,
     private val authenticationUseCases: AuthenticationUseCases,
@@ -68,12 +73,21 @@ class EquipmentDetailScreenStore(
 
         combine(
             flow = authenticationUseCases.observeCurrentAccount(),
-            flow2 = ClientFlags.flow
-        ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
-            val writable = account?.hasPermission(permissionType = PermissionType.EQUIPMENT, permission = Permission.WRITE) ?: false
-            val buildingLinks = account.linkPermissions(enabled = flags.buildingEquipments, linked = PermissionType.BUILDING, link = PermissionType.BUILDING_EQUIPMENT)
-            val userLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = PermissionType.USER, link = PermissionType.EQUIPMENT_USER)
-            updateState { it.copy(writable = writable, buildingLinks = buildingLinks, userLinks = userLinks) }
+            flow2 = ClientFlags.flow,
+            flow3 = equipmentUseCases.observeEquipmentMine(uuid = uuid)
+        ) { account, flags, mine -> Triple(first = account, second = flags, third = mine) }.observe(id = "current_account") { (account, flags, mine) ->
+            val scope = if (mine) PermissionScope.MINE else PermissionScope.ALL
+            val writable = when {
+                new -> account?.hasPermission(permissionType = PermissionType.EQUIPMENT, action = PermissionAction.CREATE)
+                else -> account?.hasPermission(permissionType = PermissionType.EQUIPMENT, action = PermissionAction.EDIT, scope = scope)
+            } ?: false
+            val buildingLinks = account.linkPermissions(enabled = flags.buildingEquipments, linked = PermissionType.BUILDING, owner = PermissionType.BUILDING, action = PermissionAction.LINK, mine = true)
+            val userLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = PermissionType.USER, owner = PermissionType.EQUIPMENT, action = PermissionAction.LINK_USER)
+            updateState { it.copy(writable = writable, mine = mine, buildingLinks = buildingLinks, userLinks = userLinks) }
+        }
+        buildingUseCases.observeLinkableBuildings().observe(id = "linkable_buildings") { buildings ->
+            val uuids = buildings.map { it.uuid }.toImmutableSet()
+            updateState { it.copy(linkableBuildingUuids = uuids) }
         }
         equipmentUseCases.observeEquipment(uuid = uuid).observe(id = "equipment") { equipment ->
             updateState { if (it.editing) it.copy(storedEquipment = equipment) else it.copy(item = equipment?.let { stored -> EquipmentItem(equipment = stored) }, storedEquipment = equipment) }
@@ -96,11 +110,15 @@ class EquipmentDetailScreenStore(
             is EquipmentDetailScreenAction.ChangeName -> updateState { it.edited { equipment -> equipment.copy(name = action.name) } }
             is EquipmentDetailScreenAction.ChangeDescription -> updateState { it.edited { equipment -> equipment.copy(description = action.description) } }
             is EquipmentDetailScreenAction.ChangeStatus -> updateState { it.edited { equipment -> equipment.copy(status = action.status) } }
-            is EquipmentDetailScreenAction.RemoveBuilding -> updateState { current ->
+            is EquipmentDetailScreenAction.RemoveBuilding -> if (action.buildingUuid in state.linkableBuildingUuids) updateState { current ->
                 current.copy(buildings = current.buildings.filter { it.uuid != action.buildingUuid }.toImmutableList())
             }
 
-            is EquipmentDetailScreenAction.SetBuildings -> updateState { it.copy(buildings = action.buildings) }
+            is EquipmentDetailScreenAction.SetBuildings -> updateState { current ->
+                val locked = current.buildings.filter { it.uuid !in current.linkableBuildingUuids }
+                current.copy(buildings = (locked + action.buildings.filter { it.uuid in current.linkableBuildingUuids }).toImmutableList())
+            }
+
             is EquipmentDetailScreenAction.RemoveUser -> updateState { current ->
                 current.copy(users = current.users.filter { it.uuid != action.userUuid }.toImmutableList())
             }

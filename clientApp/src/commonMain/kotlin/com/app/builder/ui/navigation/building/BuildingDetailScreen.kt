@@ -98,7 +98,8 @@ fun BuildingDetailScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore.takeIf { splitScreen },
                 entityType = EntityType.BUILDING,
-                editEntityTypes = setOfNotNull(EntityType.BUILDING_EQUIPMENT.takeIf { state.equipmentLinks.canEdit }, EntityType.BUILDING_MATERIAL.takeIf { state.materialLinks.canEdit }, EntityType.BUILDING_USER.takeIf { state.userLinks.canEdit }),
+                mine = state.mine,
+                linksEditable = state.equipmentLinks.canEdit || state.materialLinks.canEdit || state.userLinks.canEdit,
                 deleted = deleted,
                 onAddClick = if (splitScreen && !state.editing) {
                     { router.navigate(screen = Screen.BuildingDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST) }

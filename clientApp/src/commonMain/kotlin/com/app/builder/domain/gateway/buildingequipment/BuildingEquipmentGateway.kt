@@ -24,12 +24,15 @@ import com.app.builder.domain.account.Account
 import com.app.builder.domain.building.Building
 import com.app.builder.domain.buildingequipment.BuildingEquipment
 import com.app.builder.domain.equipment.Equipment
+import com.app.builder.domain.gateway.account.filterMine
 import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.gateway.building.toBuilding
 import com.app.builder.domain.gateway.equipment.toEquipment
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.scope
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
@@ -63,11 +66,26 @@ class BuildingEquipmentGateway(
     /** Query interface for the building equipments table. */
     private val buildingEquipmentDao = database.buildingEquipmentQueries
 
+    /** Whether the account can read only the buildings linked to its user, and not every building: [PermissionAction.READ] is granted in [PermissionScope.MINE]. */
+    private val readsOwnBuildings get() = account.permissions.scope(permissionType = PermissionType.BUILDING, action = PermissionAction.READ) == PermissionScope.MINE
+
+    /** Whether the account can read only the equipments linked to its user, and not every equipment: [PermissionAction.READ] is granted in [PermissionScope.MINE]. */
+    private val readsOwnEquipments get() = account.permissions.scope(permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ) == PermissionScope.MINE
+
+    /** The unique identifiers of the buildings linked to the user of the account, or `null` when the account reads every building. */
+    private val ownBuildingUuids: Flow<List<Uuid>>?
+        get() = database.buildingUserQueries.getLinkedBuildingUuids(userUuid = account.userUuid).asFlow { it }.takeIf { readsOwnBuildings }
+
+    /** The unique identifiers of the equipments linked to the user of the account, or `null` when the account reads every equipment. */
+    private val ownEquipmentUuids: Flow<List<Uuid>>?
+        get() = database.equipmentUserQueries.getLinkedEquipmentUuids(userUuid = account.userUuid).asFlow { it }.takeIf { readsOwnEquipments }
+
     override fun observeEquipmentsInBuilding(buildingUuid: Uuid): Flow<List<Equipment>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
         return@flatMapPermissions buildingEquipmentDao.getEquipmentsInBuilding(buildingUuid = buildingUuid, mapper = ::EquipmentSchema)
             .asFlow { it.toEquipment() }
+            .filterMine(mine = ownEquipmentUuids, uuidOf = { it.uuid })
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT) }
             .flowOn(context = Dispatcher.IO)
             .catch {
@@ -77,10 +95,11 @@ class BuildingEquipmentGateway(
     }
 
     override fun observeBuildingsOfEquipment(equipmentUuid: Uuid): Flow<List<Building>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
         return@flatMapPermissions buildingEquipmentDao.getBuildingsOfEquipment(equipmentUuid = equipmentUuid, mapper = ::BuildingSchema)
             .asFlow { it.toBuilding() }
+            .filterMine(mine = ownBuildingUuids, uuidOf = { it.uuid })
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT) }
             .flowOn(context = Dispatcher.IO)
             .catch {
@@ -90,7 +109,11 @@ class BuildingEquipmentGateway(
     }
 
     override suspend fun upsertBuildingEquipment(buildingEquipment: BuildingEquipment) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.WRITE)?.let { return@withContext }
+        val userUuid = account.userUuid
+        val buildingMine = database.buildingUserQueries.getLinkedBuilding(buildingUuid = buildingEquipment.buildingUuid, userUuid = userUuid).awaitAsList().isNotEmpty()
+        val equipmentMine = database.equipmentUserQueries.getLinkedEquipment(equipmentUuid = buildingEquipment.equipmentUuid, userUuid = userUuid).awaitAsList().isNotEmpty()
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.LINK, scope = if (buildingMine) PermissionScope.MINE else PermissionScope.ALL)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ, scope = if (equipmentMine) PermissionScope.MINE else PermissionScope.ALL)?.let { return@withContext }
 
         database.safeTransaction {
             upsertBuildingEquipmentInDatabase(buildingEquipment = buildingEquipment)
@@ -108,19 +131,19 @@ class BuildingEquipmentGateway(
     }
 
     override suspend fun syncBuildingEquipments() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT)
     }
 
     override suspend fun syncBuildingEquipment(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.BUILDING_EQUIPMENT, entityUuid = uuid)
     }
 
     override suspend fun executeSyncBuildingEquipments(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<BuildingEquipment>(
             tag = TAG,
@@ -128,7 +151,8 @@ class BuildingEquipmentGateway(
             job = job,
             database = database,
             url = URL.BuildingEquipments,
-            lastSyncKey = SyncFile.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC,
+            lastSyncKey = if (readsOwnBuildings) SyncFile.Key.OWN_BUILDING_EQUIPMENTS_LAST_SYNC_UTC else SyncFile.Key.BUILDING_EQUIPMENTS_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeIf { readsOwnBuildings },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncBuildingEquipmentsInDatabase,
@@ -145,7 +169,7 @@ class BuildingEquipmentGateway(
     }
 
     override suspend fun executeSyncBuildingEquipment(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<BuildingEquipment>(
             tag = TAG,
@@ -158,7 +182,7 @@ class BuildingEquipmentGateway(
     }
 
     override suspend fun executeUpsertBuildingEquipment(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.LINK, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.postItem<BuildingEquipment>(
             tag = TAG,

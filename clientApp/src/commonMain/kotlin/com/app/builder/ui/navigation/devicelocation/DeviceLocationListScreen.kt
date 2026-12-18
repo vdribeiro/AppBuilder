@@ -60,7 +60,7 @@ fun DeviceLocationListScreen(
     val permissionManager = LocalPermissionManager.current
     val deviceLocationProvider = LocalDeviceLocationProvider.current
     val coroutineScope = rememberCoroutineScope()
-    val recordable = state.userUuid != null && deviceLocationProvider.available
+    val recordable = state.userUuid != null && state.recordable && deviceLocationProvider.available
 
     Screen(
         onBackClick = { router.back(fallback = authenticatedScreen) },

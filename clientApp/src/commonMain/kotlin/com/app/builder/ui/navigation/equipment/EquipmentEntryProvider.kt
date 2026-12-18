@@ -36,7 +36,7 @@ fun EntryProviderScope<NavKey>.equipmentProvider(useCases: UseCases) {
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = equipmentFiltersStore(),
             buildingFiltersStore = buildingFiltersStore(),
-            buildingPickerStore = viewModel(key = "building_picker") { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) },
+            buildingPickerStore = viewModel(key = "building_picker") { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, linkable = true) },
             userFiltersStore = userFiltersStore(),
             userPickerStore = viewModel(key = "user_picker") { userLinkPickerStore(userUseCases = useCases.userUseCases) },
             store = viewModel {
@@ -44,6 +44,7 @@ fun EntryProviderScope<NavKey>.equipmentProvider(useCases: UseCases) {
                     state = EquipmentDetailScreenState(),
                     router = router,
                     equipmentUseCases = useCases.equipmentUseCases,
+                    buildingUseCases = useCases.buildingUseCases,
                     buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
                     equipmentUserUseCases = useCases.equipmentUserUseCases,
                     authenticationUseCases = useCases.authenticationUseCases,
