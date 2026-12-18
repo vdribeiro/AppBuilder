@@ -688,7 +688,9 @@ The same navigation code produces a stacked flow on a phone and a list-detail la
 `App` picks between `LoadingNavigation`, `UnauthenticatedNavigation` and `AuthenticatedNavigation` based on app state. The `splash`, `home` and `error` screens are thin placeholders, so replacing one means editing its composable, not wiring a new destination.
 
 * Each of the three gets its own router, starting on its start screen, so logging in or out starts a new backstack. The authenticated router is also tied to the user, so another user never inherits it.
-* `AuthenticatedNavigation` registers each screen by its client flag, and a screen whose `NavigationRoute` needs a permission only when `permits` grants it. The user screens are the exception, registered by their flag alone, since every user gets their own user without a permission. The navigation bar shows the same routes.
+* `AuthenticatedNavigation` registers each screen by its client flag alone. The navigation bar shows only the routes `NavigationRoute.permits` grants the account.
+* **No access.** `PermissionGate` wraps every authenticated screen: when the account lacks `READ` on what the screen shows, it shows a "no access" page with only a back button in place of the content.
+A permission revoked while a screen is open takes effect there at once, and the back button leaves every screen of that permission below it.
 
 ### Host Stores
 
