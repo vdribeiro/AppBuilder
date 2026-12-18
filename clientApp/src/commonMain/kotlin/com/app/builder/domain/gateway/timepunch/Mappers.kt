@@ -15,7 +15,8 @@ fun TimePunchSchema.toTimePunch(): TimePunch = TimePunch(
     userUuid = userUuid,
     time = time,
     source = source,
-    deviceLocationUuid = deviceLocationUuid
+    deviceLocationUuid = deviceLocationUuid,
+    warning = warning
 )
 
 /**
@@ -30,5 +31,6 @@ fun TimePunch.toTimePunchSchema(): TimePunchSchema = TimePunchSchema(
     userUuid = userUuid,
     time = time,
     source = source,
-    deviceLocationUuid = deviceLocationUuid
+    deviceLocationUuid = deviceLocationUuid,
+    warning = warning
 )

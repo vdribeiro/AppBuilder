@@ -89,6 +89,7 @@ private fun TimePunchItem.matchesSearch(search: String, searchableProperties: Li
             Property.TIME.name -> timePunch.time.toString()
             Property.SOURCE.name -> timePunch.source.name
             Property.DEVICE_LOCATION_UUID.name -> timePunch.deviceLocationUuid?.toString()
+            Property.WARNING.name -> timePunch.warning?.name
             Property.MODIFIED_AT.name -> timePunch.modifiedAt.toString()
             Property.DELETED_AT.name -> timePunch.deletedAt?.toString()
             else -> null
@@ -113,6 +114,7 @@ private fun timePunchComparator(sortProperty: String, sortAscending: Boolean): C
         Property.TIME.name -> compareBy { it.timePunch.time }
         Property.SOURCE.name -> compareBy { it.timePunch.source }
         Property.DEVICE_LOCATION_UUID.name -> compareBy { it.timePunch.deviceLocationUuid?.toString() }
+        Property.WARNING.name -> compareBy { it.timePunch.warning }
         else -> return null
     }
     return if (sortAscending) comparator else comparator.reversed()

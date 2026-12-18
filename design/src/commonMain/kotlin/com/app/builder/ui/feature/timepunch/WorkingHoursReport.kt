@@ -36,7 +36,7 @@ import com.app.builder.ui.getTranslation
 
 /**
  * The working hours report of a user: a card with the user, the range and the longest shift allowed, all of which can be changed, and the total time worked, followed by a row for each shift.
- * A shift row shows its start and end, its duration and the locations recorded at its start and end. A shift longer than the longest shift allowed shows a warning.
+ * A shift row shows its start and end, its duration and the locations recorded at its start and end. A shift longer than the longest shift allowed, or with a time punch that has a warning, shows a warning.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param userName The name of the user the report is for.
@@ -67,6 +67,7 @@ fun WorkingHoursReport(
     val typography = LocalTypography.current
     val inProgress = getTranslation(key = "report_working_hours_in_progress")
     val tooLong = getTranslation(key = "report_working_hours_too_long")
+    val punchWarning = getTranslation(key = "report_working_hours_tag_warning")
 
     LazyColumn(
         modifier = modifier
@@ -152,9 +153,13 @@ fun WorkingHoursReport(
                 modifier = Modifier.testTag(tag = "working_hours_shift_$index"),
                 headline = "${getDateTime(utc = item.start)} → ${item.end?.let { getDateTime(utc = it) } ?: inProgress}",
                 supporting = listOfNotNull(item.duration, item.startLocation, item.endLocation).joinToString(separator = " · "),
-                metadata = listOf(tooLong.takeIf { item.warning }),
+                metadata = listOf(tooLong.takeIf { item.warning }, punchWarning.takeIf { item.punchWarning }),
                 leadingContent = {
-                    if (item.warning) Icon(modifier = Modifier.testTag(tag = "working_hours_shift_warning_$index"), imageVector = Icons.Default.Warning, contentDescription = tooLong)
+                    if (item.warning || item.punchWarning) Icon(
+                        modifier = Modifier.testTag(tag = "working_hours_shift_warning_$index"),
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = listOfNotNull(tooLong.takeIf { item.warning }, punchWarning.takeIf { item.punchWarning }).joinToString(separator = " · ")
+                    )
                     else Icon(imageVector = Icons.Default.Schedule)
                 }
             )
@@ -172,6 +177,7 @@ fun WorkingHoursReport(
  * @property startLocation The location recorded at the start of the shift, shown as given. Defaults to `null`.
  * @property endLocation The location recorded at the end of the shift, shown as given. Defaults to `null`.
  * @property warning Whether the shift is longer than the longest shift allowed.
+ * @property punchWarning Whether a time punch of the shift has a warning.
  */
 @Stable
 data class ShiftItem(
@@ -182,6 +188,7 @@ data class ShiftItem(
     val startLocation: String? = null,
     val endLocation: String? = null,
     val warning: Boolean = false,
+    val punchWarning: Boolean = false,
 )
 
 @PreviewLightDark

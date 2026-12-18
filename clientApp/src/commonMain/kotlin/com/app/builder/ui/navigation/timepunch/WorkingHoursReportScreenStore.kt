@@ -136,7 +136,8 @@ class WorkingHoursReportScreenStore(
         duration = duration.toText(),
         startLocation = start.deviceLocationUuid?.let { locations[it] }?.toText(),
         endLocation = end?.deviceLocationUuid?.let { locations[it] }?.toText(),
-        warning = tooLong
+        warning = tooLong,
+        punchWarning = start.warning != null || end?.warning != null
     )
 
     /**

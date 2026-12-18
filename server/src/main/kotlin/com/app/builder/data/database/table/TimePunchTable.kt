@@ -12,6 +12,8 @@ object TimePunchTable: SyncedTable(name = "time_punch") {
     val punchSource = text(name = "source")
     /** The unique identifier of the device location recorded with the time punch. */
     val deviceLocationUuid = uuid(name = "device_location_uuid").nullable()
+    /** Why the code the user punched the clock with failed the check of the registered codes, if it did. */
+    val warning = text(name = "warning").nullable()
 
     init {
         index(isUnique = false, userUuid, receivedAt, uuid)

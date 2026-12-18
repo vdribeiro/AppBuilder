@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,9 +31,10 @@ import com.app.builder.ui.component.list.ScrollToItem
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.getDateTime
+import com.app.builder.ui.getTranslation
 
 /**
- * Time punch list, showing on each row only the properties in [visibleProperties].
+ * Time punch list, showing on each row only the properties in [visibleProperties]. The warning of a time punch is shown as an icon at the end of its row.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param items An [ImmutableList] of [TimePunchItem]s.
@@ -86,7 +88,10 @@ fun TimePunchList(
                 ),
                 leadingContent = if (Property.SOURCE in visibleProperties) {
                     { Icon(imageVector = if (timePunch.source == TimePunch.Source.NFC) Icons.Default.Nfc else Icons.Default.TouchApp) }
-                } else null
+                } else null,
+                trailingContent = timePunch.warning?.takeIf { Property.WARNING in visibleProperties }?.let { warning ->
+                    { Icon(modifier = Modifier.testTag(tag = "time_punch_warning_$index"), imageVector = Icons.Default.Warning, contentDescription = getTranslation(key = warning.translationKey)) }
+                }
             )
         }
     }

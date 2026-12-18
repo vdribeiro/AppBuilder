@@ -21,6 +21,7 @@ class TimePunchFiltersTest: TestCase() {
             time = Instant.parse(input = "2020-01-03T00:00:00Z"),
             source = TimePunch.Source.MANUAL,
             deviceLocationUuid = uuid(),
+            warning = TimePunch.Warning.UNREGISTERED,
         ),
         userName = "Alice"
     )
@@ -35,6 +36,7 @@ class TimePunchFiltersTest: TestCase() {
             time = Instant.parse(input = "2021-01-03T00:00:00Z"),
             source = TimePunch.Source.NFC,
             deviceLocationUuid = uuid(),
+            warning = TimePunch.Warning.OUT_OF_PLACE,
         ),
         userName = "Bob"
     )

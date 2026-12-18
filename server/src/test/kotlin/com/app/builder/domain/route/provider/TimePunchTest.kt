@@ -143,7 +143,7 @@ class TimePunchTest: TestCase() {
         assertEquals(expected = 2, actual = adminClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>().size)
     }
 
-    /** Verifies that a user without time punch write permission can send its own time punch again unchanged, but can't change it, delete it or create one for another user. */
+    /** Verifies that a user without time punch write permission can send its own time punch again unchanged, but can't change it, delete it, add or remove its warning, or create one for another user. */
     @Test
     fun userWithoutPermissionOnlyCreatesItsOwnTimePunch() = runServerTest {
         installRouting()
@@ -155,11 +155,17 @@ class TimePunchTest: TestCase() {
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.timePunch.copy(time = now() - 1.hours)).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.timePunch.copy(deletedAt = now())).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.timePunch.copy(warning = TimePunch.Warning.UNREGISTERED)).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = TimePunch(userUuid = uuid(), deletedAt = now())).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = adminTimePunch).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
         assertEquals(expected = FakeData.timePunch, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${FakeData.timePunch.uuid}").body<TimePunch>().unstamped())
+
+        val warned = TimePunch(userUuid = FakeData.timePunch.userUuid, source = TimePunch.Source.NFC, warning = TimePunch.Warning.OUT_OF_PLACE)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = warned).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = warned.copy(warning = null)).status)
+        assertEquals(expected = warned, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${warned.uuid}").body<TimePunch>().unstamped())
     }
 
     /** Verifies that a user with time punch read permission reads the time punches of every user, but still only creates its own. */

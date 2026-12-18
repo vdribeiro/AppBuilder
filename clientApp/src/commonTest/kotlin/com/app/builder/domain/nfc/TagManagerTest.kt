@@ -156,6 +156,30 @@ class TagManagerTest: TestCase() {
         tagManager.stop()
     }
 
+    /** Verifies that, while registered codes are on, a time punch made with a tag that fails the check of the registered codes stores why as its warning, and one made with the registered tag stores none. */
+    @Test
+    fun timePunchStoresTheFailedCheck() = runUnitTest {
+        ClientFlags.set { it.copy(registeredCodes = true) }
+        val useCases = loggedInUseCases()
+        val record = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH)
+        val registeredCode = RegisteredCode(identifier = "other", instruction = RegisteredCode.Instruction.CREATE, entityType = EntityType.TIME_PUNCH)
+        val tagManager = tagManager()
+        tagManager.start()
+
+        listOf(
+            registeredCode to TimePunch.Warning.UNREGISTERED,
+            registeredCode.copy(uuid = uuid(), identifier = "tag", latitude = 38.7223, longitude = -9.1393) to TimePunch.Warning.OUT_OF_PLACE,
+            registeredCode.copy(uuid = uuid(), identifier = "tag") to null,
+        ).fold(initial = emptySet<Uuid>()) { known, (registered, warning) ->
+            useCases.registeredCodeUseCases.registerCode(registeredCode = registered)
+            sendTag(record = record)
+            val timePunches = useCases.timePunchUseCases.observeTimePunches().first { it.size == known.size + 1 }
+            assertEquals(expected = warning, actual = timePunches.single { it.uuid !in known }.warning)
+            timePunches.map { it.uuid }.toSet()
+        }
+        tagManager.stop()
+    }
+
     /** Verifies that a task upsert record creates a task with the record's UUID. */
     @Test
     fun taskUpsertRecordCreatesTheTask() = runUnitTest {

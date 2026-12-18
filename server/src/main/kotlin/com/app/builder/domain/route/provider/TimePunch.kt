@@ -161,6 +161,7 @@ private fun TimePunch.matches(other: TimePunch): Boolean =
     uuid == other.uuid &&
             userUuid == other.userUuid &&
             source == other.source &&
+            warning == other.warning &&
             time.toEpochMilliseconds() == other.time.toEpochMilliseconds() &&
             modifiedAt.toEpochMilliseconds() == other.modifiedAt.toEpochMilliseconds() &&
             deletedAt?.toEpochMilliseconds() == other.deletedAt?.toEpochMilliseconds()

@@ -101,7 +101,8 @@ class DatabaseFactory(driver: SqlDriver) {
             userUuidAdapter = UuidColumnAdapter,
             timeAdapter = InstantColumnAdapter,
             sourceAdapter = EnumColumnAdapter(),
-            deviceLocationUuidAdapter = UuidColumnAdapter
+            deviceLocationUuidAdapter = UuidColumnAdapter,
+            warningAdapter = EnumColumnAdapter()
         ),
         EquipmentAdapter = Equipment.Adapter(
             uuidAdapter = UuidColumnAdapter,

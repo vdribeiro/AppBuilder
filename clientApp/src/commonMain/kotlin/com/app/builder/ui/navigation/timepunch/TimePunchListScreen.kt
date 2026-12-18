@@ -105,7 +105,7 @@ private fun TimePunchListScreenPreview() = Preview {
                         userName = "Vitor Ribeiro"
                     )
                 ),
-                visibleProperties = persistentSetOf(TimePunch.Property.USER_NAME, TimePunch.Property.TIME, TimePunch.Property.SOURCE),
+                visibleProperties = persistentSetOf(TimePunch.Property.USER_NAME, TimePunch.Property.TIME, TimePunch.Property.SOURCE, TimePunch.Property.WARNING),
                 userUuid = userUuid
             )
         )

@@ -26,7 +26,7 @@ import com.app.builder.ui.getDateTime
 import com.app.builder.ui.getTranslation
 
 /**
- * A time punch card, showing every property of the time punch, or none while [item] is `null`.
+ * A time punch card, showing every property of the time punch, its warning only when it has one, or none while [item] is `null`.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param item The time punch to show, or `null` while it's still loading.
@@ -96,6 +96,13 @@ fun TimePunchCard(
                     label = "time_punch_source",
                     value = getTranslation(key = timePunch.source.translationKey)
                 )
+                timePunch.warning?.let {
+                    FieldValue(
+                        modifier = Modifier.testTag(tag = "time_punch_warning"),
+                        label = "time_punch_warning",
+                        value = getTranslation(key = it.translationKey)
+                    )
+                }
             }
             item?.location?.let {
                 if (onLocationClick != null) Column(

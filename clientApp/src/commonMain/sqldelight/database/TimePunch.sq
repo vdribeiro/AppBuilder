@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS TimePunch (
     userUuid TEXT AS Uuid NOT NULL,
     time TEXT AS Instant NOT NULL,
     source TEXT AS TimePunch.Source NOT NULL,
-    deviceLocationUuid TEXT AS Uuid
+    deviceLocationUuid TEXT AS Uuid,
+    warning TEXT AS TimePunch.Warning
 );
 
 CREATE INDEX IF NOT EXISTS time_punch_user_uuid ON TimePunch(userUuid);

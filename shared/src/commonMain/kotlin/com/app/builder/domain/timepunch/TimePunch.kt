@@ -18,6 +18,7 @@ import com.app.builder.domain.translation.Translation
  * @property time The UTC at which the user punched the clock.
  * @property source The time punch source.
  * @property deviceLocationUuid The unique identifier of the device location recorded with this time punch, or `null` when none was recorded.
+ * @property warning Why the code the user punched the clock with failed the check of the registered codes, or `null` when it passed or none was made.
  */
 @Serializable
 data class TimePunch(
@@ -28,7 +29,8 @@ data class TimePunch(
     val userUuid: Uuid,
     val time: Instant = now(),
     val source: Source = Source.MANUAL,
-    val deviceLocationUuid: Uuid? = null
+    val deviceLocationUuid: Uuid? = null,
+    val warning: Warning? = null
 ) {
     /**
      * Time punch source.
@@ -39,6 +41,19 @@ data class TimePunch(
     enum class Source(val translationKey: String) {
         MANUAL(translationKey = "time_punch_source_manual"),
         NFC(translationKey = "time_punch_source_nfc")
+    }
+
+    /**
+     * Why the code a user punched the clock with failed the check of the registered codes.
+     *
+     * @property translationKey The [Translation.key] used to look up the localized label for this field.
+     */
+    @Serializable
+    enum class Warning(val translationKey: String) {
+        /** Codes are registered to punch the clock, and the code is none of them. */
+        UNREGISTERED(translationKey = "time_punch_warning_unregistered"),
+        /** The code was read away from the place it stays in, or from an unknown place. */
+        OUT_OF_PLACE(translationKey = "time_punch_warning_out_of_place")
     }
 
     /**
@@ -55,6 +70,7 @@ data class TimePunch(
         USER_NAME(translationKey = "time_punch_user_name"),
         TIME(translationKey = "time_punch_time"),
         SOURCE(translationKey = "time_punch_source"),
-        DEVICE_LOCATION_UUID(translationKey = "time_punch_device_location_uuid")
+        DEVICE_LOCATION_UUID(translationKey = "time_punch_device_location_uuid"),
+        WARNING(translationKey = "time_punch_warning")
     }
 }

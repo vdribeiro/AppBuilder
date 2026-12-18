@@ -835,6 +835,9 @@
     "time_punch_source":               { "en": "Source", "pt": "Origem" },
     "time_punch_source_manual":        { "en": "Manual", "pt": "Manual" },
     "time_punch_source_nfc":           { "en": "NFC", "pt": "NFC" },
+    "time_punch_warning":              { "en": "Warning", "pt": "Aviso" },
+    "time_punch_warning_unregistered": { "en": "NFC Tag not registered", "pt": "Tag NFC não registada" },
+    "time_punch_warning_out_of_place": { "en": "NFC Tag read away from its place", "pt": "Tag NFC lida fora do seu local" },
     "time_punch_location":             { "en": "Location", "pt": "Localização" },
     "time_punch_device_location_uuid": { "en": "Device Location UUID", "pt": "UUID da Localização" },
     "time_punch_modified_at":          { "en": "Modified At", "pt": "Modificado em" },
@@ -850,6 +853,7 @@
     "report_working_hours_picker_cancel": { "en": "Cancel", "pt": "Cancelar" },
     "report_working_hours_max_shift":     { "en": "Longest shift (hours)", "pt": "Turno mais longo (horas)" },
     "report_working_hours_total":         { "en": "Total", "pt": "Total" },
+    "report_working_hours_tag_warning":   { "en": "A time punch was made with an NFC Tag that failed its check", "pt": "Um registo de ponto foi feito com uma Tag NFC que falhou a verificação" },
     "report_working_hours_too_long":      { "en": "Longer than the longest shift, a punch may be missing", "pt": "Mais longo do que o turno mais longo, pode faltar um registo de ponto" },
     "report_working_hours_in_progress":   { "en": "In progress", "pt": "Em curso" },
     "report_working_hours_empty":         { "en": "No shifts in this period", "pt": "Sem turnos neste período" }
