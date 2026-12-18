@@ -14,7 +14,8 @@ fun TaskSchema.toTask(): Task = Task(
     deletedAt = deletedAt,
     title = title,
     description = description,
-    state = state
+    state = state,
+    userUuid = userUuid
 )
 
 /**
@@ -28,5 +29,6 @@ fun Task.toTaskSchema(): TaskSchema = TaskSchema(
     deletedAt = deletedAt,
     title = title,
     description = description,
-    state = state
+    state = state,
+    userUuid = userUuid
 )

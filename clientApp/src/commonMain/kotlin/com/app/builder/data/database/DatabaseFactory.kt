@@ -93,7 +93,8 @@ class DatabaseFactory(driver: SqlDriver) {
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
-            stateAdapter = EnumColumnAdapter()
+            stateAdapter = EnumColumnAdapter(),
+            userUuidAdapter = UuidColumnAdapter
         ),
         TimePunchAdapter = TimePunch.Adapter(
             uuidAdapter = UuidColumnAdapter,

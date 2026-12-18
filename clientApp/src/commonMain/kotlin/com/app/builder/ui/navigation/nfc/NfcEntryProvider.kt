@@ -39,7 +39,14 @@ fun EntryProviderScope<NavKey>.nfcProvider(useCases: UseCases) {
             materialFiltersStore = materialFiltersStore(),
             materialPickerStore = viewModel(key = "material_picker") { materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true) },
             taskFiltersStore = taskFiltersStore(),
-            taskPickerStore = viewModel(key = "task_picker") { taskLinkPickerStore(taskUseCases = useCases.taskUseCases, single = true) },
+            taskPickerStore = viewModel(key = "task_picker") {
+                taskLinkPickerStore(
+                    taskUseCases = useCases.taskUseCases,
+                    userUseCases = useCases.userUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases,
+                    single = true
+                )
+            },
             timePunchFiltersStore = timePunchFiltersStore(),
             timePunchPickerStore = viewModel(key = "time_punch_picker") {
                 timePunchLinkPickerStore(

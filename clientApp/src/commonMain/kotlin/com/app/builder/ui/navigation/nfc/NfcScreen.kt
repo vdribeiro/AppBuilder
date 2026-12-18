@@ -38,7 +38,6 @@ import com.app.builder.domain.building.Building
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.material.Material
 import com.app.builder.domain.registeredcode.RegisteredCode
-import com.app.builder.domain.task.Task
 import com.app.builder.domain.user.User
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalNfcController
@@ -132,7 +131,7 @@ fun NfcScreen(
     materialFiltersStore: Store<FiltersState, FiltersAction>,
     materialPickerStore: Store<LinkPickerState<Material, MaterialItem>, LinkPickerAction>,
     taskFiltersStore: Store<FiltersState, FiltersAction>,
-    taskPickerStore: Store<LinkPickerState<Task, TaskItem>, LinkPickerAction>,
+    taskPickerStore: Store<LinkPickerState<TaskItem, TaskItem>, LinkPickerAction>,
     timePunchFiltersStore: Store<FiltersState, FiltersAction>,
     timePunchPickerStore: Store<LinkPickerState<TimePunchItem, TimePunchItem>, LinkPickerAction>,
     deviceLocationFiltersStore: Store<FiltersState, FiltersAction>,
