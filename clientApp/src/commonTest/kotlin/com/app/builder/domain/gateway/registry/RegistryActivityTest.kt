@@ -59,7 +59,7 @@ class RegistryActivityTest: TestCase() {
             registry(hour = -1, payload = "login"),
         )
 
-        val activity = registries.toActivity(userUuid = userUuid, from = from, to = to)
+        val activity = registries.map { RegistryEntry(registry = it, userName = null) }.toActivity(userUuid = userUuid, from = from, to = to).map { it.registry }
 
         assertEquals(expected = listOf(saved, reset, warned, login), actual = activity)
         assertEquals(expected = listOf(null, AccountEvent.PIN_RESET, AccountEvent.TAG_LOGIN_OUT_OF_PLACE, AccountEvent.PASSWORD_LOGIN), actual = activity.map { it.accountEvent })
@@ -89,6 +89,6 @@ class RegistryActivityTest: TestCase() {
             registry(hour = 0, payload = "login").copy(userUuid = uuid(), deviceUuid = uuid()),
         )
 
-        assertEquals(expected = setOf(first.requestUuid, firstOfOther.requestUuid), actual = registries.toNewDeviceRequests(userUuid = userUuid))
+        assertEquals(expected = setOf(first.requestUuid, firstOfOther.requestUuid), actual = registries.map { RegistryEntry(registry = it, userName = null) }.toNewDeviceRequests(userUuid = userUuid))
     }
 }

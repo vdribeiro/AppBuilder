@@ -48,16 +48,16 @@ val Registry.accountEvent: AccountEvent?
     get() = AccountEvent.entries.firstOrNull { it.payload == payload }.takeIf { entityType == EntityType.ACCOUNT }
 
 /**
- * Gets the activity of a user over a range, newest first: the registries of the requests the user made, and the registries of the events of its account, also when another user caused them.
+ * Gets the activity of a user over a range, newest first: the registry entries of the requests the user made, and those of the events of its account, also when another user caused them.
  *
  * @param userUuid The unique identifier of the user.
  * @param from The start of the range.
  * @param to The end of the range.
- * @return The registries of the activity with [Registry.requestUtc] in the range.
+ * @return The registry entries of the activity with [Registry.requestUtc] in the range.
  */
-fun List<Registry>.toActivity(userUuid: Uuid, from: Instant, to: Instant): List<Registry> =
-    filter { it.requestUtc in from..to && (it.userUuid == userUuid || (it.entityUuid == userUuid && it.accountEvent != null)) }
-        .sortedByDescending { it.requestUtc }
+fun List<RegistryEntry>.toActivity(userUuid: Uuid, from: Instant, to: Instant): List<RegistryEntry> =
+    filter { [registry] -> registry.requestUtc in from..to && (registry.userUuid == userUuid || (registry.entityUuid == userUuid && registry.accountEvent != null)) }
+        .sortedByDescending { it.registry.requestUtc }
 
 /**
  * Gets the first registry of each device a user made a request from.
@@ -65,8 +65,9 @@ fun List<Registry>.toActivity(userUuid: Uuid, from: Instant, to: Instant): List<
  * @param userUuid The unique identifier of the user.
  * @return The [Registry.requestUuid] of the earliest registry of the user for each [Registry.deviceUuid].
  */
-fun List<Registry>.toNewDeviceRequests(userUuid: Uuid): Set<Uuid> =
-    filter { it.userUuid == userUuid }
+fun List<RegistryEntry>.toNewDeviceRequests(userUuid: Uuid): Set<Uuid> =
+    asSequence().map { it.registry }
+        .filter { it.userUuid == userUuid }
         .groupBy { it.deviceUuid }
         .mapNotNull { [_, registries] -> registries.minByOrNull { it.requestUtc }?.requestUuid }
         .toSet()

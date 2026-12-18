@@ -99,11 +99,9 @@ class RegistryReportScreenStore(
             flow2 = configurationFlow
         ) { entries, configuration ->
             val userUuid = configuration.userUuid ?: return@combine null
-            val registries = entries.map { it.registry }
-            val byUuid = entries.associateBy { it.registry.requestUuid }
-            val newDeviceRequests = registries.toNewDeviceRequests(userUuid = userUuid)
-            registries.toActivity(userUuid = userUuid, from = configuration.from, to = configuration.to)
-                .mapNotNull { registry -> byUuid[registry.requestUuid]?.toItem(newDevice = registry.requestUuid in newDeviceRequests) }
+            val newDeviceRequests = entries.toNewDeviceRequests(userUuid = userUuid)
+            entries.toActivity(userUuid = userUuid, from = configuration.from, to = configuration.to)
+                .map { it.toItem(newDevice = it.registry.requestUuid in newDeviceRequests) }
                 .toPersistentList()
         }
             .flowOn(context = Dispatcher.Default)
