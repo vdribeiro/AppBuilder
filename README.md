@@ -621,7 +621,6 @@ An `Idle`/`Scanning`/`Writing` state machine driven by `read(dispatch, onResult)
 Reads don't arrive on the controller's own `state`. Each call reports its outcome once through `onResult`, and a read with `dispatch = true` also sends the tag to the module-level `TagProvider.tags` flow.
 That flow exists because Android can hand a tag to the app while it is backgrounded, with no live controller to receive it.
 `TagManager` collects that flow and turns each tag's `NfcRecord`s into a deep link or a use case.
-An upsert record of a time punch always punches the clock for the current user, so one tag serves every user that taps it.
 
 **Registered tags.** With the `registeredCodes` flags on, the NFC screen can register the tag it writes: its chip serial number, what its instruction does and, optionally, the coordinates of the place it stays in.
 Registrations are `RegisteredCode` rows, synced to every signed-in user, and generic over the kind of code so other kinds can be added next to NFC.
@@ -1030,8 +1029,8 @@ Every protected route checks the action it performs, and `PermissionType.actions
 |-------------------------------|--------------------------------------------------------------------------------------------------------|
 | `BUILDING`                    | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK` (equipments and materials) M/A, `LINK_USER` A |
 | `EQUIPMENT`                   | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK_USER` A                                        |
-| `MATERIAL`, `TASK`, `ACCOUNT` | `READ`, `CREATE`, `EDIT`, `DELETE` A                                                                   |
-| `TIME_PUNCH`                  | `READ`, `CREATE`, `EDIT`, `DELETE` M/A                                                                 |
+| `MATERIAL`, `ACCOUNT`         | `READ`, `CREATE`, `EDIT`, `DELETE` A                                                                   |
+| `TASK`, `TIME_PUNCH`          | `READ`, `CREATE`, `EDIT`, `DELETE` M/A                                                                 |
 | `DEVICE_LOCATION`             | `READ` M/A, `CREATE` M, `DELETE` M/A                                                                   |
 | `REGISTRY`                    | `READ` M/A                                                                                             |
 | `USER`                        | `READ` A, `CREATE` A, `EDIT` M/A, `DELETE` A                                                           |
@@ -1040,7 +1039,7 @@ Every protected route checks the action it performs, and `PermissionType.actions
 | `PUSH`                        | `SEND` A, `BROADCAST` A                                                                                |
 | `NFC`, `DESIGN`               | `USE` A                                                                                                |
 
-* **Scopes.** `ALL` covers every row and includes `MINE`. `MINE` covers the rows that hold the account's user (time punches, device locations, registries, the user itself) and the buildings and equipments linked to that user.
+* **Scopes.** `ALL` covers every row and includes `MINE`. `MINE` covers the rows that hold the account's user (tasks, time punches, device locations, registries, the user itself) and the buildings and equipments linked to that user.
 * **Links grant nothing by themselves.** A building user or equipment user link only says who is in a building or uses an equipment; a permission may use it as its `MINE` scope. Linking users is `ALL` only, since it decides who sees the row.
 A link between a building and an equipment or material takes `LINK` on the building and `READ` on the other side.
 * **Creating under `MINE`.** An account that reads only its own buildings or equipments is linked to the ones it creates, so it keeps seeing them.
