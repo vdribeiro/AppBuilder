@@ -17,21 +17,25 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.equipmentuser.EquipmentUser
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getReadScope
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateEquipmentPermission
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
+import com.app.builder.domain.usecase.equipment.EquipmentUseCases
 import com.app.builder.domain.usecase.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
@@ -43,12 +47,14 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
  *
  * @param permissionService The permission service.
  * @param equipmentUserUseCases The collection of use cases handling equipment user logic.
+ * @param equipmentUseCases The use cases used to check whether an equipment is linked to the user.
  * @param registryUseCases The registry use cases used to record request telemetry.
  * @param notificationsUseCases The use cases saving a notification about every written entity.
  */
 fun Route.equipmentUserRoutes(
     permissionService: PermissionService,
     equipmentUserUseCases: EquipmentUserUseCases,
+    equipmentUseCases: EquipmentUseCases,
     registryUseCases: RegistryUseCases,
     notificationsUseCases: NotificationsUseCases
 ) {
@@ -56,7 +62,8 @@ fun Route.equipmentUserRoutes(
         route(path = URL.EquipmentUsers.path) {
             get {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)) return@get
+                val userUuid = call.getUserUuid() ?: return@get
+                val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT) ?: return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -66,7 +73,7 @@ fun Route.equipmentUserRoutes(
                 val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize
 
                 val equipmentUsers = call.getOrRespond(
-                    outcome = equipmentUserUseCases.getEquipmentUsers(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
+                    outcome = equipmentUserUseCases.getEquipmentUsers(userUuid = userUuid.takeIf { scope == PermissionScope.MINE }, lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
                     error = "Error getting equipment users"
                 ) ?: return@get
                 call.respondSafely(status = HttpStatusCode.OK, message = equipmentUsers)
@@ -75,7 +82,6 @@ fun Route.equipmentUserRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid equipment user uuid")
@@ -87,6 +93,8 @@ fun Route.equipmentUserRoutes(
                     notFound = "Equipment user link not found",
                     error = "Error getting equipment user"
                 ) ?: return@get
+                if (!call.validateEquipmentPermission(permissionService = permissionService, equipmentUseCases = equipmentUseCases, equipmentUuid = equipmentUser.equipmentUuid, action = PermissionAction.READ)) return@get
+
                 call.respondSafely(status = HttpStatusCode.OK, message = equipmentUser)
                 Telemetry.info(tag = TAG, message = "Fetched equipment user $uuid")
             }
@@ -95,8 +103,8 @@ fun Route.equipmentUserRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.WRITE)) return@post
                 val equipmentUser = call.receive<EquipmentUser>() ?: return@post
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.LINK_USER)) return@post
 
                 call.getOrRespond(outcome = equipmentUserUseCases.upsertEquipmentUser(equipmentUser = equipmentUser), error = "Error upserting equipment user") ?: return@post
 

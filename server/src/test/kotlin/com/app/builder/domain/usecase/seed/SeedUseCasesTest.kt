@@ -55,7 +55,7 @@ class SeedUseCasesTest: TestCase() {
         val useCases = dependency.get().useCases
         val uuid = uuid()
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedAdmin(uuid = uuid, username = "admin_seed", password = "admin_password_1"))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedAdmin(uuid = uuid, username = "admin_seed", password = "admin_password_1"))
 
         val account = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
         assertEquals(expected = "admin_seed", actual = account.username)
@@ -69,12 +69,12 @@ class SeedUseCasesTest: TestCase() {
     fun seedAdminLeavesAStoredAccountUnchanged() = runServerTest {
         val useCases = dependency.get().useCases
         val uuid = uuid()
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedAdmin(uuid = uuid, username = "admin_seed", password = "admin_password_1"))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedAdmin(uuid = uuid, username = "admin_seed", password = "admin_password_1"))
         val account = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
         assertIs<Outcome.Success<Unit>>(value = useCases.accountUseCases.upsertAccount(account = account.copy(deletedAt = now(), permissions = emptyMap())))
         val changed = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedAdmin(uuid = uuid, username = "admin_seed", password = "admin_password_2"))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedAdmin(uuid = uuid, username = "admin_seed", password = "admin_password_2"))
 
         assertEquals(expected = changed, actual = useCases.accountUseCases.getAccount(userUuid = uuid).successData())
         assertIs<Outcome.Success<Unit>>(value = useCases.accountUseCases.upsertAccount(account = changed.copy(deletedAt = null)))
@@ -87,7 +87,7 @@ class SeedUseCasesTest: TestCase() {
         val useCases = dependency.get().useCases
         val uuid = uuid()
 
-        assertEquals(expected = Outcome.Error, actual = useCases.seedUseCases.seedAdmin(uuid = uuid, username = FakeData.account.username, password = "admin_password_1"))
+        assertEquals(expected = Outcome.Error, actual = (useCases.seedUseCases as SeedGateway).seedAdmin(uuid = uuid, username = FakeData.account.username, password = "admin_password_1"))
 
         assertEquals(expected = Outcome.NotFound, actual = useCases.accountUseCases.getAccount(userUuid = uuid))
     }
@@ -98,7 +98,7 @@ class SeedUseCasesTest: TestCase() {
         val useCases = dependency.get().useCases
 
         assertTrue(actual = useCases.translationUseCases.getTranslations().successData().isEmpty())
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedTranslations(translations = FakeData.translations))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedTranslations(translations = FakeData.translations))
         assertEquals(
             expected = FakeData.translations.sortedWith(comparator = compareBy({ it.languageIso }, { it.key })),
             actual = useCases.translationUseCases.getTranslations().successData().unstamped()
@@ -111,8 +111,8 @@ class SeedUseCasesTest: TestCase() {
         val useCases = dependency.get().useCases
         val stored = FakeData.translations.first().copy(modifiedAt = now(), value = "edited")
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedTranslations(translations = listOf(element = stored)))
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedTranslations(translations = FakeData.translations))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedTranslations(translations = listOf(element = stored)))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedTranslations(translations = FakeData.translations))
 
         val translations = useCases.translationUseCases.getTranslations().successData()
         assertEquals(expected = FakeData.translations.size, actual = translations.size)
@@ -127,7 +127,7 @@ class SeedUseCasesTest: TestCase() {
 
         assertEquals(
             expected = Outcome.Success(data = Unit),
-            actual = useCases.seedUseCases.seedTranslations(translations = listOf(translation, translation.copy(value = "duplicate")))
+            actual = (useCases.seedUseCases as SeedGateway).seedTranslations(translations = listOf(translation, translation.copy(value = "duplicate")))
         )
         assertEquals(expected = listOf(element = translation), actual = useCases.translationUseCases.getTranslations().successData().unstamped())
     }
@@ -141,7 +141,7 @@ class SeedUseCasesTest: TestCase() {
             Role(name = "Admin", description = "Does everything", permissions = fullPermissions)
         )
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedRoles(roles = roles + roles.first().copy(name = "duplicate")))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedRoles(roles = roles + roles.first().copy(name = "duplicate")))
 
         assertEquals(
             expected = roles.toSet(),
@@ -156,7 +156,7 @@ class SeedUseCasesTest: TestCase() {
         val stored = Role(name = "Stored", deletedAt = now())
         assertIs<Outcome.Success<Unit>>(value = useCases.roleUseCases.upsertRole(role = stored))
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedRoles(roles = listOf(element = Role(name = "Seeded"))))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedRoles(roles = listOf(element = Role(name = "Seeded"))))
 
         assertEquals(
             expected = listOf(element = stored),
@@ -169,7 +169,7 @@ class SeedUseCasesTest: TestCase() {
     fun seedEntities() = runServerTest {
         val useCases = dependency.get().useCases
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedEntities(seed = seed))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedEntities(seed = seed))
 
         assertEquals(expected = seedUser, actual = useCases.userUseCases.getUser(uuid = seedUser.uuid).successData().unstamped())
         assertEquals(expected = seedRegistration.user, actual = useCases.userUseCases.getUser(uuid = seedRegistration.user.uuid).successData().unstamped())
@@ -196,8 +196,8 @@ class SeedUseCasesTest: TestCase() {
         val stored = FakeData.building.copy(name = "edited")
         assertIs<Outcome.Success<Unit>>(value = useCases.buildingUseCases.upsertBuilding(building = stored))
 
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedEntities(seed = seed))
-        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedEntities(seed = seed))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedEntities(seed = seed))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedEntities(seed = seed))
 
         assertEquals(expected = stored, actual = useCases.buildingUseCases.getBuilding(uuid = stored.uuid).successData().unstamped())
         assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData().unstamped())
@@ -211,7 +211,7 @@ class SeedUseCasesTest: TestCase() {
 
         assertEquals(
             expected = Outcome.Success(data = Unit),
-            actual = useCases.seedUseCases.seedEntities(seed = Seed(tasks = listOf(FakeData.task, FakeData.task.copy(title = "duplicate"))))
+            actual = (useCases.seedUseCases as SeedGateway).seedEntities(seed = Seed(tasks = listOf(FakeData.task, FakeData.task.copy(title = "duplicate"))))
         )
         assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData().unstamped())
     }
@@ -225,7 +225,7 @@ class SeedUseCasesTest: TestCase() {
 
         assertEquals(
             expected = Outcome.Success(data = Unit),
-            actual = useCases.seedUseCases.seedEntities(seed = Seed(registrations = listOf(sameUser, sameUsername)))
+            actual = (useCases.seedUseCases as SeedGateway).seedEntities(seed = Seed(registrations = listOf(sameUser, sameUsername)))
         )
 
         assertEquals(expected = FakeData.account, actual = useCases.accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
@@ -236,7 +236,7 @@ class SeedUseCasesTest: TestCase() {
     /** Verifies that when the database fails, its writes report [Outcome.Error]. */
     @Test
     fun databaseFailureIsAnError() = runServerTest {
-        val seedUseCases = dependency.get().useCases.seedUseCases
+        val seedUseCases = dependency.get().useCases.seedUseCases as SeedGateway
         database.get().reset()
 
         listOf(

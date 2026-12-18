@@ -6,6 +6,7 @@ import kotlin.time.Duration.Companion.seconds
 import com.app.builder.core.locale.now
 import com.app.builder.data.database.reset
 import com.app.builder.domain.usecase.Outcome
+import com.app.builder.domain.usecase.seed.SeedGateway
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.successData
@@ -20,7 +21,7 @@ class TranslationUseCasesTest: TestCase() {
             .useCases
             .translationUseCases
         val edited = FakeData.translations.first().copy(modifiedAt = now(), value = "edited")
-        assertEquals(expected = Outcome.Success(data = Unit), actual = dependency.get().useCases.seedUseCases.seedTranslations(translations = FakeData.translations))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (dependency.get().useCases.seedUseCases as SeedGateway).seedTranslations(translations = FakeData.translations))
 
         assertEquals(expected = edited, actual = translationUseCases.updateTranslation(translation = edited).successData().unstamped())
 
@@ -37,7 +38,7 @@ class TranslationUseCasesTest: TestCase() {
             .useCases
             .translationUseCases
         val unknown = FakeData.translations.first().copy(key = "unknown_key", modifiedAt = now())
-        assertEquals(expected = Outcome.Success(data = Unit), actual = dependency.get().useCases.seedUseCases.seedTranslations(translations = FakeData.translations))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (dependency.get().useCases.seedUseCases as SeedGateway).seedTranslations(translations = FakeData.translations))
 
         assertEquals(expected = Outcome.NotFound, actual = translationUseCases.updateTranslation(translation = unknown))
         assertEquals(expected = FakeData.translations.toSet(), actual = translationUseCases.getTranslations().successData().toSet())
@@ -52,7 +53,7 @@ class TranslationUseCasesTest: TestCase() {
         val now = now()
         val newer = FakeData.translations.first().copy(modifiedAt = now, value = "newer")
         val older = newer.copy(modifiedAt = now - 1.seconds, value = "older")
-        assertEquals(expected = Outcome.Success(data = Unit), actual = dependency.get().useCases.seedUseCases.seedTranslations(translations = FakeData.translations))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (dependency.get().useCases.seedUseCases as SeedGateway).seedTranslations(translations = FakeData.translations))
         assertEquals(expected = newer, actual = translationUseCases.updateTranslation(translation = newer).successData().unstamped())
 
         assertEquals(expected = newer, actual = translationUseCases.updateTranslation(translation = older).successData().unstamped())

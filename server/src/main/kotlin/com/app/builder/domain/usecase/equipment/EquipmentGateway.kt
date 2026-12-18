@@ -4,15 +4,19 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.database.query.equipmentsOf
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.EquipmentTable
+import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.domain.equipment.Equipment
+import com.app.builder.domain.equipmentuser.EquipmentUser
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
 import com.app.builder.toEnumOrNull
@@ -27,6 +31,7 @@ class EquipmentGateway(
 ): EquipmentUseCases {
 
     override suspend fun getEquipments(
+        userUuid: Uuid?,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,
@@ -34,7 +39,7 @@ class EquipmentGateway(
     ): Outcome<List<Equipment>> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             EquipmentTable
-                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize)
+                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize, where = userUuid?.let { EquipmentTable.uuid inSubQuery EquipmentUserTable.equipmentsOf(userUuid = it) })
                 .mapNotNull { it.toEquipment() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
@@ -56,8 +61,25 @@ class EquipmentGateway(
         }
     }
 
-    override suspend fun upsertEquipment(equipment: Equipment): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+    override suspend fun isEquipmentOfUser(uuid: Uuid, userUuid: Uuid): Outcome<Boolean> = withContext(context = Dispatcher.IO) {
+        database.safeTransaction {
+            val link = EquipmentUser(equipmentUuid = uuid, userUuid = userUuid)
+            Outcome.Success(data = EquipmentUserTable.getRow(uuid = link.uuid)?.let { it[EquipmentUserTable.deletedAt] == null } == true)
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to check if equipment $uuid is linked to user $userUuid", throwable = it)
+            Outcome.Error
+        }
+    }
+
+    override suspend fun upsertEquipment(equipment: Equipment, linkedUserUuid: Uuid?): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
+            if (linkedUserUuid != null) {
+                val link = EquipmentUser(equipmentUuid = equipment.uuid, userUuid = linkedUserUuid)
+                EquipmentUserTable.upsertStamped(uuid = link.uuid, modifiedAt = link.modifiedAt, deletedAt = link.deletedAt) {
+                    it[EquipmentUserTable.equipmentUuid] = link.equipmentUuid
+                    it[EquipmentUserTable.userUuid] = link.userUuid
+                }
+            }
             EquipmentTable.upsertStamped(uuid = equipment.uuid, modifiedAt = equipment.modifiedAt, deletedAt = equipment.deletedAt) {
                 it[EquipmentTable.name] = equipment.name
                 it[EquipmentTable.description] = equipment.description

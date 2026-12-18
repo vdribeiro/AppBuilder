@@ -12,6 +12,7 @@ interface EquipmentUserUseCases {
     /**
      * Gets a page of equipment users updated after the given timestamp, newest first.
      *
+     * @param userUuid When set, only the links of this user and the links of the equipments linked to this user are returned. `null` returns every equipment user.
      * @param lastSyncUtc The fixed lower bound below which results are already synced.
      * @param cursorUtc The `receivedAt` of the last equipment user consumed in the previous page, for descending cursor continuation.
      * @param cursorUuid The UUID of the last equipment user consumed in the previous page, tie-breaking [cursorUtc].
@@ -19,6 +20,7 @@ interface EquipmentUserUseCases {
      * @return [Outcome.Success] with the [EquipmentUser] objects, or [Outcome.Error] when the operation failed.
      */
     suspend fun getEquipmentUsers(
+        userUuid: Uuid? = null,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,

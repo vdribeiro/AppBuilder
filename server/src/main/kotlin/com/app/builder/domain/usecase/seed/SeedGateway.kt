@@ -5,6 +5,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
+import org.jetbrains.annotations.VisibleForTesting
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.statements.BatchInsertStatement
@@ -28,6 +29,7 @@ import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.MaterialTable
 import com.app.builder.data.database.table.RegistryTable
+import com.app.builder.data.database.table.RoleTable
 import com.app.builder.data.database.table.TaskTable
 import com.app.builder.data.database.table.TimePunchTable
 import com.app.builder.data.database.table.TranslationTable
@@ -37,14 +39,15 @@ import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.authentication.RegistrationForm
-import com.app.builder.domain.permission.Permission
-import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.fullPermissions
+import com.app.builder.domain.role.Role
 import com.app.builder.domain.translation.Translation
 import com.app.builder.domain.translation.decodeTranslations
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.authentication.AuthenticationUseCases
 import com.app.builder.domain.usecase.authentication.RegisterOutcome
+import com.app.builder.domain.usecase.seed.SeedGateway.Companion.ROLES_RESOURCE
 import com.app.builder.domain.usecase.seed.SeedGateway.Companion.SEED_RESOURCE
 import com.app.builder.domain.usecase.seed.SeedGateway.Companion.TRANSLATIONS_RESOURCE
 import com.app.builder.domain.user.User
@@ -71,12 +74,22 @@ class SeedGateway(
         val outcomes = buildList {
             add(element = seedAdmin(uuid = uuid, username = username, password = password))
             add(element = seedTranslationsResource())
+            add(element = seedRolesResource())
             if (Env.developmentMode) add(element = seedEntitiesResource())
         }
         return if (outcomes.all { it is Outcome.Success }) Outcome.Success(data = Unit) else Outcome.Error
     }
 
-    override suspend fun seedAdmin(uuid: Uuid, username: String, password: String): Outcome<Unit> {
+    /**
+     * Registers the admin account with write permission on every entity type when no account exists for [uuid], leaving an existing account unchanged.
+     *
+     * @param uuid The unique identifier of the admin user.
+     * @param username The login username of the admin account, which is also its name.
+     * @param password The login password of the admin account.
+     * @return [Outcome.Success] when the account was registered or already exists, or [Outcome.Error] when the operation failed.
+     */
+    @VisibleForTesting
+    suspend fun seedAdmin(uuid: Uuid, username: String, password: String): Outcome<Unit> {
         when (accountUseCases.getAccount(userUuid = uuid)) {
             is Outcome.Success -> {
                 Telemetry.info(tag = TAG, message = "Admin account already exists")
@@ -104,7 +117,7 @@ class SeedGateway(
             modifiedAt = now,
             deletedAt = null,
             username = username,
-            permissions = PermissionType.entries.associateWith { Permission.WRITE }
+            permissions = fullPermissions
         )
         if (authenticationUseCases.register(registrationForm = RegistrationForm(user = user, account = account, password = password)) == RegisterOutcome.Success) {
             Telemetry.info(tag = TAG, message = "Admin account created")
@@ -114,7 +127,14 @@ class SeedGateway(
         return Outcome.Error
     }
 
-    override suspend fun seedTranslations(translations: List<Translation>): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+    /**
+     * Inserts the translations whose language and key are not stored yet.
+     *
+     * @param translations The translations to seed.
+     * @return [Outcome.Success] when persisted, or [Outcome.Error] when the operation failed.
+     */
+    @VisibleForTesting
+    suspend fun seedTranslations(translations: List<Translation>): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             val stored = TranslationTable
                 .select(TranslationTable.languageIso, TranslationTable.key)
@@ -137,7 +157,40 @@ class SeedGateway(
         }
     }
 
-    override suspend fun seedEntities(seed: Seed): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+    /**
+     * Inserts the roles only when the role table is empty. A deleted role still counts as a stored role.
+     *
+     * @param roles The roles to seed.
+     * @return [Outcome.Success] when the roles were inserted or when the table already had a role, or [Outcome.Error] when the operation failed.
+     */
+    @VisibleForTesting
+    suspend fun seedRoles(roles: List<Role>): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+        database.safeTransaction {
+            if (RoleTable.select(RoleTable.uuid).limit(count = 1).toList().isEmpty()) RoleTable.batchInsert(data = roles.distinctBy { it.uuid }, shouldReturnGeneratedValues = false) { role ->
+                this[RoleTable.uuid] = role.uuid
+                this[RoleTable.modifiedAt] = role.modifiedAt
+                this[RoleTable.receivedAt] = now()
+                this[RoleTable.deletedAt] = role.deletedAt
+                this[RoleTable.name] = role.name
+                this[RoleTable.description] = role.description
+                this[RoleTable.permissions] = encode(value = role.permissions).orEmpty()
+            }
+            Outcome.Success(data = Unit)
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to seed roles", throwable = it)
+            Outcome.Error
+        }
+    }
+
+    /**
+     * Inserts the entities of a seed that are not stored yet, all of them or none.
+     * An account is skipped when its user already has one or its username is taken.
+     *
+     * @param seed The seed to store.
+     * @return [Outcome.Success] when persisted, or [Outcome.Error] when the operation failed.
+     */
+    @VisibleForTesting
+    suspend fun seedEntities(seed: Seed): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val passwordHashes = seed.registrations.associate { registration ->
             registration.account.userUuid to (hashPassword(password = registration.password) ?: return@withContext Outcome.Error)
         }
@@ -291,6 +344,22 @@ class SeedGateway(
     }
 
     /**
+     * Seeds the roles of the [ROLES_RESOURCE] file.
+     *
+     * @return [Outcome.Success] when persisted, or [Outcome.Error] when the file can't be loaded or the operation failed.
+     */
+    private suspend fun seedRolesResource(): Outcome<Unit> {
+        val roles = readResource(path = ROLES_RESOURCE)?.let { decode<List<Role>>(value = it) } ?: run {
+            Telemetry.error(tag = TAG, message = "Unable to load the roles file")
+            return Outcome.Error
+        }
+
+        return seedRoles(roles = roles).also {
+            if (it is Outcome.Success) Telemetry.info(tag = TAG, message = "Roles seeded")
+        }
+    }
+
+    /**
      * Seeds the entities of the [SEED_RESOURCE] file.
      * Every time of the file is moved forward by the whole days between its [Seed.referenceTime] and now.
      *
@@ -381,6 +450,9 @@ class SeedGateway(
 
         /** Classpath location of the translations seeded into the database. */
         private const val TRANSLATIONS_RESOURCE = "static/translations.json"
+
+        /** Classpath location of the file with the roles inserted into the database when its role table is empty. */
+        private const val ROLES_RESOURCE = "static/roles.json"
 
         /** Classpath location of the entities seeded into the database in development mode. */
         private const val SEED_RESOURCE = "static/seed.json"
