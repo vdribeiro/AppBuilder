@@ -1,20 +1,19 @@
 package com.app.builder.ui.navigation.home
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
+import com.app.builder.ui.component.container.Home
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The Home Screen.
+ * The Home Screen, telling what the application is and listing its areas.
  *
  * @param sessionStore The session store shared by every screen.
  */
@@ -23,11 +22,10 @@ fun HomeScreen(
     sessionStore: Store<SessionState, Unit>,
 ) {
     Screen(
-        contentAlignment = Alignment.Center,
         topBar = { ActionBar(sessionStore = sessionStore) },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.HOME) },
     ) {
-        Text(text = "Home")
+        Home()
     }
 }
 

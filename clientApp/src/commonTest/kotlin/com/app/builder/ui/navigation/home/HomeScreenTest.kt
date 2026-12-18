@@ -21,7 +21,7 @@ class HomeScreenTest: TestCase() {
         ClientFlags.set { it.copy(http = true) }
     }
 
-    /** Verifies that a guest landing on the home screen is offered the login button, which opens the login screen. */
+    /** Verifies that a guest landing on the home screen sees what the application is and its areas, and is offered the login button, which opens the login screen. */
     @Test
     fun guestHome() = runUITest {
         val authenticationUseCases = dependency.get()
@@ -34,7 +34,8 @@ class HomeScreenTest: TestCase() {
         setUI { HomeScreen(sessionStore = sessionStore) }
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
-        onNodeWithText(text = "Home").assertIsDisplayed()
+        onNodeWithText(text = "home_title").assertIsDisplayed()
+        onNodeWithTag(testTag = "home_offline_first", useUnmergedTree = true).assertIsDisplayed()
 
         assertTrue(actual = router.backStack.isEmpty())
         onNodeWithTag(testTag = "action_login").assertIsDisplayed().performClick()
