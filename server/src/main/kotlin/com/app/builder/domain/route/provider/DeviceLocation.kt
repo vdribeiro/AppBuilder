@@ -19,25 +19,25 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.devicelocation.DeviceLocation
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
-import com.app.builder.domain.route.getAccess
+import com.app.builder.domain.permission.writeAction
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getReadScope
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
-import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
-import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
-import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
@@ -63,8 +63,7 @@ fun Route.deviceLocationRoutes(
             get {
                 if (!call.validateTime()) return@get
                 val userUuid = call.getUserUuid() ?: return@get
-                val access = call.getAccess(permissionService = permissionService) ?: return@get
-                if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
+                val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.DEVICE_LOCATION) ?: return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -75,7 +74,7 @@ fun Route.deviceLocationRoutes(
 
                 val deviceLocations = call.getOrRespond(
                     outcome = deviceLocationUseCases.getDeviceLocations(
-                        userUuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.DEVICE_LOCATION),
+                        userUuid = userUuid.takeIf { scope == PermissionScope.MINE },
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
@@ -101,8 +100,8 @@ fun Route.deviceLocationRoutes(
                     error = "Error getting device location"
                 ) ?: return@get
 
-                // A user with read permission can get any device location, while any other user can only get its own
-                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = deviceLocation.userUuid, permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.READ)) return@get
+                val mine = deviceLocation.userUuid == call.getUserUuid()
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.DEVICE_LOCATION, action = PermissionAction.READ, mine = mine)) return@get
 
                 call.respondSafely(status = HttpStatusCode.OK, message = deviceLocation)
                 Telemetry.info(tag = TAG, message = "Fetched device location $uuid")
@@ -114,21 +113,17 @@ fun Route.deviceLocationRoutes(
                 val userUuid = call.getUserUuid() ?: return@post
                 val deviceLocation = call.receive<DeviceLocation>() ?: return@post
 
-                val dbDeviceLocation = when (val outcome = deviceLocationUseCases.getDeviceLocation(uuid = deviceLocation.uuid)) {
-                    is Outcome.Success -> outcome.data
-                    Outcome.NotFound -> null
-                    is Outcome.Failure -> {
-                        call.getOrRespond(outcome = outcome, error = "Error getting device location ${deviceLocation.uuid}")
-                        return@post
-                    }
-                }
-                // A user with write permission can change any device location, while any other user can only create its own, or send it again unchanged
-                val created = deviceLocation.userUuid == userUuid && deviceLocation.deletedAt == null && (dbDeviceLocation == null || dbDeviceLocation.matches(other = deviceLocation))
-                val authorized = when {
-                    created -> call.validateActiveOrDraining(permissionService = permissionService)
-                    else -> call.validatePermission(permissionService = permissionService, permissionType = PermissionType.DEVICE_LOCATION, permission = Permission.WRITE)
-                }
-                if (!authorized) return@post
+                val stored = call.getStored(outcome = deviceLocationUseCases.getDeviceLocation(uuid = deviceLocation.uuid), error = "Error getting device location ${deviceLocation.uuid}") { return@post }
+                val action = writeAction(
+                    permissionType = PermissionType.DEVICE_LOCATION,
+                    stored = stored != null,
+                    unchanged = stored?.matches(other = deviceLocation) == true,
+                    storedDeleted = stored?.deletedAt != null,
+                    deleted = deviceLocation.deletedAt != null
+                )
+                // A device location is the user's own when it holds that user, both as stored and as received
+                val mine = deviceLocation.userUuid == userUuid && (stored == null || stored.userUuid == userUuid)
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.DEVICE_LOCATION, action = action, mine = mine)) return@post
 
                 if (!deviceLocation.latitude.isLatitude() || !deviceLocation.longitude.isLongitude()) {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid device location parameters")

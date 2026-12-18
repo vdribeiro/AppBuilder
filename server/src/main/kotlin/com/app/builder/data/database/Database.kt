@@ -23,6 +23,7 @@ import com.app.builder.data.database.table.NotificationPreferenceTable
 import com.app.builder.data.database.table.NotificationTable
 import com.app.builder.data.database.table.RegisteredCodeTable
 import com.app.builder.data.database.table.RegistryTable
+import com.app.builder.data.database.table.RoleTable
 import com.app.builder.data.database.table.TaskTable
 import com.app.builder.data.database.table.TicketTable
 import com.app.builder.data.database.table.TimePunchTable
@@ -40,6 +41,7 @@ private val tables = listOf(
     UserTable,
     UserAccountTable,
     UserSessionTable,
+    RoleTable,
     RegistryTable,
     DeviceTokenTable,
     DeviceLocationTable,

@@ -17,19 +17,26 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.equipment.Equipment
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.scope
+import com.app.builder.domain.permission.writeAction
+import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getReadScope
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.sameAs
 import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateEquipmentPermission
 import com.app.builder.domain.route.validateLastSync
-import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.equipment.EquipmentUseCases
@@ -56,7 +63,8 @@ fun Route.equipmentRoutes(
         route(path = URL.Equipments.path) {
             get {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT, permission = Permission.READ)) return@get
+                val userUuid = call.getUserUuid() ?: return@get
+                val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT) ?: return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -66,7 +74,7 @@ fun Route.equipmentRoutes(
                 val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize
 
                 val equipments = call.getOrRespond(
-                    outcome = equipmentUseCases.getEquipments(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
+                    outcome = equipmentUseCases.getEquipments(userUuid = userUuid.takeIf { scope == PermissionScope.MINE }, lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
                     error = "Error getting equipments"
                 ) ?: return@get
                 call.respondSafely(status = HttpStatusCode.OK, message = equipments)
@@ -75,12 +83,12 @@ fun Route.equipmentRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid equipment uuid")
                     return@get
                 }
+                if (!call.validateEquipmentPermission(permissionService = permissionService, equipmentUseCases = equipmentUseCases, equipmentUuid = uuid, action = PermissionAction.READ)) return@get
 
                 val equipment = call.getOrRespond(
                     outcome = equipmentUseCases.getEquipment(uuid = uuid),
@@ -95,10 +103,26 @@ fun Route.equipmentRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT, permission = Permission.WRITE)) return@post
+                val access = call.getAccess(permissionService = permissionService) ?: return@post
                 val equipment = call.receive<Equipment>() ?: return@post
+                val stored = call.getStored(outcome = equipmentUseCases.getEquipment(uuid = equipment.uuid), error = "Error getting equipment ${equipment.uuid}") { return@post }
+                val action = writeAction(
+                    permissionType = PermissionType.EQUIPMENT,
+                    stored = stored != null,
+                    unchanged = stored?.sameAs(other = equipment) == true,
+                    storedDeleted = stored?.deletedAt != null,
+                    deleted = equipment.deletedAt != null
+                )
+                if (!call.validateEquipmentPermission(permissionService = permissionService, equipmentUseCases = equipmentUseCases, equipmentUuid = equipment.uuid, action = action)) return@post
 
-                call.getOrRespond(outcome = equipmentUseCases.upsertEquipment(equipment = equipment), error = "Error upserting equipment") ?: return@post
+                call.getOrRespond(
+                    outcome = equipmentUseCases.upsertEquipment(
+                        equipment = equipment,
+                        // A new equipment is linked to the user that creates it when that user only reads its own equipments
+                        linkedUserUuid = userUuid.takeIf { stored == null && access.permissions.scope(permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ) == PermissionScope.MINE }
+                    ),
+                    error = "Error upserting equipment"
+                ) ?: return@post
 
                 call.respondSafely(status = HttpStatusCode.OK, message = equipment)
                 Telemetry.info(tag = TAG, message = "Upserted equipment ${equipment.uuid} for user $userUuid")

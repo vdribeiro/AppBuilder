@@ -8,10 +8,10 @@ import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.database.query.buildingsOf
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingEquipmentTable
 import com.app.builder.data.database.table.BuildingUserTable
-import com.app.builder.data.database.table.buildingsOf
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
