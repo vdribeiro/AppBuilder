@@ -3,30 +3,32 @@ package com.app.builder.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import com.app.builder.domain.account.Account
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
-import com.app.builder.domain.permission.grants
+import com.app.builder.domain.permission.shows
 import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.component.container.NoAccess
 import com.app.builder.ui.screen.Screen
 
-/** The permission type the account needs [Permission.READ] on to see the screen, or `null` when the screen needs none. */
+/** The permission type the account must be able to see to open the screen (checked with [shows]), or `null` when the screen needs none. */
 internal val Screen.permissionType: PermissionType?
     get() = when (this) {
         Screen.Translations -> PermissionType.TRANSLATION
         Screen.DesignComponents, Screen.DesignFeatures, Screen.DesignColors, Screen.DesignShapes, Screen.DesignTypography -> PermissionType.DESIGN
-        Screen.Push -> PermissionType.NOTIFICATION
+        Screen.Push -> PermissionType.PUSH
         Screen.Configs -> PermissionType.CONFIG
         Screen.NFC -> PermissionType.NFC
         Screen.TaskList, is Screen.TaskDetail -> PermissionType.TASK
         Screen.EquipmentList, is Screen.EquipmentDetail -> PermissionType.EQUIPMENT
         Screen.BuildingList, is Screen.BuildingDetail -> PermissionType.BUILDING
         Screen.MaterialList, is Screen.MaterialDetail -> PermissionType.MATERIAL
+        Screen.TimePunchList, is Screen.TimePunchDetail -> PermissionType.TIME_PUNCH
+        Screen.DeviceLocationList, is Screen.DeviceLocationDetail -> PermissionType.DEVICE_LOCATION
+        Screen.RegistryList, is Screen.RegistryDetail -> PermissionType.REGISTRY
         else -> null
     }
 
 /**
- * Shows the [content] of a screen, or, when the account lacks [Permission.READ] on the screen's [permissionType], a screen telling that it has no access, with a back button.
+ * Shows the [content] of a screen. When the account cannot see the screen's [permissionType], a no access screen with a back button is shown in its place.
  * The back button leaves every screen of that [permissionType] below this one too, and opens [authenticatedScreen] when no other screen remains.
  *
  * @param screen The screen to show, or `null` for a key that is no [Screen], which shows the [content].
@@ -36,7 +38,7 @@ internal val Screen.permissionType: PermissionType?
 @Composable
 internal fun PermissionGate(screen: Screen?, account: Account?, content: @Composable () -> Unit) {
     val permissionType = screen?.permissionType
-    if (account == null || permissionType == null || account.permissions.grants(permissionType = permissionType, permission = Permission.READ)) return content()
+    if (account == null || permissionType == null || account.permissions.shows(permissionType = permissionType)) return content()
 
     val router = LocalRouter.current
     val name = "permission_${permissionType.name.lowercase()}"

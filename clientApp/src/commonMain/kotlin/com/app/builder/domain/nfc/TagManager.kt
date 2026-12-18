@@ -205,6 +205,7 @@ class TagManager(
             EntityType.NOTIFICATION,
             EntityType.TRANSLATION,
             EntityType.ACCOUNT,
+            EntityType.ROLE,
             EntityType.BUILDING_EQUIPMENT,
             EntityType.BUILDING_MATERIAL,
             EntityType.BUILDING_USER,

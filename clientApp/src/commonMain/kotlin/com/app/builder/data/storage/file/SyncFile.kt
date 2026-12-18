@@ -41,18 +41,32 @@ class SyncFile: StorageFile<Map<String, String>>(path = "sync") {
         TASKS_LAST_SYNC_UTC,
         /** The delta sync watermark of buildings: the latest server receipt time received, less the sync overlap. */
         BUILDINGS_LAST_SYNC_UTC,
+        /** The delta sync watermark of the buildings of one user alone: the latest server receipt time received, less the sync overlap. */
+        OWN_BUILDINGS_LAST_SYNC_UTC,
         /** The delta sync watermark of equipments: the latest server receipt time received, less the sync overlap. */
         EQUIPMENTS_LAST_SYNC_UTC,
+        /** The delta sync watermark of the equipments of one user alone: the latest server receipt time received, less the sync overlap. */
+        OWN_EQUIPMENTS_LAST_SYNC_UTC,
         /** The delta sync watermark of building equipments: the latest server receipt time received, less the sync overlap. */
         BUILDING_EQUIPMENTS_LAST_SYNC_UTC,
+        /** The delta sync watermark of the building equipments of one user alone: the latest server receipt time received, less the sync overlap. */
+        OWN_BUILDING_EQUIPMENTS_LAST_SYNC_UTC,
         /** The delta sync watermark of materials: the latest server receipt time received, less the sync overlap. */
         MATERIALS_LAST_SYNC_UTC,
+        /** The delta sync watermark of roles: the latest server receipt time received, less the sync overlap. */
+        ROLES_LAST_SYNC_UTC,
         /** The delta sync watermark of building materials: the latest server receipt time received, less the sync overlap. */
         BUILDING_MATERIALS_LAST_SYNC_UTC,
+        /** The delta sync watermark of the building materials of one user alone: the latest server receipt time received, less the sync overlap. */
+        OWN_BUILDING_MATERIALS_LAST_SYNC_UTC,
         /** The delta sync watermark of building users: the latest server receipt time received, less the sync overlap. */
         BUILDING_USERS_LAST_SYNC_UTC,
+        /** The delta sync watermark of the building users of one user alone: the latest server receipt time received, less the sync overlap. */
+        OWN_BUILDING_USERS_LAST_SYNC_UTC,
         /** The delta sync watermark of equipment users: the latest server receipt time received, less the sync overlap. */
-        EQUIPMENT_USERS_LAST_SYNC_UTC
+        EQUIPMENT_USERS_LAST_SYNC_UTC,
+        /** The delta sync watermark of the equipment users of one user alone: the latest server receipt time received, less the sync overlap. */
+        OWN_EQUIPMENT_USERS_LAST_SYNC_UTC
     }
 
     override val serializer: KSerializer<Map<String, String>> =

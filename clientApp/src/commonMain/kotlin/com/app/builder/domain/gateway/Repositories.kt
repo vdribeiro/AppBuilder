@@ -14,6 +14,7 @@ import com.app.builder.domain.gateway.material.MaterialRepository
 import com.app.builder.domain.gateway.push.PushRepository
 import com.app.builder.domain.gateway.registeredcode.RegisteredCodeRepository
 import com.app.builder.domain.gateway.registry.RegistryRepository
+import com.app.builder.domain.gateway.role.RoleRepository
 import com.app.builder.domain.gateway.task.TaskRepository
 import com.app.builder.domain.gateway.timepunch.TimePunchRepository
 import com.app.builder.domain.gateway.translation.TranslationRepository
@@ -39,6 +40,8 @@ interface Repositories {
     val userRepository: UserRepository
     /**The repository for managing accounts. */
     val accountRepository: AccountRepository
+    /** The repository for managing roles. */
+    val roleRepository: RoleRepository
     /**The repository for managing tasks. */
     val taskRepository: TaskRepository
     /** The repository for managing time punches. */
