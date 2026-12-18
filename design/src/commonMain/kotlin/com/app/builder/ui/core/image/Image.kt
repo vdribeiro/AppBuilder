@@ -12,7 +12,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import appbuilder.design.generated.resources.Res
 import coil3.compose.AsyncImage
 import com.app.builder.core.platform.OS
 import com.app.builder.core.platform.platform
@@ -20,10 +19,10 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.ui.Preview
 
 /**
- * Resource with optional remote address, physical path and generated [DrawableResource] reference.
+ * Resource with optional remote address, address of its bundled file and generated [DrawableResource] reference.
  *
  * @property url Remote address of the image.
- * @property path The relative file path locating the asset directory.
+ * @property path The address of the bundled file of the image.
  * @property drawable The generated [DrawableResource] reference.
  */
 @Stable
@@ -36,8 +35,7 @@ data class Image(
 /**
  * A platform-aware image loader that switches drawing implementations based on runtime environment.
  * It first tries to load and draw a remote image from [Image.url] using [AsyncImage].
- * Otherwise, for local images, when executing on mobile platforms outside of layout preview inspection modes,
- * it routes through the URI-based overload to dynamically resolve resources using URI paths and streaming.
+ * Otherwise, for local images, when executing on mobile platforms, it loads the bundled file at [Image.path] using [AsyncImage].
  * Otherwise, it routes through [painterResource] to statically decode local bundled [DrawableResource] blocks.
  *
  * @param modifier The [Modifier] to apply to the resulting image container layout boundaries.
@@ -63,7 +61,7 @@ fun Image(
 
         image.path != null && (platform.os == OS.Android || platform.os == OS.Ios) -> AsyncImage(
             modifier = modifier,
-            model = Res.getUri(path = image.path),
+            model = image.path,
             contentDescription = contentDescription,
             contentScale = contentScale,
             onError = { Telemetry.error(tag = TAG, message = "Unable to draw image", throwable = it.result.throwable) },

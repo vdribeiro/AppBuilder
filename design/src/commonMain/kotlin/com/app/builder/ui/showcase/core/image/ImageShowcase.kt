@@ -43,12 +43,12 @@ private fun IconPreview() {
 private fun ImagePreview() {
     Image(
         modifier = Modifier.size(size = 120.dp),
-        image = Image(path = "drawable/sample_image.xml", drawable = Res.drawable.sample_image),
+        image = Image(path = Res.getUri(path = "drawable/sample_image.xml"), drawable = Res.drawable.sample_image),
         contentDescription = "Sample image",
     )
     Image(
         modifier = Modifier.size(size = 120.dp),
-        image = Image(path = "drawable/sample_image.xml", drawable = Res.drawable.sample_image),
+        image = Image(path = Res.getUri(path = "drawable/sample_image.xml"), drawable = Res.drawable.sample_image),
         contentDescription = "Sample image",
         contentScale = ContentScale.None
     )

@@ -3,9 +3,7 @@ package com.app.builder.ui
 import kotlin.test.Test
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import com.app.builder.Application
@@ -21,14 +19,14 @@ class AppTest: TestCase() {
         ClientFlags.set { it.copy(http = true) }
     }
 
-    /** Verifies that, before the application has initialized its dependencies, the app shows the splash screen with nothing loaded. */
+    /** Verifies that, before the application has initialized its dependencies, the app shows the splash screen's logo. */
     @Test
     fun appShowsTheSplashScreenWhileLoading() = runUITest {
         setUI {
             App()
         }
 
-        onNode(matcher = hasProgressBarRangeInfo(rangeInfo = ProgressBarRangeInfo(current = 0f, range = 0f..1f))).assertIsDisplayed()
+        onNodeWithTag(testTag = "splash_logo").assertIsDisplayed()
         onNodeWithTag(testTag = "action_bar").assertDoesNotExist()
     }
 
