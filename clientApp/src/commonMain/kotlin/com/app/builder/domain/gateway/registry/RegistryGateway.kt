@@ -4,6 +4,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -17,11 +18,14 @@ import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.account.flatMapPermissions
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.gateway.account.validatePermission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.syncCollection
 import database.AppDatabase
@@ -48,12 +52,16 @@ class RegistryGateway(
     private val registryDao = database.registryQueries
 
     /** Whether the account can read users. */
-    private val canReadUsers get() = account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ)
+    private val canReadUsers get() = account.hasPermission(permissionType = PermissionType.USER, action = PermissionAction.READ)
 
     /** Whether the account can read the registries of every user, rather than only its own. */
-    private val canReadRegistries get() = account.hasPermission(permissionType = PermissionType.REGISTRY, permission = Permission.READ)
+    private val canReadRegistries get() = account.hasPermission(permissionType = PermissionType.REGISTRY, action = PermissionAction.READ)
+
+    /** Whether the account can read its own registries. */
+    private val canReadOwnRegistries get() = account.hasPermission(permissionType = PermissionType.REGISTRY, action = PermissionAction.READ, scope = PermissionScope.MINE)
 
     override fun observeRegistries(): Flow<List<RegistryEntry>> = currentAccount.flatMapPermissions {
+        if (!canReadOwnRegistries) return@flatMapPermissions flowOf(value = emptyList())
         val query = when {
             canReadRegistries -> registryDao.getRegistries(canReadUsers = canReadUsers, currentUserUuid = account.userUuid, mapper = ::toRegistryEntry)
             else -> registryDao.getRegistriesOfUser(userUuid = account.userUuid, mapper = ::toRegistryEntry)
@@ -77,7 +85,9 @@ class RegistryGateway(
     }
 
     override fun observeRegistry(uuid: Uuid): Flow<RegistryEntry?> = currentAccount.flatMapPermissions {
-        registryDao.getRegistry(canReadUsers = canReadUsers, currentUserUuid = account.userUuid, requestUuid = uuid, mapper = ::toRegistryEntry)
+        if (!canReadOwnRegistries) return@flatMapPermissions flowOf(value = null)
+
+        return@flatMapPermissions registryDao.getRegistry(canReadUsers = canReadUsers, currentUserUuid = account.userUuid, requestUuid = uuid, mapper = ::toRegistryEntry)
             .asFlow { it }
             .map { entries -> entries.firstOrNull()?.takeIf { canReadRegistries || it.registry.userUuid == account.userUuid } }
             .flowOn(context = Dispatcher.IO)
@@ -97,6 +107,8 @@ class RegistryGateway(
     }
 
     override suspend fun executeSyncRegistries(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.REGISTRY, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
+
         httpClient.syncCollection<Registry>(
             tag = TAG,
             name = "registries",

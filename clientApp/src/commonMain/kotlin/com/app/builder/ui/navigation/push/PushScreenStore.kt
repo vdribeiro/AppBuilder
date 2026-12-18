@@ -4,8 +4,11 @@ import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.push.PushUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.ui.feature.push.PushPayloadType
 import com.app.builder.ui.feature.user.UserItem
@@ -18,11 +21,13 @@ import com.app.builder.ui.store.Store
  * @param state The initial [PushScreenState].
  * @property pushUseCases The use cases used to send push payloads.
  * @property userUseCases The use cases used to observe the list of users available as recipients.
+ * @property authenticationUseCases The use cases used to observe whether the current user can send to selected users and to all users.
  */
 class PushScreenStore(
     state: PushScreenState,
     private val pushUseCases: PushUseCases,
     private val userUseCases: UserUseCases,
+    private val authenticationUseCases: AuthenticationUseCases,
 ): Store<PushScreenState, PushScreenAction>(initialState = state) {
     init {
         setup()
@@ -32,7 +37,7 @@ class PushScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is PushScreenAction.SelectType -> updateState { it.copy(type = action.type, sent = null) }
-            is PushScreenAction.ToggleBroadcast -> updateState { it.copy(broadcast = action.value) }
+            is PushScreenAction.ToggleBroadcast -> if (state.sendable && state.broadcastable) updateState { it.copy(broadcast = action.value) }
             is PushScreenAction.ToggleUser -> toggleUser(state = state, action = action)
             is PushScreenAction.UpdateTitle -> updateState { it.copy(notificationTitle = action.value) }
             is PushScreenAction.UpdateDescription -> updateState { it.copy(notificationDescription = action.value) }
@@ -43,7 +48,8 @@ class PushScreenStore(
     }
 
     /**
-     * Observes the list of users and updates state with them mapped to [UserItem]s.
+     * Observes the list of users, mapped to [UserItem]s, and whether the current user can send a push to selected users and to all users.
+     * When only one of the two is granted, the broadcast switch is set to it.
      *
      * @return The [Job] representing this execution.
      */
@@ -53,6 +59,12 @@ class PushScreenStore(
         userUseCases.observeUsers().observe(id = "users") { users ->
             val persistentUsers = users.map { it.toUserItem() }.toPersistentList()
             updateState { it.copy(users = persistentUsers) }
+        }
+
+        authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
+            val sendable = account?.hasPermission(permissionType = PermissionType.PUSH, action = PermissionAction.SEND) ?: false
+            val broadcastable = account?.hasPermission(permissionType = PermissionType.PUSH, action = PermissionAction.BROADCAST) ?: false
+            updateState { it.copy(sendable = sendable, broadcastable = broadcastable, broadcast = if (sendable && broadcastable) it.broadcast else broadcastable) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -80,6 +92,8 @@ class PushScreenStore(
      */
     private fun send(state: PushScreenState): Job = launch(id = "send") {
         Telemetry.info(tag = TAG, message = "Send: type=${state.type}, broadcast=${state.broadcast}, selectedUsers=${state.selectedUsers.map { it.user.uuid }}, title=${state.notificationTitle}, description=${state.notificationDescription}")
+
+        if (if (state.broadcast) !state.broadcastable else !state.sendable) return@launch
 
         val payloads = state.toPushPayloads()
 

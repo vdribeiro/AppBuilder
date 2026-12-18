@@ -10,6 +10,8 @@ import com.app.builder.ui.feature.user.UserItem
  *
  * @property type Type of push payload to send.
  * @property broadcast Whether the push is sent to all users or only to [selectedUsers].
+ * @property sendable Whether the current user can send a push to selected users.
+ * @property broadcastable Whether the current user can send a push to all users.
  * @property users All users available to select as recipients.
  * @property selectedUsers Users currently selected as recipients, when not broadcasting.
  * @property notificationTitle Notification title.
@@ -21,6 +23,8 @@ import com.app.builder.ui.feature.user.UserItem
 data class PushScreenState(
     val type: PushPayloadType = PushPayloadType.NOTIFICATION,
     val broadcast: Boolean = false,
+    val sendable: Boolean = false,
+    val broadcastable: Boolean = false,
     val users: ImmutableList<UserItem> = persistentListOf(),
     val selectedUsers: ImmutableList<UserItem> = persistentListOf(),
     val notificationTitle: String = "",

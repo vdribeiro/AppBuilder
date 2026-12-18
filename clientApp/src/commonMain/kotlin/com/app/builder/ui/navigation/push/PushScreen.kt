@@ -49,6 +49,7 @@ fun PushScreen(
             onTypeSelected = { store.send(action = PushScreenAction.SelectType(type = it)) },
             broadcast = state.broadcast,
             onBroadcastChange = { store.send(action = PushScreenAction.ToggleBroadcast(value = it)) },
+            broadcastEnabled = state.sendable && state.broadcastable,
             title = state.notificationTitle,
             onTitleChange = { store.send(action = PushScreenAction.UpdateTitle(value = it)) },
             description = state.notificationDescription,

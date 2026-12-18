@@ -17,7 +17,7 @@ fun EntryProviderScope<NavKey>.pushProvider(useCases: UseCases) {
     entry<Screen.Push> {
         PushScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
-            store = viewModel { PushScreenStore(state = PushScreenState(), pushUseCases = useCases.pushUseCases, userUseCases = useCases.userUseCases) },
+            store = viewModel { PushScreenStore(state = PushScreenState(), pushUseCases = useCases.pushUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases) },
         )
     }
 }
