@@ -54,7 +54,7 @@ class AccountFormTest: TestCase() {
         assertEquals(expected = PermissionActionItem(id = "CREATE", name = "permission_action_create", mine = false, all = null), actual = deviceLocation["CREATE"])
         PermissionType.entries.forEach { permissionType ->
             val actions = items.single { it.id == permissionType.name }.actions.associateBy { it.id }
-            permissionType.actions.forEach { (action, scopes) ->
+            permissionType.actions.forEach { [action, scopes] ->
                 assertEquals(expected = PermissionScope.MINE in scopes, actual = actions.getValue(key = action.name).mine != null, message = "$permissionType $action")
                 assertEquals(expected = PermissionScope.ALL in scopes, actual = actions.getValue(key = action.name).all != null, message = "$permissionType $action")
             }

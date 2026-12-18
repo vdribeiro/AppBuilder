@@ -135,7 +135,7 @@ class NfcScreenStoreTest: TestCase() {
         store.send(action = NfcScreenAction.ChangeRegister(register = true))
         val record = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH)
 
-        listOf(NfcScreenAction.UseLocation to "device_location_unavailable", NfcScreenAction.LocationPermissionDenied to "device_location_permission_denied").forEach { (action, message) ->
+        listOf(NfcScreenAction.UseLocation to "device_location_unavailable", NfcScreenAction.LocationPermissionDenied to "device_location_permission_denied").forEach { [action, message] ->
             store.send(action = action)
             assertEquals(expected = message, actual = store.stateFlow.first { it.registrationMessage != null }.registrationMessage)
             store.send(action = NfcScreenAction.ClearRegistrationMessage)

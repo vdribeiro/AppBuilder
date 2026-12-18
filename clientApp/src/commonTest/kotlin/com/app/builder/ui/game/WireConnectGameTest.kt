@@ -167,7 +167,7 @@ class WireConnectGameTest: TestCase() {
      */
     private fun ComposeUiTest.connect(wires: List<Int>) {
         val turns = assertNotNull(actual = route(wires = wires, path = listOf(SOURCE), entry = 0))
-        val clicks = turns.flatMap { (cell, count) -> List(size = count) { cell } }
+        val clicks = turns.flatMap { [cell, count] -> List(size = count) { cell } }
         for (cell in clicks) {
             onNodeWithTag(testTag = "wire_connect_cell_$cell").performClick()
             mainClock.advanceTimeByFrame()
@@ -201,7 +201,7 @@ class WireConnectGameTest: TestCase() {
                 Offset(x = bounds.center.x, y = bounds.bottom - bounds.height * SIDE_INSET),
                 Offset(x = bounds.left + bounds.width * SIDE_INSET, y = bounds.center.y),
             )
-            sides.zip(other = points).filter { (_, point) -> pixels.at(offset = point).differsFrom(other = background) }.sumOf { it.first }
+            sides.zip(other = points).filter { [_, point] -> pixels.at(offset = point).differsFrom(other = background) }.sumOf { it.first }
         }.takeIf { wires -> wires.any { it != 0 } }
     }
 

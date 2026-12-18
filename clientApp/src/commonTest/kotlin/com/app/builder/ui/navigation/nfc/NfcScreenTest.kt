@@ -518,7 +518,7 @@ class NfcScreenTest: TestCase() {
         )
 
         openWriteTab(store = store)
-        pickers.forEach { (entityType, picker) ->
+        pickers.forEach { [entityType, picker] ->
             store.send(action = NfcScreenAction.ChangeEntityType(entityType = entityType))
             waitUntil { store.state.entityType == entityType }
             onNodeWithTag(testTag = "nfc_entity_pick").performClick()

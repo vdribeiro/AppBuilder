@@ -70,7 +70,7 @@ class NavigationTest: TestCase() {
         )
 
         val opened = mutableListOf<NavKey>()
-        screens.forEach { (text, screen) ->
+        screens.forEach { [text, screen] ->
             clickItem(text = text)
             opened.add(element = screen)
 
@@ -105,7 +105,7 @@ class NavigationTest: TestCase() {
         )
 
         val opened = mutableListOf<NavKey>()
-        screens.forEach { (text, screen) ->
+        screens.forEach { [text, screen] ->
             clickItem(text = text)
             opened.add(element = screen)
 

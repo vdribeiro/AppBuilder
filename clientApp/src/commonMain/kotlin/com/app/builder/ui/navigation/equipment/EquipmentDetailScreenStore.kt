@@ -75,7 +75,7 @@ class EquipmentDetailScreenStore(
             flow = authenticationUseCases.observeCurrentAccount(),
             flow2 = ClientFlags.flow,
             flow3 = equipmentUseCases.observeEquipmentMine(uuid = uuid)
-        ) { account, flags, mine -> Triple(first = account, second = flags, third = mine) }.observe(id = "current_account") { (account, flags, mine) ->
+        ) { account, flags, mine -> Triple(first = account, second = flags, third = mine) }.observe(id = "current_account") { [account, flags, mine] ->
             val scope = if (mine) PermissionScope.MINE else PermissionScope.ALL
             val writable = when {
                 new -> account?.hasPermission(permissionType = PermissionType.EQUIPMENT, action = PermissionAction.CREATE)

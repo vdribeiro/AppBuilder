@@ -451,7 +451,7 @@ class NavigationTest: TestCase() {
             "navigation_design_components" to Screen.DesignComponents,
             "navigation_design_features" to Screen.DesignFeatures,
             "navigation_app" to authenticatedScreen,
-        ).forEach { (text, screen) ->
+        ).forEach { [text, screen] ->
             onNodeWithText(text = text).performClick()
             waitForIdle()
             opened.add(element = screen)

@@ -59,7 +59,7 @@ class NavigationRouteTest: TestCase() {
             NavigationRoute.REGISTRY to PermissionType.REGISTRY,
         )
 
-        routes.forEach { (route, permissionType) ->
+        routes.forEach { [route, permissionType] ->
             val without = FakeData.account.copy(permissions = emptyMap())
             val mine = FakeData.account.copy(permissions = mapOf(permissionType to mapOf(PermissionAction.READ to PermissionScope.MINE)))
             val all = FakeData.account.copy(permissions = mapOf(permissionType to mapOf(PermissionAction.READ to PermissionScope.ALL)))
@@ -84,7 +84,7 @@ class NavigationRouteTest: TestCase() {
     /** Verifies that the building and equipment routes are opened with read granted on the account's own rows only. */
     @Test
     fun linkedRowsRoutesOpenWithReadOnOwnRows() = runUnitTest {
-        listOf(NavigationRoute.BUILDING to PermissionType.BUILDING, NavigationRoute.EQUIPMENT to PermissionType.EQUIPMENT).forEach { (route, permissionType) ->
+        listOf(NavigationRoute.BUILDING to PermissionType.BUILDING, NavigationRoute.EQUIPMENT to PermissionType.EQUIPMENT).forEach { [route, permissionType] ->
             val account = FakeData.account.copy(permissions = mapOf(permissionType to mapOf(PermissionAction.READ to PermissionScope.MINE)))
 
             assertTrue(actual = route.permits(account = account, flags = ClientFlags.value), message = route.name)
@@ -143,7 +143,7 @@ class NavigationRouteTest: TestCase() {
             NavigationRoute.NFC to PermissionType.NFC,
         )
 
-        routes.forEach { (route, permissionType) ->
+        routes.forEach { [route, permissionType] ->
             val without = FakeData.account.copy(permissions = emptyMap())
             val read = FakeData.account.copy(permissions = mapOf(permissionType to permissionType.readOnly))
             val full = FakeData.account.copy(permissions = mapOf(permissionType to permissionType.full))

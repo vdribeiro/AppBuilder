@@ -18,6 +18,7 @@ import database.Job
 import database.Material
 import database.RegisteredCode
 import database.Registry
+import database.Role
 import database.Session
 import database.Task
 import database.TimePunch
@@ -123,6 +124,11 @@ class DatabaseFactory(driver: SqlDriver) {
             equipmentUuidAdapter = UuidColumnAdapter,
         ),
         MaterialAdapter = Material.Adapter(
+            uuidAdapter = UuidColumnAdapter,
+            modifiedAtAdapter = InstantColumnAdapter,
+            deletedAtAdapter = InstantColumnAdapter,
+        ),
+        RoleAdapter = Role.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,

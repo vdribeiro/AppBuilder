@@ -185,7 +185,7 @@ class LoginScreenTest: TestCase() {
         val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
         store.send(action = LoginScreenAction.UpdatePassword(password = "password"))
 
-        listOf("disabled_user" to "login_account_disabled", "rate_limited_user" to "login_too_many_attempts", "failing_user" to "login_failed", "tag_only_user" to "login_method_not_allowed").forEach { (username, message) ->
+        listOf("disabled_user" to "login_account_disabled", "rate_limited_user" to "login_too_many_attempts", "failing_user" to "login_failed", "tag_only_user" to "login_method_not_allowed").forEach { [username, message] ->
             store.send(action = LoginScreenAction.UpdateUsername(username = username))
             store.send(action = LoginScreenAction.Submit)
 
@@ -282,7 +282,7 @@ class LoginScreenTest: TestCase() {
         val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
         val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
 
-        listOf("unknown_secret" to "login_tag_rejected", LOCKED_TAG_SECRET to "login_tag_locked").forEach { (secret, message) ->
+        listOf("unknown_secret" to "login_tag_rejected", LOCKED_TAG_SECRET to "login_tag_locked").forEach { [secret, message] ->
             store.send(action = LoginScreenAction.LoginWithTag(tagLogin = TagLogin(userUuid = FakeData.adminUser.uuid, secret = secret)))
             store.stateFlow.first { !it.loading && it.message == message && it.tag == null }
         }

@@ -176,7 +176,7 @@ class ActionBarTest: TestCase() {
             "action_save" to "action_bar_save",
             "action_cancel" to "action_bar_cancel",
             "action_delete" to "action_bar_delete",
-        ).forEach { (tag, label) -> onNodeWithTag(testTag = tag).assertContentDescriptionEquals(label) }
+        ).forEach { [tag, label] -> onNodeWithTag(testTag = tag).assertContentDescriptionEquals(label) }
         onNodeWithTag(testTag = "status_not_synced", useUnmergedTree = true).assertContentDescriptionEquals("status_not_synced")
     }
 

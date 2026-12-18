@@ -146,7 +146,7 @@ class TagManagerTest: TestCase() {
             registeredCode to 1,
             registeredCode.copy(identifier = "tag", latitude = location.latitude + 1.0, longitude = location.longitude) to 2,
             registeredCode.copy(identifier = "tag", latitude = location.latitude, longitude = location.longitude) to 2,
-        ).forEach { (registered, count) ->
+        ).forEach { [registered, count] ->
             registered?.let { useCases.registeredCodeUseCases.registerCode(registeredCode = it.copy(uuid = uuid())) }
             DeepLink.reset()
             sendTag(record = record)
@@ -170,7 +170,7 @@ class TagManagerTest: TestCase() {
             registeredCode to TimePunch.Warning.UNREGISTERED,
             registeredCode.copy(uuid = uuid(), identifier = "tag", latitude = 38.7223, longitude = -9.1393) to TimePunch.Warning.OUT_OF_PLACE,
             registeredCode.copy(uuid = uuid(), identifier = "tag") to null,
-        ).fold(initial = emptySet<Uuid>()) { known, (registered, warning) ->
+        ).fold(initial = emptySet<Uuid>()) { known, [registered, warning] ->
             useCases.registeredCodeUseCases.registerCode(registeredCode = registered)
             sendTag(record = record)
             val timePunches = useCases.timePunchUseCases.observeTimePunches().first { it.size == known.size + 1 }

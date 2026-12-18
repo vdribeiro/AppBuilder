@@ -18,6 +18,7 @@ import database.Job
 import database.Material
 import database.RegisteredCode
 import database.Registry
+import database.Role
 import database.Session
 import database.Task
 import database.TimePunch
@@ -31,6 +32,7 @@ typealias TranslationSchema = Translation
 typealias SessionSchema = Session
 typealias AccountSchema = Account
 typealias UserSchema = User
+typealias RoleSchema = Role
 typealias DeviceLocationSchema = DeviceLocation
 typealias RegisteredCodeSchema = RegisteredCode
 typealias TaskSchema = Task

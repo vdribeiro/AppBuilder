@@ -68,7 +68,7 @@ class PermissionTest: TestCase() {
     fun fullPermissionsHoldEveryAction() = runUnitTest {
         PermissionType.entries.forEach { permissionType ->
             assertEquals(expected = permissionType.actions.keys, actual = fullPermissions[permissionType]?.keys)
-            permissionType.actions.forEach { (action, scopes) ->
+            permissionType.actions.forEach { [action, scopes] ->
                 assertEquals(expected = scopes.max(), actual = fullPermissions.scope(permissionType = permissionType, action = action))
             }
         }
