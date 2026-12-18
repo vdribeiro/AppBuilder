@@ -443,6 +443,7 @@ object Application {
         if (previous == null) {
             repositories.userRepository.syncUsers()
             repositories.accountRepository.syncAccounts()
+            repositories.roleRepository.syncRoles()
         }
         if (flags.notifications && previous?.notifications != true) repositories.pushRepository.syncNotificationPreferences()
         if (flags.registries && previous?.registries != true) repositories.registryRepository.syncRegistries()
