@@ -25,6 +25,9 @@ import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.authentication.toUserSchema
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -186,10 +189,11 @@ class UserRepositoryTest: TestCase() {
         assertTrue(actual = userRepository.executeSyncUser(job = job) is JobResult.Error)
     }
 
-    /** Verifies that a user without any permission can upsert itself, but not another user. */
+    /** Verifies that a user granted to edit its own user can upsert itself, but not another user. */
     @Test
-    fun upsertUserWithoutPermission() = runUnitTest {
-        val userDependency = dependency.get().getUserDependency(account = unauthorizedAccount)
+    fun upsertOwnUser() = runUnitTest {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.USER to mapOf(PermissionAction.EDIT to PermissionScope.MINE)))
+        val userDependency = dependency.get().getUserDependency(account = account)
         val userUseCases = userDependency.useCases.userUseCases
         val userRepository = userDependency.repositories.userRepository
 
@@ -202,6 +206,42 @@ class UserRepositoryTest: TestCase() {
         val job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.POST)
         assertTrue(actual = userRepository.executeUpsertUser(job = job.copy(payload = encode(value = FakeData.adminUser))) is JobResult.Error)
         assertTrue(actual = userRepository.executeUpsertUser(job = job.copy(payload = encode(value = FakeData.user))) is JobResult.Success)
+        assertTrue(actual = userRepository.executeUpsertUser(job = job.copy(payload = encode(value = FakeData.user.copy(deletedAt = now())))) is JobResult.Error)
+    }
+
+    /** Verifies that a user without any permission can upsert neither itself nor another user. */
+    @Test
+    fun upsertUserWithoutPermission() = runUnitTest {
+        val userDependency = dependency.get().getUserDependency(account = unauthorizedAccount)
+        val userUseCases = userDependency.useCases.userUseCases
+        val userRepository = userDependency.repositories.userRepository
+
+        userUseCases.upsertUser(user = FakeData.adminUser)
+        userUseCases.upsertUser(user = FakeData.user)
+        assertTrue(actual = queuedJobs().isEmpty())
+
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.POST)
+        assertTrue(actual = userRepository.executeUpsertUser(job = job.copy(payload = encode(value = FakeData.adminUser))) is JobResult.Error)
+        assertTrue(actual = userRepository.executeUpsertUser(job = job.copy(payload = encode(value = FakeData.user))) is JobResult.Error)
+    }
+
+    /** Verifies that creating another user needs the create action, changing one the edit action on every row, and deleting one the delete action. */
+    @Test
+    fun upsertOtherUserNeedsItsAction() = runUnitTest {
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.USER, type = Job.Type.POST)
+        val other = encode(value = FakeData.adminUser)
+        val deleted = encode(value = FakeData.adminUser.copy(deletedAt = now()))
+        suspend fun repository(action: PermissionAction) = dependency.get()
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.USER to mapOf(action to PermissionScope.ALL))))
+            .repositories
+            .userRepository
+
+        assertTrue(actual = repository(action = PermissionAction.CREATE).executeUpsertUser(job = job.copy(payload = other)) is JobResult.Success)
+        assertTrue(actual = repository(action = PermissionAction.CREATE).executeUpsertUser(job = job.copy(payload = deleted)) is JobResult.Error)
+        assertTrue(actual = repository(action = PermissionAction.EDIT).executeUpsertUser(job = job.copy(payload = other)) is JobResult.Success)
+        assertTrue(actual = repository(action = PermissionAction.READ).executeUpsertUser(job = job.copy(payload = other)) is JobResult.Error)
+        assertTrue(actual = repository(action = PermissionAction.DELETE).executeUpsertUser(job = job.copy(payload = deleted)) is JobResult.Success)
+        assertTrue(actual = repository(action = PermissionAction.DELETE).executeUpsertUser(job = job.copy(payload = other)) is JobResult.Error)
     }
 
     /** Verifies that a users sync keeps a local user that is newer than the remote one, and replaces one that is older. */

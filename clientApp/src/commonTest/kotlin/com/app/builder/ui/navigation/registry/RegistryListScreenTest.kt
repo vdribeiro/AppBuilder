@@ -20,6 +20,10 @@ import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.registry.toRegistrySchema
 import com.app.builder.domain.registry.Registry
+import com.app.builder.domain.account.Account
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.count
@@ -42,11 +46,17 @@ class RegistryListScreenTest: TestCase() {
      *
      * @param credentials The credentials to log in with.
      * @param registries The registries to store.
+     * @param account The account of the user logged in.
      * @return The use cases of the user logged in.
      */
-    private suspend fun loggedInUseCases(credentials: UserCredentials = FakeData.adminCredentials, registries: List<Registry>): UseCases {
+    private suspend fun loggedInUseCases(
+        credentials: UserCredentials = FakeData.adminCredentials,
+        registries: List<Registry>,
+        account: Account = if (credentials == FakeData.adminCredentials) FakeData.adminAccount else FakeData.account
+    ): UseCases {
+        mockServer.logins = mockServer.logins + (credentials to (if (credentials == FakeData.adminCredentials) FakeData.adminAuthentication else FakeData.authentication).copy(account = account))
         val useCases = dependency.get()
-            .getUserDependency(account = if (credentials == FakeData.adminCredentials) FakeData.adminAccount else FakeData.account)
+            .getUserDependency(account = account)
             .useCases
         useCases.authenticationUseCases.login(credentials = credentials)
         registries.forEach { dependency.get().database.registryQueries.upsertRegistry(Registry = it.toRegistrySchema()) }
@@ -139,12 +149,13 @@ class RegistryListScreenTest: TestCase() {
         waitUntil { selectedUuids().isEmpty() }
     }
 
-    /** Verifies that a user without the registry permission lists its own registries alone. */
+    /** Verifies that a user granted to read its own registries lists its own registries alone. */
     @Test
-    fun ownRegistriesWithoutPermission() = runUITest {
-        // FakeData.account has no registry permission, and FakeData.registry belongs to the admin user.
+    fun ownRegistries() = runUITest {
+        // FakeData.registry belongs to the admin user.
         val ownRegistry = FakeData.registry.copy(requestUuid = uuid(), userUuid = FakeData.user.uuid)
-        val useCases = loggedInUseCases(credentials = FakeData.credentials, registries = listOf(FakeData.registry, ownRegistry))
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.REGISTRY to mapOf(PermissionAction.READ to PermissionScope.MINE)))
+        val useCases = loggedInUseCases(credentials = FakeData.credentials, registries = listOf(FakeData.registry, ownRegistry), account = account)
         val [store, _, _] = setRegistryListScreen(useCases = useCases)
 
         waitUntil { store.state.registries.size == 1 }

@@ -22,8 +22,10 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
@@ -35,6 +37,9 @@ class TimePunchTest: TestCase() {
 
     /** A time punch of the admin user. */
     private val adminTimePunch = TimePunch(userUuid = FakeData.adminUser.uuid)
+
+    /** The permissions of a user that reads and creates its own time punches only. */
+    private val ownPermissions: Permissions = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.MINE))
 
     override suspend fun beforeTest() {
         super.beforeTest()
@@ -122,53 +127,89 @@ class TimePunchTest: TestCase() {
         assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<TimePunch>>().unstamped())
     }
 
-    /** Verifies that a user without any time punch permission creates its own time punch and reads it back, alone, from the list and by UUID. */
+    /** Verifies that a user granted the time punch permissions on its own rows only lists and gets its own time punches, and that a user granted none is refused every time punch route. */
     @Test
-    fun userWithoutPermissionReachesItsOwnTimePunches() = runServerTest {
+    fun userReadingItsOwnTimePunchesReachesOnlyThose() = runServerTest {
         installRouting()
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
         adminClient.post(request = HttpRequest(url = URL.TimePunches), body = adminTimePunch)
 
-        // FakeData.account has no time punch permission.
-        val userClient = createClient(token = bearerToken.accessToken)
-        val response = userClient.post(request = HttpRequest(url = URL.TimePunches), body = FakeData.timePunch)
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_time_punch_user", permissions = ownPermissions))
+        val ownClient = createClient(token = ownAuth.bearer.accessToken)
+        val ownTimePunch = TimePunch(userUuid = ownAuth.user.uuid)
+        val response = ownClient.post(request = HttpRequest(url = URL.TimePunches), body = ownTimePunch)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.timePunch, actual = response.body<TimePunch>().unstamped())
+        assertEquals(expected = ownTimePunch, actual = response.body<TimePunch>().unstamped())
 
-        assertEquals(expected = listOf(FakeData.timePunch), actual = userClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>().unstamped())
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.ktorGet(urlString = "${URL.TimePunches.path}/${FakeData.timePunch.uuid}").status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.TimePunches.path}/${adminTimePunch.uuid}").status)
+        assertEquals(expected = listOf(ownTimePunch), actual = ownClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>().unstamped())
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.ktorGet(urlString = "${URL.TimePunches.path}/${ownTimePunch.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.ktorGet(urlString = "${URL.TimePunches.path}/${adminTimePunch.uuid}").status)
 
         assertEquals(expected = 2, actual = adminClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>().size)
+
+        // FakeData.account has no time punch permission.
+        val userClient = createClient(token = bearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(request = HttpRequest(url = URL.TimePunches)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.TimePunches.path}/${ownTimePunch.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.TimePunches), body = FakeData.timePunch).status)
     }
 
-    /** Verifies that a user without time punch write permission can send its own time punch again unchanged, but can't change it, delete it, add or remove its warning, or create one for another user. */
+    /** Verifies that a user granted only the creation of its own time punches can create one and send it again unchanged, but can't change it, delete it, add or remove its warning, or create one for another user. */
     @Test
-    fun userWithoutPermissionOnlyCreatesItsOwnTimePunch() = runServerTest {
+    fun userCreatingItsOwnTimePunchesOnlyCreatesThose() = runServerTest {
         installRouting()
 
-        val userClient = createClient(token = bearerToken.accessToken)
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_time_punch_user", permissions = ownPermissions))
+        val ownClient = createClient(token = ownAuth.bearer.accessToken)
+        val ownTimePunch = TimePunch(userUuid = ownAuth.user.uuid)
         val request = HttpRequest(url = URL.TimePunches)
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = FakeData.timePunch).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = FakeData.timePunch).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = ownTimePunch).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = ownTimePunch).status)
 
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.timePunch.copy(time = now() - 1.hours)).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.timePunch.copy(deletedAt = now())).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.timePunch.copy(warning = TimePunch.Warning.UNREGISTERED)).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = TimePunch(userUuid = uuid(), deletedAt = now())).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = adminTimePunch).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = ownTimePunch.copy(time = now() - 1.hours)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = ownTimePunch.copy(deletedAt = now())).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = ownTimePunch.copy(warning = TimePunch.Warning.UNREGISTERED)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = TimePunch(userUuid = uuid(), deletedAt = now())).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = adminTimePunch).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        assertEquals(expected = FakeData.timePunch, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${FakeData.timePunch.uuid}").body<TimePunch>().unstamped())
+        assertEquals(expected = ownTimePunch, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${ownTimePunch.uuid}").body<TimePunch>().unstamped())
 
-        val warned = TimePunch(userUuid = FakeData.timePunch.userUuid, source = TimePunch.Source.NFC, warning = TimePunch.Warning.OUT_OF_PLACE)
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = warned).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = warned.copy(warning = null)).status)
+        val warned = TimePunch(userUuid = ownAuth.user.uuid, source = TimePunch.Source.NFC, warning = TimePunch.Warning.OUT_OF_PLACE)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = warned).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = warned.copy(warning = null)).status)
         assertEquals(expected = warned, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${warned.uuid}").body<TimePunch>().unstamped())
     }
 
-    /** Verifies that a user with time punch read permission reads the time punches of every user, but still only creates its own. */
+    /** Verifies that a user granted every time punch action on its own rows changes and deletes its own time punches, but can't change, delete or take over the time punch of another user, nor hand its own to one. */
+    @Test
+    fun userWritingItsOwnTimePunchesOnlyWritesThose() = runServerTest {
+        installRouting()
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val request = HttpRequest(url = URL.TimePunches)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = adminTimePunch).status)
+
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(
+            username = "own_time_punch_writer",
+            permissions = mapOf(PermissionType.TIME_PUNCH to PermissionType.TIME_PUNCH.actions.keys.associateWith { PermissionScope.MINE })
+        ))
+        val ownClient = createClient(token = ownAuth.bearer.accessToken)
+        val ownTimePunch = TimePunch(userUuid = ownAuth.user.uuid)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = ownTimePunch).status)
+        val edited = ownTimePunch.copy(time = now() - 1.hours, modifiedAt = now() + 1.seconds)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = edited).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = edited.copy(userUuid = FakeData.adminUser.uuid)).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = edited.copy(deletedAt = now())).status)
+
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = adminTimePunch.copy(time = now() - 1.hours)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = adminTimePunch.copy(deletedAt = now())).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = adminTimePunch.copy(userUuid = ownAuth.user.uuid)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = TimePunch(userUuid = FakeData.adminUser.uuid)).status)
+    }
+
+    /** Verifies that a user granted only the reading of every time punch reads the time punches of every user, but creates none. */
     @Test
     fun userWithReadPermissionReadsEveryTimePunch() = runServerTest {
         installRouting()
@@ -176,31 +217,32 @@ class TimePunchTest: TestCase() {
         val adminClient = createClient(token = adminBearerToken.accessToken)
         adminClient.post(request = HttpRequest(url = URL.TimePunches), body = adminTimePunch)
 
-        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "time_punch_reader", permissions = mapOf(PermissionType.TIME_PUNCH to Permission.READ)))
+        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "time_punch_reader", permissions = mapOf(PermissionType.TIME_PUNCH to PermissionType.TIME_PUNCH.readOnly)))
         val readerClient = createClient(token = readerAuth.bearer.accessToken)
 
         assertEquals(expected = listOf(adminTimePunch), actual = readerClient.get(request = HttpRequest(url = URL.TimePunches)).body<List<TimePunch>>().unstamped())
         assertEquals(expected = adminTimePunch, actual = readerClient.ktorGet(urlString = "${URL.TimePunches.path}/${adminTimePunch.uuid}").body<TimePunch>().unstamped())
         assertEquals(expected = HttpStatusCode.Forbidden, actual = readerClient.post(request = HttpRequest(url = URL.TimePunches), body = adminTimePunch.copy(deletedAt = now())).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = readerClient.post(request = HttpRequest(url = URL.TimePunches), body = TimePunch(userUuid = readerAuth.user.uuid)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = readerClient.post(request = HttpRequest(url = URL.TimePunches), body = TimePunch(userUuid = readerAuth.user.uuid)).status)
     }
 
-    /** Verifies that a user with time punch write permission changes, deletes and creates the time punches of another user. */
+    /** Verifies that a user granted every time punch action on every row changes, deletes and creates the time punches of another user. */
     @Test
     fun userWithWritePermissionWritesEveryTimePunch() = runServerTest {
         installRouting()
 
-        val userClient = createClient(token = bearerToken.accessToken)
-        userClient.post(request = HttpRequest(url = URL.TimePunches), body = FakeData.timePunch)
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_time_punch_user", permissions = ownPermissions))
+        val timePunch = TimePunch(userUuid = ownAuth.user.uuid)
+        val request = HttpRequest(url = URL.TimePunches)
+        assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = ownAuth.bearer.accessToken).post(request = request, body = timePunch).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        val request = HttpRequest(url = URL.TimePunches)
-        val editedTimePunch = FakeData.timePunch.copy(time = now() - 1.hours, modifiedAt = now() + 1.seconds)
+        val editedTimePunch = timePunch.copy(time = now() - 1.hours, modifiedAt = now() + 1.seconds)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = editedTimePunch).status)
-        assertEquals(expected = editedTimePunch, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${FakeData.timePunch.uuid}").body<TimePunch>().unstamped())
+        assertEquals(expected = editedTimePunch, actual = adminClient.ktorGet(urlString = "${URL.TimePunches.path}/${timePunch.uuid}").body<TimePunch>().unstamped())
 
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = editedTimePunch.copy(deletedAt = now())).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = TimePunch(userUuid = FakeData.user.uuid)).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = TimePunch(userUuid = ownAuth.user.uuid)).status)
     }
 
     /** Verifies that a database failure while listing time punches answers 500 rather than an empty list, so a client never takes it as having nothing new to sync. */
@@ -223,19 +265,20 @@ class TimePunchTest: TestCase() {
         assertEquals(expected = HttpStatusCode.Gone, actual = client.get(request = HttpRequest(url = URL.TimePunches, queryMap = mapOf(Query.LastSyncUtc to expired.toString()))).status)
     }
 
-    /** Verifies that upserting a time punch of the own user saves a silent notification for its owner, carrying the device that made the change, and for the users that can read it, but for no other user. */
+    /** Verifies that upserting a time punch of the own user saves a silent notification for its owner, carrying the device that made the change, and for the users that read every time punch, but for no other user. */
     @Test
     fun upsertTimePunchSavesANotification() = runServerTest {
         ServerFlags.set { it.copy(pushSocket = true) }
         installRouting()
         val deviceUuid = uuid()
         val notificationsUseCases = dependency.get().useCases.notificationsUseCases
-        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_time_punch_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
+        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_time_punch_user", permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly)))
 
-        val userClient = createClient(token = bearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = HttpRequest(url = URL.TimePunches, headerMap = mapOf(Header.DeviceUuid to deviceUuid.toString())), body = FakeData.timePunch).status)
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_time_punch_user", permissions = ownPermissions))
+        val ownClient = createClient(token = ownAuth.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = HttpRequest(url = URL.TimePunches, headerMap = mapOf(Header.DeviceUuid to deviceUuid.toString())), body = TimePunch(userUuid = ownAuth.user.uuid)).status)
 
-        val owner = notificationsUseCases.getEntityNotifications(userUuid = FakeData.user.uuid, entityType = EntityType.TIME_PUNCH).single()
+        val owner = notificationsUseCases.getEntityNotifications(userUuid = ownAuth.user.uuid, entityType = EntityType.TIME_PUNCH).single()
         assertTrue(actual = owner.silent)
         assertEquals(expected = deviceUuid, actual = owner.authorDeviceUuid)
         val reader = notificationsUseCases.getEntityNotifications(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TIME_PUNCH).single()

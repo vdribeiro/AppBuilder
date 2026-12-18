@@ -106,7 +106,7 @@ class PushTest: TestCase() {
         )
     }
 
-    /** Verifies that sending a push notification requires notification write permission and succeeds for an authorized user. */
+    /** Verifies that sending a push notification requires the push send permission and succeeds for an authorized user. */
     @Test
     fun sendPushNotification() = runServerTest {
         installRouting()
@@ -114,7 +114,7 @@ class PushTest: TestCase() {
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Push), body = FakeData.notification as PushPayload).status)
 
-        // FakeData.user has no permission at all for the notification entity type.
+        // FakeData.account is granted nothing on PUSH.
         val userClient = createClient(token = bearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.Push), body = FakeData.notification as PushPayload).status)
 

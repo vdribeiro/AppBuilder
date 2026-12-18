@@ -20,10 +20,11 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -90,11 +91,11 @@ class EquipmentUserRepositoryTest: TestCase() {
         assertTrue(actual = jobResult is JobResult.Error)
     }
 
-    /** Verifies that an account without equipment user permission is refused every equipment user job. */
+    /** Verifies that an account without read permission on equipments is refused every equipment user job, whatever it is granted on the linked entities. */
     @Test
     fun unauthorizedJobsAreRefused() = runUnitTest {
         val equipmentUserRepository = dependency.get()
-            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.USER to Permission.WRITE)))
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.USER to PermissionType.USER.full)))
             .repositories
             .equipmentUserRepository
 
@@ -140,5 +141,23 @@ class EquipmentUserRepositoryTest: TestCase() {
         val jobs = dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList()
             .filter { it.entityType == EntityType.EQUIPMENT_USER && it.type == Job.Type.GET }
         assertEquals(expected = setOf(null, FakeData.equipmentUser.uuid), actual = jobs.map { it.entityUuid }.toSet())
+    }
+
+    /** Verifies that an account that reads equipments without the LINK_USER action runs the equipment user sync jobs and is refused the upsert job, which an account granted the action runs. */
+    @Test
+    fun upsertJobNeedsTheLinkAction() = runUnitTest {
+        val post = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT_USER, type = Job.Type.POST, payload = encode(value = FakeData.equipmentUser))
+        val reader = dependency.get()
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.MINE))))
+            .repositories
+            .equipmentUserRepository
+        assertTrue(actual = reader.executeSyncEquipmentUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT_USER, type = Job.Type.GET)) is JobResult.Success)
+        assertTrue(actual = reader.executeUpsertEquipmentUser(job = post) is JobResult.Error)
+
+        val linker = dependency.get()
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.LINK_USER to PermissionScope.ALL))))
+            .repositories
+            .equipmentUserRepository
+        assertTrue(actual = linker.executeUpsertEquipmentUser(job = post) is JobResult.Success)
     }
 }

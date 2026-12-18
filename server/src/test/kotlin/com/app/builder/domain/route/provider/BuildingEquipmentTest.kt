@@ -20,7 +20,9 @@ import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.buildingequipment.BuildingEquipment
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.buildinguser.BuildingUser
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
@@ -55,16 +57,19 @@ class BuildingEquipmentTest: TestCase() {
         assertEquals(expected = FakeData.buildingEquipment, actual = authenticatedClient.ktorGet(urlString = "${URL.BuildingEquipments.path}/${FakeData.buildingEquipment.uuid}").body<BuildingEquipment>().unstamped())
     }
 
-    /** Verifies that reading building equipments requires the building equipment read permission and writing them its write permission, whatever the building and equipment permissions are. */
+    /** Verifies that reading building equipments requires the building read permission, and writing them the building link permission together with the equipment read permission. */
     @Test
     fun permissions() = runServerTest {
         installRouting()
         val request = HttpRequest(url = URL.BuildingEquipments)
+        val equipmentReader = PermissionType.EQUIPMENT to PermissionType.EQUIPMENT.readOnly
 
         val cases = listOf(
-            "buildings_and_equipments" to mapOf(PermissionType.BUILDING to Permission.WRITE, PermissionType.EQUIPMENT to Permission.WRITE) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
-            "link_reader" to mapOf(PermissionType.BUILDING_EQUIPMENT to Permission.READ) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
-            "link_writer" to mapOf(PermissionType.BUILDING_EQUIPMENT to Permission.WRITE) to (HttpStatusCode.OK to HttpStatusCode.OK)
+            "equipments" to mapOf(PermissionType.EQUIPMENT to PermissionType.EQUIPMENT.full) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
+            "building_reader" to mapOf(PermissionType.BUILDING to PermissionType.BUILDING.readOnly, equipmentReader) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "building_user_linker" to mapOf(PermissionType.BUILDING to PermissionType.BUILDING.full - PermissionAction.LINK, equipmentReader) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "building_linker" to mapOf(PermissionType.BUILDING to PermissionType.BUILDING.full) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "building_linker_and_equipment_reader" to mapOf(PermissionType.BUILDING to mapOf(PermissionAction.LINK to PermissionScope.ALL), equipmentReader) to (HttpStatusCode.Forbidden to HttpStatusCode.OK)
         )
         cases.forEach { [user, expected] ->
             val [username, permissions] = user
@@ -73,6 +78,34 @@ class BuildingEquipmentTest: TestCase() {
             val actual = client.get(request = request).status to client.post(request = request, body = FakeData.buildingEquipment).status
             assertEquals(expected = expected, actual = actual, message = username)
         }
+    }
+
+    /** Verifies that a user granted the building read and link permissions on its own buildings only lists, gets and writes the building equipments of the buildings it is linked to, and is refused the ones of any other building. */
+    @Test
+    fun buildingEquipmentsOfOwnBuildings() = runServerTest {
+        ServerFlags.set { it.copy(buildingUsers = true) }
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val permissions = mapOf(
+            PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.LINK to PermissionScope.MINE),
+            PermissionType.EQUIPMENT to PermissionType.EQUIPMENT.readOnly
+        )
+        val auth = seedUser(registrationForm = FakeData.registrationForm(username = "own_building_linker", permissions = permissions))
+        val client = createClient(token = auth.bearer.accessToken)
+        val request = HttpRequest(url = URL.BuildingEquipments)
+        assertEquals(
+            expected = HttpStatusCode.OK,
+            actual = adminClient.post(request = HttpRequest(url = URL.BuildingUsers), body = BuildingUser(buildingUuid = FakeData.building.uuid, userUuid = auth.user.uuid)).status
+        )
+        val otherBuildingLink = FakeData.buildingEquipment.copy(buildingUuid = uuid())
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = otherBuildingLink).status)
+
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = FakeData.buildingEquipment).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = request, body = otherBuildingLink.copy(deletedAt = now())).status)
+
+        assertEquals(expected = listOf(element = FakeData.buildingEquipment), actual = client.get(request = request).body<List<BuildingEquipment>>().unstamped())
+        assertEquals(expected = HttpStatusCode.OK, actual = client.ktorGet(urlString = "${URL.BuildingEquipments.path}/${FakeData.buildingEquipment.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.BuildingEquipments.path}/${otherBuildingLink.uuid}").status)
     }
 
     /** Verifies that a database failure while listing building equipments answers 500. */

@@ -94,7 +94,7 @@ class FileTest: TestCase() {
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.ktorPost(urlString = "${URL.Files.path}/$uuid") { setBody(body = "content") }.status)
     }
 
-    /** Verifies that downloading needs the file read permission and uploading the file write permission. */
+    /** Verifies that downloading needs the file read permission and uploading the file create permission. */
     @Test
     fun permissions() = runServerTest {
         installRouting()

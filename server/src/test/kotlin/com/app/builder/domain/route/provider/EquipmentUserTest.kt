@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ServerConfigs
@@ -19,8 +20,10 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
@@ -55,16 +58,18 @@ class EquipmentUserTest: TestCase() {
         assertEquals(expected = FakeData.equipmentUser, actual = authenticatedClient.ktorGet(urlString = "${URL.EquipmentUsers.path}/${FakeData.equipmentUser.uuid}").body<EquipmentUser>().unstamped())
     }
 
-    /** Verifies that reading equipment users requires the equipment user read permission and writing them its write permission, whatever the equipment and user permissions are. */
+    /** Verifies that reading equipment users requires the equipment read permission and writing them the equipment link user permission, whatever the other equipment and user permissions are. */
     @Test
     fun permissions() = runServerTest {
         installRouting()
         val request = HttpRequest(url = URL.EquipmentUsers)
 
         val cases = listOf(
-            "equipments_and_users" to mapOf(PermissionType.EQUIPMENT to Permission.WRITE, PermissionType.USER to Permission.WRITE) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
-            "link_reader" to mapOf(PermissionType.EQUIPMENT_USER to Permission.READ) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
-            "link_writer" to mapOf(PermissionType.EQUIPMENT_USER to Permission.WRITE) to (HttpStatusCode.OK to HttpStatusCode.OK)
+            "users" to mapOf(PermissionType.USER to PermissionType.USER.full) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
+            "equipment_reader" to mapOf(PermissionType.EQUIPMENT to PermissionType.EQUIPMENT.readOnly) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "equipment_editor" to mapOf(PermissionType.EQUIPMENT to PermissionType.EQUIPMENT.full - PermissionAction.LINK_USER, PermissionType.USER to PermissionType.USER.full) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "equipment_user_linker" to mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.LINK_USER to PermissionScope.ALL)) to (HttpStatusCode.Forbidden to HttpStatusCode.OK),
+            "equipment_reader_and_user_linker" to mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.LINK_USER to PermissionScope.ALL)) to (HttpStatusCode.OK to HttpStatusCode.OK)
         )
         cases.forEach { [user, expected] ->
             val [username, permissions] = user
@@ -73,6 +78,43 @@ class EquipmentUserTest: TestCase() {
             val actual = client.get(request = request).status to client.post(request = request, body = FakeData.equipmentUser).status
             assertEquals(expected = expected, actual = actual, message = username)
         }
+    }
+
+    /** Verifies that a user reading only its own equipments gets the equipment users of the equipments it is linked to and its own, and is refused the equipment user of any other equipment. */
+    @Test
+    fun getEquipmentUsersOfOwnEquipments() = runServerTest {
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val auth = seedUser(registrationForm = FakeData.registrationForm(username = "own_equipment_reader", permissions = mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.MINE))))
+        val client = createClient(token = auth.bearer.accessToken)
+        val request = HttpRequest(url = URL.EquipmentUsers)
+
+        val ownLink = EquipmentUser(equipmentUuid = FakeData.equipment.uuid, userUuid = auth.user.uuid)
+        val sameEquipmentLink = FakeData.equipmentUser
+        val otherEquipmentLink = EquipmentUser(equipmentUuid = uuid(), userUuid = FakeData.user.uuid)
+        listOf(ownLink, sameEquipmentLink, otherEquipmentLink).forEach {
+            assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = it).status)
+        }
+
+        assertEquals(expected = setOf(ownLink, sameEquipmentLink), actual = client.get(request = request).body<List<EquipmentUser>>().unstamped().toSet())
+        assertEquals(expected = HttpStatusCode.OK, actual = client.ktorGet(urlString = "${URL.EquipmentUsers.path}/${sameEquipmentLink.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.EquipmentUsers.path}/${otherEquipmentLink.uuid}").status)
+        assertEquals(expected = 3, actual = adminClient.get(request = request).body<List<EquipmentUser>>().size)
+    }
+
+    /** Verifies that linking a user to an equipment delivers the equipment again to a sync that already ran. */
+    @Test
+    fun upsertEquipmentUserDeliversTheEquipmentAgain() = runServerTest {
+        ServerFlags.set { it.copy(equipments = true) }
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Equipments), body = FakeData.equipment).status)
+        it.scheduler.advanceTimeBy(delayTime = 1.seconds)
+        val sinceSync = mapOf<Query, String>(Query.LastSyncUtc to now().toString())
+        assertTrue(actual = client.get(request = HttpRequest(url = URL.Equipments, queryMap = sinceSync)).body<List<Equipment>>().isEmpty())
+
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.EquipmentUsers), body = FakeData.equipmentUser.copy(modifiedAt = now())).status)
+        assertEquals(expected = listOf(element = FakeData.equipment), actual = client.get(request = HttpRequest(url = URL.Equipments, queryMap = sinceSync)).body<List<Equipment>>().unstamped())
     }
 
     /** Verifies that a database failure while listing equipment users answers 500. */

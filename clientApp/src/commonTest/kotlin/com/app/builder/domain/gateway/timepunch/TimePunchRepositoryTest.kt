@@ -25,6 +25,9 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.timepunch.TimePunch
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -57,11 +60,16 @@ class TimePunchRepositoryTest: TestCase() {
         assertEquals(expected = listOf(element = FakeData.timePunch), actual = timePunchUseCases.observeTimePunches().firstOrNull().orEmpty())
     }
 
+    /** The account of [FakeData.user], which owns [FakeData.timePunch], granted to read and create its own time punches. */
+    private val ownerAccount = FakeData.account.copy(
+        permissions = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.MINE))
+    )
+
     /** Verifies that a full sync of the own time punches, run after an expired watermark, deletes the own time punches it didn't receive and keeps the ones of other users. */
     @Test
     fun executeSyncOwnTimePunchesWithExpiredWatermarkKeepsOtherUsers() = runUnitTest {
         val timePunchRepository = dependency.get()
-            .getUserDependency(account = FakeData.account)
+            .getUserDependency(account = ownerAccount)
             .repositories
             .timePunchRepository
         val timePunchDao = dependency.get().database.timePunchQueries
@@ -161,14 +169,13 @@ class TimePunchRepositoryTest: TestCase() {
         assertEquals(expected = setOf(null, FakeData.timePunch.uuid), actual = jobs.map { it.entityUuid }.toSet())
     }
 
-    /** Verifies that a user without any time punch permission syncs with its own watermark and observes only its own time punches. */
+    /** Verifies that a user granted to read its own time punches syncs with its own watermark and observes only its own time punches. */
     @Test
-    fun withoutReadPermission() = runUnitTest {
+    fun readOwnRows() = runUnitTest {
         val adminTimePunch = FakeData.timePunch.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
         dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.timePunchUseCases.upsertTimePunch(timePunch = adminTimePunch)
 
-        // FakeData.account has no time punch permission, and owns FakeData.timePunch.
-        val userDependency = dependency.get().getUserDependency(account = FakeData.account)
+        val userDependency = dependency.get().getUserDependency(account = ownerAccount)
         val timePunchUseCases = userDependency.useCases.timePunchUseCases
         val timePunchRepository = userDependency.repositories.timePunchRepository
 
@@ -182,18 +189,37 @@ class TimePunchRepositoryTest: TestCase() {
         assertNull(actual = timePunchUseCases.observeTimePunch(uuid = adminTimePunch.uuid).firstOrNull())
     }
 
-    /** Verifies that an upsert job of a user without time punch write permission succeeds for its own time punch, and fails for a deleted one or one of another user. */
+    /** Verifies that a user without any time punch permission observes no time punches, queues no sync and fails every sync job. */
     @Test
-    fun executeUpsertTimePunchWithoutWritePermission() = runUnitTest {
-        val timePunchRepository = dependency.get()
-            .getUserDependency(account = FakeData.account)
-            .repositories
-            .timePunchRepository
-        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.TIME_PUNCH, type = Job.Type.POST)
+    fun withoutReadPermission() = runUnitTest {
+        dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.timePunchUseCases.upsertTimePunch(timePunch = FakeData.timePunch)
+        val queued = queuedJobs().size
+        val userDependency = dependency.get().getUserDependency(account = FakeData.account)
+        val timePunchUseCases = userDependency.useCases.timePunchUseCases
+        val timePunchRepository = userDependency.repositories.timePunchRepository
 
-        assertTrue(actual = timePunchRepository.executeUpsertTimePunch(job = job.copy(payload = encode(value = FakeData.timePunch))) is JobResult.Success)
-        assertTrue(actual = timePunchRepository.executeUpsertTimePunch(job = job.copy(payload = encode(value = FakeData.timePunch.copy(deletedAt = now())))) is JobResult.Error)
-        assertTrue(actual = timePunchRepository.executeUpsertTimePunch(job = job.copy(payload = encode(value = FakeData.timePunch.copy(userUuid = FakeData.adminUser.uuid)))) is JobResult.Error)
+        assertEquals(expected = emptyList(), actual = timePunchUseCases.observeTimePunches().firstOrNull())
+        assertNull(actual = timePunchUseCases.observeTimePunch(uuid = FakeData.timePunch.uuid).firstOrNull())
+
+        timePunchRepository.syncTimePunches()
+        timePunchRepository.syncTimePunch(uuid = FakeData.timePunch.uuid)
+        assertEquals(expected = queued, actual = queuedJobs().size)
+
+        val job = Job(userUuid = Uuid.NIL, entityUuid = FakeData.timePunch.uuid, entityType = EntityType.TIME_PUNCH, type = Job.Type.GET)
+        assertTrue(actual = timePunchRepository.executeSyncTimePunches(job = job) is JobResult.Error)
+        assertTrue(actual = timePunchRepository.executeSyncTimePunch(job = job) is JobResult.Error)
+    }
+
+    /** Verifies that an upsert job succeeds for a user granted to create its own time punches, and fails for a user granted none of the create, edit and delete actions. */
+    @Test
+    fun executeUpsertTimePunchNeedsAWriteAction() = runUnitTest {
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.TIME_PUNCH, type = Job.Type.POST, payload = encode(value = FakeData.timePunch))
+        val owner = dependency.get().getUserDependency(account = ownerAccount).repositories.timePunchRepository
+        assertTrue(actual = owner.executeUpsertTimePunch(job = job) is JobResult.Success)
+
+        val readOnlyAccount = FakeData.account.copy(permissions = mapOf(PermissionType.TIME_PUNCH to PermissionType.TIME_PUNCH.readOnly))
+        val reader = dependency.get().getUserDependency(account = readOnlyAccount).repositories.timePunchRepository
+        assertTrue(actual = reader.executeUpsertTimePunch(job = job) is JobResult.Error)
     }
 
     /** Verifies that a time punches sync keeps a local time punch that is newer than the remote one, and replaces one that is older. */

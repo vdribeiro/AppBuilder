@@ -4,13 +4,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Instant
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.domain.authentication.RegistrationForm
 import com.app.builder.domain.authentication.UserCredentials
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.fullPermissions
+import com.app.builder.domain.role.Role
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.domain.usecase.registry.getAllRegistries
@@ -26,7 +30,7 @@ class SeedUseCasesTest: TestCase() {
     private val seedUser = FakeData.user.copy(uuid = uuid(), name = "Seed User")
 
     /** A user with an account. */
-    private val seedRegistration: RegistrationForm = FakeData.registrationForm(username = "seed", permissions = mapOf(PermissionType.TASK to Permission.READ))
+    private val seedRegistration: RegistrationForm = FakeData.registrationForm(username = "seed", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly))
 
     /** A seed holding one entity of each kind. */
     private val seed = Seed(
@@ -45,7 +49,7 @@ class SeedUseCasesTest: TestCase() {
         registries = listOf(element = FakeData.registry)
     )
 
-    /** Verifies that seeding the admin account registers an account with write permission on every entity type that can log in. */
+    /** Verifies that seeding the admin account registers an account granted every action of every permission type that can log in. */
     @Test
     fun seedAdmin() = runServerTest {
         val useCases = dependency.get().useCases
@@ -55,7 +59,7 @@ class SeedUseCasesTest: TestCase() {
 
         val account = useCases.accountUseCases.getAccount(userUuid = uuid).successData()
         assertEquals(expected = "admin_seed", actual = account.username)
-        assertEquals(expected = PermissionType.entries.associateWith { Permission.WRITE }, actual = account.permissions)
+        assertEquals(expected = fullPermissions, actual = account.permissions)
         assertEquals(expected = "admin_seed", actual = useCases.userUseCases.getUser(uuid = uuid).successData().name)
         assertEquals(expected = account.unstamped(), actual = useCases.authenticationUseCases.login(credentials = UserCredentials(username = "admin_seed", password = "admin_password_1")).authentication().account.unstamped())
     }
@@ -126,6 +130,38 @@ class SeedUseCasesTest: TestCase() {
             actual = useCases.seedUseCases.seedTranslations(translations = listOf(translation, translation.copy(value = "duplicate")))
         )
         assertEquals(expected = listOf(element = translation), actual = useCases.translationUseCases.getTranslations().successData().unstamped())
+    }
+
+    /** Verifies that seeded roles are stored while no role is stored, a list holding the same UUID twice storing the first one. */
+    @Test
+    fun seedRoles() = runServerTest {
+        val useCases = dependency.get().useCases
+        val roles = listOf(
+            Role(name = "Reader", description = "Reads tasks", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly)),
+            Role(name = "Admin", description = "Does everything", permissions = fullPermissions)
+        )
+
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedRoles(roles = roles + roles.first().copy(name = "duplicate")))
+
+        assertEquals(
+            expected = roles.toSet(),
+            actual = useCases.roleUseCases.getRoles(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped().toSet()
+        )
+    }
+
+    /** Verifies that seeding roles stores none while a role is stored, even a deleted one. */
+    @Test
+    fun seedRolesKeepsStoredRoles() = runServerTest {
+        val useCases = dependency.get().useCases
+        val stored = Role(name = "Stored", deletedAt = now())
+        assertIs<Outcome.Success<Unit>>(value = useCases.roleUseCases.upsertRole(role = stored))
+
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.seedUseCases.seedRoles(roles = listOf(element = Role(name = "Seeded"))))
+
+        assertEquals(
+            expected = listOf(element = stored),
+            actual = useCases.roleUseCases.getRoles(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped()
+        )
     }
 
     /** Verifies that seeding stores every entity of the seed, and that a seeded account can log in. */
@@ -207,6 +243,7 @@ class SeedUseCasesTest: TestCase() {
             "seed" to seedUseCases.seed(),
             "seedAdmin" to seedUseCases.seedAdmin(uuid = uuid(), username = "admin_seed", password = "admin_password_1"),
             "seedTranslations" to seedUseCases.seedTranslations(translations = FakeData.translations),
+            "seedRoles" to seedUseCases.seedRoles(roles = listOf(element = Role(name = "Seeded"))),
             "seedEntities" to seedUseCases.seedEntities(seed = seed)
         ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
     }

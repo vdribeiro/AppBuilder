@@ -15,7 +15,6 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.domain.scheduler.Job
@@ -100,7 +99,7 @@ class RegisteredCodeRepositoryTest: TestCase() {
         assertEquals(expected = setOf(registeredCode.uuid, replacement.uuid), actual = posts.mapNotNull { it.entityUuid }.toSet())
     }
 
-    /** Verifies that an account without the NFC write permission can't register or unregister a code, and that a login registration takes the account write permission. */
+    /** Verifies that an account without the NFC permission can't register or unregister a code, and that a login registration also takes the edit action on accounts. */
     @Test
     fun registerCodePermissions() = runUnitTest {
         val admin = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.registeredCodeUseCases
@@ -116,13 +115,13 @@ class RegisteredCodeRepositoryTest: TestCase() {
 
         val login = RegisteredCode(identifier = "04LOGIN", instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.ACCOUNT, entityUuid = FakeData.user.uuid)
         val writer = dependency.get()
-            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.NFC to Permission.WRITE)))
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.NFC to PermissionType.NFC.full)))
             .useCases
             .registeredCodeUseCases
         writer.registerCode(registeredCode = login)
         assertNull(actual = writer.observeRegisteredCode(type = RegisteredCode.Type.NFC, identifier = login.identifier).first())
         val accountWriter = dependency.get()
-            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to PermissionType.ACCOUNT.full)))
             .useCases
             .registeredCodeUseCases
         accountWriter.registerCode(registeredCode = login)

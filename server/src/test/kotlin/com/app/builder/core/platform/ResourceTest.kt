@@ -6,6 +6,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.app.builder.data.serializer.decode
+import com.app.builder.domain.permission.granted
+import com.app.builder.domain.role.Role
 import com.app.builder.domain.usecase.seed.Seed
 import com.app.builder.test.TestCase
 
@@ -69,6 +71,29 @@ class ResourceTest: TestCase() {
         seed.buildingMaterials.forEach { assertTrue(actual = it.buildingUuid in buildings && it.materialUuid in materials && it.quantity >= 1, message = it.toString()) }
         seed.buildingUsers.forEach { assertTrue(actual = it.buildingUuid in buildings && it.userUuid in users, message = it.toString()) }
         seed.equipmentUsers.forEach { assertTrue(actual = it.equipmentUuid in equipments && it.userUuid in users, message = it.toString()) }
+    }
+
+    /** Verifies that the roles resource holds six roles with distinct UUIDs and names, each granting at least one action and only actions that can be granted. */
+    @Test
+    fun rolesResource() = runServerTest {
+        val roles = assertNotNull(actual = decode<List<Role>>(value = readResource(path = "static/roles.json").orEmpty()))
+
+        assertEquals(expected = setOf("Admin", "Manager", "Worker", "Timekeeper", "Auditor", "Developer"), actual = roles.map { it.name }.toSet())
+        assertEquals(expected = 6, actual = roles.size)
+        assertEquals(expected = 6, actual = roles.map { it.uuid }.distinct().size)
+        roles.forEach {
+            assertTrue(actual = it.permissions.isNotEmpty(), message = it.name)
+            assertEquals(expected = it.permissions.granted(), actual = it.permissions, message = it.name)
+            assertNull(actual = it.deletedAt, message = it.name)
+        }
+    }
+
+    /** Verifies that every account of the seed resource is granted only actions that can be granted. */
+    @Test
+    fun seedResourcePermissions() = runServerTest {
+        val seed = assertNotNull(actual = decode<Seed>(value = readResource(path = "static/seed.json").orEmpty()))
+
+        seed.registrations.forEach { assertEquals(expected = it.account.permissions.granted(), actual = it.account.permissions, message = it.account.username) }
     }
 
     /** Verifies that reading a missing resource returns null. */

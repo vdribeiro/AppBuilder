@@ -13,8 +13,8 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.role.Role
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -58,10 +58,11 @@ class TombstoneUseCasesTest: TestCase() {
             useCases.buildingEquipmentUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment.copy(deletedAt = deletedAt)),
             useCases.buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial.copy(deletedAt = deletedAt)),
             useCases.buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser.copy(deletedAt = deletedAt)),
-            useCases.equipmentUserUseCases.upsertEquipmentUser(equipmentUser = FakeData.equipmentUser.copy(deletedAt = deletedAt))
+            useCases.equipmentUserUseCases.upsertEquipmentUser(equipmentUser = FakeData.equipmentUser.copy(deletedAt = deletedAt)),
+            useCases.roleUseCases.upsertRole(role = Role(name = "Deleted", deletedAt = deletedAt))
         ).forEach { assertIs<Outcome.Success<Unit>>(value = it) }
 
-        assertEquals(expected = Outcome.Success(data = 11), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
+        assertEquals(expected = Outcome.Success(data = 12), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
         assertEquals(expected = Outcome.Success(data = 0), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
     }
 
@@ -69,7 +70,7 @@ class TombstoneUseCasesTest: TestCase() {
     @Test
     fun purgeDeletesTheAccountOfAPurgedUser() = runServerTest {
         val useCases = dependency.get().useCases
-        val authentication = seedUser(registrationForm = FakeData.registrationForm(username = "purged_user", permissions = mapOf(PermissionType.TASK to Permission.READ)))
+        val authentication = seedUser(registrationForm = FakeData.registrationForm(username = "purged_user", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly)))
         assertIs<Outcome.Success<Unit>>(value = useCases.userUseCases.upsertUser(user = authentication.user.copy(modifiedAt = now(), deletedAt = now())))
 
         assertEquals(expected = Outcome.Success(data = 1), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))

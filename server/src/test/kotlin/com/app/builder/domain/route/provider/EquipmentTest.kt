@@ -21,7 +21,9 @@ import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.equipment.Equipment
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
@@ -117,7 +119,7 @@ class EquipmentTest: TestCase() {
         assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Equipment>>().unstamped())
     }
 
-    /** Verifies that any user with equipment write permission can update an equipment created by another user. */
+    /** Verifies that any user granted the edition of every equipment can update an equipment created by another user. */
     @Test
     fun upsertEquipmentCreatedByAnotherUser() = runServerTest {
         installRouting()
@@ -125,7 +127,7 @@ class EquipmentTest: TestCase() {
         val creatorClient = createClient(token = adminBearerToken.accessToken)
         creatorClient.post(request = HttpRequest(url = URL.Equipments), body = FakeData.equipment)
 
-        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_equipment_user", permissions = mapOf(PermissionType.EQUIPMENT to Permission.WRITE)))
+        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_equipment_user", permissions = mapOf(PermissionType.EQUIPMENT to PermissionType.EQUIPMENT.full)))
         val otherClient = createClient(token = otherAuth.bearer.accessToken)
 
         val editedEquipment = FakeData.equipment.copy(name = "Edited")
@@ -133,7 +135,7 @@ class EquipmentTest: TestCase() {
         assertEquals(expected = editedEquipment, actual = otherClient.ktorGet(urlString = "${URL.Equipments.path}/${FakeData.equipment.uuid}").body<Equipment>().unstamped())
     }
 
-    /** Verifies that fetching a single equipment requires authentication, and that upserting requires equipment write permission. */
+    /** Verifies that fetching a single equipment requires authentication, and that a user only reading equipments can't upsert one. */
     @Test
     fun equipmentRoutesRequireAuthenticationAndPermission() = runServerTest {
         installRouting()
@@ -141,7 +143,7 @@ class EquipmentTest: TestCase() {
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.ktorGet(urlString = "${URL.Equipments.path}/${FakeData.equipment.uuid}").status)
 
-        // FakeData.account only has EQUIPMENT -> READ.
+        // FakeData.account only reads equipments.
         val userClient = createClient(token = bearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.get(request = HttpRequest(url = URL.Equipments)).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.Equipments), body = FakeData.equipment).status)
@@ -152,11 +154,117 @@ class EquipmentTest: TestCase() {
     fun getEquipmentsRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noEquipmentAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_equipment_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
+        val noEquipmentAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_equipment_user", permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly)))
         val client = createClient(token = noEquipmentAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(request = HttpRequest(url = URL.Equipments)).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.Equipments.path}/${FakeData.equipment.uuid}").status)
+    }
+
+    /** Verifies that a user reading only its own equipments lists and gets the equipments it is linked to, and is refused any other equipment. */
+    @Test
+    fun userReadingItsOwnEquipmentsReachesOnlyThose() = runServerTest {
+        ServerFlags.set { it.copy(equipmentUsers = true) }
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val otherEquipment = FakeData.equipment.copy(uuid = uuid(), name = "Other")
+        listOf(FakeData.equipment, otherEquipment).forEach {
+            assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Equipments), body = it).status)
+        }
+
+        val auth = seedUser(registrationForm = FakeData.registrationForm(username = "own_equipment_reader", permissions = mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.MINE))))
+        val client = createClient(token = auth.bearer.accessToken)
+        assertTrue(actual = client.get(request = HttpRequest(url = URL.Equipments)).body<List<Equipment>>().isEmpty())
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.Equipments.path}/${FakeData.equipment.uuid}").status)
+
+        assertEquals(
+            expected = HttpStatusCode.OK,
+            actual = adminClient.post(request = HttpRequest(url = URL.EquipmentUsers), body = EquipmentUser(equipmentUuid = FakeData.equipment.uuid, userUuid = auth.user.uuid)).status
+        )
+
+        assertEquals(expected = listOf(element = FakeData.equipment), actual = client.get(request = HttpRequest(url = URL.Equipments)).body<List<Equipment>>().unstamped())
+        assertEquals(expected = FakeData.equipment, actual = client.ktorGet(urlString = "${URL.Equipments.path}/${FakeData.equipment.uuid}").body<Equipment>().unstamped())
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.Equipments.path}/${otherEquipment.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.Equipments.path}/${uuid()}").status)
+        assertEquals(expected = 2, actual = adminClient.get(request = HttpRequest(url = URL.Equipments)).body<List<Equipment>>().size)
+    }
+
+    /** Verifies that creating an equipment links it to its creator when the creator reads only its own equipments, and to no user when the creator reads every equipment. */
+    @Test
+    fun createEquipmentLinksACreatorReadingItsOwnEquipments() = runServerTest {
+        ServerFlags.set { it.copy(equipmentUsers = true) }
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val permissions = mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.ALL))
+        val auth = seedUser(registrationForm = FakeData.registrationForm(username = "own_equipment_creator", permissions = permissions))
+        val client = createClient(token = auth.bearer.accessToken)
+
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Equipments), body = FakeData.equipment).status)
+        assertEquals(expected = listOf(element = FakeData.equipment), actual = client.get(request = HttpRequest(url = URL.Equipments)).body<List<Equipment>>().unstamped())
+        val link = EquipmentUser(equipmentUuid = FakeData.equipment.uuid, userUuid = auth.user.uuid)
+        assertEquals(expected = link.userUuid, actual = adminClient.ktorGet(urlString = "${URL.EquipmentUsers.path}/${link.uuid}").body<EquipmentUser>().userUuid)
+
+        val created = FakeData.equipment.copy(uuid = uuid(), name = "Created")
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Equipments), body = created).status)
+        val adminLink = EquipmentUser(equipmentUuid = created.uuid, userUuid = FakeData.adminUser.uuid)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = adminClient.ktorGet(urlString = "${URL.EquipmentUsers.path}/${adminLink.uuid}").status)
+    }
+
+    /** Verifies that a user granted the edition and deletion of its own equipments changes and deletes an equipment it is linked to, but can't change or delete any other equipment, nor create one. */
+    @Test
+    fun userWritingItsOwnEquipmentsOnlyWritesThose() = runServerTest {
+        ServerFlags.set { it.copy(equipmentUsers = true) }
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val request = HttpRequest(url = URL.Equipments)
+        val otherEquipment = FakeData.equipment.copy(uuid = uuid(), name = "Other")
+        listOf(FakeData.equipment, otherEquipment).forEach {
+            assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = it).status)
+        }
+        val permissions = mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.EDIT to PermissionScope.MINE, PermissionAction.DELETE to PermissionScope.MINE))
+        val auth = seedUser(registrationForm = FakeData.registrationForm(username = "own_equipment_writer", permissions = permissions))
+        val client = createClient(token = auth.bearer.accessToken)
+        assertEquals(
+            expected = HttpStatusCode.OK,
+            actual = adminClient.post(request = HttpRequest(url = URL.EquipmentUsers), body = EquipmentUser(equipmentUuid = FakeData.equipment.uuid, userUuid = auth.user.uuid)).status
+        )
+
+        val edited = FakeData.equipment.copy(name = "Edited")
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = edited).status)
+        assertEquals(expected = edited, actual = client.ktorGet(urlString = "${URL.Equipments.path}/${edited.uuid}").body<Equipment>().unstamped())
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = request, body = otherEquipment.copy(name = "Edited")).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = request, body = otherEquipment.copy(deletedAt = now())).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = request, body = FakeData.equipment.copy(uuid = uuid())).status)
+        assertEquals(expected = otherEquipment, actual = adminClient.ktorGet(urlString = "${URL.Equipments.path}/${otherEquipment.uuid}").body<Equipment>().unstamped())
+
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = edited.copy(deletedAt = now())).status)
+    }
+
+    /** Verifies that an equipment is created, changed and deleted only by a user granted the matching action, and that sending a stored equipment again unchanged takes the creation. */
+    @Test
+    fun upsertEquipmentRequiresTheActionOfTheWrite() = runServerTest {
+        installRouting()
+        val request = HttpRequest(url = URL.Equipments)
+        val stored = FakeData.equipment.copy(uuid = uuid(), name = "Stored")
+        assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = adminBearerToken.accessToken).post(request = request, body = stored).status)
+
+        val cases = listOf(
+            PermissionAction.CREATE to listOf(HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden),
+            PermissionAction.EDIT to listOf(HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.OK, HttpStatusCode.Forbidden),
+            PermissionAction.DELETE to listOf(HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.OK)
+        )
+        cases.forEach { [action, expected] ->
+            val auth = seedUser(registrationForm = FakeData.registrationForm(username = "equipment_$action", permissions = mapOf(PermissionType.EQUIPMENT to mapOf(action to PermissionScope.ALL))))
+            val client = createClient(token = auth.bearer.accessToken)
+            val current = createClient(token = adminBearerToken.accessToken).ktorGet(urlString = "${URL.Equipments.path}/${stored.uuid}").body<Equipment>()
+            val actual = listOf(
+                client.post(request = request, body = FakeData.equipment.copy(uuid = uuid())).status,
+                client.post(request = request, body = current).status,
+                client.post(request = request, body = current.copy(name = "$action")).status,
+                client.post(request = request, body = current.copy(deletedAt = now())).status
+            )
+            assertEquals(expected = expected, actual = actual, message = "$action")
+        }
     }
 
     /** Verifies that a database failure while listing equipments answers 500 rather than an empty list, so a client never takes it as having nothing new to sync. */

@@ -155,6 +155,37 @@ class NotificationsUseCasesTest: TestCase() {
         assertTrue(actual = latest(userUuid = FakeData.adminUser.uuid).silent)
     }
 
+    /** Verifies that a notification about a registered code reaches the accounts that use NFC and not one without it, and that one about a role reaches every account. */
+    @Test
+    fun saveNotificationReachesNfcUsersAndEveryAccountForRoles() = runServerTest {
+        val notificationsUseCases = dependency.get()
+            .useCases
+            .notificationsUseCases
+        val noPermissions = FakeData.registrationForm(username = "no_permissions", permissions = emptyMap())
+        seedUser(registrationForm = noPermissions)
+
+        suspend fun received(entityType: EntityType, userUuid: Uuid): Int {
+            assertTrue(
+                actual = notificationsUseCases.saveNotification(
+                    title = "title",
+                    description = "description",
+                    entityType = entityType,
+                    entityUuid = uuid(),
+                    ownerUuid = null,
+                    author = null
+                )
+            )
+            return notificationsUseCases.observeNotifications(userUuid = userUuid).first()
+                .filterIsInstance<PushPayload.EntityNotification>()
+                .also { pending -> pending.forEach { notificationsUseCases.deleteNotification(notificationUuid = it.uuid) } }
+                .size
+        }
+
+        assertEquals(expected = 1, actual = received(entityType = EntityType.REGISTERED_CODE, userUuid = FakeData.user.uuid))
+        assertEquals(expected = 0, actual = received(entityType = EntityType.REGISTERED_CODE, userUuid = noPermissions.user.uuid))
+        assertEquals(expected = 1, actual = received(entityType = EntityType.ROLE, userUuid = noPermissions.user.uuid))
+    }
+
     /** Verifies that a saved notification preference is read back, and that an older one does not replace a newer one. */
     @Test
     fun setPreferenceKeepsTheLatest() = runServerTest {

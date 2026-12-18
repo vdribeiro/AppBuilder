@@ -2,6 +2,7 @@ package com.app.builder.ui.component.actionbar
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.uuid.Uuid
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,7 +14,8 @@ import androidx.compose.ui.test.performClick
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.user.User
 import com.app.builder.test.FakeData
@@ -30,20 +32,53 @@ class ActionBarTest: TestCase() {
     private val entityButtons = listOf("action_add", "action_edit", "action_save", "action_cancel", "action_delete")
 
     /**
+     * Builds an account granted the given actions on buildings.
+     *
+     * @param actions The scope each action is granted in.
+     * @return The account.
+     */
+    private fun buildingAccount(vararg actions: Pair<PermissionAction, PermissionScope>): Account =
+        FakeData.account.copy(permissions = mapOf(PermissionType.BUILDING to actions.toMap()))
+
+    /**
+     * Asserts that exactly the given entity buttons are shown, besides the cancel button.
+     *
+     * @param tags The tags of the entity buttons expected.
+     */
+    private fun ComposeUiTest.assertEntityButtons(vararg tags: String) {
+        val shown = tags.toSet() + "action_cancel"
+        entityButtons.forEach { tag -> if (tag in shown) onNodeWithTag(testTag = tag).assertIsDisplayed() else onNodeWithTag(testTag = tag).assertDoesNotExist() }
+    }
+
+    /**
      * Renders an action bar offering every entity button, for the given session.
      *
      * @param user The signed in user, or `null` when no user is signed in.
      * @param account The signed in user's account, or `null` when no user is signed in.
-     * @param entityType Entity the write permission is checked against.
-     * @param editEntityTypes Further entities whose write permission also allows editing.
+     * @param entityType Entity the actions are checked against.
+     * @param mine Whether the current row is one of the account's own.
+     * @param ownerUuid The user the current row holds.
+     * @param linksEditable Whether the account can edit the links of the current row.
+     * @param deleted Whether the current row is deleted.
      */
-    private fun ComposeUiTest.setActionBar(user: User?, account: Account?, entityType: EntityType? = EntityType.TASK, editEntityTypes: Set<EntityType> = emptySet()) {
+    private fun ComposeUiTest.setActionBar(
+        user: User?,
+        account: Account?,
+        entityType: EntityType? = EntityType.TASK,
+        mine: Boolean = false,
+        ownerUuid: Uuid? = null,
+        linksEditable: Boolean = false,
+        deleted: Boolean = false,
+    ) {
         val sessionStore = Store<SessionState, Unit>(initialState = SessionState(loaded = true, user = user, account = account))
         setUI {
             ActionBar(
                 sessionStore = sessionStore,
                 entityType = entityType,
-                editEntityTypes = editEntityTypes,
+                mine = mine,
+                ownerUuid = ownerUuid,
+                linksEditable = linksEditable,
+                deleted = deleted,
                 onAddClick = {},
                 onEditClick = {},
                 onSaveClick = {},
@@ -92,7 +127,7 @@ class ActionBarTest: TestCase() {
         assertEquals(expected = listOf(Screen.Login), actual = router.backStack.toList())
     }
 
-    /** Verifies that a user with write permission on the entity is offered every entity button, and that their avatar opens the user profile. */
+    /** Verifies that a user granted every action on the entity is offered every entity button, and that their avatar opens the user profile. */
     @Test
     fun writePermission() = runUITest {
         setActionBar(user = FakeData.adminUser, account = FakeData.adminAccount)
@@ -154,15 +189,112 @@ class ActionBarTest: TestCase() {
         (entityButtons - "action_cancel").forEach { onNodeWithTag(testTag = it).assertDoesNotExist() }
     }
 
-    /** Verifies that write permission on a further editable entity offers editing and saving, while adding and deleting still need it on the entity. */
+    /** Verifies that editable links offer editing and saving, while adding and deleting still need their action on the entity. */
     @Test
-    fun editPermission() = runUITest {
-        setActionBar(user = FakeData.user, account = FakeData.account.copy(permissions = mapOf(PermissionType.DEVICE_LOCATION to Permission.WRITE)), editEntityTypes = setOf(EntityType.DEVICE_LOCATION))
+    fun editableLinks() = runUITest {
+        setActionBar(user = FakeData.user, account = FakeData.account, linksEditable = true)
 
-        onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
-        onNodeWithTag(testTag = "action_save").assertIsDisplayed()
-        onNodeWithTag(testTag = "action_add").assertDoesNotExist()
+        assertEntityButtons("action_edit", "action_save")
+    }
+
+    /** Verifies that the create action alone offers the add and the save buttons. */
+    @Test
+    fun createAction() = runUITest {
+        setActionBar(user = FakeData.user, account = buildingAccount(PermissionAction.CREATE to PermissionScope.ALL), entityType = EntityType.BUILDING)
+
+        assertEntityButtons("action_add", "action_save")
+    }
+
+    /** Verifies that the add button is offered when the create action is granted on the account's own rows only. */
+    @Test
+    fun createActionOnOwnRows() = runUITest {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.CREATE to PermissionScope.MINE)))
+        setActionBar(user = FakeData.user, account = account, entityType = EntityType.TIME_PUNCH)
+
+        assertEntityButtons("action_add", "action_save")
+    }
+
+    /** Verifies that the edit action alone offers the edit and the save buttons. */
+    @Test
+    fun editAction() = runUITest {
+        setActionBar(user = FakeData.user, account = buildingAccount(PermissionAction.EDIT to PermissionScope.ALL), entityType = EntityType.BUILDING)
+
+        assertEntityButtons("action_edit", "action_save")
+    }
+
+    /** Verifies that the delete action alone offers only the delete toggle on a row that is not deleted. */
+    @Test
+    fun deleteAction() = runUITest {
+        setActionBar(user = FakeData.user, account = buildingAccount(PermissionAction.DELETE to PermissionScope.ALL), entityType = EntityType.BUILDING)
+
+        assertEntityButtons("action_delete")
+    }
+
+    /** Verifies that the delete toggle of a deleted row needs the edit action: it is hidden with the delete action alone and shown with the edit action alone. */
+    @Test
+    fun restoreNeedsEditAction() = runUITest {
+        var account by mutableStateOf(value = buildingAccount(PermissionAction.DELETE to PermissionScope.ALL))
+        setUI {
+            ActionBar(
+                sessionStore = Store<SessionState, Unit>(initialState = SessionState(loaded = true, user = FakeData.user, account = account)),
+                entityType = EntityType.BUILDING,
+                deleted = true,
+                onDeleteClick = {},
+            )
+        }
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+
+        account = buildingAccount(PermissionAction.EDIT to PermissionScope.ALL)
+        onNodeWithTag(testTag = "action_delete").assertIsDisplayed()
+    }
+
+    /** Verifies that edit and delete actions granted on the account's own rows offer nothing on a row that is not the account's. */
+    @Test
+    fun ownRowsActionsOnAnotherRow() = runUITest {
+        setActionBar(
+            user = FakeData.user,
+            account = buildingAccount(PermissionAction.EDIT to PermissionScope.MINE, PermissionAction.DELETE to PermissionScope.MINE),
+            entityType = EntityType.BUILDING
+        )
+
+        assertEntityButtons()
+    }
+
+    /** Verifies that edit and delete actions granted on the account's own rows offer editing, saving and deleting on a row that is the account's, and not adding. */
+    @Test
+    fun ownRowsActionsOnOwnRow() = runUITest {
+        setActionBar(
+            user = FakeData.user,
+            account = buildingAccount(PermissionAction.EDIT to PermissionScope.MINE, PermissionAction.DELETE to PermissionScope.MINE),
+            entityType = EntityType.BUILDING,
+            mine = true
+        )
+
+        assertEntityButtons("action_edit", "action_save", "action_delete")
+    }
+
+    /** Verifies that a row holding the user of the account is one of the account's own, and a row holding another user is not. */
+    @Test
+    fun ownerMakesRowOwn() = runUITest {
+        val account = FakeData.account.copy(
+            permissions = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.EDIT to PermissionScope.MINE, PermissionAction.DELETE to PermissionScope.MINE))
+        )
+        var ownerUuid by mutableStateOf(value = FakeData.adminUser.uuid)
+        setUI {
+            ActionBar(
+                sessionStore = Store<SessionState, Unit>(initialState = SessionState(loaded = true, user = FakeData.user, account = account)),
+                entityType = EntityType.TIME_PUNCH,
+                ownerUuid = ownerUuid,
+                onEditClick = {},
+                onDeleteClick = {},
+            )
+        }
+        onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+
+        ownerUuid = FakeData.user.uuid
+        onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
+        onNodeWithTag(testTag = "action_delete").assertIsDisplayed()
     }
 
     /** Verifies that without an entity to check permissions against, only the cancel button is offered among the entity ones. */

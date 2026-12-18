@@ -18,6 +18,7 @@ import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.link.Link
@@ -155,7 +156,7 @@ class NfcScreenStoreTest: TestCase() {
         store.stateFlow.first { it.registeredCode == null }
     }
 
-    /** Verifies that a user with NFC write permission can write tags, starting with an instruction to open the user list, which the accounts type opens without a picked account. */
+    /** Verifies that a user with the NFC permission can write tags, starting with an instruction to open the user list, which the accounts type opens without a picked account. */
     @Test
     fun writableWithPermission() = runUnitTest {
         val state = store().stateFlow.first { it.loginWritable }
@@ -186,15 +187,18 @@ class NfcScreenStoreTest: TestCase() {
         assertEquals(expected = EntityType.DEVICE_LOCATION, actual = store.stateFlow.value.entityType)
     }
 
-    /** Verifies that a user without NFC write permission cannot write tags. */
+    /** Verifies that a user without the NFC permission cannot write tags. */
     @Test
     fun notWritableWithoutPermission() = runUnitTest {
+        val account = FakeData.account.copy(permissions = FakeData.account.permissions - PermissionType.NFC)
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
         val store = store(credentials = FakeData.credentials)
+        testScheduler.advanceUntilIdle()
 
         assertFalse(actual = store.stateFlow.value.writable)
     }
 
-    /** Verifies that an account can be picked by a user with NFC write and account write permission, and not by a user without them, who still opens the user list. */
+    /** Verifies that an account can be picked by a user with the NFC permission and the edit action on accounts, and not by a user without them, who still opens the user list. */
     @Test
     fun accountIsPickedOnlyWithAccountWritePermission() = runUnitTest {
         val account = Link(uuid = FakeData.adminUser.uuid, name = FakeData.adminUser.name)

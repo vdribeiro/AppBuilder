@@ -31,6 +31,7 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.building.Building
 import com.app.builder.domain.user.User
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.LocalNfcController
@@ -491,9 +492,11 @@ class NfcScreenTest: TestCase() {
         )
     }
 
-    /** Verifies that there are no tabs and no write content without NFC write permission, while scanning stays available. */
+    /** Verifies that there are no tabs and no write content without the NFC permission, while scanning stays available. */
     @Test
     fun writeWithoutPermission() = runUITest {
+        val account = FakeData.account.copy(permissions = FakeData.account.permissions - PermissionType.NFC)
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
         setUpScreen(nfcController = FakeNfcController(available = true), credentials = FakeData.credentials)
 
         onNodeWithText(text = "nfc_scan_start").assertIsEnabled()

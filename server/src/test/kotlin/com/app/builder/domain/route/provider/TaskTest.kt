@@ -20,7 +20,6 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.usecase.notification.getEntityNotifications
@@ -131,7 +130,7 @@ class TaskTest: TestCase() {
         assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Task>>().unstamped())
     }
 
-    /** Verifies that any user with task write permission can update a task created by another user. */
+    /** Verifies that any user granted the edition of tasks can update a task created by another user. */
     @Test
     fun upsertTaskCreatedByAnotherUser() = runServerTest {
         installRouting()
@@ -139,7 +138,7 @@ class TaskTest: TestCase() {
         val creatorClient = createClient(token = adminBearerToken.accessToken)
         creatorClient.post(request = HttpRequest(url = URL.Tasks), body = FakeData.task)
 
-        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_task_user", permissions = mapOf(PermissionType.TASK to Permission.WRITE)))
+        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_task_user", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.full)))
         val otherClient = createClient(token = otherAuth.bearer.accessToken)
 
         val editedTask = FakeData.task.copy(title = "Edited")
@@ -147,7 +146,7 @@ class TaskTest: TestCase() {
         assertEquals(expected = editedTask, actual = otherClient.ktorGet(urlString = "${URL.Tasks.path}/${FakeData.task.uuid}").body<Task>().unstamped())
     }
 
-    /** Verifies that fetching a single task requires authentication, and that upserting requires task write permission. */
+    /** Verifies that fetching a single task requires authentication, and that a user only reading tasks can't upsert one. */
     @Test
     fun taskRoutesRequireAuthenticationAndPermission() = runServerTest {
         installRouting()
@@ -155,7 +154,7 @@ class TaskTest: TestCase() {
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.ktorGet(urlString = "${URL.Tasks.path}/${FakeData.task.uuid}").status)
 
-        // FakeData.account only has TASK -> READ.
+        // FakeData.account only reads tasks.
         val userClient = createClient(token = bearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.get(request = HttpRequest(url = URL.Tasks)).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.Tasks), body = FakeData.task).status)
@@ -166,7 +165,7 @@ class TaskTest: TestCase() {
     fun getTasksRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noTaskAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_task_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
+        val noTaskAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_task_user", permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly)))
         val client = createClient(token = noTaskAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(request = HttpRequest(url = URL.Tasks)).status)

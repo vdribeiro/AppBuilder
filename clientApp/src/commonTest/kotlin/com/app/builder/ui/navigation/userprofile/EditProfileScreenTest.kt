@@ -14,6 +14,9 @@ import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.account.Account
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.navigation.Screen
@@ -97,10 +100,10 @@ class EditProfileScreenTest: TestCase() {
         assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.avatar)
     }
 
-    /** Verifies that a user without any permission can save its own name. */
+    /** Verifies that a user granted only to edit its own user can save its own name. */
     @Test
-    fun editProfileWithoutPermission() = runUITest {
-        val store = editProfileStore(account = FakeData.adminAccount.copy(permissions = emptyMap()))
+    fun editOwnProfile() = runUITest {
+        val store = editProfileStore(account = FakeData.adminAccount.copy(permissions = mapOf(PermissionType.USER to mapOf(PermissionAction.EDIT to PermissionScope.MINE))))
 
         setUI { EditProfileScreen(store = store) }
 

@@ -345,7 +345,7 @@ class PushServiceTest: TestCase() {
             actual = useCases.notificationsUseCases.saveNotification(
                 title = "title",
                 description = "description",
-                entityType = EntityType.NOTIFICATION,
+                entityType = EntityType.TASK,
                 entityUuid = uuid(),
                 author = Author(userUuid = adminUuid, deviceUuid = authorDeviceUuid)
             )

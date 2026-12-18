@@ -12,7 +12,6 @@ import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -60,7 +59,7 @@ class ConfigTest: TestCase() {
     @Test
     fun getServerConfigs() = runServerTest {
         installRouting()
-        val noConfigAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_config_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
+        val noConfigAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_config_user", permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly)))
         val noConfigClient = createClient(token = noConfigAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = noConfigClient.get(request = HttpRequest(url = URL.ServerFlags)).status)

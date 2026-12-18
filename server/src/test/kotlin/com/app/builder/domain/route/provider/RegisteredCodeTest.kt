@@ -15,7 +15,6 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.test.FakeData
@@ -67,33 +66,33 @@ class RegisteredCodeTest: TestCase() {
         assertEquals(expected = registeredCode, actual = item.body<RegisteredCode>().unstamped())
     }
 
-    /** Verifies that writing a registered code requires the NFC write permission, and the account write permission too when it logs in to an account, and rejects invalid bodies and values. */
+    /** Verifies that writing a registered code requires the NFC use permission, and the account edit permission too when it logs in to an account, and rejects invalid bodies and values. */
     @Test
     fun upsertRegisteredCode() = runServerTest {
         installRouting()
         val request = HttpRequest(url = URL.RegisteredCodes)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).post(request = request, body = registeredCode).status)
 
-        val reader = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "registered_code_nfc_reader", permissions = mapOf(PermissionType.NFC to Permission.READ))).bearer.accessToken)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = reader.post(request = request, body = registeredCode).status)
+        val taskEditor = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "registered_code_task_editor", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.full))).bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = taskEditor.post(request = request, body = registeredCode).status)
 
-        val writer = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "registered_code_nfc_writer", permissions = mapOf(PermissionType.NFC to Permission.WRITE))).bearer.accessToken)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = writer.post(request = request, body = "invalid body").status)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = writer.post(request = request, body = registeredCode.copy(identifier = " ")).status)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = writer.post(request = request, body = registeredCode.copy(latitude = 200.0)).status)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = writer.post(request = request, body = registeredCode.copy(longitude = null)).status)
+        val nfcUser = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "registered_code_nfc_user", permissions = mapOf(PermissionType.NFC to PermissionType.NFC.full))).bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = nfcUser.post(request = request, body = "invalid body").status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = nfcUser.post(request = request, body = registeredCode.copy(identifier = " ")).status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = nfcUser.post(request = request, body = registeredCode.copy(latitude = 200.0)).status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = nfcUser.post(request = request, body = registeredCode.copy(longitude = null)).status)
 
-        val response = writer.post(request = request, body = registeredCode)
+        val response = nfcUser.post(request = request, body = registeredCode)
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
         assertEquals(expected = registeredCode, actual = response.body<RegisteredCode>().unstamped())
 
         val login = RegisteredCode(identifier = "04LOGIN", instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.ACCOUNT, entityUuid = FakeData.user.uuid)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = writer.post(request = request, body = login).status)
-        val accountWriter = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "registered_code_account_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE))).bearer.accessToken)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = accountWriter.post(request = request, body = login).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = nfcUser.post(request = request, body = login).status)
+        val accountEditor = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "registered_code_account_editor", permissions = mapOf(PermissionType.ACCOUNT to PermissionType.ACCOUNT.full))).bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = accountEditor.post(request = request, body = login).status)
         val admin = createClient(token = adminBearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = admin.post(request = request, body = login).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = writer.post(request = request, body = login.copy(entityUuid = null)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = nfcUser.post(request = request, body = login.copy(entityUuid = null)).status)
     }
 
     /** Verifies that registering a code again deletes its earlier registration, and that a registration can be deleted. */

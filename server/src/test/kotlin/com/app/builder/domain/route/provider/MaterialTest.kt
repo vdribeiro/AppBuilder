@@ -21,7 +21,6 @@ import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.material.Material
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
@@ -117,7 +116,7 @@ class MaterialTest: TestCase() {
         assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<Material>>().unstamped())
     }
 
-    /** Verifies that any user with material write permission can update a material created by another user. */
+    /** Verifies that any user granted the edition of materials can update a material created by another user. */
     @Test
     fun upsertMaterialCreatedByAnotherUser() = runServerTest {
         installRouting()
@@ -125,7 +124,7 @@ class MaterialTest: TestCase() {
         val creatorClient = createClient(token = adminBearerToken.accessToken)
         creatorClient.post(request = HttpRequest(url = URL.Materials), body = FakeData.material)
 
-        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_material_user", permissions = mapOf(PermissionType.MATERIAL to Permission.WRITE)))
+        val otherAuth = seedUser(registrationForm = FakeData.registrationForm(username = "other_material_user", permissions = mapOf(PermissionType.MATERIAL to PermissionType.MATERIAL.full)))
         val otherClient = createClient(token = otherAuth.bearer.accessToken)
 
         val editedMaterial = FakeData.material.copy(name = "Edited")
@@ -133,7 +132,7 @@ class MaterialTest: TestCase() {
         assertEquals(expected = editedMaterial, actual = otherClient.ktorGet(urlString = "${URL.Materials.path}/${FakeData.material.uuid}").body<Material>().unstamped())
     }
 
-    /** Verifies that fetching a single material requires authentication, and that upserting requires material write permission. */
+    /** Verifies that fetching a single material requires authentication, and that a user only reading materials can't upsert one. */
     @Test
     fun materialRoutesRequireAuthenticationAndPermission() = runServerTest {
         installRouting()
@@ -141,7 +140,7 @@ class MaterialTest: TestCase() {
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.ktorGet(urlString = "${URL.Materials.path}/${FakeData.material.uuid}").status)
 
-        // FakeData.account only has MATERIAL -> READ.
+        // FakeData.account only reads materials.
         val userClient = createClient(token = bearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.get(request = HttpRequest(url = URL.Materials)).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.Materials), body = FakeData.material).status)
@@ -152,7 +151,7 @@ class MaterialTest: TestCase() {
     fun getMaterialsRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noMaterialAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_material_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
+        val noMaterialAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_material_user", permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly)))
         val client = createClient(token = noMaterialAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(request = HttpRequest(url = URL.Materials)).status)

@@ -37,6 +37,7 @@ import com.app.builder.domain.equipmentuser.EquipmentUser
 import com.app.builder.domain.material.Material
 import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.role.Role
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.domain.translation.Translation
@@ -99,6 +100,8 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 path == URL.BuildingUsers.path -> respondMock(content = encode(value = mockServer.buildingUsers.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.EquipmentUsers) -> respondItem(request = request, rows = mockServer.equipmentUsers.map { it.copy(receivedAt = now()) }) { it.uuid }
                 path == URL.EquipmentUsers.path -> respondMock(content = encode(value = mockServer.equipmentUsers.map { it.copy(receivedAt = now()) }))
+                path.isItemOf(url = URL.Roles) -> respondItem(request = request, rows = mockServer.roles.map { it.copy(receivedAt = now()) }) { it.uuid }
+                path == URL.Roles.path -> respondMock(content = encode(value = mockServer.roles.map { it.copy(receivedAt = now()) }))
                 path == URL.NotificationPreferences.path -> respondMock(content = encode(value = mockServer.notificationPreferences))
                 else -> notFound(request = request)
             }
@@ -285,6 +288,11 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 URL.BuildingMaterials.path -> {
                     val buildingMaterial = request.decodeBody<BuildingMaterial>() ?: return@TestEngine badRequest(request = request)
                     respondMock(content = encode(value = buildingMaterial))
+                }
+
+                URL.Roles.path -> {
+                    val role = request.decodeBody<Role>() ?: return@TestEngine badRequest(request = request)
+                    respondMock(content = encode(value = role))
                 }
 
                 URL.BuildingUsers.path -> {

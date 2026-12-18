@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ServerConfigs
@@ -19,8 +20,11 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.building.Building
+import com.app.builder.domain.buildingequipment.BuildingEquipment
 import com.app.builder.domain.buildinguser.BuildingUser
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
@@ -55,16 +59,18 @@ class BuildingUserTest: TestCase() {
         assertEquals(expected = FakeData.buildingUser, actual = authenticatedClient.ktorGet(urlString = "${URL.BuildingUsers.path}/${FakeData.buildingUser.uuid}").body<BuildingUser>().unstamped())
     }
 
-    /** Verifies that reading building users requires the building user read permission and writing them its write permission, whatever the building and user permissions are. */
+    /** Verifies that reading building users requires the building read permission and writing them the building link user permission, whatever the building link and user permissions are. */
     @Test
     fun permissions() = runServerTest {
         installRouting()
         val request = HttpRequest(url = URL.BuildingUsers)
 
         val cases = listOf(
-            "buildings_and_users" to mapOf(PermissionType.BUILDING to Permission.WRITE, PermissionType.USER to Permission.WRITE) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
-            "link_reader" to mapOf(PermissionType.BUILDING_USER to Permission.READ) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
-            "link_writer" to mapOf(PermissionType.BUILDING_USER to Permission.WRITE) to (HttpStatusCode.OK to HttpStatusCode.OK)
+            "users" to mapOf(PermissionType.USER to PermissionType.USER.full) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
+            "building_reader" to mapOf(PermissionType.BUILDING to PermissionType.BUILDING.readOnly) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "building_linker" to mapOf(PermissionType.BUILDING to PermissionType.BUILDING.full - PermissionAction.LINK_USER, PermissionType.USER to PermissionType.USER.full) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "building_user_linker" to mapOf(PermissionType.BUILDING to mapOf(PermissionAction.LINK_USER to PermissionScope.ALL)) to (HttpStatusCode.Forbidden to HttpStatusCode.OK),
+            "building_reader_and_user_linker" to mapOf(PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.LINK_USER to PermissionScope.ALL)) to (HttpStatusCode.OK to HttpStatusCode.OK)
         )
         cases.forEach { [user, expected] ->
             val [username, permissions] = user
@@ -73,6 +79,49 @@ class BuildingUserTest: TestCase() {
             val actual = client.get(request = request).status to client.post(request = request, body = FakeData.buildingUser).status
             assertEquals(expected = expected, actual = actual, message = username)
         }
+    }
+
+    /** Verifies that a user reading only its own buildings gets the building users of the buildings it is linked to and its own, and is refused the building user of any other building. */
+    @Test
+    fun getBuildingUsersOfOwnBuildings() = runServerTest {
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val auth = seedUser(registrationForm = FakeData.registrationForm(username = "own_building_reader", permissions = mapOf(PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.MINE))))
+        val client = createClient(token = auth.bearer.accessToken)
+        val request = HttpRequest(url = URL.BuildingUsers)
+
+        val ownLink = BuildingUser(buildingUuid = FakeData.building.uuid, userUuid = auth.user.uuid)
+        val sameBuildingLink = FakeData.buildingUser
+        val otherBuildingLink = BuildingUser(buildingUuid = uuid(), userUuid = FakeData.user.uuid)
+        listOf(ownLink, sameBuildingLink, otherBuildingLink).forEach {
+            assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = it).status)
+        }
+
+        assertEquals(expected = setOf(ownLink, sameBuildingLink), actual = client.get(request = request).body<List<BuildingUser>>().unstamped().toSet())
+        assertEquals(expected = HttpStatusCode.OK, actual = client.ktorGet(urlString = "${URL.BuildingUsers.path}/${sameBuildingLink.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.BuildingUsers.path}/${otherBuildingLink.uuid}").status)
+        assertEquals(expected = 3, actual = adminClient.get(request = request).body<List<BuildingUser>>().size)
+    }
+
+    /** Verifies that linking a user to a building delivers the building and its stored links again to a sync that already ran. */
+    @Test
+    fun upsertBuildingUserDeliversTheBuildingAgain() = runServerTest {
+        ServerFlags.set { it.copy(buildings = true, buildingEquipments = true) }
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Buildings), body = FakeData.building).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.BuildingEquipments), body = FakeData.buildingEquipment).status)
+        it.scheduler.advanceTimeBy(delayTime = 1.seconds)
+        val sinceSync = mapOf<Query, String>(Query.LastSyncUtc to now().toString())
+        assertTrue(actual = client.get(request = HttpRequest(url = URL.Buildings, queryMap = sinceSync)).body<List<Building>>().isEmpty())
+
+        val deleted = FakeData.buildingUser.copy(deletedAt = now())
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.BuildingUsers), body = deleted).status)
+        assertTrue(actual = client.get(request = HttpRequest(url = URL.Buildings, queryMap = sinceSync)).body<List<Building>>().isEmpty())
+
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.BuildingUsers), body = FakeData.buildingUser.copy(modifiedAt = now())).status)
+        assertEquals(expected = listOf(element = FakeData.building), actual = client.get(request = HttpRequest(url = URL.Buildings, queryMap = sinceSync)).body<List<Building>>().unstamped())
+        assertEquals(expected = listOf(element = FakeData.buildingEquipment), actual = client.get(request = HttpRequest(url = URL.BuildingEquipments, queryMap = sinceSync)).body<List<BuildingEquipment>>().unstamped())
     }
 
     /** Verifies that a database failure while listing building users answers 500. */

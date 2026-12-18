@@ -1,15 +1,22 @@
 package com.app.builder.ui.navigation.devicelocation
 
 import kotlin.test.Test
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.domain.gateway.devicelocation.toDeviceLocationSchema
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState
@@ -58,7 +65,7 @@ class DeviceLocationDetailScreenTest: TestCase() {
         return store to sessionStore
     }
 
-    /** Verifies that the device location detail screen displays the user and the readings of the loaded device location, leaving out the missing ones, with the delete action and no edit action for a user with write permission. */
+    /** Verifies that the device location detail screen displays the user and the readings of the loaded device location, leaving out the missing ones, with the delete action and no edit action for a user granted every action. */
     @Test
     fun deviceLocationDetailScreen() = runUITest {
         val useCases = dependency.get()
@@ -91,19 +98,42 @@ class DeviceLocationDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "device_location_show_map").assertExists()
     }
 
-    /** Verifies that a user without write permission views its own device location without the delete action. */
-    @Test
-    fun readOnlyWithoutWritePermission() = runUITest {
-        // FakeData.account has no device location permission.
+    /**
+     * Logs [FakeData.user] in with an account granted the given device location actions, and stores a device location of that user under the UUID of [stored].
+     *
+     * @param actions The scope each device location action is granted in.
+     * @return The use cases of the user.
+     */
+    private suspend fun ownerUseCases(vararg actions: Pair<PermissionAction, PermissionScope>): UseCases {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.DEVICE_LOCATION to actions.toMap()))
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
         val useCases = dependency.get()
-            .getUserDependency(account = FakeData.account)
+            .getUserDependency(account = account)
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.credentials)
-        useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = stored.copy(userUuid = FakeData.user.uuid))
-        val [store, sessionStore] = setDeviceLocationDetailScreen(useCases = useCases)
+        dependency.get().database.deviceLocationQueries.upsertDeviceLocation(DeviceLocation = stored.copy(userUuid = FakeData.user.uuid).toDeviceLocationSchema())
+        return useCases
+    }
+
+    /** Verifies that a user granted only to read its own device locations views its own device location without the delete action. */
+    @Test
+    fun readOnlyWithoutDeleteAction() = runUITest {
+        val [store, sessionStore] = setDeviceLocationDetailScreen(useCases = ownerUseCases(PermissionAction.READ to PermissionScope.MINE))
 
         waitUntil { store.state.item != null && sessionStore.state.account != null }
         onNodeWithTag(testTag = "device_location_latitude").assertIsDisplayed()
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+    }
+
+    /** Verifies that a user granted to delete its own device locations is offered the delete action on its own device location, which deletes it. */
+    @Test
+    fun deleteOwnDeviceLocation() = runUITest {
+        val useCases = ownerUseCases(PermissionAction.READ to PermissionScope.MINE, PermissionAction.DELETE to PermissionScope.MINE)
+        val [store, sessionStore] = setDeviceLocationDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.item != null && sessionStore.state.account != null }
+        onNodeWithTag(testTag = "action_delete").assertIsDisplayed().performClick()
+
+        assertNotNull(actual = useCases.deviceLocationUseCases.observeDeviceLocation(uuid = stored.uuid).first { it?.deletedAt != null })
     }
 }

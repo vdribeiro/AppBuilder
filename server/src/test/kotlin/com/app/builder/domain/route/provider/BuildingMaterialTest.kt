@@ -20,7 +20,9 @@ import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.buildingmaterial.BuildingMaterial
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.buildinguser.BuildingUser
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
@@ -55,16 +57,19 @@ class BuildingMaterialTest: TestCase() {
         assertEquals(expected = FakeData.buildingMaterial, actual = authenticatedClient.ktorGet(urlString = "${URL.BuildingMaterials.path}/${FakeData.buildingMaterial.uuid}").body<BuildingMaterial>().unstamped())
     }
 
-    /** Verifies that reading building materials requires the building material read permission and writing them its write permission, whatever the building and material permissions are. */
+    /** Verifies that reading building materials requires the building read permission, and writing them the building link permission together with the material read permission. */
     @Test
     fun permissions() = runServerTest {
         installRouting()
         val request = HttpRequest(url = URL.BuildingMaterials)
+        val materialReader = PermissionType.MATERIAL to PermissionType.MATERIAL.readOnly
 
         val cases = listOf(
-            "buildings_and_materials" to mapOf(PermissionType.BUILDING to Permission.WRITE, PermissionType.MATERIAL to Permission.WRITE) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
-            "link_reader" to mapOf(PermissionType.BUILDING_MATERIAL to Permission.READ) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
-            "link_writer" to mapOf(PermissionType.BUILDING_MATERIAL to Permission.WRITE) to (HttpStatusCode.OK to HttpStatusCode.OK)
+            "materials" to mapOf(PermissionType.MATERIAL to PermissionType.MATERIAL.full) to (HttpStatusCode.Forbidden to HttpStatusCode.Forbidden),
+            "building_reader" to mapOf(PermissionType.BUILDING to PermissionType.BUILDING.readOnly, materialReader) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "building_user_linker" to mapOf(PermissionType.BUILDING to PermissionType.BUILDING.full - PermissionAction.LINK, materialReader) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "building_linker" to mapOf(PermissionType.BUILDING to PermissionType.BUILDING.full) to (HttpStatusCode.OK to HttpStatusCode.Forbidden),
+            "building_linker_and_material_reader" to mapOf(PermissionType.BUILDING to mapOf(PermissionAction.LINK to PermissionScope.ALL), materialReader) to (HttpStatusCode.Forbidden to HttpStatusCode.OK)
         )
         cases.forEach { [user, expected] ->
             val [username, permissions] = user
@@ -75,19 +80,32 @@ class BuildingMaterialTest: TestCase() {
         }
     }
 
-    /** Verifies that a building material is accepted with a quantity of at least one, replacing the stored quantity, and rejected below that. */
+    /** Verifies that a user granted the building read and link permissions on its own buildings only lists, gets and writes the building materials of the buildings it is linked to, and is refused the ones of any other building. */
     @Test
-    fun upsertBuildingMaterialValidatesQuantity() = runServerTest {
+    fun buildingMaterialsOfOwnBuildings() = runServerTest {
+        ServerFlags.set { it.copy(buildingUsers = true) }
         installRouting()
-        val client = createClient(token = adminBearerToken.accessToken)
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val permissions = mapOf(
+            PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.LINK to PermissionScope.MINE),
+            PermissionType.MATERIAL to PermissionType.MATERIAL.readOnly
+        )
+        val auth = seedUser(registrationForm = FakeData.registrationForm(username = "own_building_linker", permissions = permissions))
+        val client = createClient(token = auth.bearer.accessToken)
         val request = HttpRequest(url = URL.BuildingMaterials)
+        assertEquals(
+            expected = HttpStatusCode.OK,
+            actual = adminClient.post(request = HttpRequest(url = URL.BuildingUsers), body = BuildingUser(buildingUuid = FakeData.building.uuid, userUuid = auth.user.uuid)).status
+        )
+        val otherBuildingLink = FakeData.buildingMaterial.copy(buildingUuid = uuid())
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = otherBuildingLink).status)
 
-        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = FakeData.buildingMaterial.copy(quantity = 1)).status)
-        assertEquals(expected = 1, actual = client.ktorGet(urlString = "${URL.BuildingMaterials.path}/${FakeData.buildingMaterial.uuid}").body<BuildingMaterial>().quantity)
-        listOf(0, -1).forEach {
-            assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = request, body = FakeData.buildingMaterial.copy(quantity = it)).status, message = "$it")
-        }
-        assertEquals(expected = 1, actual = client.ktorGet(urlString = "${URL.BuildingMaterials.path}/${FakeData.buildingMaterial.uuid}").body<BuildingMaterial>().quantity)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = FakeData.buildingMaterial).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = request, body = otherBuildingLink.copy(deletedAt = now())).status)
+
+        assertEquals(expected = listOf(element = FakeData.buildingMaterial), actual = client.get(request = request).body<List<BuildingMaterial>>().unstamped())
+        assertEquals(expected = HttpStatusCode.OK, actual = client.ktorGet(urlString = "${URL.BuildingMaterials.path}/${FakeData.buildingMaterial.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.BuildingMaterials.path}/${otherBuildingLink.uuid}").status)
     }
 
     /** Verifies that a database failure while listing building materials answers 500. */

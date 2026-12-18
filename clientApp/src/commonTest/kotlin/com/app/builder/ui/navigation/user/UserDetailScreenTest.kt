@@ -6,6 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import androidx.compose.ui.test.ComposeUiTest
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -28,7 +30,7 @@ import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.building.Building
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.gateway.UseCases
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -37,6 +39,7 @@ import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
 import com.app.builder.ui.component.link.LinkPickerStore
+import com.app.builder.ui.feature.account.PermissionActionItem
 import com.app.builder.ui.feature.account.PermissionItem
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.account.SessionStore
@@ -97,6 +100,7 @@ class UserDetailScreenTest: TestCase() {
             router = router,
             userUseCases = useCases.userUseCases,
             accountUseCases = useCases.accountUseCases,
+            roleUseCases = useCases.roleUseCases,
             buildingUserUseCases = useCases.buildingUserUseCases,
             equipmentUserUseCases = useCases.equipmentUserUseCases,
             authenticationUseCases = useCases.authenticationUseCases,
@@ -119,6 +123,7 @@ class UserDetailScreenTest: TestCase() {
                 router = router,
                 userUseCases = useCases.userUseCases,
                 accountUseCases = useCases.accountUseCases,
+                roleUseCases = useCases.roleUseCases,
                 buildingUserUseCases = useCases.buildingUserUseCases,
                 equipmentUserUseCases = useCases.equipmentUserUseCases,
                 authenticationUseCases = useCases.authenticationUseCases,
@@ -185,7 +190,7 @@ class UserDetailScreenTest: TestCase() {
         val [store, sessionStore] = setUserDetailScreen(useCases = storedUserUseCases(credentials = FakeData.credentials))
 
         waitUntil { store.state.item != null && store.state.accountReadable && sessionStore.state.user?.name == FakeData.user.name }
-        assertFalse(actual = sessionStore.state.account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ) ?: true)
+        assertFalse(actual = sessionStore.state.account?.hasPermission(permissionType = PermissionType.ACCOUNT, action = PermissionAction.READ) ?: true)
 
         onNodeWithTag(testTag = "user_account_${FakeData.user.uuid}").performScrollTo().performClick()
         assertEquals(expected = Screen.Account(uuid = FakeData.user.uuid.toString()), actual = router.backStack.last())
@@ -388,7 +393,7 @@ class UserDetailScreenTest: TestCase() {
 
         store.send(action = UserDetailScreenAction.ChangeAccountUsername(username = "created"))
         store.send(action = UserDetailScreenAction.ChangeAccountPassword(password = FakeData.registrationForm.password))
-        store.send(action = UserDetailScreenAction.ToggleAccountPermission(permission = PermissionItem(id = PermissionType.TASK.name, read = true)))
+        store.send(action = UserDetailScreenAction.ToggleAccountPermission(permission = PermissionItem(id = PermissionType.TASK.name, actions = persistentListOf(PermissionActionItem(id = PermissionAction.READ.name, all = true)))))
         store.send(action = UserDetailScreenAction.ConfirmAccountDialog)
         waitUntil { store.state.accountDialog == null && store.state.accountForm != null }
         onNodeWithTag(testTag = "user_account_${user.uuid}").assertExists()
@@ -399,7 +404,39 @@ class UserDetailScreenTest: TestCase() {
         assertNull(actual = store.state.accountForm)
         val account = useCases.accountUseCases.observeAccount(userUuid = user.uuid).first { it != null }
         assertEquals(expected = "created", actual = account?.username)
-        assertEquals(expected = mapOf(PermissionType.TASK to Permission.READ), actual = account?.permissions)
+        assertEquals(expected = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly), actual = account?.permissions)
+    }
+
+    /** Verifies that selecting a role in the account dialog gives the account its permissions, that toggling a permission afterwards keeps the others, and that an unknown role changes nothing. */
+    @Test
+    fun selectRoleInTheAccountDialog() = runUITest {
+        val useCases = storedUserUseCases()
+        val deleted = FakeData.role.copy(uuid = uuid(), name = "Deleted", deletedAt = now())
+        listOf(FakeData.role, deleted).forEach { useCases.roleUseCases.upsertRole(role = it) }
+        val user = FakeData.user.copy(uuid = uuid())
+        useCases.userUseCases.upsertUser(user = user)
+        val [store, _] = setUserDetailScreen(useCases = useCases, userUuid = user.uuid.toString())
+
+        waitUntil { store.state.item != null && store.state.accountWritable && store.state.roles.isNotEmpty() }
+        assertEquals(expected = listOf(element = FakeData.role), actual = store.state.roles.toList())
+        store.send(action = UserDetailScreenAction.Edit)
+        store.send(action = UserDetailScreenAction.OpenAccountDialog)
+        waitUntil { store.state.accountDialog != null }
+        onNodeWithTag(testTag = "role_dropdown").assertTextEquals("role_custom")
+
+        store.send(action = UserDetailScreenAction.SelectAccountRole(roleUuid = deleted.uuid.toString()))
+        waitForIdle()
+        assertEquals(expected = emptyMap(), actual = store.state.accountDialog?.permissions)
+
+        store.send(action = UserDetailScreenAction.SelectAccountRole(roleUuid = FakeData.role.uuid.toString()))
+        waitUntil { store.state.accountDialog?.preferredRoleUuid == FakeData.role.uuid }
+        assertEquals(expected = FakeData.role.permissions, actual = store.state.accountDialog?.permissions)
+        onNodeWithTag(testTag = "role_dropdown").assertTextEquals(FakeData.role.name)
+
+        val userRead = PermissionItem(id = PermissionType.USER.name, actions = persistentListOf(PermissionActionItem(id = PermissionAction.READ.name, all = true)))
+        store.send(action = UserDetailScreenAction.ToggleAccountPermission(permission = userRead))
+        waitUntil { store.state.accountDialog?.permissions == FakeData.role.permissions + (PermissionType.USER to PermissionType.USER.readOnly) }
+        onNodeWithTag(testTag = "role_dropdown").assertTextEquals("role_custom")
     }
 
     /** Verifies that saving a new user with an account the server refuses stores neither the user nor the account, keeps editing, and says why in a message that can be dismissed. */

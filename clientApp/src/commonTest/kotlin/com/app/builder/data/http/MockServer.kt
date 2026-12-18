@@ -15,6 +15,7 @@ import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.domain.registry.Registry
+import com.app.builder.domain.role.Role
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.domain.translation.Translation
@@ -40,6 +41,7 @@ import com.app.builder.domain.user.User
  * @property buildingMaterials The rows of [URL.BuildingMaterials].
  * @property buildingUsers The rows of [URL.BuildingUsers].
  * @property equipmentUsers The rows of [URL.EquipmentUsers].
+ * @property roles The rows of [URL.Roles].
  * @property notificationPreferences The rows of [URL.NotificationPreferences].
  */
 class MockServer {
@@ -61,5 +63,6 @@ class MockServer {
     var buildingMaterials: List<BuildingMaterial> = emptyList()
     var buildingUsers: List<BuildingUser> = emptyList()
     var equipmentUsers: List<EquipmentUser> = emptyList()
+    var roles: List<Role> = emptyList()
     var notificationPreferences: List<NotificationPreference> = emptyList()
 }

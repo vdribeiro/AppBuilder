@@ -18,8 +18,10 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.user.User
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -27,6 +29,9 @@ import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
 class UserTest: TestCase() {
+
+    /** The permissions of a user that edits its own user only. */
+    private val selfEditorPermissions: Permissions = mapOf(PermissionType.USER to mapOf(PermissionAction.EDIT to PermissionScope.MINE))
 
     override suspend fun beforeTest() {
         super.beforeTest()
@@ -73,11 +78,12 @@ class UserTest: TestCase() {
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Users), body = FakeData.adminUser).status)
 
-        val authenticatedClient = createClient(token = bearerToken.accessToken)
+        val selfEditorAuth = seedUser(registrationForm = FakeData.registrationForm(username = "self_editor", permissions = selfEditorPermissions))
+        val authenticatedClient = createClient(token = selfEditorAuth.bearer.accessToken)
         val response = authenticatedClient.post(request = HttpRequest(url = URL.Users), body = FakeData.user.copy(uuid = uuid()))
         assertEquals(expected = HttpStatusCode.Forbidden, actual = response.status)
 
-        val newUser = FakeData.user.copy(name = "Renamed User")
+        val newUser = selfEditorAuth.user.copy(name = "Renamed User")
         val userResponse = authenticatedClient.post(request = HttpRequest(url = URL.Users), body = newUser)
         assertEquals(expected = HttpStatusCode.OK, actual = userResponse.status)
         assertEquals(expected = newUser, actual = userResponse.body<User>().unstamped())
@@ -105,7 +111,7 @@ class UserTest: TestCase() {
         assertEquals(expected = FakeData.adminUser, actual = response.body<User>().unstamped())
     }
 
-    /** Verifies that a user with user write permission can update another user's record. */
+    /** Verifies that a user granted the edition of every user can update another user's record. */
     @Test
     fun upsertUserPrivilegedCrossUserUpdate() = runServerTest {
         installRouting()
@@ -122,37 +128,40 @@ class UserTest: TestCase() {
         assertEquals(expected = updatedUser, actual = fetched.body<User>().unstamped())
     }
 
-    /** Verifies that a user whose account is disabled can still apply an edit to itself that predates the disabling, but never clear its own deletedAt, and that a later edit is refused. */
+    /** Verifies that a user granted the edition of its own user whose account is disabled can still apply an edit to itself that predates the disabling, which leaves its user deleted, and that a later edit is refused. */
     @Test
-    fun upsertUserCannotResurrectItself() = runServerTest {
+    fun upsertUserDrainsEditsThatPredateTheDisabling() = runServerTest {
         installRouting()
 
+        val selfEditor = FakeData.registrationForm(username = "self_editor", permissions = selfEditorPermissions)
+        val selfEditorAuth = seedUser(registrationForm = selfEditor)
         val deletedAt = now()
-        val deletedUser = FakeData.user.copy(deletedAt = deletedAt)
+        val deletedUser = selfEditor.user.copy(deletedAt = deletedAt)
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = FakeData.account.copy(deletedAt = deletedAt)).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = selfEditor.account.copy(deletedAt = deletedAt)).status)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Users), body = deletedUser).status)
 
-        val deletedUserClient = createClient(token = bearerToken.accessToken)
+        val deletedUserClient = createClient(token = selfEditorAuth.bearer.accessToken)
         val response = deletedUserClient.post(
             request = HttpRequest(url = URL.Users, headerMap = mapOf(Header.RequestUtc to (deletedAt - 60_000L.milliseconds).toString())),
-            body = FakeData.user.copy(name = "Resurrected", deletedAt = null)
+            body = selfEditor.user.copy(name = "Resurrected", deletedAt = null)
         )
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
 
         val later = deletedUserClient.post(
             request = HttpRequest(url = URL.Users, headerMap = mapOf(Header.RequestUtc to (deletedAt + 60_000L.milliseconds).toString())),
-            body = FakeData.user.copy(name = "Later", deletedAt = null)
+            body = selfEditor.user.copy(name = "Later", deletedAt = null)
         )
         assertEquals(expected = HttpStatusCode.Forbidden, actual = later.status)
 
-        val fetched = adminClient.ktorGet(urlString = "${URL.Users.path}/${FakeData.user.uuid}")
+        val fetched = adminClient.ktorGet(urlString = "${URL.Users.path}/${selfEditor.user.uuid}")
         assertEquals(expected = HttpStatusCode.OK, actual = fetched.status)
-        assertEquals(expected = "Resurrected", actual = fetched.body<User>().name)
-        assertNotNull(actual = fetched.body<User>().deletedAt)
+        val stored = fetched.body<User>()
+        assertEquals(expected = "Resurrected", actual = stored.name)
+        assertEquals(expected = deletedAt.toEpochMilliseconds(), actual = stored.deletedAt?.toEpochMilliseconds())
     }
 
-    /** Verifies that fetching a single user requires authentication, that a user without the user read permission lists and gets only itself, and that a user without the user write permission can change itself but not others. */
+    /** Verifies that fetching a single user requires authentication, that a user without the user read permission lists and gets only itself, and that a user changes itself only when granted the edition of its own user and others only when granted the edition of every user. */
     @Test
     fun userRoutesRequireAuthenticationAndPermission() = runServerTest {
         installRouting()
@@ -160,33 +169,44 @@ class UserTest: TestCase() {
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.ktorGet(urlString = "${URL.Users.path}/${FakeData.user.uuid}").status)
 
-        val noUserPermissionAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_user_permission", permissions = mapOf(PermissionType.TASK to Permission.READ)))
+        val noUserPermissionAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_user_permission", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly)))
         val noUserPermissionClient = createClient(token = noUserPermissionAuth.bearer.accessToken)
         assertEquals(expected = listOf(noUserPermissionAuth.user.uuid), actual = noUserPermissionClient.get(request = HttpRequest(url = URL.Users)).body<List<User>>().map { it.uuid })
         assertEquals(expected = HttpStatusCode.OK, actual = noUserPermissionClient.ktorGet(urlString = "${URL.Users.path}/${noUserPermissionAuth.user.uuid}").status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = noUserPermissionClient.ktorGet(urlString = "${URL.Users.path}/${FakeData.user.uuid}").status)
-        assertEquals(expected = HttpStatusCode.OK, actual = noUserPermissionClient.post(request = HttpRequest(url = URL.Users), body = noUserPermissionAuth.user.copy(name = "Renamed")).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = noUserPermissionClient.post(request = HttpRequest(url = URL.Users), body = noUserPermissionAuth.user.copy(name = "Renamed")).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = noUserPermissionClient.post(request = HttpRequest(url = URL.Users), body = FakeData.user.copy(name = "Renamed")).status)
 
-        val readOnlyAuth = seedUser(registrationForm = FakeData.registrationForm(username = "read_only_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
+        val readOnlyAuth = seedUser(registrationForm = FakeData.registrationForm(username = "read_only_user", permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly)))
         val readOnlyClient = createClient(token = readOnlyAuth.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = readOnlyClient.get(request = HttpRequest(url = URL.Users)).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = readOnlyClient.post(request = HttpRequest(url = URL.Users), body = readOnlyAuth.user.copy(name = "Renamed")).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = readOnlyClient.post(request = HttpRequest(url = URL.Users), body = readOnlyAuth.user.copy(name = "Renamed")).status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = readOnlyClient.post(request = HttpRequest(url = URL.Users), body = FakeData.user.copy(name = "Renamed")).status)
+
+        val selfEditorAuth = seedUser(registrationForm = FakeData.registrationForm(username = "self_editor", permissions = selfEditorPermissions))
+        val selfEditorClient = createClient(token = selfEditorAuth.bearer.accessToken)
+        assertEquals(expected = listOf(selfEditorAuth.user.uuid), actual = selfEditorClient.get(request = HttpRequest(url = URL.Users)).body<List<User>>().map { it.uuid })
+        assertEquals(expected = HttpStatusCode.OK, actual = selfEditorClient.post(request = HttpRequest(url = URL.Users), body = selfEditorAuth.user.copy(name = "Renamed")).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = selfEditorClient.post(request = HttpRequest(url = URL.Users), body = FakeData.user.copy(name = "Renamed")).status)
+
+        val editorAuth = seedUser(registrationForm = FakeData.registrationForm(username = "user_editor", permissions = mapOf(PermissionType.USER to mapOf(PermissionAction.EDIT to PermissionScope.ALL))))
+        val editorClient = createClient(token = editorAuth.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = editorClient.post(request = HttpRequest(url = URL.Users), body = FakeData.user.copy(name = "Renamed")).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = editorClient.post(request = HttpRequest(url = URL.Users), body = FakeData.user.copy(uuid = uuid())).status)
     }
 
-    /** Verifies that a user without user write permission cannot delete itself, as the stored deletedAt is carried over. */
+    /** Verifies that a user granted only the edition of its own user is refused deleting itself, and stays stored as it was. */
     @Test
     fun upsertUserCannotDeleteItself() = runServerTest {
         installRouting()
 
-        val client = createClient(token = bearerToken.accessToken)
-        val response = client.post(request = HttpRequest(url = URL.Users), body = FakeData.user.copy(name = "Deleted", deletedAt = now()))
-        assertEquals(expected = HttpStatusCode.OK, actual = response.status)
-        assertEquals(expected = FakeData.user.copy(name = "Deleted"), actual = response.body<User>().unstamped())
+        val selfEditorAuth = seedUser(registrationForm = FakeData.registrationForm(username = "self_editor", permissions = selfEditorPermissions))
+        val client = createClient(token = selfEditorAuth.bearer.accessToken)
+        val response = client.post(request = HttpRequest(url = URL.Users), body = selfEditorAuth.user.copy(name = "Deleted", deletedAt = now()))
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = response.status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        assertNull(actual = adminClient.ktorGet(urlString = "${URL.Users.path}/${FakeData.user.uuid}").body<User>().deletedAt)
+        assertEquals(expected = selfEditorAuth.user.unstamped(), actual = adminClient.ktorGet(urlString = "${URL.Users.path}/${selfEditorAuth.user.uuid}").body<User>().unstamped())
     }
 
     /** Verifies that deleting a user is rejected while its account is active, and accepted once the account is disabled or when the user has no account. */

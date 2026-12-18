@@ -1,64 +1,98 @@
 package com.app.builder.domain.permission
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.app.builder.test.TestCase
 
 class PermissionTest: TestCase() {
 
-    /** Verifies write grants read, read does not grant write, and an unlisted entity type grants nothing. */
+    /** Verifies an action granted on every row is also granted on the own rows, one granted on the own rows is not granted on every row, and an unlisted action or permission type grants nothing. */
     @Test
     fun grants() = runUnitTest {
-        val permissions = mapOf(PermissionType.TASK to Permission.WRITE, PermissionType.USER to Permission.READ)
-        assertTrue(actual = permissions.grants(permissionType = PermissionType.TASK, permission = Permission.READ))
-        assertTrue(actual = permissions.grants(permissionType = PermissionType.TASK, permission = Permission.WRITE))
-        assertTrue(actual = permissions.grants(permissionType = PermissionType.USER, permission = Permission.READ))
-        assertFalse(actual = permissions.grants(permissionType = PermissionType.USER, permission = Permission.WRITE))
-        assertFalse(actual = permissions.grants(permissionType = PermissionType.BUILDING, permission = Permission.READ))
+        val permissions = mapOf(
+            PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.EDIT to PermissionScope.MINE),
+            PermissionType.USER to mapOf(PermissionAction.READ to PermissionScope.ALL)
+        )
+        assertTrue(actual = permissions.grants(permissionType = PermissionType.BUILDING, action = PermissionAction.READ))
+        assertTrue(actual = permissions.grants(permissionType = PermissionType.BUILDING, action = PermissionAction.READ, scope = PermissionScope.MINE))
+        assertTrue(actual = permissions.grants(permissionType = PermissionType.BUILDING, action = PermissionAction.EDIT, scope = PermissionScope.MINE))
+        assertFalse(actual = permissions.grants(permissionType = PermissionType.BUILDING, action = PermissionAction.EDIT))
+        assertFalse(actual = permissions.grants(permissionType = PermissionType.BUILDING, action = PermissionAction.DELETE, scope = PermissionScope.MINE))
+        assertFalse(actual = permissions.grants(permissionType = PermissionType.USER, action = PermissionAction.EDIT, scope = PermissionScope.MINE))
+        assertFalse(actual = permissions.grants(permissionType = PermissionType.TASK, action = PermissionAction.READ, scope = PermissionScope.MINE))
     }
 
-    /** Verifies the building equipment permission stands on its own, whatever the building and equipment permissions are. */
+    /** Verifies the scope of a granted action is returned, and none for an action that is not granted. */
     @Test
-    fun buildingEquipmentIsItsOwnPermission() = runUnitTest {
-        val withoutLinks = mapOf(PermissionType.BUILDING to Permission.WRITE, PermissionType.EQUIPMENT to Permission.WRITE)
-        assertFalse(actual = withoutLinks.grants(permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.READ))
-
-        val linksOnly = mapOf(PermissionType.BUILDING_EQUIPMENT to Permission.WRITE)
-        assertTrue(actual = linksOnly.grants(permissionType = PermissionType.BUILDING_EQUIPMENT, permission = Permission.WRITE))
-        assertFalse(actual = linksOnly.grants(permissionType = PermissionType.BUILDING, permission = Permission.READ))
+    fun scope() = runUnitTest {
+        val permissions = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.CREATE to PermissionScope.MINE))
+        assertEquals(expected = PermissionScope.ALL, actual = permissions.scope(permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.READ))
+        assertEquals(expected = PermissionScope.MINE, actual = permissions.scope(permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.CREATE))
+        assertNull(actual = permissions.scope(permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.DELETE))
+        assertNull(actual = permissions.scope(permissionType = PermissionType.TASK, action = PermissionAction.READ))
     }
 
-    /** Verifies the building material permission stands on its own, whatever the building and material permissions are. */
+    /** Verifies a permission type is shown by its read or use action in any scope, by any action when it has neither, and not by another action when it can be read. */
     @Test
-    fun buildingMaterialIsItsOwnPermission() = runUnitTest {
-        val withoutLinks = mapOf(PermissionType.BUILDING to Permission.WRITE, PermissionType.MATERIAL to Permission.WRITE)
-        assertFalse(actual = withoutLinks.grants(permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ))
-
-        val linksOnly = mapOf(PermissionType.BUILDING_MATERIAL to Permission.WRITE)
-        assertTrue(actual = linksOnly.grants(permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.WRITE))
-        assertFalse(actual = linksOnly.grants(permissionType = PermissionType.BUILDING, permission = Permission.READ))
+    fun shows() = runUnitTest {
+        assertTrue(actual = mapOf(PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.MINE)).shows(permissionType = PermissionType.BUILDING))
+        assertTrue(actual = mapOf(PermissionType.NFC to mapOf(PermissionAction.USE to PermissionScope.ALL)).shows(permissionType = PermissionType.NFC))
+        assertTrue(actual = mapOf(PermissionType.PUSH to mapOf(PermissionAction.BROADCAST to PermissionScope.ALL)).shows(permissionType = PermissionType.PUSH))
+        assertFalse(actual = mapOf(PermissionType.BUILDING to mapOf(PermissionAction.CREATE to PermissionScope.ALL)).shows(permissionType = PermissionType.BUILDING))
+        assertFalse(actual = emptyMap<PermissionType, Map<PermissionAction, PermissionScope>>().shows(permissionType = PermissionType.BUILDING))
     }
 
-    /** Verifies the building user permission stands on its own, whatever the building and user permissions are. */
+    /** Verifies the actions and scopes a permission type cannot be granted are dropped, with the permission types left with none, and the others kept. */
     @Test
-    fun buildingUserIsItsOwnPermission() = runUnitTest {
-        val withoutLinks = mapOf(PermissionType.BUILDING to Permission.WRITE, PermissionType.USER to Permission.WRITE)
-        assertFalse(actual = withoutLinks.grants(permissionType = PermissionType.BUILDING_USER, permission = Permission.READ))
-
-        val linksOnly = mapOf(PermissionType.BUILDING_USER to Permission.WRITE)
-        assertTrue(actual = linksOnly.grants(permissionType = PermissionType.BUILDING_USER, permission = Permission.WRITE))
-        assertFalse(actual = linksOnly.grants(permissionType = PermissionType.BUILDING, permission = Permission.READ))
+    fun granted() = runUnitTest {
+        val permissions = mapOf(
+            PermissionType.MATERIAL to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.EDIT to PermissionScope.ALL),
+            PermissionType.NFC to mapOf(PermissionAction.READ to PermissionScope.ALL),
+            PermissionType.DEVICE_LOCATION to mapOf(PermissionAction.CREATE to PermissionScope.MINE, PermissionAction.EDIT to PermissionScope.ALL)
+        )
+        assertEquals(
+            expected = mapOf(
+                PermissionType.MATERIAL to mapOf(PermissionAction.EDIT to PermissionScope.ALL),
+                PermissionType.DEVICE_LOCATION to mapOf(PermissionAction.CREATE to PermissionScope.MINE)
+            ),
+            actual = permissions.granted()
+        )
+        assertEquals(expected = fullPermissions, actual = fullPermissions.granted())
     }
 
-    /** Verifies the equipment user permission stands on its own, whatever the equipment and user permissions are. */
+    /** Verifies the full permissions hold every action of every permission type in its widest scope. */
     @Test
-    fun equipmentUserIsItsOwnPermission() = runUnitTest {
-        val withoutLinks = mapOf(PermissionType.EQUIPMENT to Permission.WRITE, PermissionType.USER to Permission.WRITE)
-        assertFalse(actual = withoutLinks.grants(permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ))
+    fun fullPermissionsHoldEveryAction() = runUnitTest {
+        PermissionType.entries.forEach { permissionType ->
+            assertEquals(expected = permissionType.actions.keys, actual = fullPermissions[permissionType]?.keys)
+            permissionType.actions.forEach { (action, scopes) ->
+                assertEquals(expected = scopes.max(), actual = fullPermissions.scope(permissionType = permissionType, action = action))
+            }
+        }
+    }
 
-        val linksOnly = mapOf(PermissionType.EQUIPMENT_USER to Permission.WRITE)
-        assertTrue(actual = linksOnly.grants(permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.WRITE))
-        assertFalse(actual = linksOnly.grants(permissionType = PermissionType.EQUIPMENT, permission = Permission.READ))
+    /** Verifies the read only permissions of a permission type hold its read action, or its use action when it has none, and nothing for one with neither. */
+    @Test
+    fun readOnly() = runUnitTest {
+        assertEquals(expected = mapOf(PermissionAction.READ to PermissionScope.ALL), actual = PermissionType.BUILDING.readOnly)
+        assertEquals(expected = mapOf(PermissionAction.USE to PermissionScope.ALL), actual = PermissionType.NFC.readOnly)
+        assertEquals(expected = emptyMap(), actual = PermissionType.PUSH.readOnly)
+    }
+
+    /** Verifies a write is a create for a row that is not stored or is written again unchanged, a delete for one that becomes deleted, and an edit otherwise, restoring included, while restoring a row of a type that cannot be edited is a delete. */
+    @Test
+    fun writeAction() = runUnitTest {
+        assertEquals(expected = PermissionAction.CREATE, actual = writeAction(permissionType = PermissionType.TASK, stored = false, unchanged = false, storedDeleted = false, deleted = false))
+        assertEquals(expected = PermissionAction.CREATE, actual = writeAction(permissionType = PermissionType.TASK, stored = true, unchanged = true, storedDeleted = false, deleted = false))
+        assertEquals(expected = PermissionAction.DELETE, actual = writeAction(permissionType = PermissionType.TASK, stored = true, unchanged = false, storedDeleted = false, deleted = true))
+        assertEquals(expected = PermissionAction.EDIT, actual = writeAction(permissionType = PermissionType.TASK, stored = true, unchanged = false, storedDeleted = false, deleted = false))
+        assertEquals(expected = PermissionAction.EDIT, actual = writeAction(permissionType = PermissionType.TASK, stored = true, unchanged = false, storedDeleted = true, deleted = false))
+        assertEquals(expected = PermissionAction.EDIT, actual = writeAction(permissionType = PermissionType.TASK, stored = true, unchanged = false, storedDeleted = true, deleted = true))
+        assertEquals(expected = PermissionAction.DELETE, actual = writeAction(permissionType = PermissionType.DEVICE_LOCATION, stored = true, unchanged = false, storedDeleted = true, deleted = false))
+        assertEquals(expected = PermissionAction.EDIT, actual = PermissionType.TASK.restoreAction)
+        assertEquals(expected = PermissionAction.DELETE, actual = PermissionType.DEVICE_LOCATION.restoreAction)
     }
 }

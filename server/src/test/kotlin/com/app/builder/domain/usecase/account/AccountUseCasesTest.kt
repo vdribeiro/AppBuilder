@@ -8,7 +8,6 @@ import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.devicetoken.DeviceToken
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
@@ -29,7 +28,7 @@ class AccountUseCasesTest: TestCase() {
         assertEquals(expected = FakeData.account, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
         assertEquals(expected = Outcome.NotFound, actual = accountUseCases.getAccount(userUuid = uuid()))
 
-        val updated = FakeData.account.copy(username = "renamed", permissions = mapOf(PermissionType.TASK to Permission.WRITE))
+        val updated = FakeData.account.copy(username = "renamed", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.full))
         assertEquals(expected = Outcome.Success(data = Unit), actual = accountUseCases.upsertAccount(account = updated))
         assertEquals(expected = updated, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
 
@@ -61,20 +60,20 @@ class AccountUseCasesTest: TestCase() {
         assertEquals(expected = FakeData.account, actual = accountUseCases.getAccount(userUuid = FakeData.user.uuid).successData().unstamped())
     }
 
-    /** Verifies that an update leaving no active account with account write permission is refused, and accepted once another active account has it. */
+    /** Verifies that an update leaving no active account with the account edit permission is refused, and accepted once another active account has it. */
     @Test
     fun upsertAccountKeepsAnAccountWriter() = runServerTest {
         val accountUseCases = dependency.get()
             .useCases
             .accountUseCases
 
-        // FakeData.adminAccount is the only account with ACCOUNT -> WRITE.
-        val downgraded = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions + (PermissionType.ACCOUNT to Permission.READ))
+        // FakeData.adminAccount is the only account granted the edition of accounts.
+        val downgraded = FakeData.adminAccount.copy(permissions = FakeData.adminAccount.permissions + (PermissionType.ACCOUNT to PermissionType.ACCOUNT.readOnly))
         assertEquals(expected = Outcome.Invalid, actual = accountUseCases.upsertAccount(account = FakeData.adminAccount.copy(deletedAt = now())))
         assertEquals(expected = Outcome.Invalid, actual = accountUseCases.upsertAccount(account = downgraded))
         assertEquals(expected = FakeData.adminAccount, actual = accountUseCases.getAccount(userUuid = FakeData.adminUser.uuid).successData().unstamped())
 
-        val writer = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.ACCOUNT to Permission.WRITE))
+        val writer = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.ACCOUNT to PermissionType.ACCOUNT.full))
         assertEquals(expected = Outcome.Success(data = Unit), actual = accountUseCases.upsertAccount(account = writer))
         assertEquals(expected = Outcome.Success(data = Unit), actual = accountUseCases.upsertAccount(account = downgraded))
         assertEquals(expected = Outcome.Invalid, actual = accountUseCases.upsertAccount(account = writer.copy(deletedAt = now())))

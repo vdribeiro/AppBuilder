@@ -24,6 +24,11 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.gateway.equipmentuser.toEquipmentUserSchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -228,5 +233,56 @@ class EquipmentRepositoryTest: TestCase() {
 
         assertTrue(actual = jobResult is JobResult.Success)
         assertEquals(expected = setOf(element = FakeData.equipment.uuid), actual = equipmentDao.getEquipmentUuids().awaitAsList().toSet())
+    }
+
+    /** Verifies that a user granted to read its own equipments syncs with its own watermark, and that the synced equipments it is not linked to stay hidden from it. */
+    @Test
+    fun executeSyncOwnEquipments() = runUnitTest {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.MINE)))
+        val userDependency = dependency.get().getUserDependency(account = account)
+
+        val jobResult = userDependency.repositories.equipmentRepository.executeSyncEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.OWN_EQUIPMENTS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.EQUIPMENTS_LAST_SYNC_UTC))
+        assertTrue(actual = userDependency.useCases.equipmentUseCases.observeEquipments().firstOrNull().orEmpty().isEmpty())
+
+        dependency.get().database.equipmentUserQueries.upsertEquipmentUser(EquipmentUser = FakeData.equipmentUser.toEquipmentUserSchema())
+        assertEquals(expected = listOf(element = FakeData.equipment), actual = userDependency.useCases.equipmentUseCases.observeEquipments().firstOrNull().orEmpty())
+    }
+
+    /** Verifies that a full sync of the own equipments, run after an expired watermark, deletes the linked equipments it didn't receive and keeps the ones that are not linked to the user. */
+    @Test
+    fun executeSyncOwnEquipmentsWithExpiredWatermarkKeepsOtherEquipments() = runUnitTest {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.MINE)))
+        val equipmentRepository = dependency.get().getUserDependency(account = account).repositories.equipmentRepository
+        val equipmentDao = dependency.get().database.equipmentQueries
+        val ownRemoved = FakeData.equipment.copy(uuid = uuid())
+        val notLinked = FakeData.equipment.copy(uuid = uuid())
+        listOf(ownRemoved, notLinked).forEach { equipmentDao.upsertEquipment(Equipment = it.toEquipmentSchema()) }
+        dependency.get().database.equipmentUserQueries.upsertEquipmentUser(EquipmentUser = EquipmentUser(equipmentUuid = ownRemoved.uuid, userUuid = FakeData.user.uuid).toEquipmentUserSchema())
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.OWN_EQUIPMENTS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid) to expired) }
+
+        val jobResult = equipmentRepository.executeSyncEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT, type = Job.Type.GET))
+
+        assertTrue(actual = jobResult is JobResult.Success)
+        assertEquals(expected = setOf(FakeData.equipment.uuid, notLinked.uuid), actual = equipmentDao.getEquipmentUuids().awaitAsList().toSet())
+    }
+
+    /** Verifies that an upsert job succeeds for a user granted any of the create, edit and delete actions on equipments, in any scope, and fails for a user granted none of them. */
+    @Test
+    fun executeUpsertEquipmentNeedsAWriteAction() = runUnitTest {
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT, type = Job.Type.POST, payload = encode(value = FakeData.equipment))
+        suspend fun repository(actions: Map<PermissionAction, PermissionScope>) = dependency.get()
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.EQUIPMENT to actions)))
+            .repositories
+            .equipmentRepository
+
+        assertTrue(actual = repository(actions = mapOf(PermissionAction.EDIT to PermissionScope.MINE)).executeUpsertEquipment(job = job) is JobResult.Success)
+        assertTrue(actual = repository(actions = mapOf(PermissionAction.CREATE to PermissionScope.ALL)).executeUpsertEquipment(job = job) is JobResult.Success)
+        assertTrue(actual = repository(actions = PermissionType.EQUIPMENT.readOnly).executeUpsertEquipment(job = job) is JobResult.Error)
+        assertTrue(actual = repository(actions = mapOf(PermissionAction.LINK_USER to PermissionScope.ALL)).executeUpsertEquipment(job = job) is JobResult.Error)
     }
 }

@@ -36,7 +36,6 @@ import com.app.builder.domain.authentication.RegistrationForm
 import com.app.builder.domain.authentication.TagLogin
 import com.app.builder.domain.authentication.TemporaryPasswordChange
 import com.app.builder.domain.authentication.UserCredentials
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.getAccess
@@ -431,7 +430,7 @@ class AuthenticationUseCasesTest: TestCase() {
         val useCases = dependency.get().useCases
         val authenticationUseCases = useCases.authenticationUseCases
 
-        val updatedAccount = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to Permission.WRITE), deletedAt = now())
+        val updatedAccount = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to PermissionType.TASK.full), deletedAt = now())
         assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.accountUseCases.upsertAccount(account = updatedAccount))
 
         val bearer = assertIs<Outcome.Success<BearerToken>>(value = authenticationUseCases.refreshTokens(refreshToken = bearerToken.refreshToken)).data

@@ -19,7 +19,6 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.authentication.PasswordFailure
 import com.app.builder.domain.gateway.authentication.PasswordResult
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -35,7 +34,7 @@ class AccountUseCasesTest: TestCase() {
     }
 
     /** An account allowed to read accounts but not to create or update them. */
-    private val readOnlyAccount: Account = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to Permission.READ))
+    private val readOnlyAccount: Account = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to PermissionType.ACCOUNT.readOnly))
 
     /** Verifies that creating an account stores it and the user it belongs to, so both become observable. */
     @Test
@@ -102,9 +101,9 @@ class AccountUseCasesTest: TestCase() {
 
         val readOnlyUseCases = dependency.get().getUserDependency(account = readOnlyAccount).useCases.accountUseCases
         assertEquals(expected = TagResult.Failed, actual = readOnlyUseCases.createTag(userUuid = readOnlyAccount.userUuid))
-        val accountWriter = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE))
+        val accountWriter = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to PermissionType.ACCOUNT.full))
         assertEquals(expected = TagResult.Created(secret = TAG_SECRET), actual = dependency.get().getUserDependency(account = accountWriter).useCases.accountUseCases.createTag(userUuid = FakeData.adminUser.uuid))
-        val nfcWriter = FakeData.account.copy(permissions = mapOf(PermissionType.NFC to Permission.WRITE))
+        val nfcWriter = FakeData.account.copy(permissions = mapOf(PermissionType.NFC to PermissionType.NFC.full))
         assertEquals(expected = TagResult.Failed, actual = dependency.get().getUserDependency(account = nfcWriter).useCases.accountUseCases.createTag(userUuid = nfcWriter.userUuid))
 
         ClientFlags.set { it.copy(http = false) }

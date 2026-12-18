@@ -4,98 +4,169 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import com.app.builder.domain.permission.Permission
+import kotlinx.collections.immutable.persistentListOf
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.fullPermissions
 import com.app.builder.test.TestCase
 
 class AccountFormTest: TestCase() {
 
-    /** Verifies that an account form starts without a username, a password or permissions. */
+    /** Verifies that an account form starts without a username, a password, permissions or a preferred role. */
     @Test
     fun defaults() = runUnitTest {
-        assertEquals(expected = AccountForm(username = "", password = "", permissions = emptyMap()), actual = AccountForm())
+        assertEquals(expected = AccountForm(username = "", password = "", permissions = emptyMap(), preferredRoleUuid = null), actual = AccountForm())
     }
 
-    /** Verifies that the permissions convert into one item per permission type, in order, named with the translation key of the type. */
+    /** Verifies that the permissions convert into one item per permission type, in order, named with the translation key of the type, with nothing granted. */
     @Test
     fun permissionItemsFollowPermissionTypes() = runUnitTest {
-        val items = emptyMap<PermissionType, Permission>().toPermissionItems()
+        val items = emptyMap<PermissionType, Map<PermissionAction, PermissionScope>>().toPermissionItems()
 
         assertEquals(expected = PermissionType.entries.map { it.name }, actual = items.map { it.id })
         assertEquals(expected = PermissionType.entries.map { "permission_${it.name.lowercase()}" }, actual = items.map { it.name })
-        assertTrue(actual = items.none { it.read || it.write })
+        assertTrue(actual = items.flatMap { it.actions }.none { it.mine == true || it.all == true })
     }
 
-    /** Verifies that an item reads and writes with write permission, only reads with read permission and does neither without a permission. */
+    /** Verifies that each item holds one action per action its type can be granted, in action order, named with the translation key of the action. */
     @Test
-    fun permissionItemsCarryGrantedAccess() = runUnitTest {
-        val items = mapOf(PermissionType.TASK to Permission.WRITE, PermissionType.USER to Permission.READ).toPermissionItems()
+    fun permissionItemsFollowTypeActions() = runUnitTest {
+        val items = fullPermissions.toPermissionItems()
 
-        assertEquals(
-            expected = PermissionItem(id = "TASK", name = "permission_task", read = true, write = true),
-            actual = items.single { it.id == PermissionType.TASK.name }
-        )
-        assertEquals(
-            expected = PermissionItem(id = "USER", name = "permission_user", read = true, write = false),
-            actual = items.single { it.id == PermissionType.USER.name }
-        )
-        val building = items.single { it.id == PermissionType.BUILDING.name }
-        assertFalse(actual = building.read)
-        assertFalse(actual = building.write)
+        PermissionType.entries.forEach { permissionType ->
+            val actions = items.single { it.id == permissionType.name }.actions
+            val expected = permissionType.actions.keys.sorted()
+            assertEquals(expected = expected.map { it.name }, actual = actions.map { it.id }, message = permissionType.name)
+            assertEquals(expected = expected.map { "permission_action_${it.name.lowercase()}" }, actual = actions.map { it.name }, message = permissionType.name)
+        }
     }
 
-    /** Verifies that an item with write access grants write permission on its type, whether or not it also has read access. */
+    /** Verifies that an action has no own rows checkbox when it cannot be granted on them alone, and no every row checkbox when it cannot be granted on every row. */
     @Test
-    fun withPermissionWrite() = runUnitTest {
-        val permissions = mapOf(PermissionType.USER to Permission.READ)
+    fun permissionItemsHideScopesThatCannotBeGranted() = runUnitTest {
+        val items = emptyMap<PermissionType, Map<PermissionAction, PermissionScope>>().toPermissionItems()
+        val building = items.single { it.id == "BUILDING" }.actions.associateBy { it.id }
+        val deviceLocation = items.single { it.id == "DEVICE_LOCATION" }.actions.associateBy { it.id }
 
-        assertEquals(
-            expected = mapOf(PermissionType.USER to Permission.READ, PermissionType.TASK to Permission.WRITE),
-            actual = permissions.withPermission(permission = PermissionItem(id = "TASK", read = true, write = true))
-        )
-        assertEquals(
-            expected = mapOf(PermissionType.USER to Permission.WRITE),
-            actual = permissions.withPermission(permission = PermissionItem(id = "USER", read = false, write = true))
-        )
+        assertEquals(expected = PermissionActionItem(id = "READ", name = "permission_action_read", mine = false, all = false), actual = building["READ"])
+        assertEquals(expected = PermissionActionItem(id = "CREATE", name = "permission_action_create", mine = null, all = false), actual = building["CREATE"])
+        assertEquals(expected = PermissionActionItem(id = "CREATE", name = "permission_action_create", mine = false, all = null), actual = deviceLocation["CREATE"])
+        PermissionType.entries.forEach { permissionType ->
+            val actions = items.single { it.id == permissionType.name }.actions.associateBy { it.id }
+            permissionType.actions.forEach { (action, scopes) ->
+                assertEquals(expected = PermissionScope.MINE in scopes, actual = actions.getValue(key = action.name).mine != null, message = "$permissionType $action")
+                assertEquals(expected = PermissionScope.ALL in scopes, actual = actions.getValue(key = action.name).all != null, message = "$permissionType $action")
+            }
+        }
     }
 
-    /** Verifies that an item with only read access grants read permission on its type, replacing a write permission. */
+    /** Verifies that an action granted on every row is checked for every row and for the own rows, one granted on the own rows only for those, and one not granted for neither. */
     @Test
-    fun withPermissionReadOnly() = runUnitTest {
-        val permissions = mapOf(PermissionType.TASK to Permission.WRITE)
+    fun permissionItemsCarryGrantedScopes() = runUnitTest {
+        val items = mapOf(
+            PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.EDIT to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.ALL)
+        ).toPermissionItems()
+        val building = items.single { it.id == "BUILDING" }.actions.associateBy { it.id }
 
-        assertEquals(
-            expected = mapOf(PermissionType.TASK to Permission.READ),
-            actual = permissions.withPermission(permission = PermissionItem(id = "TASK", read = true, write = false))
-        )
-        assertEquals(
-            expected = mapOf(PermissionType.TASK to Permission.WRITE, PermissionType.USER to Permission.READ),
-            actual = permissions.withPermission(permission = PermissionItem(id = "USER", read = true, write = false))
-        )
+        assertEquals(expected = true to true, actual = building.getValue(key = "READ").let { it.mine to it.all })
+        assertEquals(expected = true to false, actual = building.getValue(key = "EDIT").let { it.mine to it.all })
+        assertEquals(expected = false to false, actual = building.getValue(key = "DELETE").let { it.mine to it.all })
+        assertEquals(expected = null to true, actual = building.getValue(key = "CREATE").let { it.mine to it.all })
+        assertEquals(expected = null to false, actual = building.getValue(key = "LINK_USER").let { it.mine to it.all })
     }
 
-    /** Verifies that an item with neither read nor write access removes its type from the permissions. */
+    /** Verifies that an action checked for every row is granted on every row, whether or not it is also checked for the own rows. */
     @Test
-    fun withPermissionNeitherRemovesTheType() = runUnitTest {
-        val permissions = mapOf(PermissionType.TASK to Permission.WRITE, PermissionType.USER to Permission.READ)
+    fun withPermissionAll() = runUnitTest {
+        val permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly)
+        val item = PermissionItem(
+            id = "BUILDING",
+            actions = persistentListOf(
+                PermissionActionItem(id = "READ", mine = true, all = true),
+                PermissionActionItem(id = "EDIT", mine = false, all = true),
+                PermissionActionItem(id = "CREATE", mine = null, all = true),
+            )
+        )
 
         assertEquals(
-            expected = mapOf(PermissionType.USER to Permission.READ),
-            actual = permissions.withPermission(permission = PermissionItem(id = "TASK", read = false, write = false))
-        )
-        assertEquals(
-            expected = permissions,
-            actual = permissions.withPermission(permission = PermissionItem(id = "BUILDING", read = false, write = false))
+            expected = permissions + (PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.EDIT to PermissionScope.ALL, PermissionAction.CREATE to PermissionScope.ALL)),
+            actual = permissions.withPermission(permission = item)
         )
     }
 
-    /** Verifies that an item whose identifier is not a permission type leaves the permissions unchanged. */
+    /** Verifies that an action checked for the own rows only is granted on the own rows, replacing a grant on every row. */
+    @Test
+    fun withPermissionMineOnly() = runUnitTest {
+        val permissions = mapOf(PermissionType.BUILDING to PermissionType.BUILDING.full)
+        val item = PermissionItem(
+            id = "BUILDING",
+            actions = persistentListOf(
+                PermissionActionItem(id = "READ", mine = true, all = false),
+                PermissionActionItem(id = "CREATE", mine = true, all = null),
+            )
+        )
+
+        assertEquals(
+            expected = mapOf(PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.MINE)),
+            actual = permissions.withPermission(permission = item)
+        )
+    }
+
+    /** Verifies that an action checked for neither scope is removed, the other actions of the item being kept. */
+    @Test
+    fun withPermissionNeitherRemovesTheAction() = runUnitTest {
+        val permissions = mapOf(PermissionType.TASK to PermissionType.TASK.full)
+        val item = PermissionItem(
+            id = "TASK",
+            actions = persistentListOf(
+                PermissionActionItem(id = "READ", mine = null, all = true),
+                PermissionActionItem(id = "CREATE", mine = null, all = false),
+                PermissionActionItem(id = "EDIT", mine = false, all = false),
+                PermissionActionItem(id = "DELETE", mine = null, all = null),
+            )
+        )
+
+        assertEquals(expected = mapOf(PermissionType.TASK to mapOf(PermissionAction.READ to PermissionScope.ALL)), actual = permissions.withPermission(permission = item))
+    }
+
+    /** Verifies that an item left with no granted action removes its type from the permissions. */
+    @Test
+    fun withPermissionNothingGrantedRemovesTheType() = runUnitTest {
+        val permissions = mapOf(PermissionType.TASK to PermissionType.TASK.full, PermissionType.USER to PermissionType.USER.readOnly)
+        val nothing = persistentListOf(PermissionActionItem(id = "READ", mine = null, all = false), PermissionActionItem(id = "EDIT", mine = false, all = false))
+
+        assertEquals(
+            expected = mapOf(PermissionType.USER to PermissionType.USER.readOnly),
+            actual = permissions.withPermission(permission = PermissionItem(id = "TASK", actions = nothing))
+        )
+        assertEquals(expected = permissions, actual = permissions.withPermission(permission = PermissionItem(id = "BUILDING", actions = nothing)))
+        assertEquals(expected = permissions - PermissionType.USER, actual = permissions.withPermission(permission = PermissionItem(id = "USER")))
+    }
+
+    /** Verifies that an item whose identifier is not a permission type leaves the permissions unchanged, and that an action whose identifier is not an action is skipped. */
     @Test
     fun withPermissionUnknownId() = runUnitTest {
-        val permissions = mapOf(PermissionType.TASK to Permission.READ)
+        val permissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly)
+        val granted = persistentListOf(PermissionActionItem(id = "READ", all = true), PermissionActionItem(id = "UNKNOWN", mine = true, all = true))
 
-        assertEquals(expected = permissions, actual = permissions.withPermission(permission = PermissionItem(id = "UNKNOWN", read = true, write = true)))
-        assertEquals(expected = permissions, actual = permissions.withPermission(permission = PermissionItem(id = "", read = false, write = false)))
+        assertEquals(expected = permissions, actual = permissions.withPermission(permission = PermissionItem(id = "UNKNOWN", actions = granted)))
+        assertEquals(expected = permissions, actual = permissions.withPermission(permission = PermissionItem(id = "", actions = granted)))
+        assertEquals(expected = permissions, actual = permissions.withPermission(permission = PermissionItem(id = "TASK", actions = granted)))
+    }
+
+    /** Verifies that converting permissions into items and applying every item back gives the same permissions. */
+    @Test
+    fun permissionItemsRoundTrip() = runUnitTest {
+        val permissions = mapOf(
+            PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.ALL, PermissionAction.LINK to PermissionScope.MINE),
+            PermissionType.DEVICE_LOCATION to PermissionType.DEVICE_LOCATION.full,
+            PermissionType.PUSH to mapOf(PermissionAction.SEND to PermissionScope.ALL),
+        )
+
+        val applied = permissions.toPermissionItems().fold(initial = fullPermissions) { result, item -> result.withPermission(permission = item) }
+
+        assertEquals(expected = permissions, actual = applied)
     }
 
     /** Verifies that an account form prints without its password. */

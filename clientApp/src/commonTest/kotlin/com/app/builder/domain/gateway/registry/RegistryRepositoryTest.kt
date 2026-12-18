@@ -16,6 +16,9 @@ import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -81,12 +84,12 @@ class RegistryRepositoryTest: TestCase() {
         assertEquals(expected = listOf(element = FakeData.registry), actual = registryDao.getRegistries(canReadUsers = false, currentUserUuid = FakeData.adminUser.uuid, mapper = ::toRegistryEntry).awaitAsList().map { it.registry })
     }
 
-    /** Verifies that a user without read permission on registries syncs with its own watermark and observes only its own registries. */
+    /** Verifies that a user granted to read its own registries syncs with its own watermark and observes only its own registries. */
     @Test
-    fun executeSyncRegistriesWithoutPermission() = runUnitTest {
+    fun executeSyncOwnRegistries() = runUnitTest {
         val ownRegistry = FakeData.registry.copy(requestUuid = uuid(), userUuid = FakeData.user.uuid)
         mockServer.registries = listOf(FakeData.registry, ownRegistry)
-        val userDependency = dependency.get().getUserDependency(account = FakeData.account)
+        val userDependency = dependency.get().getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.REGISTRY to mapOf(PermissionAction.READ to PermissionScope.MINE))))
         val registryRepository = userDependency.repositories.registryRepository
         val registryUseCases = userDependency.useCases.registryUseCases
 
@@ -98,6 +101,24 @@ class RegistryRepositoryTest: TestCase() {
         assertEquals(expected = listOf(element = ownRegistry.requestUuid), actual = registryUseCases.observeRegistries().firstOrNull().orEmpty().map { it.registry.requestUuid })
         assertNotNull(actual = registryUseCases.observeRegistry(uuid = ownRegistry.requestUuid).firstOrNull())
         assertNull(actual = registryUseCases.observeRegistry(uuid = FakeData.registry.requestUuid).firstOrNull())
+    }
+
+    /** Verifies that a user without read permission on registries fails the sync job and observes no registries, its own included. */
+    @Test
+    fun executeSyncRegistriesWithoutPermission() = runUnitTest {
+        val ownRegistry = FakeData.registry.copy(requestUuid = uuid(), userUuid = FakeData.user.uuid)
+        mockServer.registries = listOf(FakeData.registry, ownRegistry)
+        val admin = dependency.get().getUserDependency(account = FakeData.adminAccount).repositories.registryRepository
+        assertTrue(actual = admin.executeSyncRegistries(job = Job(userUuid = Uuid.NIL, entityType = EntityType.REGISTRY, type = Job.Type.GET)) is JobResult.Success)
+        val userDependency = dependency.get().getUserDependency(account = FakeData.account)
+        val registryUseCases = userDependency.useCases.registryUseCases
+
+        val jobResult = userDependency.repositories.registryRepository.executeSyncRegistries(job = Job(userUuid = Uuid.NIL, entityType = EntityType.REGISTRY, type = Job.Type.GET))
+        assertTrue(actual = jobResult is JobResult.Error)
+
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.OWN_REGISTRIES_LAST_SYNC_UTC, userUuid = FakeData.user.uuid))
+        assertTrue(actual = registryUseCases.observeRegistries().firstOrNull().orEmpty().isEmpty())
+        assertNull(actual = registryUseCases.observeRegistry(uuid = ownRegistry.requestUuid).firstOrNull())
     }
 
     /** Verifies that executing a registries sync job fails when the http client flag is disabled. */

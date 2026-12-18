@@ -19,11 +19,13 @@ import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
 import com.app.builder.domain.material.Material
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.Permissions
+import com.app.builder.domain.permission.fullPermissions
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.domain.registry.Registry
+import com.app.builder.domain.role.Role
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.domain.translation.Translation
@@ -72,35 +74,22 @@ object FakeData {
     val adminAccount: Account = Account(
         userUuid = adminUser.uuid,
         username = "admin",
-        permissions = PermissionType.entries.associateWith { Permission.WRITE }
+        permissions = fullPermissions
     )
 
     val account: Account = Account(
         userUuid = user.uuid,
         username = "user",
-        permissions = PermissionType.entries.mapNotNull { type ->
-            when (type) {
-                PermissionType.CONFIG -> Permission.READ
-                PermissionType.DESIGN -> Permission.READ
-                PermissionType.REGISTRY -> null
-                PermissionType.NOTIFICATION -> null
-                PermissionType.TRANSLATION -> Permission.READ
-                PermissionType.ACCOUNT -> Permission.READ
-                PermissionType.USER -> Permission.READ
-                PermissionType.DEVICE_LOCATION -> null
-                PermissionType.NFC -> Permission.READ
-                PermissionType.TASK -> Permission.READ
-                PermissionType.TIME_PUNCH -> null
-                PermissionType.FILE -> Permission.READ
-                PermissionType.EQUIPMENT -> Permission.READ
-                PermissionType.BUILDING -> Permission.READ
-                PermissionType.BUILDING_EQUIPMENT -> Permission.READ
-                PermissionType.MATERIAL -> Permission.READ
-                PermissionType.BUILDING_MATERIAL -> Permission.READ
-                PermissionType.BUILDING_USER -> Permission.READ
-                PermissionType.EQUIPMENT_USER -> Permission.READ
-            }?.let { type to it }
-        }.toMap()
+        permissions = PermissionType.entries
+            .filter {
+                it !in setOf(
+                    PermissionType.REGISTRY,
+                    PermissionType.PUSH,
+                    PermissionType.DEVICE_LOCATION,
+                    PermissionType.TIME_PUNCH
+                )
+            }
+            .associateWith { it.readOnly }
     )
 
     val adminBearerToken: BearerToken = BearerToken(
@@ -219,6 +208,12 @@ object FakeData {
         description = "Material Description"
     )
 
+    val role: Role = Role(
+        name = "Role Name",
+        description = "Role Description",
+        permissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly)
+    )
+
     val buildingMaterial: BuildingMaterial = BuildingMaterial(
         buildingUuid = building.uuid,
         materialUuid = material.uuid,
@@ -265,7 +260,7 @@ object FakeData {
      * @param permissions The permissions granted to the new account.
      * @return The [RegistrationForm] of the new user.
      */
-    fun registrationForm(username: String, permissions: Map<PermissionType, Permission>): RegistrationForm {
+    fun registrationForm(username: String, permissions: Permissions): RegistrationForm {
         val newUser = user.copy(uuid = uuid())
         return RegistrationForm(
             user = newUser,

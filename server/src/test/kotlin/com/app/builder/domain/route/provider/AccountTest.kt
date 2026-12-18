@@ -27,7 +27,8 @@ import com.app.builder.domain.account.Account
 import com.app.builder.domain.account.LoginMethod
 import com.app.builder.domain.account.TagLoginTier
 import com.app.builder.domain.devicetoken.DeviceToken
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.domain.usecase.registry.getAllRegistries
@@ -50,7 +51,7 @@ class AccountTest: TestCase() {
         installRouting()
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).ktorGet(urlString = "${URL.Accounts.path}/${FakeData.adminUser.uuid}").status)
 
-        // FakeData.account only has ACCOUNT -> READ.
+        // FakeData.account only reads accounts.
         val client = createClient(token = bearerToken.accessToken)
 
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.ktorGet(urlString = "${URL.Accounts.path}/not-a-uuid").status)
@@ -68,10 +69,10 @@ class AccountTest: TestCase() {
         installRouting()
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).get(request = HttpRequest(url = URL.Accounts)).status)
 
-        val noAccountAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_account_permission", permissions = mapOf(PermissionType.USER to Permission.WRITE)))
+        val noAccountAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_account_permission", permissions = mapOf(PermissionType.USER to PermissionType.USER.full)))
         assertEquals(expected = listOf(noAccountAuth.user.uuid), actual = createClient(token = noAccountAuth.bearer.accessToken).get(request = HttpRequest(url = URL.Accounts)).body<List<Account>>().map { it.userUuid })
 
-        // FakeData.account only has ACCOUNT -> READ.
+        // FakeData.account only reads accounts.
         val client = createClient(token = bearerToken.accessToken)
         val response = client.get(request = HttpRequest(url = URL.Accounts, queryMap = mapOf(Query.LastSyncUtc to "1970-01-01T00:00:00Z")))
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
@@ -110,7 +111,7 @@ class AccountTest: TestCase() {
     fun getAccountRequiresReadPermission() = runServerTest {
         installRouting()
 
-        val noAccountAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_account_permission", permissions = mapOf(PermissionType.USER to Permission.WRITE)))
+        val noAccountAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_account_permission", permissions = mapOf(PermissionType.USER to PermissionType.USER.full)))
         val client = createClient(token = noAccountAuth.bearer.accessToken)
 
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").status)
@@ -134,16 +135,16 @@ class AccountTest: TestCase() {
         assertEquals(expected = FakeData.user.uuid, actual = registry.userUuid)
     }
 
-    /** Verifies that upserting an account requires authentication and the account write permission, 404s for a user without an account, 409s for a taken username, rejects invalid bodies, and stores the change. */
+    /** Verifies that upserting an account requires authentication and the account edit permission, 404s for a user without an account, 409s for a taken username, rejects invalid bodies, and stores the change. */
     @Test
     fun upsertAccount() = runServerTest {
         installRouting()
-        val updated = FakeData.account.copy(username = "renamed", permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE), loginMethods = setOf(LoginMethod.TAG), minTagLoginTier = TagLoginTier.PIN)
+        val updated = FakeData.account.copy(username = "renamed", permissions = FakeData.account.permissions + (PermissionType.TASK to PermissionType.TASK.full), loginMethods = setOf(LoginMethod.TAG), minTagLoginTier = TagLoginTier.PIN)
 
         val client = createClient(token = null)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Accounts), body = updated).status)
 
-        // FakeData.account only has ACCOUNT -> READ, so it cannot change any account, not even its own.
+        // FakeData.account only reads accounts, so it cannot change any account, not even its own.
         val userClient = createClient(token = bearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.Accounts), body = updated).status)
 
@@ -156,6 +157,42 @@ class AccountTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
         assertEquals(expected = updated, actual = response.body<Account>().unstamped())
         assertEquals(expected = updated, actual = adminClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").body<Account>().unstamped())
+    }
+
+    /** Verifies that upserting an account with an action its permission type does not have, or in a scope the action cannot be granted in, answers 400 and keeps the stored account. */
+    @Test
+    fun upsertAccountRejectsPermissionsThatCannotBeGranted() = runServerTest {
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+
+        listOf(
+            PermissionType.PUSH to mapOf(PermissionAction.READ to PermissionScope.ALL),
+            PermissionType.MATERIAL to mapOf(PermissionAction.READ to PermissionScope.MINE),
+            PermissionType.DEVICE_LOCATION to mapOf(PermissionAction.CREATE to PermissionScope.ALL),
+            PermissionType.TASK to emptyMap()
+        ).forEach {
+            val account = FakeData.account.copy(permissions = FakeData.account.permissions + it)
+            assertEquals(expected = HttpStatusCode.BadRequest, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = account).status, message = "$it")
+        }
+
+        assertEquals(expected = FakeData.account, actual = adminClient.ktorGet(urlString = "${URL.Accounts.path}/${FakeData.user.uuid}").body<Account>().unstamped())
+    }
+
+    /** Verifies that an account is changed and disabled only by a user granted the matching action on accounts. */
+    @Test
+    fun upsertAccountRequiresTheActionOfTheWrite() = runServerTest {
+        installRouting()
+        val request = HttpRequest(url = URL.Accounts)
+
+        val editor = seedUser(registrationForm = FakeData.registrationForm(username = "account_editor", permissions = mapOf(PermissionType.ACCOUNT to mapOf(PermissionAction.EDIT to PermissionScope.ALL))))
+        val editorClient = createClient(token = editor.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = editorClient.post(request = request, body = FakeData.account.copy(deletedAt = now())).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = editorClient.post(request = request, body = FakeData.account.copy(username = "edited")).status)
+
+        val deleter = seedUser(registrationForm = FakeData.registrationForm(username = "account_deleter", permissions = mapOf(PermissionType.ACCOUNT to mapOf(PermissionAction.DELETE to PermissionScope.ALL))))
+        val deleterClient = createClient(token = deleter.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = deleterClient.post(request = request, body = FakeData.account.copy(username = "edited_again")).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = deleterClient.post(request = request, body = FakeData.account.copy(username = "edited", deletedAt = now())).status)
     }
 
     /** Verifies that a user can rename its own account, but is refused changing its own permissions, login methods or minimum tag login tier, or disabling its own account, which stays as stored. */
@@ -197,7 +234,7 @@ class AccountTest: TestCase() {
     @Test
     fun disabledAccountReadsOnlyItself() = runServerTest {
         installRouting()
-        // FakeData.account only has ACCOUNT -> READ.
+        // FakeData.account only reads accounts.
         val userClient = createClient(token = bearerToken.accessToken)
         val adminClient = createClient(token = adminBearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = FakeData.account.copy(deletedAt = now())).status)

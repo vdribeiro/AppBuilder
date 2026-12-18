@@ -29,7 +29,8 @@ import com.app.builder.domain.authentication.PinFailure
 import com.app.builder.domain.authentication.TagLogin
 import com.app.builder.domain.authentication.TemporaryPasswordChange
 import com.app.builder.domain.authentication.UserCredentials
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.notification.getEntityNotifications
@@ -59,7 +60,7 @@ class AuthenticationTest: TestCase() {
     fun register() = runServerTest {
         installRouting()
         val client = createClient(token = adminBearerToken.accessToken)
-        val form = FakeData.registrationForm(username = "new_user", permissions = mapOf(PermissionType.TASK to Permission.READ))
+        val form = FakeData.registrationForm(username = "new_user", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly))
 
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Register), body = "No form").status)
         val response = client.post(request = HttpRequest(url = URL.Register), body = form)
@@ -130,17 +131,33 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = existingUser, actual = client.ktorGet(urlString = "${URL.Users.path}/${form.user.uuid}").body<User>().unstamped())
     }
 
-    /** Verifies that registering requires the account write permission, even for a user with the user write permission. */
+    /** Verifies that registering an account with an action its permission type does not have, or in a scope the action cannot be granted in, answers 400 and stores no user. */
+    @Test
+    fun registerRejectsPermissionsThatCannotBeGranted() = runServerTest {
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+
+        listOf(
+            mapOf(PermissionType.PUSH to mapOf(PermissionAction.READ to PermissionScope.ALL)),
+            mapOf(PermissionType.TASK to mapOf(PermissionAction.READ to PermissionScope.MINE))
+        ).forEach {
+            val form = FakeData.registrationForm(username = "ungrantable_user", permissions = it)
+            assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Register), body = form).status, message = "$it")
+            assertEquals(expected = HttpStatusCode.NotFound, actual = client.ktorGet(urlString = "${URL.Users.path}/${form.user.uuid}").status, message = "$it")
+        }
+    }
+
+    /** Verifies that registering requires the account create permission, even for a user granted every user action. */
     @Test
     fun registerWithoutAccountWritePermission() = runServerTest {
         installRouting()
         val form = FakeData.registrationForm(username = "another_user", permissions = emptyMap())
 
-        // FakeData.account only has ACCOUNT -> READ.
+        // FakeData.account only reads accounts.
         val client = createClient(token = bearerToken.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = HttpRequest(url = URL.Register), body = form).status)
 
-        val userWriter = seedUser(registrationForm = FakeData.registrationForm(username = "user_writer", permissions = mapOf(PermissionType.USER to Permission.WRITE)))
+        val userWriter = seedUser(registrationForm = FakeData.registrationForm(username = "user_writer", permissions = mapOf(PermissionType.USER to PermissionType.USER.full)))
         val userWriterClient = createClient(token = userWriter.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userWriterClient.post(request = HttpRequest(url = URL.Register), body = form).status)
     }
@@ -244,7 +261,7 @@ class AuthenticationTest: TestCase() {
         )
     }
 
-    /** Verifies that a user with account write permission resets another user's password, receiving the temporary password, which asks for its replacement at login, and that the replaced password logs in. */
+    /** Verifies that a user with the account edit permission resets another user's password, receiving the temporary password, which asks for its replacement at login, and that the replaced password logs in. */
     @Test
     fun resetAndSetPassword() = runServerTest {
         installRouting()
@@ -276,16 +293,16 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Login), body = UserCredentials(username = FakeData.credentials.username, password = change.newPassword)).status)
     }
 
-    /** Verifies that resetting a password needs account write permission, and is refused on the own account even with it. */
+    /** Verifies that resetting a password needs the account edit permission, and is refused on the own account even with it. */
     @Test
     fun resetPasswordRefusals() = runServerTest {
         installRouting()
 
-        // FakeData.account only has ACCOUNT -> READ.
+        // FakeData.account only reads accounts.
         assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = bearerToken.accessToken).post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.adminUser.uuid.toString()).status)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.user.uuid.toString()).status)
 
-        val accountWriter = seedUser(registrationForm = FakeData.registrationForm(username = "account_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
+        val accountWriter = seedUser(registrationForm = FakeData.registrationForm(username = "account_writer", permissions = mapOf(PermissionType.ACCOUNT to PermissionType.ACCOUNT.full)))
         val writerClient = createClient(token = accountWriter.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = writerClient.post(request = HttpRequest(url = URL.ResetPassword), body = accountWriter.user.uuid.toString()).status)
         assertEquals(expected = HttpStatusCode.OK, actual = writerClient.post(request = HttpRequest(url = URL.ResetPassword), body = FakeData.user.uuid.toString()).status)
@@ -364,7 +381,7 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = "notification_account_created", actual = notification.description)
     }
 
-    /** Verifies that creating a tag takes account write permission, even for the own account, while a user removes its own tag without it, and that malformed and unauthenticated requests are refused. */
+    /** Verifies that creating a tag takes the account edit permission, even for the own account, while a user removes its own tag without it, and that malformed and unauthenticated requests are refused. */
     @Test
     fun createAndRemoveTag() = runServerTest {
         installRouting()
@@ -374,13 +391,13 @@ class AuthenticationTest: TestCase() {
 
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
         assertEquals(expected = HttpStatusCode.BadRequest, actual = adminClient.post(request = HttpRequest(url = URL.CreateTag), body = "not a uuid").status)
-        // FakeData.account only has ACCOUNT -> READ.
+        // FakeData.account only reads accounts.
         assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString()).status)
 
-        val nfcWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_nfc_writer", permissions = mapOf(PermissionType.NFC to Permission.WRITE)))
+        val nfcWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_nfc_writer", permissions = mapOf(PermissionType.NFC to PermissionType.NFC.full)))
         assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = nfcWriter.bearer.accessToken).post(request = HttpRequest(url = URL.CreateTag), body = nfcWriter.user.uuid.toString()).status)
 
-        val tagWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_writer", permissions = mapOf(PermissionType.ACCOUNT to Permission.WRITE)))
+        val tagWriter = seedUser(registrationForm = FakeData.registrationForm(username = "tag_writer", permissions = mapOf(PermissionType.ACCOUNT to PermissionType.ACCOUNT.full)))
         val writerClient = createClient(token = tagWriter.bearer.accessToken)
         assertEquals(expected = HttpStatusCode.NotFound, actual = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = uuid().toString()).status)
         val created = writerClient.post(request = HttpRequest(url = URL.CreateTag), body = FakeData.user.uuid.toString())
@@ -467,7 +484,7 @@ class AuthenticationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.BadRequest, actual = adminClient.post(request = HttpRequest(url = URL.Accounts), body = tagOnly.copy(loginMethods = emptySet())).status)
     }
 
-    /** Verifies that a user with account write permission resets the PIN of another user's account with a tag, receiving a temporary PIN that logs in, and that it is refused on the own account, without the permission, without a tag and for malformed requests. */
+    /** Verifies that a user with the account edit permission resets the PIN of another user's account with a tag, receiving a temporary PIN that logs in, and that it is refused on the own account, without the permission, without a tag and for malformed requests. */
     @Test
     fun resetPin() = runServerTest {
         installRouting()
@@ -476,7 +493,7 @@ class AuthenticationTest: TestCase() {
         val adminClient = createClient(token = adminBearerToken.accessToken)
 
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.ResetPin), body = FakeData.user.uuid.toString()).status)
-        // FakeData.account only has ACCOUNT -> READ.
+        // FakeData.account only reads accounts.
         assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = bearerToken.accessToken).post(request = HttpRequest(url = URL.ResetPin), body = FakeData.adminUser.uuid.toString()).status)
         assertEquals(expected = HttpStatusCode.BadRequest, actual = adminClient.post(request = HttpRequest(url = URL.ResetPin), body = "not a uuid").status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = HttpRequest(url = URL.ResetPin), body = FakeData.adminUser.uuid.toString()).status)

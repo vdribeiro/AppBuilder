@@ -13,7 +13,6 @@ import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.core.platform.Env
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.createAccessToken
@@ -30,7 +29,7 @@ class AccessTest: TestCase() {
     /** Verifies that access tokens generated for different users are distinct. */
     @Test
     fun accessTokens() = runServerTest {
-        val adminToken = testAccessToken(userUuid = FakeData.adminUser.uuid, access = UserAccess(permissions = mapOf(PermissionType.USER to Permission.READ), deletedAt = null))
+        val adminToken = testAccessToken(userUuid = FakeData.adminUser.uuid, access = UserAccess(permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly), deletedAt = null))
         val userToken = testAccessToken(userUuid = FakeData.user.uuid, access = UserAccess(permissions = emptyMap(), deletedAt = null))
         assertNotEquals(illegal = adminToken, actual = userToken)
     }

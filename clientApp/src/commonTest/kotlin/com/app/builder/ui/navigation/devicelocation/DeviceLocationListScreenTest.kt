@@ -18,6 +18,10 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.gateway.devicelocation.toDeviceLocationSchema
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.count
@@ -108,6 +112,15 @@ class DeviceLocationListScreenTest: TestCase() {
         return store to sessionStore
     }
 
+    /**
+     * Stores a device location in the local database, as a sync does.
+     *
+     * @param deviceLocation The device location to store.
+     */
+    private suspend fun storeDeviceLocation(deviceLocation: DeviceLocation) {
+        dependency.get().database.deviceLocationQueries.upsertDeviceLocation(DeviceLocation = deviceLocation.toDeviceLocationSchema())
+    }
+
     /** Verifies that the device location list displays a stored device location, without an add action, and that tapping its row navigates to its detail screen. */
     @Test
     fun deviceLocationScreen() = runUITest {
@@ -115,7 +128,7 @@ class DeviceLocationListScreenTest: TestCase() {
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
-        useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
+        storeDeviceLocation(deviceLocation = FakeData.deviceLocation)
         val [store, sessionStore] = setDeviceLocationListScreen(useCases = useCases)
 
         assertTrue(actual = router.backStack.isEmpty())
@@ -142,8 +155,8 @@ class DeviceLocationListScreenTest: TestCase() {
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
         val otherDeviceLocation = FakeData.deviceLocation.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
-        useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
-        useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = otherDeviceLocation)
+        storeDeviceLocation(deviceLocation = FakeData.deviceLocation)
+        storeDeviceLocation(deviceLocation = otherDeviceLocation)
         val [store, _] = setDeviceLocationListScreen(useCases = useCases)
 
         waitUntil { store.state.deviceLocations.size == 2 }
@@ -162,15 +175,17 @@ class DeviceLocationListScreenTest: TestCase() {
         waitUntil { selectedUuids().isEmpty() }
     }
 
-    /** Verifies that a user without any device location permission lists its own device locations. */
+    /** Verifies that a user granted to read its own device locations lists its own device locations alone. */
     @Test
-    fun ownDeviceLocationsWithoutPermission() = runUITest {
-        // FakeData.account has no device location permission, and owns FakeData.deviceLocation.
+    fun ownDeviceLocations() = runUITest {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.DEVICE_LOCATION to mapOf(PermissionAction.READ to PermissionScope.MINE)))
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
         val useCases = dependency.get()
-            .getUserDependency(account = FakeData.account)
+            .getUserDependency(account = account)
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.credentials)
-        useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
+        storeDeviceLocation(deviceLocation = FakeData.deviceLocation)
+        storeDeviceLocation(deviceLocation = FakeData.deviceLocation.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid))
         val [store, _] = setDeviceLocationListScreen(useCases = useCases)
 
         waitUntil { store.state.deviceLocations.size == 1 }

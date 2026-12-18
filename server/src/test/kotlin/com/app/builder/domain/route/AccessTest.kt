@@ -22,9 +22,12 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.platform.Env
 import com.app.builder.data.http.Header
 import com.app.builder.data.http.URL
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.permission.UserAccess
+import com.app.builder.domain.permission.fullPermissions
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -83,16 +86,16 @@ class AccessTest: TestCase() {
         val client = createClient(token = adminBearerToken.accessToken)
         val fallbackResponse = client.get(urlString = "/test/permissions")
         assertEquals(expected = HttpStatusCode.OK, actual = fallbackResponse.status)
-        assertEquals(expected = FakeData.adminAccount.permissions, actual = fallbackResponse.body<Map<PermissionType, Permission>>().unstamped())
+        assertEquals(expected = FakeData.adminAccount.permissions, actual = fallbackResponse.body<Permissions>().unstamped())
 
-        val cachedPermissions = mapOf(PermissionType.TASK to Permission.READ)
+        val cachedPermissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly)
         permissionService.set(userUuid = FakeData.adminUser.uuid, access = UserAccess(permissions = cachedPermissions, deletedAt = null))
         val cachedResponse = client.get(urlString = "/test/permissions")
         assertEquals(expected = HttpStatusCode.OK, actual = cachedResponse.status)
-        assertEquals(expected = cachedPermissions, actual = cachedResponse.body<Map<PermissionType, Permission>>().unstamped())
+        assertEquals(expected = cachedPermissions, actual = cachedResponse.body<Permissions>().unstamped())
     }
 
-    /** Verifies that validatePermission() allows write access, restricts read-only access to read requests, and denies access when there is no permission for the entity type. */
+    /** Verifies that validatePermission() allows every action to an account granted all of them, only the read action to a read-only account, and no action on a permission type the account is granted nothing on. */
     @Test
     fun validatePermission() = runServerTest {
         installRouting()
@@ -100,32 +103,148 @@ class AccessTest: TestCase() {
         application {
             routing {
                 authenticate {
-                    get("/test/validate-write") {
-                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.WRITE)) return@get
+                    get("/test/validate-edit") {
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.EDIT)) return@get
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                     get("/test/validate-read") {
-                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.READ)) return@get
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.READ)) return@get
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
-                    get("/test/validate-notification-write") {
-                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.NOTIFICATION, permission = Permission.WRITE)) return@get
+                    get("/test/validate-push-send") {
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.PUSH, action = PermissionAction.SEND)) return@get
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                 }
             }
         }
 
-        // FakeData.account only has TASK -> READ, and no permission at all for NOTIFICATION.
+        // FakeData.account only reads tasks, and is granted nothing on PUSH.
         val userClient = createClient(token = bearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(urlString = "/test/validate-write").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(urlString = "/test/validate-edit").status)
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.get(urlString = "/test/validate-read").status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(urlString = "/test/validate-notification-write").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(urlString = "/test/validate-push-send").status)
 
-        // FakeData.adminAccount has WRITE for every entity type.
+        // FakeData.adminAccount is granted every action of every permission type.
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.get(urlString = "/test/validate-write").status)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.get(urlString = "/test/validate-edit").status)
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.get(urlString = "/test/validate-read").status)
+    }
+
+    /** Verifies that validatePermission() allows an action granted on the own rows only for a row that is the user's own, and an action granted on every row for any row. */
+    @Test
+    fun validatePermissionScope() = runServerTest {
+        installRouting()
+        val permissionService = dependency.get().permissionService
+        application {
+            routing {
+                authenticate {
+                    listOf(PermissionAction.READ, PermissionAction.EDIT, PermissionAction.DELETE).forEach { action ->
+                        get("/test/scope/$action/mine") {
+                            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TIME_PUNCH, action = action, mine = true)) return@get
+                            call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
+                        }
+                        get("/test/scope/$action/all") {
+                            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TIME_PUNCH, action = action)) return@get
+                            call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
+                        }
+                    }
+                }
+            }
+        }
+
+        val permissions = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.EDIT to PermissionScope.MINE))
+        permissionService.set(userUuid = FakeData.user.uuid, access = UserAccess(permissions = permissions, deletedAt = null))
+        val client = createClient(token = bearerToken.accessToken)
+
+        assertEquals(expected = HttpStatusCode.OK, actual = client.get(urlString = "/test/scope/READ/mine").status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.get(urlString = "/test/scope/READ/all").status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.get(urlString = "/test/scope/EDIT/mine").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(urlString = "/test/scope/EDIT/all").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(urlString = "/test/scope/DELETE/mine").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(urlString = "/test/scope/DELETE/all").status)
+    }
+
+    /** Verifies that getReadScope() gives the scope the read action is granted in, the own rows to a user granted none on a route whose own rows are always read, and answers 403 to any other user granted none and to a deleted account. */
+    @Test
+    fun getReadScope() = runServerTest {
+        installRouting()
+        val permissionService = dependency.get().permissionService
+        application {
+            routing {
+                authenticate {
+                    get("/test/read-scope") {
+                        val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.TIME_PUNCH) ?: return@get
+                        call.respondSafely(status = HttpStatusCode.OK, message = scope)
+                    }
+                    get("/test/read-scope-own") {
+                        val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.TIME_PUNCH, own = true) ?: return@get
+                        call.respondSafely(status = HttpStatusCode.OK, message = scope)
+                    }
+                }
+            }
+        }
+        val client = createClient(token = bearerToken.accessToken)
+
+        PermissionScope.entries.forEach {
+            val permissions = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.READ to it))
+            permissionService.set(userUuid = FakeData.user.uuid, access = UserAccess(permissions = permissions, deletedAt = null))
+            assertEquals(expected = it, actual = client.get(urlString = "/test/read-scope").body<PermissionScope>())
+            assertEquals(expected = it, actual = client.get(urlString = "/test/read-scope-own").body<PermissionScope>())
+        }
+
+        val writeOnly = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.CREATE to PermissionScope.ALL))
+        permissionService.set(userUuid = FakeData.user.uuid, access = UserAccess(permissions = writeOnly, deletedAt = null))
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(urlString = "/test/read-scope").status)
+        assertEquals(expected = PermissionScope.MINE, actual = client.get(urlString = "/test/read-scope-own").body<PermissionScope>())
+
+        permissionService.set(userUuid = FakeData.user.uuid, access = UserAccess(permissions = fullPermissions, deletedAt = now()))
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(urlString = "/test/read-scope").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.get(urlString = "/test/read-scope-own").status)
+    }
+
+    /** Verifies that validateWrite() takes the creation for a row that is not stored or is written again unchanged, the deletion for a row that becomes deleted, and the edition for any other write, a restored row included. */
+    @Test
+    fun validateWrite() = runServerTest {
+        installRouting()
+        val permissionService = dependency.get().permissionService
+        application {
+            routing {
+                authenticate {
+                    get("/test/write") {
+                        val query = call.request.queryParameters
+                        val authorized = call.validateWrite(
+                            permissionService = permissionService,
+                            permissionType = PermissionType.TASK,
+                            stored = query["stored"] == "true",
+                            unchanged = query["unchanged"] == "true",
+                            storedDeleted = query["storedDeleted"] == "true",
+                            deleted = query["deleted"] == "true"
+                        )
+                        if (!authorized) return@get
+                        call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
+                    }
+                }
+            }
+        }
+        val client = createClient(token = bearerToken.accessToken)
+        val writes = mapOf(
+            "stored=false" to PermissionAction.CREATE,
+            "stored=false&deleted=true" to PermissionAction.CREATE,
+            "stored=true&unchanged=true" to PermissionAction.CREATE,
+            "stored=true" to PermissionAction.EDIT,
+            "stored=true&deleted=true" to PermissionAction.DELETE,
+            "stored=true&storedDeleted=true&deleted=true" to PermissionAction.EDIT,
+            "stored=true&storedDeleted=true" to PermissionAction.EDIT
+        )
+
+        listOf(PermissionAction.CREATE, PermissionAction.EDIT, PermissionAction.DELETE).forEach { granted ->
+            permissionService.set(userUuid = FakeData.user.uuid, access = UserAccess(permissions = mapOf(PermissionType.TASK to mapOf(granted to PermissionScope.ALL)), deletedAt = null))
+            writes.forEach { [query, action] ->
+                val expected = if (action == granted) HttpStatusCode.OK else HttpStatusCode.Forbidden
+                assertEquals(expected = expected, actual = client.get(urlString = "/test/write?$query").status, message = "$granted $query")
+            }
+        }
     }
 
     /** Verifies that a permission downgrade still applies to the account's existing access token after the permission cache is lost. */
@@ -155,7 +274,7 @@ class AccessTest: TestCase() {
     }
 
     /**
-     * Verifies that a deleted account is confined to draining what it already queued: a write created before the deletion is let through, even one only checked against a read permission, while a write created after it, a read, and a write that carries no creation time at all are all refused.
+     * Verifies that a deleted account is confined to draining what it already queued: a write created before the deletion is let through, even one only checked against the read action, while a write created after it, a read, and a write that carries no creation time at all are all refused.
      */
     @Test
     fun validatePermissionDeletedUser() = runServerTest {
@@ -165,22 +284,22 @@ class AccessTest: TestCase() {
             routing {
                 authenticate {
                     get("/test/deleted-read") {
-                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.READ)) return@get
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.READ)) return@get
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                     post("/test/deleted-write") {
-                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.WRITE)) return@post
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.EDIT)) return@post
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                     post("/test/deleted-read-write") {
-                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.READ)) return@post
+                        if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.READ)) return@post
                         call.respondSafely(status = HttpStatusCode.OK, message = "authorized")
                     }
                 }
             }
         }
 
-        // The admin has WRITE everywhere, so only the deleted state can narrow it here.
+        // The admin is granted every action, so only the deleted state can narrow it here.
         val deletedAt = now()
         permissionService.set(
             userUuid = FakeData.adminUser.uuid,
@@ -195,7 +314,7 @@ class AccessTest: TestCase() {
             expected = HttpStatusCode.OK,
             actual = client.post(urlString = "/test/deleted-write") { header(Header.RequestUtc.header, before) }.status
         )
-        // A write a route only guards with a read permission drains the same way.
+        // A write a route only guards with the read action drains the same way.
         assertEquals(
             expected = HttpStatusCode.OK,
             actual = client.post(urlString = "/test/deleted-read-write") { header(Header.RequestUtc.header, before) }.status

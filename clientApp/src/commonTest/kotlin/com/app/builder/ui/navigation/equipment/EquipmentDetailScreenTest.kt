@@ -32,6 +32,9 @@ import com.app.builder.domain.building.Building
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.user.User
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState
@@ -204,6 +207,88 @@ class EquipmentDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_save").assertDoesNotExist()
         onNodeWithTag(testTag = "action_cancel").assertDoesNotExist()
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+    }
+
+    /**
+     * Stores [FakeData.equipment] as the admin, linked to [FakeData.user] when [linked], then logs [FakeData.user] in with an account granted the given equipment actions.
+     *
+     * @param linked Whether the equipment is linked to [FakeData.user].
+     * @param actions The scope each equipment action is granted in.
+     * @return The use cases of [FakeData.user].
+     */
+    private suspend fun ownScopeUseCases(linked: Boolean, vararg actions: Pair<PermissionAction, PermissionScope>): UseCases {
+        val admin = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases
+        admin.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        admin.equipmentUseCases.upsertEquipment(equipment = FakeData.equipment)
+        if (linked) admin.equipmentUserUseCases.upsertEquipmentUser(equipmentUser = FakeData.equipmentUser)
+        val account = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.EQUIPMENT to actions.toMap()))
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
+        val useCases = dependency.get().getUserDependency(account = account).useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.credentials)
+        return useCases
+    }
+
+    /** Verifies that a user granted to edit and delete its own equipments is offered the edit and delete buttons on an equipment linked to it. */
+    @Test
+    fun ownEquipmentIsEditable() = runUITest {
+        val useCases = ownScopeUseCases(
+            linked = true,
+            PermissionAction.READ to PermissionScope.MINE,
+            PermissionAction.EDIT to PermissionScope.MINE,
+            PermissionAction.DELETE to PermissionScope.MINE,
+        )
+        val [store, sessionStore] = setEquipmentDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.item != null && sessionStore.state.user?.name == FakeData.user.name && store.state.mine && store.state.writable }
+        onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
+        onNodeWithTag(testTag = "action_delete").assertIsDisplayed()
+    }
+
+    /** Verifies that a user granted to edit and delete its own equipments views an equipment that is not linked to it read only, without the edit and delete buttons. */
+    @Test
+    fun otherEquipmentIsReadOnlyWithOwnRowsActions() = runUITest {
+        val useCases = ownScopeUseCases(
+            linked = false,
+            PermissionAction.READ to PermissionScope.ALL,
+            PermissionAction.EDIT to PermissionScope.MINE,
+            PermissionAction.DELETE to PermissionScope.MINE,
+        )
+        val [store, sessionStore] = setEquipmentDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.item != null && sessionStore.state.user?.name == FakeData.user.name }
+        waitForIdle()
+        assertFalse(actual = store.state.mine)
+        assertFalse(actual = store.state.writable)
+        onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+    }
+
+    /** Verifies that an equipment that is not linked to a user that reads its own equipments is not shown to it. */
+    @Test
+    fun otherEquipmentIsHiddenFromAUserReadingItsOwn() = runUITest {
+        val useCases = ownScopeUseCases(linked = false, PermissionAction.READ to PermissionScope.MINE, PermissionAction.EDIT to PermissionScope.MINE)
+        val [store, sessionStore] = setEquipmentDetailScreen(useCases = useCases)
+
+        waitUntil { sessionStore.state.user?.name == FakeData.user.name }
+        waitForIdle()
+        assertNull(actual = store.state.item)
+        onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
+    }
+
+    /** Verifies that a new equipment is saved by a user granted to create equipments without being granted to edit them, and that the equipment is then the user's own. */
+    @Test
+    fun newEquipmentNeedsOnlyTheCreateAction() = runUITest {
+        val useCases = ownScopeUseCases(linked = false, PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.ALL)
+        val equipmentUuid = uuid()
+        val [store, sessionStore] = setEquipmentDetailScreen(useCases = useCases, equipmentUuid = equipmentUuid, new = true)
+
+        waitUntil { store.state.item != null && sessionStore.state.user?.name == FakeData.user.name && store.state.writable }
+        store.send(action = EquipmentDetailScreenAction.ChangeName(name = "Created"))
+        waitUntil { store.state.item?.equipment?.name == "Created" }
+        onNodeWithTag(testTag = "action_save").assertIsDisplayed().performClick()
+        waitUntil { !store.state.editing && store.state.storedEquipment?.name == "Created" }
+
+        assertEquals(expected = true, actual = useCases.equipmentUseCases.observeEquipmentMine(uuid = equipmentUuid).first())
     }
 
     /** Verifies that the viewed equipment follows the changes to the stored equipment. */

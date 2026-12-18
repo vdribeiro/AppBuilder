@@ -20,7 +20,6 @@ import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.authentication.toAccountSchema
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -36,7 +35,7 @@ class AccountRepositoryTest: TestCase() {
     }
 
     /** An account allowed to read accounts but not to create or update them. */
-    private val readOnlyAccount: Account = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to Permission.READ))
+    private val readOnlyAccount: Account = FakeData.account.copy(permissions = mapOf(PermissionType.ACCOUNT to PermissionType.ACCOUNT.readOnly))
 
     /** Verifies that syncing the accounts queues a job fetching them. */
     @Test

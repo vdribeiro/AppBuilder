@@ -64,7 +64,7 @@ class TranslationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.InternalServerError, actual = client.get(request = HttpRequest(url = URL.Translations)).status)
     }
 
-    /** Verifies that updating a translation requires authentication, translation write permission and a valid body, and returns the stored translation. */
+    /** Verifies that updating a translation requires authentication, the translation edit permission and a valid body, and returns the stored translation. */
     @Test
     fun updateTranslation() = runServerTest {
         installRouting()
@@ -74,7 +74,7 @@ class TranslationTest: TestCase() {
 
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).post(request = request, body = edited).status)
 
-        // FakeData.account only has TRANSLATION -> READ.
+        // FakeData.account only reads translations.
         assertEquals(expected = HttpStatusCode.Forbidden, actual = createClient(token = bearerToken.accessToken).post(request = request, body = edited).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)

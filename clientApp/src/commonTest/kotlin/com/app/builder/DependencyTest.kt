@@ -28,7 +28,6 @@ import com.app.builder.data.http.plugin.UnauthorizedException
 import com.app.builder.data.http.respondMock
 import com.app.builder.domain.gateway.authentication.encrypt
 import com.app.builder.domain.gateway.authentication.toAccountSchema
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -71,7 +70,7 @@ class DependencyTest: TestCase() {
         val appGraph = dependency.get()
         val userGraph = appGraph.getUserDependency(account = FakeData.account)
 
-        val granted = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.TASK to Permission.WRITE))
+        val granted = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.TASK to PermissionType.TASK.full))
         assertSame(expected = userGraph, actual = appGraph.getUserDependency(account = granted))
         assertEquals(expected = granted, actual = userGraph.account.value)
 
@@ -91,7 +90,7 @@ class DependencyTest: TestCase() {
         assertEquals(expected = emptyList(), actual = emissions.receive())
 
         taskUseCases.upsertTask(task = FakeData.task)
-        appGraph.getUserDependency(account = denied.copy(permissions = mapOf(PermissionType.TASK to Permission.WRITE)))
+        appGraph.getUserDependency(account = denied.copy(permissions = mapOf(PermissionType.TASK to PermissionType.TASK.full)))
         assertEquals(expected = emptyList(), actual = emissions.receive())
 
         taskUseCases.upsertTask(task = FakeData.task)

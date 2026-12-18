@@ -22,8 +22,10 @@ import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.devicelocation.DeviceLocation
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -34,6 +36,9 @@ class DeviceLocationTest: TestCase() {
 
     /** A device location of the admin user. */
     private val adminDeviceLocation = FakeData.deviceLocation.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
+
+    /** The permissions of a user that reads and creates its own device locations only. */
+    private val ownPermissions: Permissions = mapOf(PermissionType.DEVICE_LOCATION to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.MINE))
 
     override suspend fun beforeTest() {
         super.beforeTest()
@@ -122,45 +127,75 @@ class DeviceLocationTest: TestCase() {
         assertEquals(expected = listOf(first), actual = client.get(request = secondPageRequest).body<List<DeviceLocation>>().unstamped())
     }
 
-    /** Verifies that a user without any device location permission creates its own device location and reads it back, alone, from the list and by UUID. */
+    /** Verifies that a user granted the device location permissions on its own rows only creates its own device location and reads it back, alone, from the list and by UUID, and that a user granted none is refused every device location route. */
     @Test
-    fun userWithoutPermissionReachesItsOwnDeviceLocations() = runServerTest {
+    fun userReadingItsOwnDeviceLocationsReachesOnlyThose() = runServerTest {
         installRouting()
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
         adminClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
 
-        // FakeData.account has no device location permission, and owns FakeData.deviceLocation.
-        val userClient = createClient(token = bearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = HttpRequest(url = URL.DeviceLocations), body = FakeData.deviceLocation).status)
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_device_location_user", permissions = ownPermissions))
+        val ownClient = createClient(token = ownAuth.bearer.accessToken)
+        val ownDeviceLocation = FakeData.deviceLocation.copy(userUuid = ownAuth.user.uuid)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = HttpRequest(url = URL.DeviceLocations), body = ownDeviceLocation).status)
 
-        assertEquals(expected = listOf(FakeData.deviceLocation), actual = userClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().unstamped())
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${adminDeviceLocation.uuid}").status)
+        assertEquals(expected = listOf(ownDeviceLocation), actual = ownClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().unstamped())
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${ownDeviceLocation.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${adminDeviceLocation.uuid}").status)
 
         assertEquals(expected = 2, actual = adminClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().size)
+
+        // FakeData.account has no device location permission.
+        val userClient = createClient(token = bearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.get(request = HttpRequest(url = URL.DeviceLocations)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${ownDeviceLocation.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = HttpRequest(url = URL.DeviceLocations), body = FakeData.deviceLocation.copy(uuid = uuid())).status)
     }
 
-    /** Verifies that a user without device location write permission can send its own device location again unchanged, but can't change it, delete it or create one for another user. */
+    /** Verifies that a user granted only the creation of its own device locations can create one and send it again unchanged, but can't change it, delete it or create one for another user. */
     @Test
-    fun userWithoutPermissionOnlyCreatesItsOwnDeviceLocation() = runServerTest {
+    fun userCreatingItsOwnDeviceLocationsOnlyCreatesThose() = runServerTest {
         installRouting()
 
-        val userClient = createClient(token = bearerToken.accessToken)
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_device_location_user", permissions = ownPermissions))
+        val ownClient = createClient(token = ownAuth.bearer.accessToken)
+        val ownDeviceLocation = FakeData.deviceLocation.copy(userUuid = ownAuth.user.uuid)
         val request = HttpRequest(url = URL.DeviceLocations)
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = FakeData.deviceLocation).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = FakeData.deviceLocation).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = ownDeviceLocation).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = ownDeviceLocation).status)
 
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.deviceLocation.copy(latitude = 0.0)).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.deviceLocation.copy(deletedAt = now())).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = adminDeviceLocation).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = ownDeviceLocation.copy(latitude = 0.0)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = ownDeviceLocation.copy(deletedAt = now())).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = adminDeviceLocation).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        val stored = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").body<DeviceLocation>()
-        assertEquals(expected = listOf(FakeData.deviceLocation), actual = listOf(stored.unstamped()))
+        val stored = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${ownDeviceLocation.uuid}").body<DeviceLocation>()
+        assertEquals(expected = listOf(ownDeviceLocation), actual = listOf(stored.unstamped()))
     }
 
-    /** Verifies that a user with device location read permission reads the device locations of every user, but still only creates its own. */
+    /** Verifies that a user granted the deletion of its own device locations deletes its own, but not the device location of another user. */
+    @Test
+    fun userDeletingItsOwnDeviceLocationsOnlyDeletesThose() = runServerTest {
+        installRouting()
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val request = HttpRequest(url = URL.DeviceLocations)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = adminDeviceLocation).status)
+
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(
+            username = "own_device_location_deleter",
+            permissions = mapOf(PermissionType.DEVICE_LOCATION to PermissionType.DEVICE_LOCATION.actions.keys.associateWith { PermissionScope.MINE })
+        ))
+        val ownClient = createClient(token = ownAuth.bearer.accessToken)
+        val ownDeviceLocation = FakeData.deviceLocation.copy(userUuid = ownAuth.user.uuid)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = ownDeviceLocation).status)
+
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = ownClient.post(request = request, body = adminDeviceLocation.copy(deletedAt = now())).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = request, body = ownDeviceLocation.copy(deletedAt = now())).status)
+    }
+
+    /** Verifies that a user granted only the reading of every device location reads the device locations of every user, but creates none. */
     @Test
     fun userWithReadPermissionReadsEveryDeviceLocation() = runServerTest {
         installRouting()
@@ -168,36 +203,35 @@ class DeviceLocationTest: TestCase() {
         val adminClient = createClient(token = adminBearerToken.accessToken)
         adminClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation)
 
-        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "device_location_reader", permissions = mapOf(PermissionType.DEVICE_LOCATION to Permission.READ)))
+        val readerAuth = seedUser(registrationForm = FakeData.registrationForm(username = "device_location_reader", permissions = mapOf(PermissionType.DEVICE_LOCATION to PermissionType.DEVICE_LOCATION.readOnly)))
         val readerClient = createClient(token = readerAuth.bearer.accessToken)
 
         assertEquals(expected = listOf(adminDeviceLocation), actual = readerClient.get(request = HttpRequest(url = URL.DeviceLocations)).body<List<DeviceLocation>>().unstamped())
         assertEquals(expected = HttpStatusCode.OK, actual = readerClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${adminDeviceLocation.uuid}").status)
         assertEquals(expected = HttpStatusCode.Forbidden, actual = readerClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation.copy(latitude = 0.0)).status)
-        assertEquals(expected = HttpStatusCode.OK, actual = readerClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation.copy(uuid = uuid(), userUuid = readerAuth.user.uuid)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = readerClient.post(request = HttpRequest(url = URL.DeviceLocations), body = adminDeviceLocation.copy(uuid = uuid(), userUuid = readerAuth.user.uuid)).status)
     }
 
-    /** Verifies that a user with device location write permission changes, deletes and creates the device locations of another user. */
+    /** Verifies that a user granted every device location action deletes the device location of another user, but can't change it or create one for another user. */
     @Test
-    fun userWithWritePermissionWritesEveryDeviceLocation() = runServerTest {
+    fun userWithEveryPermissionOnlyDeletesTheDeviceLocationsOfOthers() = runServerTest {
         installRouting()
 
-        val userClient = createClient(token = bearerToken.accessToken)
-        userClient.post(request = HttpRequest(url = URL.DeviceLocations), body = FakeData.deviceLocation)
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_device_location_user", permissions = ownPermissions))
+        val deviceLocation = FakeData.deviceLocation.copy(userUuid = ownAuth.user.uuid)
+        val request = HttpRequest(url = URL.DeviceLocations)
+        assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = ownAuth.bearer.accessToken).post(request = request, body = deviceLocation).status)
 
         val adminClient = createClient(token = adminBearerToken.accessToken)
-        val request = HttpRequest(url = URL.DeviceLocations)
-        val editedDeviceLocation = FakeData.deviceLocation.copy(latitude = 0.0)
-        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = editedDeviceLocation).status)
-        val stored = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").body<DeviceLocation>()
-        assertEquals(expected = listOf(editedDeviceLocation), actual = listOf(stored.unstamped()))
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = request, body = deviceLocation.copy(latitude = 0.0)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = adminClient.post(request = request, body = deviceLocation.copy(uuid = uuid())).status)
+        val stored = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${deviceLocation.uuid}").body<DeviceLocation>()
+        assertEquals(expected = listOf(deviceLocation), actual = listOf(stored.unstamped()))
 
-        val deletedDeviceLocation = editedDeviceLocation.copy(deletedAt = now())
+        val deletedDeviceLocation = deviceLocation.copy(deletedAt = now())
         assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = deletedDeviceLocation).status)
-        val deleted = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${FakeData.deviceLocation.uuid}").body<DeviceLocation>()
+        val deleted = adminClient.ktorGet(urlString = "${URL.DeviceLocations.path}/${deviceLocation.uuid}").body<DeviceLocation>()
         assertEquals(expected = deletedDeviceLocation.deletedAt?.toEpochMilliseconds(), actual = deleted.deletedAt?.toEpochMilliseconds())
-
-        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = FakeData.deviceLocation.copy(uuid = uuid())).status)
     }
 
     /** Verifies that a database failure while listing device locations answers 500 rather than an empty list, so a client never takes it as having nothing new to sync. */
@@ -220,19 +254,20 @@ class DeviceLocationTest: TestCase() {
         assertEquals(expected = HttpStatusCode.Gone, actual = client.get(request = HttpRequest(url = URL.DeviceLocations, queryMap = mapOf(Query.LastSyncUtc to expired.toString()))).status)
     }
 
-    /** Verifies that upserting a device location of the own user saves a silent notification for its owner, carrying the device that made the change, and for the users that can read it, but for no other user. */
+    /** Verifies that upserting a device location of the own user saves a silent notification for its owner, carrying the device that made the change, and for the users that read every device location, but for no other user. */
     @Test
     fun upsertDeviceLocationSavesANotification() = runServerTest {
         ServerFlags.set { it.copy(pushSocket = true) }
         installRouting()
         val deviceUuid = uuid()
         val notificationsUseCases = dependency.get().useCases.notificationsUseCases
-        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_device_location_user", permissions = mapOf(PermissionType.USER to Permission.READ)))
+        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_device_location_user", permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly)))
 
-        val userClient = createClient(token = bearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = HttpRequest(url = URL.DeviceLocations, headerMap = mapOf(Header.DeviceUuid to deviceUuid.toString())), body = FakeData.deviceLocation).status)
+        val ownAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_device_location_user", permissions = ownPermissions))
+        val ownClient = createClient(token = ownAuth.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = ownClient.post(request = HttpRequest(url = URL.DeviceLocations, headerMap = mapOf(Header.DeviceUuid to deviceUuid.toString())), body = FakeData.deviceLocation.copy(userUuid = ownAuth.user.uuid)).status)
 
-        val owner = notificationsUseCases.getEntityNotifications(userUuid = FakeData.user.uuid, entityType = EntityType.DEVICE_LOCATION).single()
+        val owner = notificationsUseCases.getEntityNotifications(userUuid = ownAuth.user.uuid, entityType = EntityType.DEVICE_LOCATION).single()
         assertTrue(actual = owner.silent)
         assertEquals(expected = deviceUuid, actual = owner.authorDeviceUuid)
         val reader = notificationsUseCases.getEntityNotifications(userUuid = FakeData.adminUser.uuid, entityType = EntityType.DEVICE_LOCATION).single()

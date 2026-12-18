@@ -20,10 +20,11 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -99,11 +100,11 @@ class BuildingMaterialRepositoryTest: TestCase() {
         assertTrue(actual = jobResult is JobResult.Error)
     }
 
-    /** Verifies that an account without building material permission is refused every building material job. */
+    /** Verifies that an account without read permission on buildings is refused every building material job, whatever it is granted on the linked entities. */
     @Test
     fun unauthorizedJobsAreRefused() = runUnitTest {
         val buildingMaterialRepository = dependency.get()
-            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.MATERIAL to Permission.WRITE)))
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.MATERIAL to PermissionType.MATERIAL.full)))
             .repositories
             .buildingMaterialRepository
 
@@ -149,5 +150,23 @@ class BuildingMaterialRepositoryTest: TestCase() {
         val jobs = dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList()
             .filter { it.entityType == EntityType.BUILDING_MATERIAL && it.type == Job.Type.GET }
         assertEquals(expected = setOf(null, FakeData.buildingMaterial.uuid), actual = jobs.map { it.entityUuid }.toSet())
+    }
+
+    /** Verifies that an account that reads buildings without the LINK action runs the building material sync jobs and is refused the upsert job, which an account granted the action runs. */
+    @Test
+    fun upsertJobNeedsTheLinkAction() = runUnitTest {
+        val post = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_MATERIAL, type = Job.Type.POST, payload = encode(value = FakeData.buildingMaterial))
+        val reader = dependency.get()
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.MINE))))
+            .repositories
+            .buildingMaterialRepository
+        assertTrue(actual = reader.executeSyncBuildingMaterials(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_MATERIAL, type = Job.Type.GET)) is JobResult.Success)
+        assertTrue(actual = reader.executeUpsertBuildingMaterial(job = post) is JobResult.Error)
+
+        val linker = dependency.get()
+            .getUserDependency(account = FakeData.account.copy(permissions = mapOf(PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.LINK to PermissionScope.ALL))))
+            .repositories
+            .buildingMaterialRepository
+        assertTrue(actual = linker.executeUpsertBuildingMaterial(job = post) is JobResult.Success)
     }
 }

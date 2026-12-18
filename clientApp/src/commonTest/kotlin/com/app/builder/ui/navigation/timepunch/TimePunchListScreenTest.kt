@@ -18,6 +18,9 @@ import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.timepunch.TimePunch
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.count
@@ -192,18 +195,22 @@ class TimePunchListScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_add").assertDoesNotExist()
     }
 
-    /** Verifies that a user without any time punch permission is offered the punch button at the bottom end of the list, which stores a manual time punch of their own and lists it. */
+    /** Verifies that a user granted to read and create its own time punches is offered the punch button at the bottom end of the list, which stores a manual time punch of their own and lists it. */
     @Test
-    fun punchWithoutPermission() = runUITest {
+    fun punchOwnTimePunch() = runUITest {
+        val account = FakeData.account.copy(
+            permissions = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.MINE))
+        )
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
         val useCases = dependency.get()
-            .getUserDependency(account = FakeData.account)
+            .getUserDependency(account = account)
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.credentials)
         val [store, sessionStore] = setTimePunchListScreen(useCases = useCases)
 
         waitUntil { store.state.userUuid == FakeData.user.uuid && sessionStore.state.account != null }
         val before = store.state.timePunches.map { it.timePunch.uuid.toString() }
-        onNodeWithTag(testTag = "action_add").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_add").assertIsDisplayed()
         val list = onNodeWithTag(testTag = "time_punch_list").fetchSemanticsNode().boundsInRoot
         val button = onNodeWithTag(testTag = "time_punch_punch").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue(actual = button.left > list.center.x && button.top > list.center.y, message = "The punch button is not at the bottom end of the list: $button in $list")

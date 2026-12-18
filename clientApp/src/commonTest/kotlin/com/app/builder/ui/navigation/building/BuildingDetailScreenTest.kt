@@ -38,6 +38,9 @@ import com.app.builder.domain.gateway.UseCases
 import com.app.builder.domain.gateway.buildingmaterial.MaterialInBuilding
 import com.app.builder.domain.material.Material
 import com.app.builder.domain.user.User
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState
@@ -260,6 +263,88 @@ class BuildingDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "action_save").assertDoesNotExist()
         onNodeWithTag(testTag = "action_cancel").assertDoesNotExist()
         onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+    }
+
+    /**
+     * Stores [FakeData.building] as the admin, linked to [FakeData.user] when [linked], then logs [FakeData.user] in with an account granted the given building actions.
+     *
+     * @param linked Whether the building is linked to [FakeData.user].
+     * @param actions The scope each building action is granted in.
+     * @return The use cases of [FakeData.user].
+     */
+    private suspend fun ownScopeUseCases(linked: Boolean, vararg actions: Pair<PermissionAction, PermissionScope>): UseCases {
+        val admin = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases
+        admin.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        admin.buildingUseCases.upsertBuilding(building = FakeData.building)
+        if (linked) admin.buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser)
+        val account = FakeData.account.copy(permissions = FakeData.account.permissions + (PermissionType.BUILDING to actions.toMap()))
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
+        val useCases = dependency.get().getUserDependency(account = account).useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.credentials)
+        return useCases
+    }
+
+    /** Verifies that a user granted to edit and delete its own buildings is offered the edit and delete buttons on a building linked to it. */
+    @Test
+    fun ownBuildingIsEditable() = runUITest {
+        val useCases = ownScopeUseCases(
+            linked = true,
+            PermissionAction.READ to PermissionScope.MINE,
+            PermissionAction.EDIT to PermissionScope.MINE,
+            PermissionAction.DELETE to PermissionScope.MINE,
+        )
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.item != null && sessionStore.state.user?.name == FakeData.user.name && store.state.mine && store.state.writable }
+        onNodeWithTag(testTag = "action_edit").assertIsDisplayed()
+        onNodeWithTag(testTag = "action_delete").assertIsDisplayed()
+    }
+
+    /** Verifies that a user granted to edit and delete its own buildings views a building that is not linked to it read only, without the edit and delete buttons. */
+    @Test
+    fun otherBuildingIsReadOnlyWithOwnRowsActions() = runUITest {
+        val useCases = ownScopeUseCases(
+            linked = false,
+            PermissionAction.READ to PermissionScope.ALL,
+            PermissionAction.EDIT to PermissionScope.MINE,
+            PermissionAction.DELETE to PermissionScope.MINE,
+        )
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.item != null && sessionStore.state.user?.name == FakeData.user.name }
+        waitForIdle()
+        assertFalse(actual = store.state.mine)
+        assertFalse(actual = store.state.writable)
+        onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+    }
+
+    /** Verifies that a building that is not linked to a user that reads its own buildings is not shown to it. */
+    @Test
+    fun otherBuildingIsHiddenFromAUserReadingItsOwn() = runUITest {
+        val useCases = ownScopeUseCases(linked = false, PermissionAction.READ to PermissionScope.MINE, PermissionAction.EDIT to PermissionScope.MINE)
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases)
+
+        waitUntil { sessionStore.state.user?.name == FakeData.user.name }
+        waitForIdle()
+        assertNull(actual = store.state.item)
+        onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
+    }
+
+    /** Verifies that a new building is saved by a user granted to create buildings without being granted to edit them, and that the building is then the user's own. */
+    @Test
+    fun newBuildingNeedsOnlyTheCreateAction() = runUITest {
+        val useCases = ownScopeUseCases(linked = false, PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.ALL)
+        val buildingUuid = uuid()
+        val [store, sessionStore] = setBuildingDetailScreen(useCases = useCases, buildingUuid = buildingUuid, new = true)
+
+        waitUntil { store.state.item != null && sessionStore.state.user?.name == FakeData.user.name && store.state.writable }
+        store.send(action = BuildingDetailScreenAction.ChangeName(name = "Created"))
+        waitUntil { store.state.item?.building?.name == "Created" }
+        onNodeWithTag(testTag = "action_save").assertIsDisplayed().performClick()
+        waitUntil { !store.state.editing && store.state.storedBuilding?.name == "Created" }
+
+        assertEquals(expected = true, actual = useCases.buildingUseCases.observeBuildingMine(uuid = buildingUuid).first())
     }
 
     /** Verifies that the viewed building follows the changes to the stored building. */
@@ -773,7 +858,7 @@ class BuildingDetailScreenTest: TestCase() {
         assertTrue(actual = store.stateFlow.first { it.storedEquipments.isEmpty() }.equipments.isEmpty())
     }
 
-    /** Verifies that a user without building and building equipment write permission sees the linked equipments, without being able to change them. */
+    /** Verifies that a user without the link action on buildings sees the linked equipments, without being able to change them. */
     @Test
     fun readOnlyEquipments() = runUITest {
         val useCases = storedBuildingUseCases(credentials = FakeData.credentials)
@@ -940,7 +1025,7 @@ class BuildingDetailScreenTest: TestCase() {
         assertTrue(actual = store.stateFlow.first { it.storedMaterials.isEmpty() }.materials.isEmpty())
     }
 
-    /** Verifies that a user without building and building material write permission sees the linked materials and their quantities, without being able to change them. */
+    /** Verifies that a user without the link action on buildings sees the linked materials and their quantities, without being able to change them. */
     @Test
     fun readOnlyMaterials() = runUITest {
         val useCases = storedBuildingUseCases(credentials = FakeData.credentials)
@@ -1070,7 +1155,7 @@ class BuildingDetailScreenTest: TestCase() {
         assertEquals(expected = listOf(element = FakeData.user), actual = useCases.buildingUserUseCases.observeUsersInBuilding(buildingUuid = FakeData.building.uuid).first { it.isNotEmpty() })
     }
 
-    /** Verifies that a user without building and building user write permission sees the linked users, without being able to change them. */
+    /** Verifies that a user without the action linking users to buildings sees the linked users, without being able to change them. */
     @Test
     fun readOnlyUsers() = runUITest {
         val useCases = storedBuildingUseCases(credentials = FakeData.credentials)

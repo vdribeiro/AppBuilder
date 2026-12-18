@@ -113,7 +113,7 @@ class BroadcastTest: TestCase() {
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
     }
 
-    /** Verifies that publishing a broadcast is forbidden for a user without notification write permission. */
+    /** Verifies that publishing a broadcast is forbidden for a user without the push broadcast permission. */
     @Test
     fun broadcastRequiresWritePermission() = runServerTest {
         installRouting()

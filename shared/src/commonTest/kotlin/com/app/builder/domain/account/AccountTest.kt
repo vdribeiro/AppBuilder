@@ -7,50 +7,55 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
 class AccountTest: TestCase() {
 
-    /** Verifies a WRITE permission grants both WRITE and READ access to its entity type. */
+    /** Verifies an action granted on every row is held on every row and on the own rows. */
     @Test
-    fun writePermissionGrantsWriteAndRead() = runUnitTest {
-        val account = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to Permission.WRITE))
-        assertTrue(actual = account.hasPermission(permissionType = PermissionType.TASK, permission = Permission.WRITE))
-        assertTrue(actual = account.hasPermission(permissionType = PermissionType.TASK, permission = Permission.READ))
+    fun actionOnEveryRowCoversOwnRows() = runUnitTest {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.BUILDING to mapOf(PermissionAction.EDIT to PermissionScope.ALL)))
+        assertTrue(actual = account.hasPermission(permissionType = PermissionType.BUILDING, action = PermissionAction.EDIT))
+        assertTrue(actual = account.hasPermission(permissionType = PermissionType.BUILDING, action = PermissionAction.EDIT, scope = PermissionScope.MINE))
     }
 
-    /** Verifies a READ permission grants READ but not WRITE access to its entity type. */
+    /** Verifies an action granted on the own rows is held on them but not on every row. */
     @Test
-    fun readPermissionGrantsReadOnly() = runUnitTest {
-        val account = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to Permission.READ))
-        assertTrue(actual = account.hasPermission(permissionType = PermissionType.TASK, permission = Permission.READ))
-        assertFalse(actual = account.hasPermission(permissionType = PermissionType.TASK, permission = Permission.WRITE))
+    fun actionOnOwnRowsDoesNotCoverEveryRow() = runUnitTest {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.BUILDING to mapOf(PermissionAction.EDIT to PermissionScope.MINE)))
+        assertTrue(actual = account.hasPermission(permissionType = PermissionType.BUILDING, action = PermissionAction.EDIT, scope = PermissionScope.MINE))
+        assertFalse(actual = account.hasPermission(permissionType = PermissionType.BUILDING, action = PermissionAction.EDIT))
     }
 
-    /** Verifies an entity type missing from the permissions map grants neither READ nor WRITE access. */
+    /** Verifies an action or a permission type missing from the permissions map is not held in any scope. */
     @Test
     fun missingPermissionGrantsNothing() = runUnitTest {
-        val account = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to Permission.WRITE))
-        assertFalse(actual = account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ))
-        assertFalse(actual = account.hasPermission(permissionType = PermissionType.USER, permission = Permission.WRITE))
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to mapOf(PermissionAction.READ to PermissionScope.ALL)))
+        assertFalse(actual = account.hasPermission(permissionType = PermissionType.TASK, action = PermissionAction.EDIT, scope = PermissionScope.MINE))
+        assertFalse(actual = account.hasPermission(permissionType = PermissionType.USER, action = PermissionAction.READ, scope = PermissionScope.MINE))
     }
 
-    /** Verifies the admin fake account holds every permission while the regular fake account is limited to its granted entity types. */
+    /** Verifies the admin fake account holds every action of every permission type while the regular fake account only reads its granted permission types. */
     @Test
     fun fakeAccountsPermissions() = runUnitTest {
         PermissionType.entries.forEach { type ->
-            assertTrue(actual = FakeData.adminAccount.hasPermission(permissionType = type, permission = Permission.WRITE))
+            type.actions.keys.forEach { action ->
+                assertTrue(actual = FakeData.adminAccount.hasPermission(permissionType = type, action = action, scope = PermissionScope.MINE))
+            }
         }
-        assertTrue(actual = FakeData.account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ))
-        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.USER, permission = Permission.WRITE))
-        assertTrue(actual = FakeData.account.hasPermission(permissionType = PermissionType.TASK, permission = Permission.READ))
-        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.TASK, permission = Permission.WRITE))
-        assertTrue(actual = FakeData.account.hasPermission(permissionType = PermissionType.CONFIG, permission = Permission.READ))
-        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.CONFIG, permission = Permission.WRITE))
-        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.NOTIFICATION, permission = Permission.READ))
+        assertTrue(actual = FakeData.account.hasPermission(permissionType = PermissionType.USER, action = PermissionAction.READ))
+        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.USER, action = PermissionAction.EDIT, scope = PermissionScope.MINE))
+        assertTrue(actual = FakeData.account.hasPermission(permissionType = PermissionType.TASK, action = PermissionAction.READ))
+        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.TASK, action = PermissionAction.CREATE))
+        assertTrue(actual = FakeData.account.hasPermission(permissionType = PermissionType.CONFIG, action = PermissionAction.READ))
+        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.CONFIG, action = PermissionAction.EDIT))
+        assertTrue(actual = FakeData.account.hasPermission(permissionType = PermissionType.NFC, action = PermissionAction.USE))
+        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.PUSH, action = PermissionAction.SEND))
+        assertFalse(actual = FakeData.account.hasPermission(permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.READ, scope = PermissionScope.MINE))
     }
 
     /** Verifies an account survives a JSON round trip, including its permissions map. */

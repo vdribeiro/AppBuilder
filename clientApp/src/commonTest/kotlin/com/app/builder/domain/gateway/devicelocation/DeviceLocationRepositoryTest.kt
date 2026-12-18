@@ -23,6 +23,9 @@ import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -122,6 +125,11 @@ class DeviceLocationRepositoryTest: TestCase() {
         .getJobsByState(states = Job.State.entries)
         .awaitAsList()
 
+    /** The account of [FakeData.user], which owns [FakeData.deviceLocation], granted to read and create its own device locations. */
+    private val ownerAccount = FakeData.account.copy(
+        permissions = mapOf(PermissionType.DEVICE_LOCATION to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.MINE))
+    )
+
     /** Verifies that requesting a device location list sync and a single device location sync queues a get job for each. */
     @Test
     fun syncDeviceLocationsQueuesGetJobs() = runUnitTest {
@@ -137,14 +145,13 @@ class DeviceLocationRepositoryTest: TestCase() {
         assertEquals(expected = setOf(null, FakeData.deviceLocation.uuid), actual = jobs.map { it.entityUuid }.toSet())
     }
 
-    /** Verifies that a user without any device location permission syncs with its own watermark and observes only its own device locations. */
+    /** Verifies that a user granted to read its own device locations syncs with its own watermark and observes only its own device locations. */
     @Test
-    fun withoutReadPermission() = runUnitTest {
+    fun readOwnRows() = runUnitTest {
         val adminDeviceLocation = FakeData.deviceLocation.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
         dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = adminDeviceLocation)
 
-        // FakeData.account has no device location permission, and owns FakeData.deviceLocation.
-        val userDependency = dependency.get().getUserDependency(account = FakeData.account)
+        val userDependency = dependency.get().getUserDependency(account = ownerAccount)
         val deviceLocationUseCases = userDependency.useCases.deviceLocationUseCases
         val deviceLocationRepository = userDependency.repositories.deviceLocationRepository
 
@@ -158,18 +165,36 @@ class DeviceLocationRepositoryTest: TestCase() {
         assertNull(actual = deviceLocationUseCases.observeDeviceLocation(uuid = adminDeviceLocation.uuid).firstOrNull())
     }
 
-    /** Verifies that an upsert job of a user without device location write permission succeeds for its own device location, and fails for a deleted one or one of another user. */
+    /** Verifies that a user without any device location permission observes no device locations, queues no sync and fails every sync job. */
     @Test
-    fun executeUpsertDeviceLocationWithoutWritePermission() = runUnitTest {
-        val deviceLocationRepository = dependency.get()
-            .getUserDependency(account = FakeData.account)
-            .repositories
-            .deviceLocationRepository
-        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.POST)
+    fun withoutReadPermission() = runUnitTest {
+        dependency.get().database.deviceLocationQueries.upsertDeviceLocation(DeviceLocation = FakeData.deviceLocation.toDeviceLocationSchema())
+        val userDependency = dependency.get().getUserDependency(account = FakeData.account)
+        val deviceLocationUseCases = userDependency.useCases.deviceLocationUseCases
+        val deviceLocationRepository = userDependency.repositories.deviceLocationRepository
 
-        assertTrue(actual = deviceLocationRepository.executeUpsertDeviceLocation(job = job.copy(payload = encode(value = FakeData.deviceLocation))) is JobResult.Success)
-        assertTrue(actual = deviceLocationRepository.executeUpsertDeviceLocation(job = job.copy(payload = encode(value = FakeData.deviceLocation.copy(deletedAt = now())))) is JobResult.Error)
-        assertTrue(actual = deviceLocationRepository.executeUpsertDeviceLocation(job = job.copy(payload = encode(value = FakeData.deviceLocation.copy(userUuid = FakeData.adminUser.uuid)))) is JobResult.Error)
+        assertEquals(expected = emptyList(), actual = deviceLocationUseCases.observeDeviceLocations().firstOrNull())
+        assertNull(actual = deviceLocationUseCases.observeDeviceLocation(uuid = FakeData.deviceLocation.uuid).firstOrNull())
+
+        deviceLocationRepository.syncDeviceLocations()
+        deviceLocationRepository.syncDeviceLocation(uuid = FakeData.deviceLocation.uuid)
+        assertTrue(actual = queuedJobs().isEmpty())
+
+        val job = Job(userUuid = Uuid.NIL, entityUuid = FakeData.deviceLocation.uuid, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET)
+        assertTrue(actual = deviceLocationRepository.executeSyncDeviceLocations(job = job) is JobResult.Error)
+        assertTrue(actual = deviceLocationRepository.executeSyncDeviceLocation(job = job) is JobResult.Error)
+    }
+
+    /** Verifies that an upsert job succeeds for a user granted to create its own device locations, and fails for a user granted none of the create and delete actions. */
+    @Test
+    fun executeUpsertDeviceLocationNeedsAWriteAction() = runUnitTest {
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.POST, payload = encode(value = FakeData.deviceLocation))
+        val owner = dependency.get().getUserDependency(account = ownerAccount).repositories.deviceLocationRepository
+        assertTrue(actual = owner.executeUpsertDeviceLocation(job = job) is JobResult.Success)
+
+        val readOnlyAccount = FakeData.account.copy(permissions = mapOf(PermissionType.DEVICE_LOCATION to PermissionType.DEVICE_LOCATION.readOnly))
+        val reader = dependency.get().getUserDependency(account = readOnlyAccount).repositories.deviceLocationRepository
+        assertTrue(actual = reader.executeUpsertDeviceLocation(job = job) is JobResult.Error)
     }
 
     /** Verifies that a device locations sync keeps a local device location that is newer than the remote one, and replaces one that is older. */
@@ -178,15 +203,16 @@ class DeviceLocationRepositoryTest: TestCase() {
         val userDependency = dependency.get().getUserDependency(account = FakeData.adminAccount)
         val deviceLocationUseCases = userDependency.useCases.deviceLocationUseCases
         val deviceLocationRepository = userDependency.repositories.deviceLocationRepository
+        val deviceLocationDao = dependency.get().database.deviceLocationQueries
         val job = Job(userUuid = Uuid.NIL, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET)
 
         val newer = FakeData.deviceLocation.copy(modifiedAt = FakeData.deviceLocation.modifiedAt + 1.hours, provider = "network")
-        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = newer)
+        deviceLocationDao.upsertDeviceLocation(DeviceLocation = newer.toDeviceLocationSchema())
         assertTrue(actual = deviceLocationRepository.executeSyncDeviceLocations(job = job) is JobResult.Success)
         assertEquals(expected = newer, actual = deviceLocationUseCases.observeDeviceLocation(uuid = FakeData.deviceLocation.uuid).firstOrNull())
 
         val older = FakeData.deviceLocation.copy(modifiedAt = FakeData.deviceLocation.modifiedAt - 1.hours, provider = "network")
-        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = older)
+        deviceLocationDao.upsertDeviceLocation(DeviceLocation = older.toDeviceLocationSchema())
         assertTrue(actual = deviceLocationRepository.executeSyncDeviceLocations(job = job) is JobResult.Success)
         assertEquals(expected = FakeData.deviceLocation, actual = deviceLocationUseCases.observeDeviceLocation(uuid = FakeData.deviceLocation.uuid).firstOrNull())
     }
@@ -197,15 +223,16 @@ class DeviceLocationRepositoryTest: TestCase() {
         val userDependency = dependency.get().getUserDependency(account = FakeData.adminAccount)
         val deviceLocationUseCases = userDependency.useCases.deviceLocationUseCases
         val deviceLocationRepository = userDependency.repositories.deviceLocationRepository
+        val deviceLocationDao = dependency.get().database.deviceLocationQueries
         val job = Job(userUuid = Uuid.NIL, entityUuid = FakeData.deviceLocation.uuid, entityType = EntityType.DEVICE_LOCATION, type = Job.Type.GET)
 
         val newer = FakeData.deviceLocation.copy(modifiedAt = FakeData.deviceLocation.modifiedAt + 1.hours, provider = "network")
-        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = newer)
+        deviceLocationDao.upsertDeviceLocation(DeviceLocation = newer.toDeviceLocationSchema())
         assertTrue(actual = deviceLocationRepository.executeSyncDeviceLocation(job = job) is JobResult.Success)
         assertEquals(expected = newer, actual = deviceLocationUseCases.observeDeviceLocation(uuid = FakeData.deviceLocation.uuid).firstOrNull())
 
         val older = FakeData.deviceLocation.copy(modifiedAt = FakeData.deviceLocation.modifiedAt - 1.hours, provider = "network")
-        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = older)
+        deviceLocationDao.upsertDeviceLocation(DeviceLocation = older.toDeviceLocationSchema())
         assertTrue(actual = deviceLocationRepository.executeSyncDeviceLocation(job = job) is JobResult.Success)
         assertEquals(expected = FakeData.deviceLocation, actual = deviceLocationUseCases.observeDeviceLocation(uuid = FakeData.deviceLocation.uuid).firstOrNull())
     }
@@ -246,7 +273,7 @@ class DeviceLocationRepositoryTest: TestCase() {
     @Test
     fun executeSyncOwnDeviceLocationsWithExpiredWatermarkKeepsOtherUsers() = runUnitTest {
         val deviceLocationRepository = dependency.get()
-            .getUserDependency(account = FakeData.account)
+            .getUserDependency(account = ownerAccount)
             .repositories
             .deviceLocationRepository
         val deviceLocationDao = dependency.get().database.deviceLocationQueries
