@@ -20,7 +20,7 @@ import com.app.builder.data.http.plugin.RATE_LIMIT_BROADCAST
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.devicetoken.DeviceToken
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.push.BroadcastService
@@ -49,7 +49,7 @@ fun Route.broadcastRoutes(
     authenticate {
         post(path = URL.Broadcast.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.NOTIFICATION, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.PUSH, action = PermissionAction.BROADCAST)) return@post
             val pushPayload = call.receive<PushPayload>() ?: return@post
             broadcastService.broadcast(pushPayload = pushPayload)
             call.respondSafely(status = HttpStatusCode.OK, message = "Broadcast sent")

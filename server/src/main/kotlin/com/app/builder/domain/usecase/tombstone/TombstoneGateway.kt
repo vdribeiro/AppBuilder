@@ -32,6 +32,7 @@ import com.app.builder.data.database.table.MaterialTable
 import com.app.builder.data.database.table.NotificationPreferenceTable
 import com.app.builder.data.database.table.NotificationTable
 import com.app.builder.data.database.table.RegisteredCodeTable
+import com.app.builder.data.database.table.RoleTable
 import com.app.builder.data.database.table.TaskTable
 import com.app.builder.data.database.table.TicketTable
 import com.app.builder.data.database.table.TimePunchTable
@@ -69,6 +70,7 @@ class TombstoneGateway(
 
             val purged = listOf(
                 UserTable.purge(before = before),
+                RoleTable.purge(before = before),
                 TaskTable.purge(before = before),
                 TimePunchTable.purge(before = before),
                 DeviceLocationTable.purge(before = before),
