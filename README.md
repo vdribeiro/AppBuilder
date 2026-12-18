@@ -12,7 +12,7 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
 | **[Real-time delivery](#push-notifications)**        | FCM, WebSocket and SSE push merged into one de-duplicated stream.                                                                   |
 | **[Backend and scaling](#multi-instance-scaling)**   | A Ktor server with no per-instance state, coordinated through a pluggable cross-instance signal.                                    |
 | **[Security](#cryptography)**                        | Encryption backed by each platform's native cryptography.                                                                           |
-| **[Device hardware](#hardware-controllers)**         | Audio, Camera, NFC and Location controllers.                                                                                        |
+| **[Device hardware](#device-hardware)**              | Audio, Camera, NFC and Location controllers.                                                                                        |
 | **[Accounts and sessions](#accounts--sessions)**     | Accounts, sessions and per-entity permissions.                                                                                      |
 | **[Design system](#design-system--showcase)**        | A configurable design system with an in-app catalog of every component.                                                             |
 | **[Translations](#translations)**                    | Server-stored editable translations, that update live, with a bundled offline fallback.                                             |
@@ -31,12 +31,14 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
 2. [How It Works](#how-it-works)
 3. [Offline Engine](#offline-engine)
 4. [Push Notifications](#push-notifications)
-5. [Development Guide](#development-guide)
-6. [Configuration & Deployment](#configuration--deployment)
-7. [Noteworthy Code](#noteworthy-code)
-8. [Reference](#reference)
-9. [FAQ](#faq)
-10. [About](#about)
+5. [Device Hardware](#device-hardware)
+6. [Security & Storage](#security--storage)
+7. [Development Guide](#development-guide)
+8. [Configuration & Deployment](#configuration--deployment)
+9. [Noteworthy Code](#noteworthy-code)
+10. [Reference](#reference)
+11. [FAQ](#faq)
+12. [About](#about)
 
 <details>
 <summary>Expand for all sections</summary>
@@ -47,6 +49,7 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
     * [Modules](#modules)
     * [Layers](#layers)
     * [Dependency Injection](#dependency-injection)
+    * [HTTP Stack](#http-stack)
 * [Offline Engine](#offline-engine)
     * [Lifecycle of an Offline Edit](#lifecycle-of-an-offline-edit)
     * [Job](#job)
@@ -62,6 +65,16 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
     * [Client Side](#client-side)
     * [Client Connection Lifecycle](#client-connection-lifecycle)
     * [Multi-Instance Scaling](#multi-instance-scaling)
+* [Device Hardware](#device-hardware)
+    * [Audio](#audio)
+    * [Camera](#camera)
+    * [NFC](#nfc)
+    * [Device Location](#device-location)
+* [Security & Storage](#security--storage)
+    * [Cryptography](#cryptography)
+    * [Persisted Storage](#persisted-storage)
+    * [Backup Exclusion](#backup-exclusion)
+    * [Local Database](#local-database)
 * [Development Guide](#development-guide)
     * [Adding a Feature](#adding-a-feature)
     * [Registries](#registries)
@@ -71,6 +84,8 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
     * [Feature Flags & Remote Configs](#feature-flags--remote-configs)
     * [Permissions](#permissions)
     * [Platform-Specific Code](#platform-specific-code)
+    * [LazyData](#lazydata)
+    * [Telemetry Hub](#telemetry-hub)
     * [Testing](#testing)
     * [Accounts & Sessions](#accounts--sessions)
 * [Configuration & Deployment](#configuration--deployment)
@@ -206,6 +221,16 @@ Dependencies are wired by hand. KMP support in popular DI frameworks adds comple
 It holds the user's account as a live value: when the stored account changes, the same graph takes the new one, so its gateways apply the latest permissions on every call, the lists being observed are queried again, and a full sync is requested.
 Screens already open keep their stores.
 * **Server**: `Dependency` receives an already-built `R2dbcDatabase` and wires the `UseCases` through `Gateways`.
+
+## HTTP Stack
+
+A Ktor client built from small plugins. The interceptor fails fast when networking is flag-disabled or the device is offline,
+stamps every request with correlation, device and app metadata, converts non-2xx responses into typed exceptions, and measures the round trip that feeds [clock trust](#clock-trust).
+Around it sit token refresh, content negotiation, encoding, caching, SSE and WebSocket, the shared `URL`/`Header`/`Query` registry, and an `HttpResult` sealed type so callers pattern-match instead of catching.
+
+> [!IMPORTANT]
+> The interceptor is installed **before** `Auth` and validates on the **send** pipeline. On the send pipeline the first plugin installed is the outermost, so the interceptor wraps the retry `Auth` performs after a refresh and only sees the final outcome.
+> Installed after `Auth`, or validating on the response pipeline, it would raise on the first 401 before any refresh: the token would never renew, and every request after expiry would fail.
 
 # Offline Engine
 
@@ -540,6 +565,126 @@ Not every engine has built-in pub/sub. Oracle has `DBMS_ALERT` and Advanced Queu
 For those, poll a small signal table (at the cost of the poll interval in latency), or back `InstanceSignal` with an external broker such as Redis or NATS.
 A single-instance deployment can keep `LocalSignal`, which `SINGLE_INSTANCE=true` also selects on Postgres.
 
+# Device Hardware
+
+**Audio**, **Camera**, **NFC** and **Location** share one shape. Each is an `open class` holding its state machine in common code, exposed as a `StateFlow`.
+Every entry point checks a feature flag and an `available` hardware flag (plus a runtime permission where relevant), and wraps the platform call so a failure is reported to `Telemetry` instead of thrown.
+Construction falls back to the inert base class if the platform factory throws, and a single composable creates the instance and registers its foreground/background lifecycle.
+
+## Audio
+
+`appCore/.../core/media/MusicPlayer.kt` · `SoundEffects.kt` · `ui/media/MusicPlayer.kt` · `SoundEffects.kt`
+
+Two classes gated by the `audio` flag: `MusicPlayer` streams tracks of any length, `SoundEffects` plays short sounds from memory.
+A device without a usable audio stack degrades to silence.
+
+**Music player**: an `Idle`/`Playing`/`Paused` state machine driven by `setPlaylist(playlist, loop, shuffle)`, `play()`, `pause()`, `stop()` and `dispose()`.
+Setting a playlist always stops and reloads, so set it once rather than on every recomposition.
+`rememberMusicPlayer()` pauses playback on background and resumes it on foreground.
+
+**Sound effects**: sounds decoded into memory by `load(sound)`, played by `play(sound)` and released by `unload(sound)`.
+It holds no state: a sound plays over whatever is already playing, including itself, and is never paused or resumed.
+A sound loaded by several callers stays loaded until each of them unloads it.
+WAV files is right now the only format every platform decodes. Keep them a few seconds long at most.
+
+**Platforms**:
+
+| Platform | Music player         | Sound effects    |
+|----------|----------------------|------------------|
+| Android  | `ExoPlayer`          | `SoundPool`      |
+| Apple    | `AVPlayer`           | `AVAudioPlayer`  |
+| Desktop  | `JavaFX MediaPlayer` | `SourceDataLine` |
+| Web      | `HTMLAudioElement`   | `Web Audio`      |
+
+## Camera
+
+`appCore/.../core/media/Camera.kt` · `ui/media/Camera.kt`
+
+An `Idle`/`Previewing`/`Recording` state machine driven by `startPreview()`, `stopPreview()`, `capturePhoto(onResult)`, `startRecording(onResult)`, `stopRecording()`, `toggleFacing()` and `dispose()`, gated by the `camera` flag and the camera permission.
+Captures come back through the `onResult` passed at the call site, carrying the capture's location (a file path, or a data URL on Web), or `null` for a failed photo, so each caller receives exactly the capture it asked for.
+Illegal transitions are dropped by the base class, so no platform has to re-derive what is valid from where.
+`CameraPreview` is an `expect` composable, so the preview surface is the only piece of UI that varies.
+
+**Platforms**: CameraX with `ImageCapture` on Android, `AVCaptureSession` on Apple, `getUserMedia` with a canvas grab on Web.
+Desktop is unavailable, since there is no standard JVM webcam API without native libraries. Its `CameraPreview` renders a "not supported" placeholder, so the degradation is visible rather than a blank surface.
+
+## NFC
+
+`appCore/.../core/nfc/NfcController.kt` · `ui/nfc/NfcController.kt`
+
+An `Idle`/`Scanning`/`Writing` state machine driven by `read(dispatch, onResult)`, `write(records, onResult)` and `stop()`, gated by the `nfc` flag.
+Reads don't arrive on the controller's own `state`. Each call reports its outcome once through `onResult`, and a read with `dispatch = true` also sends the tag to the module-level `TagProvider.tags` flow.
+That flow exists because Android can hand a tag to the app while it is backgrounded, with no live controller to receive it.
+`TagManager` collects that flow and turns each tag's `NfcRecord`s into a deep link or a use case.
+An upsert record of a time punch always punches the clock for the current user, so one tag serves every user that taps it.
+
+**Registered tags.** With the `registeredCodes` flags on, the NFC screen can register the tag it writes: its chip serial number, what its instruction does and, optionally, the coordinates of the place it stays in.
+Registrations are `RegisteredCode` rows, synced to every signed-in user, and generic over the kind of code so other kinds can be added next to NFC.
+Once an instruction has registered tags, a tap of it is checked: the chip must be one of them and, when it has a place, the device must be within `ServerConfigs.registeredCodeRadius` of it.
+
+* **A login** that fails the check is refused, by the server or, without a connection, against the registrations stored on the device.
+* **Any other instruction** still runs, and the user is shown a notification.
+
+**Platforms**: `NfcAdapter` reader mode with NDEF read/write on Android, backed by a transparent `NfcActivity` that catches tags carrying this app's mime type when the app isn't in the foreground; `NFCNDEFReaderSession` on Apple.
+Desktop and Web expose no generic NFC API, so the controller honestly reports itself unavailable.
+
+## Device Location
+
+`appCore/.../core/devicelocation/DeviceLocationProvider.kt` · `ui/devicelocation/DeviceLocationProvider.kt`
+
+An `Idle`/`Active` state machine driven by `startUpdate()` and `stopUpdate()`, with the latest fix in `deviceLocation: StateFlow<DeviceLocation?>`, gated by the `locationCapture` flag and the location permission.
+The update loop exists only to keep the platform's location cache warm: `getLastKnownLocation()` prefers a fresh platform query and falls back to the loop's last fix, so a caller gets an answer immediately instead of waiting on a cold GPS fix.
+`ProvideDeviceLocationProvider()` stops capture on background and restarts it on foreground only if it was `Active` before, so backgrounding never promotes an idle provider into a running one.
+
+**Platforms**: the Fused Location Provider on Android, falling back to `LocationManager` without Google Play Services; `CLLocationManager` on Apple; `navigator.geolocation` on Web. Desktop is unavailable.
+
+# Security & Storage
+
+## Cryptography
+
+Backed by real platform keystores, never a bundled key. Strings in and out: Base64 for ciphertext, hex for hashes.
+
+| Platform | Backing                                                     |
+|----------|-------------------------------------------------------------|
+| Android  | AES-GCM with an Android Keystore key                        |
+| iOS      | `CCCrypt` with the key held in the iOS Keychain             |
+| Desktop  | AES-GCM key in a PKCS12 `KeyStore` file in the app data dir |
+| Web      | WebCrypto with a non-extractable key in IndexedDB           |
+
+**Desktop** has no keystore of its own, so rather than ship a hardcoded password for `security.p12`, it unlocks it with a random secret held by the OS for the current user: DPAPI on Windows, the login keychain on macOS, the Secret Service via `secret-tool` on Linux.
+Without a secret store it falls back to the machine identity (`machine-id`, `MachineGuid` or `IOPlatformUUID`), and a keystore opened that way is re-locked under the stored secret once one exists.
+
+This is the layer [`StorageFile`](#persisted-storage) builds on to make encryption at rest a per-file boolean.
+
+**[Offline login](#offline-login)** uses `deriveKey`, a PBKDF2-HMAC-SHA256 derivation. The local `Session` table stores a `username`, a random per-session `salt` and an encrypted `verifier = deriveKey(password, salt)`; offline login decrypts it and compares it in constant time.
+The verifier is derived after the session is saved and stored only if the session still has the salt it was derived for, so a logout, a new login or a password change in the meantime discards it.
+The username ties a match to one user, so two accounts with the same password can't log each other in; the per-session salt means identical passwords look different on disk and no precomputed table breaks every install.
+The verifier only authenticates the offline login and is never used as a key.
+The same row keeps the session's access and refresh tokens, encrypted with `encrypt`, and `expiredAt`, set once the server refuses the session (see [Tokens & Refresh](#tokens--refresh)).
+
+## Persisted Storage
+
+A `StorageFile<T>` declares a file as a typed object: path, serializer, `encrypted`, and `cache`. `save` and `load` serialize, encrypt and touch the file system in one step.
+
+* With `encrypted = true`, the default, the payload is encrypted with [`encrypt`](#cryptography) before it is written and decrypted when read, so the file is unreadable without this device's key. A payload that fails to decrypt reads as absent. Use `encrypted = false` only for files that hold nothing sensitive.
+* With `cache = true`, it lazily hydrates a mutex-guarded `StateFlow` and rolls the cached value back if a disk write fails, so the cache never holds a payload the file system rejected. Use `cache = false` for files that are read rarely or written from outside the app.
+* **Saving `null` deletes the file** so absence has one representation on disk and `reset()` and "save null" converge.
+
+## Backup Exclusion
+
+For security, the app data directory and the local database are kept out of device backups. A backup is a copy of the user's data that leaves the device and its protections. A restored device therefore starts logged out with an empty database.
+
+| Platform | Exclusion                                                                                                                                          |
+|----------|----------------------------------------------------------------------------------------------------------------------------------------------------|
+| Android  | `allowBackup="false"`, and every domain excluded from cloud backup and device transfer                                                             |
+| iOS      | The data and database directories are flagged as excluded from backup; the Keychain key is device-only                                             |
+| Desktop  | macOS: excluded from Time Machine. Linux: marked with `CACHEDIR.TAG` and `.deja-dup-ignore`. Windows: kept in `AppData\Local`, which does not roam |
+| Web      | Browser storage is not part of any backup                                                                                                          |
+
+## Local Database
+
+On web, the local database is stored in the browser's Origin Private File System, by the official SQLite WASM build running in a worker. The page asks the browser to keep that storage when space runs low.
+
 # Development Guide
 
 ## Adding a Feature
@@ -821,6 +966,19 @@ The convention the codebase follows:
 See [Platform Implementations](#platform-implementations) for every declaration that resolves per source set.
 On Android, use the `applicationContext` captured by `KInitializer` instead of injecting a `Context`.
 
+## LazyData
+
+Kotlin's `lazy {}` cannot suspend, so anything needing I/O to construct ends up built eagerly or hand-guarded at every call site.
+`LazyData` closes that gap in a few lines: a suspending initializer, a double-checked `Mutex`, and a result computed exactly once no matter how many coroutines race for it.
+It is what lets `Application` and every `TestCase` declare a full dependency graph that is only built by the code that touches it.
+
+## Telemetry Hub
+
+`Telemetry` is a three-method fan-out (`info`, `error`, `feedback`) over a mutable list of `TelemetryEngine`s: a native console logger, `ServerLogger`, Sentry, and a mock for tests.
+Any component can report a failure without knowing where logs go, and tests capture output by swapping in a `MockLogger`.
+
+`Console` is an in-memory circular buffer, synchronized through a single-threaded dispatcher instead of a lock, that backs the in-app log viewer without risking unbounded memory.
+
 ## Testing
 
 Tests mirror the source tree, and should live in `commonTest` wherever possible. Fixtures, fake data and mocks come from `sharedTest` and are reused by every module.
@@ -849,6 +1007,14 @@ The `TestCase` then owns the store and clears it at the end of the test, before 
 > [!WARNING]
 > Kover verifies a minimum of **90% coverage per module**, and a run below that **fails the build**.
 > Mark genuinely untestable code with `@ExcludeFromTesting` rather than listing paths in Gradle. Generated code, `@Serializable` classes and `@Preview` composables are excluded automatically.
+
+### Mock HTTP Engine
+
+Ktor's stock `MockEngine` declares no capabilities, so code that opens a WebSocket, an SSE stream or sets a timeout can't be tested against it.
+`TestEngine` declares `HttpTimeoutCapability`, `WebSocketCapability`, `WebSocketExtensionsCapability` and `SSECapability`, and re-runs the response adapter `MockEngine` skips, so typed responses survive the round trip.
+
+On top sit `respondMock`, `badRequest`, `notFound`, `respondSse`, and a hand-rolled `respondWebSocket` that fabricates a session over channels.
+The entire push stack, reconnection loops included, is tested with no server and no sockets.
 
 ## Accounts & Sessions
 
@@ -1213,150 +1379,6 @@ They follow the [platform convention](#platform-specific-code), which is why the
 | [Telemetry hub](#telemetry-hub)                   | `shared/.../core/telemetry/`                                        | One logging API over pluggable engines.                                        |
 
 `...` stands for `src/commonMain/kotlin/com/app/builder` or `src/main/kotlin/com/app/builder` on the server.
-
-## LazyData
-
-Kotlin's `lazy {}` cannot suspend, so anything needing I/O to construct ends up built eagerly or hand-guarded at every call site.
-`LazyData` closes that gap in a few lines: a suspending initializer, a double-checked `Mutex`, and a result computed exactly once no matter how many coroutines race for it.
-It is what lets `Application` and every `TestCase` declare a full dependency graph that is only built by the code that touches it.
-
-## Mock HTTP Engine
-
-Ktor's stock `MockEngine` declares no capabilities, so code that opens a WebSocket, an SSE stream or sets a timeout can't be tested against it.
-`TestEngine` declares `HttpTimeoutCapability`, `WebSocketCapability`, `WebSocketExtensionsCapability` and `SSECapability`, and re-runs the response adapter `MockEngine` skips, so typed responses survive the round trip.
-
-On top sit `respondMock`, `badRequest`, `notFound`, `respondSse`, and a hand-rolled `respondWebSocket` that fabricates a session over channels.
-The entire push stack, reconnection loops included, is tested with no server and no sockets.
-
-## Hardware Controllers
-
-**Audio**, **Camera**, **NFC** and **Location** share one shape. Each is an `open class` holding its state machine in common code, exposed as a `StateFlow`.
-Every entry point checks a feature flag and an `available` hardware flag (plus a runtime permission where relevant), and wraps the platform call so a failure is reported to `Telemetry` instead of thrown.
-Construction falls back to the inert base class if the platform factory throws, and a single composable creates the instance and registers its foreground/background lifecycle.
-
-### Audio
-
-`appCore/.../core/media/MusicPlayer.kt` · `SoundEffects.kt` · `ui/media/MusicPlayer.kt` · `SoundEffects.kt`
-
-Two classes gated by the `audio` flag: `MusicPlayer` streams tracks of any length, `SoundEffects` plays short sounds from memory.
-A device without a usable audio stack degrades to silence.
-
-**Music player**: an `Idle`/`Playing`/`Paused` state machine driven by `setPlaylist(playlist, loop, shuffle)`, `play()`, `pause()`, `stop()` and `dispose()`.
-Setting a playlist always stops and reloads, so set it once rather than on every recomposition.
-`rememberMusicPlayer()` pauses playback on background and resumes it on foreground.
-
-**Sound effects**: sounds decoded into memory by `load(sound)`, played by `play(sound)` and released by `unload(sound)`.
-It holds no state: a sound plays over whatever is already playing, including itself, and is never paused or resumed.
-A sound loaded by several callers stays loaded until each of them unloads it.
-WAV files is right now the only format every platform decodes. Keep them a few seconds long at most.
-
-**Platforms**:
-
-| Platform | Music player         | Sound effects    |
-|----------|----------------------|------------------|
-| Android  | `ExoPlayer`          | `SoundPool`      |
-| Apple    | `AVPlayer`           | `AVAudioPlayer`  |
-| Desktop  | `JavaFX MediaPlayer` | `SourceDataLine` |
-| Web      | `HTMLAudioElement`   | `Web Audio`      |
-
-### Camera
-
-`appCore/.../core/media/Camera.kt` · `ui/media/Camera.kt`
-
-An `Idle`/`Previewing`/`Recording` state machine driven by `startPreview()`, `stopPreview()`, `capturePhoto(onResult)`, `startRecording(onResult)`, `stopRecording()`, `toggleFacing()` and `dispose()`, gated by the `camera` flag and the camera permission.
-Captures come back through the `onResult` passed at the call site, carrying the capture's location (a file path, or a data URL on Web), or `null` for a failed photo, so each caller receives exactly the capture it asked for.
-Illegal transitions are dropped by the base class, so no platform has to re-derive what is valid from where.
-`CameraPreview` is an `expect` composable, so the preview surface is the only piece of UI that varies.
-
-**Platforms**: CameraX with `ImageCapture` on Android, `AVCaptureSession` on Apple, `getUserMedia` with a canvas grab on Web.
-Desktop is unavailable, since there is no standard JVM webcam API without native libraries. Its `CameraPreview` renders a "not supported" placeholder, so the degradation is visible rather than a blank surface.
-
-### NFC
-
-`appCore/.../core/nfc/NfcController.kt` · `ui/nfc/NfcController.kt`
-
-An `Idle`/`Scanning`/`Writing` state machine driven by `read(dispatch, onResult)`, `write(records, onResult)` and `stop()`, gated by the `nfc` flag.
-Reads don't arrive on the controller's own `state`. Each call reports its outcome once through `onResult`, and a read with `dispatch = true` also sends the tag to the module-level `TagProvider.tags` flow.
-That flow exists because Android can hand a tag to the app while it is backgrounded, with no live controller to receive it.
-`TagManager` collects that flow and turns each tag's `NfcRecord`s into a deep link or a use case.
-An upsert record of a time punch always punches the clock for the current user, so one tag serves every user that taps it.
-
-**Registered tags.** With the `registeredCodes` flags on, the NFC screen can register the tag it writes: its chip serial number, what its instruction does and, optionally, the coordinates of the place it stays in.
-Registrations are `RegisteredCode` rows, synced to every signed-in user, and generic over the kind of code so other kinds can be added next to NFC.
-Once an instruction has registered tags, a tap of it is checked: the chip must be one of them and, when it has a place, the device must be within `ServerConfigs.registeredCodeRadius` of it.
-
-* **A login** that fails the check is refused, by the server or, without a connection, against the registrations stored on the device.
-* **Any other instruction** still runs, and the user is shown a notification.
-
-**Platforms**: `NfcAdapter` reader mode with NDEF read/write on Android, backed by a transparent `NfcActivity` that catches tags carrying this app's mime type when the app isn't in the foreground; `NFCNDEFReaderSession` on Apple.
-Desktop and Web expose no generic NFC API, so the controller honestly reports itself unavailable.
-
-### Device Location
-
-`appCore/.../core/devicelocation/DeviceLocationProvider.kt` · `ui/devicelocation/DeviceLocationProvider.kt`
-
-An `Idle`/`Active` state machine driven by `startUpdate()` and `stopUpdate()`, with the latest fix in `deviceLocation: StateFlow<DeviceLocation?>`, gated by the `locationCapture` flag and the location permission.
-The update loop exists only to keep the platform's location cache warm: `getLastKnownLocation()` prefers a fresh platform query and falls back to the loop's last fix, so a caller gets an answer immediately instead of waiting on a cold GPS fix.
-`ProvideDeviceLocationProvider()` stops capture on background and restarts it on foreground only if it was `Active` before, so backgrounding never promotes an idle provider into a running one.
-
-**Platforms**: the Fused Location Provider on Android, falling back to `LocationManager` without Google Play Services; `CLLocationManager` on Apple; `navigator.geolocation` on Web. Desktop is unavailable.
-
-## Cryptography
-
-Backed by real platform keystores, never a bundled key. Strings in and out: Base64 for ciphertext, hex for hashes.
-
-| Platform | Backing                                                     |
-|----------|-------------------------------------------------------------|
-| Android  | AES-GCM with an Android Keystore key                        |
-| iOS      | `CCCrypt` with the key held in the iOS Keychain             |
-| Desktop  | AES-GCM key in a PKCS12 `KeyStore` file in the app data dir |
-| Web      | WebCrypto with a non-extractable key in IndexedDB           |
-
-**Desktop** has no keystore of its own, so rather than ship a hardcoded password for `security.p12`, it unlocks it with a random secret held by the OS for the current user: DPAPI on Windows, the login keychain on macOS, the Secret Service via `secret-tool` on Linux.
-Without a secret store it falls back to the machine identity (`machine-id`, `MachineGuid` or `IOPlatformUUID`), and a keystore opened that way is re-locked under the stored secret once one exists.
-
-This is the layer [`StorageFile`](#persisted-storage) builds on to make encryption at rest a per-file boolean.
-
-**[Offline login](#offline-login)** uses `deriveKey`, a PBKDF2-HMAC-SHA256 derivation. The local `Session` table stores a `username`, a random per-session `salt` and an encrypted `verifier = deriveKey(password, salt)`; offline login decrypts it and compares it in constant time.
-The verifier is derived after the session is saved and stored only if the session still has the salt it was derived for, so a logout, a new login or a password change in the meantime discards it.
-The username ties a match to one user, so two accounts with the same password can't log each other in; the per-session salt means identical passwords look different on disk and no precomputed table breaks every install.
-The verifier only authenticates the offline login and is never used as a key.
-The same row keeps the session's access and refresh tokens, encrypted with `encrypt`, and `expiredAt`, set once the server refuses the session (see [Tokens & Refresh](#tokens--refresh)).
-
-## Persisted Storage
-
-A `StorageFile<T>` declares a file as a typed object: path, serializer, `encrypted`, and `cache`. `save` and `load` serialize, encrypt and touch the file system in one step.
-
-* With `encrypted = true`, the default, the payload is encrypted with [`encrypt`](#cryptography) before it is written and decrypted when read, so the file is unreadable without this device's key. A payload that fails to decrypt reads as absent. Use `encrypted = false` only for files that hold nothing sensitive.
-* With `cache = true`, it lazily hydrates a mutex-guarded `StateFlow` and rolls the cached value back if a disk write fails, so the cache never holds a payload the file system rejected. Use `cache = false` for files that are read rarely or written from outside the app.
-* **Saving `null` deletes the file** so absence has one representation on disk and `reset()` and "save null" converge.
-
-**Backups**: for security, the app data directory and the local database are kept out of device backups. A backup is a copy of the user's data that leaves the device and its protections. A restored device therefore starts logged out with an empty database.
-
-| Platform | Exclusion                                                                                                                                          |
-|----------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| Android  | `allowBackup="false"`, and every domain excluded from cloud backup and device transfer                                                             |
-| iOS      | The data and database directories are flagged as excluded from backup; the Keychain key is device-only                                             |
-| Desktop  | macOS: excluded from Time Machine. Linux: marked with `CACHEDIR.TAG` and `.deja-dup-ignore`. Windows: kept in `AppData\Local`, which does not roam |
-| Web      | Browser storage is not part of any backup                                                                                                          |
-
-**Web database**: on web, the local database is stored in the browser's Origin Private File System, by the official SQLite WASM build running in a worker. The page asks the browser to keep that storage when space runs low.
-
-## HTTP Stack
-
-A Ktor client built from small plugins. The interceptor fails fast when networking is flag-disabled or the device is offline, stamps every request with correlation, device and app metadata, converts non-2xx responses into typed exceptions, and measures the round trip that feeds [clock trust](#clock-trust).
-Around it sit token refresh, content negotiation, encoding, caching, SSE and WebSocket, the shared `URL`/`Header`/`Query` registry, and an `HttpResult` sealed type so callers pattern-match instead of catching.
-
-> [!IMPORTANT]
-> The interceptor is installed **before** `Auth` and validates on the **send** pipeline. On the send pipeline the first plugin installed is the outermost, so the interceptor wraps the retry `Auth` performs after a refresh and only sees the final outcome.
-> Installed after `Auth`, or validating on the response pipeline, it would raise on the first 401 before any refresh: the token would never renew, and every request after expiry would fail.
-
-## Telemetry Hub
-
-`Telemetry` is a three-method fan-out (`info`, `error`, `feedback`) over a mutable list of `TelemetryEngine`s: a native console logger, `ServerLogger`, Sentry, and a mock for tests.
-Any component can report a failure without knowing where logs go, and tests capture output by swapping in a `MockLogger`.
-
-`Console` is an in-memory circular buffer, synchronized through a single-threaded dispatcher instead of a lock, that backs the in-app log viewer without risking unbounded memory.
 
 ## Honourable Mentions
 
