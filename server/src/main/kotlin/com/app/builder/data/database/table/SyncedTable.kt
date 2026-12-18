@@ -4,15 +4,18 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
 import org.jetbrains.exposed.v1.core.Column
+import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.statements.UpsertStatement
 import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.selectAll
+import org.jetbrains.exposed.v1.r2dbc.update
 import org.jetbrains.exposed.v1.r2dbc.upsert
 import com.app.builder.core.locale.now
 
@@ -71,6 +74,17 @@ suspend fun <T: SyncedTable> T.upsertStamped(
     it[this.deletedAt] = deletedAt
     body(it)
 }.insertedCount > 0
+
+/**
+ * Stamps `receivedAt` of the rows that are not deleted and meet a condition with the current time, which delivers them again to the clients syncing by it. Must run inside a transaction.
+ *
+ * @receiver The table to update.
+ * @param where The condition the rows must meet.
+ * @return The number of stamped rows.
+ */
+suspend fun <T: SyncedTable> T.restamp(where: T.() -> Op<Boolean>): Int = update(where = { deletedAt.isNull() and where() }) {
+    it[receivedAt] = now()
+}
 
 /**
  * Deletes the rows whose `deletedAt` is set and whose `receivedAt` is before [before]. Must run inside a transaction.
