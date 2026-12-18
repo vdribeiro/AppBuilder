@@ -19,6 +19,7 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.granted
+import com.app.builder.domain.registeredcode.RegisteredCodeCheck
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
@@ -295,7 +296,8 @@ fun Route.authenticationRoutes(
         if (!call.validateRegistryHeaders()) return@post
         val tagLogin = call.receive<TagLogin>() ?: return@post
 
-        val result = when (val outcome = authenticationUseCases.loginWithTag(tagLogin = tagLogin)) {
+        val outcome = authenticationUseCases.loginWithTag(tagLogin = tagLogin)
+        val result = when (outcome) {
             is TagLoginOutcome.Success -> outcome.authentication
             TagLoginOutcome.Rejected -> return@post call.respondFailure(status = HttpStatusCode.Unauthorized, message = "Invalid tag")
             TagLoginOutcome.Disabled -> return@post call.respondFailure(status = HttpStatusCode.Forbidden, message = "Account disabled")
@@ -312,7 +314,11 @@ fun Route.authenticationRoutes(
             entityType = EntityType.ACCOUNT,
             entityUuid = result.user.uuid,
             userUuid = result.user.uuid,
-            payload = "tag_login"
+            payload = when (outcome.check) {
+                RegisteredCodeCheck.OUT_OF_PLACE -> "tag_login_out_of_place"
+                RegisteredCodeCheck.LOCATION_UNKNOWN -> "tag_login_location_unknown"
+                else -> "tag_login"
+            }
         )?.let { registryUseCases.upsertRegistry(registry = it) }
     }
 

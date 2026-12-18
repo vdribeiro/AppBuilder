@@ -32,12 +32,34 @@ data class AccountForm(
 }
 
 /**
+ * The order of the permission types in the permission matrix, grouped by kind: the work data, the people, the device tools and the administration.
+ * A [PermissionType] missing from the groups comes last.
+ */
+private val permissionMatrixOrder: List<PermissionType> = listOf(
+    PermissionType.BUILDING,
+    PermissionType.EQUIPMENT,
+    PermissionType.MATERIAL,
+    PermissionType.TASK,
+    PermissionType.TIME_PUNCH,
+    PermissionType.DEVICE_LOCATION,
+    PermissionType.USER,
+    PermissionType.ACCOUNT,
+    PermissionType.NFC,
+    PermissionType.PUSH,
+    PermissionType.FILE,
+    PermissionType.REGISTRY,
+    PermissionType.CONFIG,
+    PermissionType.TRANSLATION,
+    PermissionType.DESIGN,
+).let { ordered -> ordered + (PermissionType.entries - ordered.toSet()) }
+
+/**
  * Converts these permissions into the items of the permission matrix: one permission item per [PermissionType], each with one action item per action the type has.
  * An action item has one checkbox for each scope the action can be granted in. An action granted in [PermissionScope.ALL] has both checkboxes checked.
  *
- * @return Permission items in [PermissionType] order, with their actions in [PermissionAction] order.
+ * @return Permission items in [permissionMatrixOrder], with their actions in [PermissionAction] order.
  */
-internal fun Permissions.toPermissionItems(): ImmutableList<PermissionItem> = PermissionType.entries.map { permissionType ->
+internal fun Permissions.toPermissionItems(): ImmutableList<PermissionItem> = permissionMatrixOrder.map { permissionType ->
     PermissionItem(
         id = permissionType.name,
         name = "permission_${permissionType.name.lowercase()}",

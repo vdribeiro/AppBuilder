@@ -68,7 +68,7 @@ sealed interface NfcScreenAction {
     /**
      * Changes whether the tag an instruction is written to is registered.
      *
-     * @param register Whether the tag is registered. Turning it on fills the coordinates of its place with the last known location of this device, when there is one, and turning it off clears them.
+     * @param register Whether the tag is registered. Changing it clears the coordinates of its place.
      */
     data class ChangeRegister(val register: Boolean): NfcScreenAction
     /**

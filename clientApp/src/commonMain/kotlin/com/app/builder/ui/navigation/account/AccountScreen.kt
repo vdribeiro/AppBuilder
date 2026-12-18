@@ -116,33 +116,35 @@ fun AccountScreen(
                 } else null,
                 onLoginMethodChange = { loginMethod, allowed -> store.send(action = AccountScreenAction.ToggleLoginMethod(loginMethod = loginMethod, allowed = allowed)) },
                 onTagLoginTierChange = { store.send(action = AccountScreenAction.ChangeTagLoginTier(tier = it)) },
-            )
-            if (state.passwordResettable && !state.editing) Button(
-                modifier = Modifier
-                    .testTag(tag = "account_reset_password")
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                text = getTranslation(key = "account_reset_password"),
-                loading = state.resettingPassword,
-                onClick = { store.send(action = AccountScreenAction.OpenResetPasswordDialog) }
-            )
-            if (state.pinResettable && !state.editing) Button(
-                modifier = Modifier
-                    .testTag(tag = "account_reset_pin")
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                text = getTranslation(key = "account_reset_pin"),
-                loading = state.resettingPin,
-                onClick = { store.send(action = AccountScreenAction.OpenResetPinDialog) }
-            )
-            if (state.tagRemovable && !state.editing) Button(
-                modifier = Modifier
-                    .testTag(tag = "account_remove_tag")
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                text = getTranslation(key = "account_remove_tag"),
-                loading = state.removingTag,
-                onClick = { store.send(action = AccountScreenAction.OpenRemoveTagDialog) }
+                actions = {
+                    if (state.passwordResettable && !state.editing) Button(
+                        modifier = Modifier
+                            .testTag(tag = "account_reset_password")
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        text = getTranslation(key = "account_reset_password"),
+                        loading = state.resettingPassword,
+                        onClick = { store.send(action = AccountScreenAction.OpenResetPasswordDialog) }
+                    )
+                    if (state.pinResettable && !state.editing) Button(
+                        modifier = Modifier
+                            .testTag(tag = "account_reset_pin")
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        text = getTranslation(key = "account_reset_pin"),
+                        loading = state.resettingPin,
+                        onClick = { store.send(action = AccountScreenAction.OpenResetPinDialog) }
+                    )
+                    if (state.tagRemovable && !state.editing) Button(
+                        modifier = Modifier
+                            .testTag(tag = "account_remove_tag")
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        text = getTranslation(key = "account_remove_tag"),
+                        loading = state.removingTag,
+                        onClick = { store.send(action = AccountScreenAction.OpenRemoveTagDialog) }
+                    )
+                },
             )
         }
     }

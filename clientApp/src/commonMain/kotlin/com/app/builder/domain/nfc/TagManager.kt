@@ -156,6 +156,7 @@ class TagManager(
             RegisteredCodeCheck.PASSED -> return check
             RegisteredCodeCheck.UNREGISTERED -> "nfc_check_unregistered"
             RegisteredCodeCheck.OUT_OF_PLACE -> "nfc_check_out_of_place"
+            RegisteredCodeCheck.LOCATION_UNKNOWN -> "nfc_check_location_unknown"
         }
         Telemetry.error(tag = TAG, message = "Tag ${tag.id} failed the registered code check: $check")
         showNotification(PushPayload.Notification(title = "nfc_check_title", description = description))
@@ -179,6 +180,7 @@ class TagManager(
                     RegisteredCodeCheck.PASSED -> null
                     RegisteredCodeCheck.UNREGISTERED -> TimePunch.Warning.UNREGISTERED
                     RegisteredCodeCheck.OUT_OF_PLACE -> TimePunch.Warning.OUT_OF_PLACE
+                    RegisteredCodeCheck.LOCATION_UNKNOWN -> TimePunch.Warning.LOCATION_UNKNOWN
                 }
                 val timePunch = TimePunch(userUuid = user.uuid, source = TimePunch.Source.NFC, deviceLocationUuid = deviceLocation?.uuid, warning = warning)
                 useCases.timePunchUseCases.upsertTimePunch(timePunch = timePunch)

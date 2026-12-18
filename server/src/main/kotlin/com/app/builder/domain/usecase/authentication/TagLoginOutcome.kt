@@ -2,6 +2,7 @@ package com.app.builder.domain.usecase.authentication
 
 import com.app.builder.domain.authentication.Authentication
 import com.app.builder.domain.authentication.PinFailure
+import com.app.builder.domain.registeredcode.RegisteredCodeCheck
 
 /** The outcome of a login with a tag. */
 sealed interface TagLoginOutcome {
@@ -9,10 +10,11 @@ sealed interface TagLoginOutcome {
      * The user is logged in.
      *
      * @property authentication The user, its account and the tokens of the new session.
+     * @property check The result of checking the tag against the registered codes, which is never [RegisteredCodeCheck.UNREGISTERED].
      */
-    data class Success(val authentication: Authentication): TagLoginOutcome
+    data class Success(val authentication: Authentication, val check: RegisteredCodeCheck = RegisteredCodeCheck.PASSED): TagLoginOutcome
 
-    /** The account is unknown, has no tag or the secret is wrong. */
+    /** The account is unknown, has no tag, the secret is wrong or the tag is not one of the registered ones. */
     data object Rejected: TagLoginOutcome
 
     /** The tag is right, but the account is disabled. */

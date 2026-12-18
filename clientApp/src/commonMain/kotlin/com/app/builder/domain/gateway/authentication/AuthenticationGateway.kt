@@ -532,8 +532,8 @@ class AuthenticationGateway(
             latitude = tagLogin.latitude,
             longitude = tagLogin.longitude
         )
-        if (check != RegisteredCodeCheck.PASSED) {
-            Telemetry.error(tag = TAG, message = "Rejected offline tag login of user $userUuid, whose tag failed the registered code check: $check")
+        if (check == RegisteredCodeCheck.UNREGISTERED) {
+            Telemetry.error(tag = TAG, message = "Rejected offline tag login of user $userUuid, whose tag is not one of the registered ones")
             return LoginResult.WrongCredentials
         }
 

@@ -219,7 +219,7 @@ class AuthenticationGateway(
             Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, who can't log in with a tag")
             return@withContext TagLoginOutcome.Rejected
         }
-        if (ServerFlags.value.registeredCodes) {
+        val registeredCodeCheck = if (ServerFlags.value.registeredCodes) {
             val check = registeredCodeUseCases.checkRegisteredCode(
                 type = RegisteredCode.Type.NFC,
                 identifier = tagLogin.identifier,
@@ -229,15 +229,13 @@ class AuthenticationGateway(
                 latitude = tagLogin.latitude,
                 longitude = tagLogin.longitude
             )
-            when (check) {
-                is Outcome.Success -> if (check.data != RegisteredCodeCheck.PASSED) {
-                    Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, whose tag failed the registered code check: ${check.data}")
-                    return@withContext TagLoginOutcome.Rejected
-                }
-
-                else -> return@withContext TagLoginOutcome.Error
+            val result = (check as? Outcome.Success)?.data ?: return@withContext TagLoginOutcome.Error
+            if (result == RegisteredCodeCheck.UNREGISTERED) {
+                Telemetry.error(tag = TAG, message = "Rejected tag login of user ${user.uuid}, whose tag is not one of the registered ones")
+                return@withContext TagLoginOutcome.Rejected
             }
-        }
+            result
+        } else RegisteredCodeCheck.PASSED
         if (account.deletedAt != null) {
             Telemetry.error(tag = TAG, message = "Rejected tag login for disabled account of user ${user.uuid}")
             return@withContext TagLoginOutcome.Disabled
@@ -265,7 +263,8 @@ class AuthenticationGateway(
         }
 
         val authentication = openSession(user = user, account = account, now = now) ?: return@withContext TagLoginOutcome.Error
-        TagLoginOutcome.Success(authentication = authentication)
+        if (registeredCodeCheck != RegisteredCodeCheck.PASSED) Telemetry.error(tag = TAG, message = "Tag login of user ${user.uuid} with a failed registered code check: $registeredCodeCheck")
+        TagLoginOutcome.Success(authentication = authentication, check = registeredCodeCheck)
     }
 
     override suspend fun createTag(userUuid: Uuid): Outcome<String> = withContext(context = Dispatcher.IO) {

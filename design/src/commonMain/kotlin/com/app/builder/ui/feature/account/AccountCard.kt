@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -52,6 +53,7 @@ import com.app.builder.ui.getDateTime
  * @param onRoleDeleteClick Callback for when the button deleting the selected role is clicked, or `null` to hide the button.
  * @param onLoginMethodChange Callback for when a login method of the account is switched on or off, with the method and whether it is allowed, or `null` to hide the login methods. They are editable whenever the permissions are.
  * @param onTagLoginTierChange Callback for when the choice between the account's tag being enough to log in and also needing its PIN changes, or `null` to hide the choice, which is also hidden while the account can't log in with a tag. The choice is editable whenever the permissions are.
+ * @param actions The buttons acting on the account, shown below the ways it can log in and above its role and permissions.
  */
 @Composable
 fun AccountCard(
@@ -71,6 +73,7 @@ fun AccountCard(
     onRoleDeleteClick: (() -> Unit)? = null,
     onLoginMethodChange: ((LoginMethod, Boolean) -> Unit)? = null,
     onTagLoginTierChange: ((TagLoginTier) -> Unit)? = null,
+    actions: @Composable ColumnScope.() -> Unit = {},
 ) {
     val name = user?.user?.name
     val account = item?.account
@@ -133,6 +136,7 @@ fun AccountCard(
                 editing = permissionsEnabled,
                 onSelect = { key -> TagLoginTier.entries.firstOrNull { it.translationKey == key }?.let { onTagLoginTierChange(it) } },
             )
+            actions()
             item?.let {
                 RoleSelector(
                     enabled = permissionsEnabled,
