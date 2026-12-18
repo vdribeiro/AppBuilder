@@ -74,7 +74,6 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
     * [Cryptography](#cryptography)
     * [Persisted Storage](#persisted-storage)
     * [Backup Exclusion](#backup-exclusion)
-    * [Local Database](#local-database)
 * [Development Guide](#development-guide)
     * [Adding a Feature](#adding-a-feature)
     * [Registries](#registries)
@@ -84,7 +83,6 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
     * [Feature Flags & Remote Configs](#feature-flags--remote-configs)
     * [Permissions](#permissions)
     * [Platform-Specific Code](#platform-specific-code)
-    * [LazyData](#lazydata)
     * [Telemetry Hub](#telemetry-hub)
     * [Testing](#testing)
     * [Accounts & Sessions](#accounts--sessions)
@@ -419,15 +417,15 @@ It is **persisted only after every page succeeds**, and a sync that received not
 If any page fails, the watermark is left untouched and the next attempt restarts from the last known-good point.
 
 A missing `READ` permission is checked before the request and is a terminal failure.
-Data that is considered *private* like device locations, time punches and registries, are the exception: an account without `READ` still syncs its own, under a watermark per user, so one that is granted `READ` later starts from the beginning and receives every user's.
-Users without `READ` fetch only their own user.
+An account that reads only its own rows syncs them under a watermark per user, so one that is granted `READ` on every row later starts from the beginning and receives every user's.
+Accounts without `USER` `READ` fetch only their own user.
 
 ### Tombstones
 
-A deleted row stays as a tombstone, with `deletedAt` set, so delta sync can tell other devices about the deletion and `WRITE` users can restore it.
+A deleted row stays as a tombstone, with `deletedAt` set, so delta sync can tell other devices about the deletion and accounts with `EDIT` can restore it (`DELETE` for a type that has no `EDIT`, as device locations).
 
 * **Server purge**: every `ServerConfigs.tombstonePurgeInterval`, each instance deletes the tombstones whose `receivedAt` is older than `ServerConfigs.tombstoneRetention`. A purged user takes its account, sessions, device tokens, connections, tickets and notifications with it. After that, the row can't be restored.
-* **Expired watermark**: a delta sync whose `last_sync_utc` is older than the retention may have missed purged tombstones, so the server answers **410 Gone**. The device then runs a full sync and deletes the local rows it didn't receive. Domains synced without `READ` only sweep the user's own rows.
+* **Expired watermark**: a delta sync whose `last_sync_utc` is older than the retention may have missed purged tombstones, so the server answers **410 Gone**. The device then runs a full sync and deletes the local rows it didn't receive. Domains synced in the `MINE` scope only sweep the user's own rows.
 * **Device purge**: after every collection sync, the device deletes its local rows deleted longer than the retention ago.
 
 Rows with a pending or running job are never deleted on the device, so unsent work survives both.
@@ -455,8 +453,11 @@ Unlike the entity fetch above, this sync ignores the `pushSync` flag: it is sent
 
 ## Turning the Engine Off
 
-* **`scheduler` flag disabled**: `queue(job)` stops queueing and runs the job immediately on a background coroutine. Everything still executes, but eagerly, once, with no persistence, retries, ordering or gating. Work issued offline simply fails. Useful for debugging a misbehaving queue, or for a build with no offline requirement.
-* **Running fully disconnected**: swap `HttpClientEngine` for `NoOpHttpClientEngine` (answers every request with `204`), or disable the `http` client flag (every request fails immediately). The first exercises the success path, the second the failure path. Neither keeps the engine useful: the no-op engine's responses carry no server time, so the clock is never trusted and jobs wait forever, while the disabled flag fails every job. The client test harness uses the same seam, substituting `createMockHttpEngine()` for scripted responses.
+* **`scheduler` flag disabled**: `queue(job)` stops queueing and runs the job immediately on a background coroutine. Everything still executes, but eagerly, once, with no persistence, retries, ordering or gating. Work issued offline simply fails.
+Useful for debugging a misbehaving queue, or for a build with no offline requirement.
+* **Running fully disconnected**: swap `HttpClientEngine` for `NoOpHttpClientEngine` (answers every request with `204`), or disable the `http` client flag (every request fails immediately).
+The first exercises the success path, the second the failure path. Neither keeps the engine useful: the no-op engine's responses carry no server time, so the clock is never trusted and jobs wait forever, while the disabled flag fails every job.
+The client test harness uses the same seam, substituting `createMockHttpEngine()` for scripted responses.
 
 # Push Notifications
 
@@ -479,7 +480,7 @@ flowchart LR
 * **Broadcast** (`BroadcastService`) sends to every listener, over the SSE stream and the FCM broadcast topic.
 * **Push** (`PushService`) sends to one user's devices: over their live WebSocket connections, and over FCM to devices that have none.
 
-Each channel has its own flag, and a service is off when both of its channels are. 
+Each channel has its own flag, and a service is off when both of its channels are.
 On the server and on the client, `broadcastStream` switches the SSE stream and `broadcastFirebase` the FCM topic, `pushSocket` switches the WebSocket and `pushFirebase` the FCM tokens.
 With a persistent connection off, its service delivers over FCM only, so a device without an FCM token receives nothing from it.
 The client FCM flags only stop new registrations: a token already registered or subscribed keeps receiving until the server flag is off.
@@ -490,7 +491,8 @@ Each user chooses, per entity type, whether its notifications are shown. The cho
 
 * **Direct sends** (`POST /api/push`) are best-effort. If a WebSocket send fails after the FCM exclusion list was computed, that one notification can be missed until the next one triggers a fresh presence check.
 * **Entity-triggered notifications** are durable. `NotificationsGateway.saveNotification` persists the payload to `NotificationTable` before delivery.
-The instance that saved it sends it once over FCM, and every instance holding a socket of its user observes that table and redelivers over the socket on every change. A row is deleted only when the client acknowledges it over the socket, so a device that reconnects gets its whole unacknowledged backlog: **at-least-once** delivery.
+The instance that saved it sends it once over FCM, and every instance holding a socket of its user observes that table and redelivers over the socket on every change.
+A row is deleted only when the client acknowledges it over the socket, so a device that reconnects gets its whole unacknowledged backlog: **at-least-once** delivery.
 With `pushSocket` off there is no acknowledgement, so the row is deleted once it is sent over FCM: **at-most-once** delivery.
 
 Duplicates are dropped client-side. `PushProvider` keeps a mutex-guarded ring of recently handled payload uuids, capped at `maxHandledPayloads`.
@@ -529,7 +531,9 @@ A ticket request and its WebSocket upgrade can land on different instances, and 
 
 * **Connection tickets** (`TicketTable`): persisted, not held in memory, so a ticket minted by one instance is redeemable on any other. Consumption is atomic, so a ticket can never be redeemed twice.
 * **Connection presence** (`ConnectionTable`): which device is connected to which instance lives in the database. Each instance holding connections heartbeats its own rows and sweeps rows left by crashed instances, so the "skip FCM, it's connected" decision is correct globally.
-* **Cross-instance signaling** (`InstanceSignal`): a `notify`/`observe` abstraction that wakes the instance holding the socket. Production uses `PostgresSignal` (`LISTEN`/`NOTIFY`), with dedicated connections outside the regular pool: one self-healing connection per observed channel, shared by all of its observers, plus one for publishing; development uses the in-process `LocalSignal`. An instance delivers to its own SSE sessions directly and skips its own echo, so a signal failure never blacks out the sessions it holds.
+* **Cross-instance signaling** (`InstanceSignal`): a `notify`/`observe` abstraction that wakes the instance holding the socket.
+Production uses `PostgresSignal` (`LISTEN`/`NOTIFY`), with dedicated connections outside the regular pool: one self-healing connection per observed channel, shared by all of its observers, plus one for publishing; development uses the in-process `LocalSignal`.
+An instance delivers to its own SSE sessions directly and skips its own echo, so a signal failure never blacks out the sessions it holds.
 
 Signals are fire-and-forget. Anything that must survive a missed delivery, like the notification or connection presence, is already in the database.
 
@@ -539,7 +543,8 @@ Signals are fire-and-forget. Anything that must survive a missed delivery, like 
 > Never enable `SINGLE_INSTANCE` on a multi-instance deployment. Although the server will boot successfully, it will lose cross-instance functionality.
 
 > [!IMPORTANT]
-> **Device ownership.** `deviceUuid` comes from a request header, so the client picks it. Every per-device table is therefore keyed on `(userUuid, deviceUuid)`, never on `deviceUuid` alone, or one account could claim another's row and hijack or kill its push delivery. New per-device tables must follow the same rule.
+> **Device ownership.** `deviceUuid` comes from a request header, so the client picks it. Every per-device table is therefore keyed on `(userUuid, deviceUuid)`, never on `deviceUuid` alone, or one account could claim another's row and hijack or kill its push delivery.
+New per-device tables must follow the same rule.
 > The one exception is moving an FCM token between users on a shared device, matched on the token alone because it is the only value an attacker cannot guess.
 
 <details>
@@ -670,6 +675,8 @@ A `StorageFile<T>` declares a file as a typed object: path, serializer, `encrypt
 * With `cache = true`, it lazily hydrates a mutex-guarded `StateFlow` and rolls the cached value back if a disk write fails, so the cache never holds a payload the file system rejected. Use `cache = false` for files that are read rarely or written from outside the app.
 * **Saving `null` deletes the file** so absence has one representation on disk and `reset()` and "save null" converge.
 
+**Web database**: on web, the local database is stored in the browser's Origin Private File System, by the official SQLite WASM build running in a worker. The page asks the browser to keep that storage when space runs low.
+
 ## Backup Exclusion
 
 For security, the app data directory and the local database are kept out of device backups. A backup is a copy of the user's data that leaves the device and its protections. A restored device therefore starts logged out with an empty database.
@@ -681,10 +688,6 @@ For security, the app data directory and the local database are kept out of devi
 | Desktop  | macOS: excluded from Time Machine. Linux: marked with `CACHEDIR.TAG` and `.deja-dup-ignore`. Windows: kept in `AppData\Local`, which does not roam |
 | Web      | Browser storage is not part of any backup                                                                                                          |
 
-## Local Database
-
-On web, the local database is stored in the browser's Origin Private File System, by the official SQLite WASM build running in a worker. The page asks the browser to keep that storage when space runs low.
-
 # Development Guide
 
 ## Adding a Feature
@@ -693,7 +696,7 @@ Gate every new feature behind a flag, and give it the flag before its first scre
 
 **Shared**
 
-1. Add the domain model(s) to the `domain/{feature}` package.
+1. Add the domain models to the `domain/{feature}` package.
 2. Add the entity to `EntityType` for offline support.
 3. Add the client and server flags: `val {feature}: Boolean`.
 
@@ -709,7 +712,8 @@ Gate every new feature behind a flag, and give it the flag before its first scre
 3. **Screen**: `ui/navigation/{feature}` with `{Feature}Screen`, `{Feature}ScreenStateAction`, `{Feature}ScreenStore` and the feature's `{Feature}EntryProvider`.
 4. **Gateway**: `domain/gateway/{feature}` with a `{Feature}Gateway` implementing `{Feature}UseCases` and/or `{Feature}Repository`, mappers between the domain model and the SQLDelight schema, and the `.sq` files under `sqldelight`. Register it in `Gateways`, and its interfaces in `UseCases` and/or `Repositories`.
 5. **Scheduler**: handle the entity in `domain/scheduler/JobProvider`, which switches on `EntityType` and `Job.Type` and delegates to the feature's **`Repository`**.
-6. **Navigation**: add the screen to `Screen`, its route to the feature's entry provider, and link it in `AuthenticatedNavigation`, gated by the flag. For a navigation bar item, add a `NavigationRoute` with its `NavigationSection`, label, icon, screen, flag and permission type, and gate the entry provider by the route's `permits` instead.
+6. **Navigation**: add the screen to `Screen`, its route to the feature's entry provider, and link it in `AuthenticatedNavigation`, gated by the flag.
+For a navigation bar item, add a `NavigationRoute` with its `NavigationSection`, label, icon, screen, flag and permission type, and gate the entry provider by the route's `permits` instead.
 
 **Server**
 
@@ -721,7 +725,7 @@ Gate every new feature behind a flag, and give it the flag before its first scre
 
 A link between two features is an entity of its own, so one side can be read or synced without the other.
 
-* **Shared**: a model holding both UUIDs and any value the link carries, such as a quantity, with its own `EntityType`, flag and permission. Its `uuid` is derived from the pair with `uuidOf`, so a pair has one row.
+* **Shared**: a model holding both UUIDs and any value the link carries, such as a quantity, with its own `EntityType` and flag, and the link action of the entity that holds it as its permission. Its `uuid` is derived from the pair with `uuidOf`, so a pair has one row.
 * **Gateway and server**: its own `domain/gateway/{link}`, table and routes, like any feature. Unlinking is a soft delete of the link.
 * **Design**: `LinkSection` lists the linked entities on a detail card. A `LinkItem` can carry a `LinkExtra`, shown after its name and editable while editing.
 * **Client UI**: `ui/component/link` holds what every link shares.
@@ -827,14 +831,15 @@ Screens use a custom **MVI Store**: each has a `{Screen}Store` and a `{Screen}Sc
 A screen without a registered entry, whether restored from a saved backstack or no longer registered because a flag or permission changed while it is shown, shows the fallback screen's content in its place.
 The backstack is left as it is, so the screen shows its own content again once it is registered.
 
-**Scene strategies** decide how backstack entries become what's on screen. `ListDetailSceneStrategy` shows a detail entry beside the list entry of its group in a side-by-side `ListDetailScene`, when the top entry is marked as a detail, the list of the same group is below it with only details of that group in between, and `LocalSplitScreen` says the window is wide enough.
+**Scene strategies** decide how backstack entries become what's on screen. `ListDetailSceneStrategy` shows a detail entry beside the list entry of its group in a side-by-side `ListDetailScene`,
+when the top entry is marked as a detail, the list of the same group is below it with only details of that group in between, and `LocalSplitScreen` says the window is wide enough.
 The same navigation code produces a stacked flow on a phone and a list-detail layout on a tablet or desktop.
 
 `App` picks between `LoadingNavigation`, `UnauthenticatedNavigation` and `AuthenticatedNavigation` based on app state. The `splash`, `home` and `error` screens are thin placeholders, so replacing one means editing its composable, not wiring a new destination.
 
 * Each of the three gets its own router, starting on its start screen, so logging in or out starts a new backstack. The authenticated router is also tied to the user, so another user never inherits it.
 * `AuthenticatedNavigation` registers each screen by its client flag alone. The navigation bar shows only the routes `NavigationRoute.permits` grants the account.
-* **No access.** `PermissionGate` wraps every authenticated screen: when the account lacks `READ` on what the screen shows, it shows a "no access" page with only a back button in place of the content.
+* **No access.** `PermissionGate` wraps every authenticated screen: when the account can't see what the screen shows (`READ` or `USE` in any scope), it shows a "no access" page with only a back button in place of the content.
 A permission revoked while a screen is open takes effect there at once, and the back button leaves every screen of that permission below it.
 
 ### Host Stores
@@ -861,7 +866,7 @@ The showcase is a section of the app rather than a separate target, so it runs o
 
 * `DesignComponentsScreen`, `DesignFeaturesScreen`, `DesignColorsScreen`, `DesignShapesScreen` and `DesignTypographyScreen` each have their own `Screen.Design{Section}` key and handle only their own back action, which clears the stack to `Screen.Home`.
 * The colors and shapes screens share `DesignScreenStore`, which persists the customized theme.
-* The `design` client flag turns the whole section on and off, and an account needs read on the `DESIGN` permission to open it.
+* The `design` client flag turns the whole section on and off, and an account needs `USE` on the `DESIGN` permission to open it.
 * The screens show the design section of the app's navigation bar, whose `App` entry returns to the app's landing screen. Both directions use `NavOption.CLEAR`, like every navigation bar entry.
 
 The theme is configurable at runtime. `ThemeCache` holds a `CustomTheme`: a `ThemeMode` (`SYSTEM`, `LIGHT` or `DARK`) plus per-role color overrides for each scheme and per-role corner radius overrides, applied on top of the defaults by `Colors.kt` and `Shapes.kt`.
@@ -911,7 +916,7 @@ Call both as late as possible:
 * A `String` parameter of a `component` composable is shown as given unless its KDoc says it is translated or shown as a date-time, in which case the caller passes the key or the timestamp as is.
 * User data, such as names, identifiers and typed values, is never resolved.
 
-Values can be edited by any account with `TRANSLATION` `WRITE` (also offline like any other entity). Keys and languages are not: they only come from the seed.
+Values can be edited by any account with `TRANSLATION` `EDIT` (also offline like any other entity). Keys and languages are not: they only come from the seed.
 After each update the server broadcasts a `PushPayload.Translations`, and every client that receives it syncs its translations again.
 
 ## Feature Flags & Remote Configs
@@ -966,12 +971,6 @@ The convention the codebase follows:
 See [Platform Implementations](#platform-implementations) for every declaration that resolves per source set.
 On Android, use the `applicationContext` captured by `KInitializer` instead of injecting a `Context`.
 
-## LazyData
-
-Kotlin's `lazy {}` cannot suspend, so anything needing I/O to construct ends up built eagerly or hand-guarded at every call site.
-`LazyData` closes that gap in a few lines: a suspending initializer, a double-checked `Mutex`, and a result computed exactly once no matter how many coroutines race for it.
-It is what lets `Application` and every `TestCase` declare a full dependency graph that is only built by the code that touches it.
-
 ## Telemetry Hub
 
 `Telemetry` is a three-method fan-out (`info`, `error`, `feedback`) over a mutable list of `TelemetryEngine`s: a native console logger, `ServerLogger`, Sentry, and a mock for tests.
@@ -1021,23 +1020,47 @@ The entire push stack, reconnection loops included, is tested with no server and
 A `User` is a person, with a name and an avatar, that other entities can refer to whether or not it can log in.
 An `Account` is what lets a user log in: its username, password hash and permissions live in the server's `user_account` table, and its sessions in `user_session`.
 The server seeds one admin account with every permission on boot when it doesn't exist yet (`admin`/`admin_password` in development, the `ADMIN_*` values in production).
-After that it is an account like any other: the boot leaves it unchanged, and other accounts with `ACCOUNT` `WRITE` can change, disable or reset it.
-An account change that would leave no active account with `ACCOUNT` `WRITE` is refused.
+After that it is an account like any other: the boot leaves it unchanged, and other accounts that can edit accounts can change, disable or reset it.
+An account change that would leave no active account able to edit accounts is refused.
 
-Authorization is per `EntityType`: each account carries a `READ`/`WRITE` permission map, checked on every protected route instead of a fixed role.
-`USER` and `ACCOUNT` work like every other entity:
+Authorization is a matrix: for each `PermissionType`, an account holds the scope each `PermissionAction` is granted in, and an action that isn't listed isn't granted.
+Every protected route checks the action it performs, and `PermissionType.actions` is the one table of what can be granted, which draws the account screen and makes the server refuse anything else.
 
-* `USER` covers people. `WRITE` creates, edits, deletes and restores any user; `READ` lists them. Fetching your own user and updating your own name and avatar need no `USER` permission.
-* `ACCOUNT` covers logins. `WRITE` creates an account for a user, changes its username and permissions, and disables or re-enables it; `READ` lets you view them. Viewing your own account needs no `ACCOUNT` permission.
+| Permission type               | Actions (`M` = mine, `A` = all)                                                                        |
+|-------------------------------|--------------------------------------------------------------------------------------------------------|
+| `BUILDING`                    | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK` (equipments and materials) M/A, `LINK_USER` A |
+| `EQUIPMENT`                   | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK_USER` A                                        |
+| `MATERIAL`, `TASK`, `ACCOUNT` | `READ`, `CREATE`, `EDIT`, `DELETE` A                                                                   |
+| `TIME_PUNCH`                  | `READ`, `CREATE`, `EDIT`, `DELETE` M/A                                                                 |
+| `DEVICE_LOCATION`             | `READ` M/A, `CREATE` M, `DELETE` M/A                                                                   |
+| `REGISTRY`                    | `READ` M/A                                                                                             |
+| `USER`                        | `READ` A, `CREATE` A, `EDIT` M/A, `DELETE` A                                                           |
+| `CONFIG`, `TRANSLATION`       | `READ` A, `EDIT` A                                                                                     |
+| `FILE`                        | `READ` A, `CREATE` A                                                                                   |
+| `PUSH`                        | `SEND` A, `BROADCAST` A                                                                                |
+| `NFC`, `DESIGN`               | `USE` A                                                                                                |
+
+* **Scopes.** `ALL` covers every row and includes `MINE`. `MINE` covers the rows that hold the account's user (time punches, device locations, registries, the user itself) and the buildings and equipments linked to that user.
+* **Links grant nothing by themselves.** A building user or equipment user link only says who is in a building or uses an equipment; a permission may use it as its `MINE` scope. Linking users is `ALL` only, since it decides who sees the row.
+A link between a building and an equipment or material takes `LINK` on the building and `READ` on the other side.
+* **Creating under `MINE`.** An account that reads only its own buildings or equipments is linked to the ones it creates, so it keeps seeing them.
+* **Writes.** A write of a row that isn't stored is a `CREATE`, one that deletes it is a `DELETE`, and any other, restoring included, is an `EDIT`. A type without `EDIT`, as device locations, restores with `DELETE`.
+* **Fixed floor.** An account always reads its own user and its own account, and changes its own password and PIN, whatever it is granted.
 * Creating an account sends a password, so it is an online call that opens no session.
 * A user changes their own password from the profile, giving the current one. It is an online call that ends the account's sessions on other devices, which show as expired until they log in again.
 * A user can't be deleted while its account is active: disable the account first.
-* User edit can be done with either `USER` or `ACCOUNT` `WRITE`, but each unlocks only the fields that permission covers. 
-* Adding a user still needs `USER` `WRITE`, and deleting one also needs `ACCOUNT` `READ`, so the app can tell its account isn't active.
+* An account can't change its own permissions or disabled state.
 
-Personal data follows the **owner rule**: users, accounts, registries, time punches and device locations each belong to one user.
-`READ` or `WRITE` on the entity type gives every user's rows; without either, a user still gets its own.
-The server filters lists and checks single-item fetches by owner, and the client applies the same rule to its queries.
+The server filters lists and checks single-item fetches by scope, and the client applies the same rule to its queries.
+When a user is linked to a building or an equipment, the server stamps that row and its links again, so the delta sync of the newly linked user receives them.
+
+### Roles
+
+A `Role` is a name, an optional description and a permission matrix, kept in a synced table that every account reads and that accounts with `ACCOUNT` `EDIT` save and delete.
+An account stores only its permissions: the role shown on the account screen is the one whose matrix equals them, and `Custom` when none does.
+Picking a role copies its matrix into the account, and changing any checkbox afterwards goes back to `Custom`.
+Saving asks for a name and a description, warns when the name exists, which confirming overwrites, and when another role holds the same permissions.
+The server seeds six roles from `static/roles.json` while its role table is empty: Admin, Manager, Worker, Timekeeper, Auditor and Developer. They are rows like any other and can be overwritten or deleted.
 
 Logging in without a connection is covered in [Offline Login](#offline-login).
 
@@ -1046,11 +1069,11 @@ Logging in without a connection is covered in [Offline Login](#offline-login).
 Several users can log in on the same device, one at a time. What is kept on the device is either shared by all of them or kept per user:
 
 * **Shared by the device**: the database holds one copy of the server data, and every query filters it by the current user's permissions.
-* **Per user**: the watermarks of syncs run without `READ`, and list preferences, stored in one encrypted file per list, keyed by user UUID.
+* **Per user**: the watermarks of syncs that read only the user's own rows, and list preferences, stored in one encrypted file per list, keyed by user UUID.
 
 ### No Auth
 
-It is easier to strip down authentication than to build it. 
+It is easier to strip down authentication than to build it.
 If you don't need accounts, move the routes and screens into `UnauthenticatedNavigation`, or grant all permissions to the guest account in the `Dependency` graph.
 
 ### Tokens & Refresh
@@ -1071,7 +1094,7 @@ Wrong current passwords are counted per session: the one that reaches `ServerCon
 
 Accounts hold no email or phone, so a user who forgets their password asks someone who can edit accounts.
 `POST /api/reset-password` takes the user's UUID and answers with a generated temporary password, shown once on the account screen and never stored in plain text.
-It needs `ACCOUNT` `WRITE`, and is refused on the caller's own account, which changes its password instead. The reset ends every session of the account, clears the lock of its username and notifies the user.
+It needs `ACCOUNT` `EDIT`, and is refused on the caller's own account, which changes its password instead. The reset ends every session of the account, clears the lock of its username and notifies the user.
 
 A login with the temporary password opens no session: the server answers `409 Conflict`, and the login screen asks for a new password.
 `POST /api/set-password` takes the username, the temporary password and the new one, without a session, and the app then logs in with the new password.
@@ -1080,7 +1103,7 @@ Wrong temporary passwords count as failed logins of the username. Once `ServerCo
 ### Login Methods
 
 Each account carries the set of ways it may log in, `Account.loginMethods`: with its password, with an NFC Tag, or both, which is the default.
-A user with `ACCOUNT` `WRITE` switches them per account, never leaving it without one, and not on its own account. A login with a method the account lacks is refused, online and offline.
+A user with `ACCOUNT` `EDIT` switches them per account, never leaving it without one, and not on its own account. A login with a method the account lacks is refused, online and offline.
 
 ### Logging in with an NFC Tag
 
@@ -1091,7 +1114,7 @@ Tapping the tag sends `POST /api/login/tag`, which opens a session like a passwo
 
 * **Tiers.** `Account.minTagLoginTier` is the least a tag login asks for: the tag alone, or the tag and a PIN. An account with a PIN set is always asked for it.
 * **PIN.** Six digits, set from the profile with `POST /api/pin`. The first PIN needs no proof, and changing or removing it takes the current one. It can't be removed while the tier requires it.
-* **Wrong PINs** are counted per account. Reaching `ServerConfigs.maxPinAttempts` refuses every login with the tag until the account logs in with its password, or a user with `ACCOUNT` `WRITE` resets the PIN with `POST /api/reset-pin`, which answers with a temporary one.
+* **Wrong PINs** are counted per account. Reaching `ServerConfigs.maxPinAttempts` refuses every login with the tag until the account logs in with its password, or a user with `ACCOUNT` `EDIT` resets the PIN with `POST /api/reset-pin`, which answers with a temporary one.
 * **Another user's session is never replaced.** A tag tapped while a different user is logged in on the device is ignored.
 * **Offline**, the tag and its PIN are checked against verifiers stored by the last online login with that tag, under the same rules as [Offline Login](#offline-login). Wrong PINs are counted on the device too, which forgets the tag on the last one.
 
@@ -1126,7 +1149,7 @@ The set time bounds how long a lost or stolen device of a disabled account can k
 <details>
 <summary>Enforcement details and trust assumptions</summary>
 
-* Only `ACCOUNT` `WRITE` may clear an account's `deletedAt` or change its permissions. Otherwise, a disabled account could backdate a write to its own record and lift every restriction.
+* Only `ACCOUNT` `EDIT` may clear an account's `deletedAt` or change its permissions. Otherwise, a disabled account could backdate a write to its own record and lift every restriction.
 * Enforcement is served from a permission cache, so it applies on every instance at once, and is written into the access token at the next refresh.
 * An instance that has no cached entry for the account loads it from the database instead of trusting the access token, so the restriction holds before any refresh.
 * Header timestamps are client-supplied and only bounded against the future, so a tampered client can backdate. It is the same trust assumption as [Clock Trust](#clock-trust).
@@ -1215,16 +1238,16 @@ Values for a 512 MB instance with a fraction of a vCPU:
 JAVA_TOOL_OPTIONS=-Xmx220m -Xss512k -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:+ExitOnOutOfMemoryError -Dfile.encoding=UTF-8
 ```
 
-| Flag                                  | Effect                                                                                |
-|---------------------------------------|---------------------------------------------------------------------------------------|
-| `-Xmx220m`                            | Heap ceiling.                                                                         |
-| `-XX:MaxMetaspaceSize=112m`           | Ceiling for loaded classes.                                                           |
-| `-XX:ReservedCodeCacheSize=48m`       | Ceiling for compiled code.                                                            |
-| `-XX:MaxDirectMemorySize=32m`         | Ceiling for off-heap network buffers.                                                 |
-| `-Xss512k`                            | Stack size of each thread.                                                            |
-| `-XX:+UseSerialGC`                    | Single-threaded garbage collector, which adds no threads of its own.                  |
-| `-XX:TieredStopAtLevel=1`             | Light compilation only, since full optimisation costs more CPU than a fraction gives. |
-| `-XX:+ExitOnOutOfMemoryError`         | Exits on the first out-of-memory error, so the host restarts the server.              |
+| Flag                            | Effect                                                                                |
+|---------------------------------|---------------------------------------------------------------------------------------|
+| `-Xmx220m`                      | Heap ceiling.                                                                         |
+| `-XX:MaxMetaspaceSize=112m`     | Ceiling for loaded classes.                                                           |
+| `-XX:ReservedCodeCacheSize=48m` | Ceiling for compiled code.                                                            |
+| `-XX:MaxDirectMemorySize=32m`   | Ceiling for off-heap network buffers.                                                 |
+| `-Xss512k`                      | Stack size of each thread.                                                            |
+| `-XX:+UseSerialGC`              | Single-threaded garbage collector, which adds no threads of its own.                  |
+| `-XX:TieredStopAtLevel=1`       | Light compilation only, since full optimisation costs more CPU than a fraction gives. |
+| `-XX:+ExitOnOutOfMemoryError`   | Exits on the first out-of-memory error, so the host restarts the server.              |
 
 The four ceilings add up to 412 MB. Thread stacks and the JVM's own memory are outside them, which is what the remaining 100 MB is for.
 On a larger instance, raise the ceilings in proportion and drop `-XX:+UseSerialGC` and `-XX:TieredStopAtLevel=1`.
@@ -1323,9 +1346,9 @@ The commands assume the [Firebase CLI](https://firebase.google.com/docs/cli) is 
 
 1. Create or reuse a Firebase project and register one app per platform: `firebase apps:create ANDROID <appId>`, `firebase apps:create IOS <appId>`, `firebase apps:create WEB "<appName>"`.
 2. **Android**: save `firebase apps:sdkconfig ANDROID <appId>` as `clientApp/google-services.json`.
-3. **iOS**: save `firebase apps:sdkconfig IOS <appId>` as `iosApp/iosApp/GoogleService-Info.plist`. Then in Xcode, open `iosApp/iosApp.xcworkspace` → `iosApp` target → **Signing & Capabilities** → pick a Team → **+ Capability** → **Push Notifications**. 
- Adding the capability registers it on the App ID and wires the existing `iosApp.entitlements` through the `CODE_SIGN_ENTITLEMENTS` build setting.
- `Info.plist` already declares `UIBackgroundModes: remote-notification`, which silent payloads need to reach a backgrounded app. Visible payloads are rendered by iOS itself from the APNs `alert` field and don't need it.
+3. **iOS**: save `firebase apps:sdkconfig IOS <appId>` as `iosApp/iosApp/GoogleService-Info.plist`. Then in Xcode, open `iosApp/iosApp.xcworkspace` → `iosApp` target → **Signing & Capabilities** → pick a Team → **+ Capability** → **Push Notifications**.
+Adding the capability registers it on the App ID and wires the existing `iosApp.entitlements` through the `CODE_SIGN_ENTITLEMENTS` build setting.
+`Info.plist` already declares `UIBackgroundModes: remote-notification`, which silent payloads need to reach a backgrounded app. Visible payloads are rendered by iOS itself from the APNs `alert` field and don't need it.
 4. **Web**: set `firebase apps:sdkconfig WEB <appId>`, minified to one line, as `web.firebaseConfig` in `local.properties`. Then generate a VAPID key in Firebase Console → Project Settings → Cloud Messaging → Web configuration → **Generate key pair** (there is no CLI for this) and set it as `web.vapidKey`.
 
 ## Versioning & Release Builds
@@ -1367,7 +1390,6 @@ They follow the [platform convention](#platform-specific-code), which is why the
 | [Permission manager](#permissions)                | `appCore/.../ui/permission/`                                        | Flag-aware, deduplicated permission requests.                                  |
 | [Flags & configs](#feature-flags--remote-configs) | `shared/.../core/config/`                                           | Typed, shared, hot-reloaded toggles with no third-party service.               |
 | [Test harness](#testing)                          | `sharedTest/.../test/SharedTestCase.kt`                             | Unit, Compose UI and Ktor server tests from `commonTest`.                      |
-| [LazyData](#lazydata)                             | `shared/.../core/flow/LazyData.kt`                                  | A suspending `lazy {}`.                                                        |
 | [Mock HTTP engine](#mock-http-engine)             | `sharedTest/.../data/http/MockHttp.kt`                              | A `MockEngine` that supports WebSocket, SSE and timeouts.                      |
 | [Audio](#audio)                                   | `appCore/.../core/media/MusicPlayer.kt` · `SoundEffects.kt`         | Playlist playback paused with the app, and short sounds played from memory.    |
 | [Camera](#camera)                                 | `appCore/.../core/media/Camera.kt`                                  | Preview, photo and video capture, with per-call results.                       |
@@ -1384,6 +1406,7 @@ They follow the [platform convention](#platform-specific-code), which is why the
 
 * **`Dispatcher`**: mutable `Main`/`Default`/`IO`, the one change that lets the whole codebase run on a test dispatcher without injecting scopes everywhere.
 * **`StateHolder`**: a value read synchronously, observed as a `StateFlow`, mutated atomically and reset to a default. The base of the flags, configs and caches, and why tests can reset them all.
+* **`LazyData`**: a suspending `lazy {}`, computed exactly once no matter how many coroutines race for it. It is what lets `Application` and every `TestCase` declare a full dependency graph that is only built by the code that touches it.
 * **`loop`**: a suspending interval loop, so polling code stops open-coding `while (true) { …; delay() }` and stays cancellable.
 * **`platform`**: OS, version, brand and model as one data object, for request headers and platform branching.
 * **No-op implementations**: `NoOpRouter`, `NoOpJobFactory`, `NoOpTranslationStore`, `NoOpSqlDriver`, `NoOpHttpClientEngine`, `NoOpFcmService`. Optional subsystems without nullability spreading through their callers.
@@ -1397,93 +1420,96 @@ Every route shares a global rate limit; those marked *rate-limited* have a stric
 Most groups are also gated by a `ServerFlags` flag, checked on every request; the flags/configs and `Registry` routes are installed unconditionally.
 Paths come from the shared `URL` registry.
 
-| Method & Path                                              | Purpose                                                 | Auth                                                 | Flag                                     |
-|------------------------------------------------------------|---------------------------------------------------------|------------------------------------------------------|------------------------------------------|
-| `GET /`                                                    | Liveness text                                           | —                                                    | —                                        |
-| `HEAD /api/probe`                                          | Health check                                            | — (rate-limited)                                     | `probe`                                  |
-| `GET /api/clientflags` · `/api/clientconfigs`              | Serve client flags/configs                              | —                                                    | —                                        |
-| `POST /api/clientflags` · `/api/clientconfigs`             | Update client flags/configs                             | JWT, `CLIENT_FLAG`/`CLIENT_CONFIG` `WRITE`           | —                                        |
-| `GET`/`POST /api/serverflags` · `/api/serverconfigs`       | Read/update server flags/configs                        | JWT, `SERVER_FLAG`/`SERVER_CONFIG` `READ`/`WRITE`    | —                                        |
-| `GET /api/registry`                                        | Delta-sync the request audit log (*2)                   | JWT, its own or `REGISTRY` `READ`                    | —                                        |
-| `GET /api/translations`                                    | Serve translations                                      | —                                                    | `translations`                           |
-| `POST /api/translations`                                   | Update the value of a translation                       | JWT, `TRANSLATION` `WRITE`                           | `translations`                           |
-| `POST /api/register`                                       | Create an account for a user                            | JWT, `ACCOUNT` `WRITE`                               | `authentication`                         |
-| `POST /api/login`                                          | Log in                                                  | —                                                    | `authentication`                         |
-| `POST /api/logout` · `/api/refresh-tokens`                 | Log out / rotate tokens                                 | Refresh token                                        | `authentication`                         |
-| `POST /api/change-password`                                | Change the account's password                           | Refresh token, current password                      | `authentication`                         |
-| `POST /api/reset-password`                                 | Replace another account's password with a temporary one | JWT, `ACCOUNT` `WRITE`, not itself                   | `authentication`                         |
-| `POST /api/set-password`                                   | Replace a temporary password                            | Username, temporary password                         | `authentication`                         |
-| `POST /api/login/tag`                                      | Log in with an NFC Tag                                  | Tag secret, PIN when required                        | `authentication`                         |
-| `POST /api/create-tag`                                     | Create or replace the login tag of an account           | JWT, `ACCOUNT` `WRITE`                               | `authentication`                         |
-| `POST /api/remove-tag`                                     | Remove the login tag of an account and its PIN          | JWT, its own or `ACCOUNT` `WRITE`                    | `authentication`                         |
-| `POST /api/pin`                                            | Set, change or remove the account's PIN                 | Refresh token, current PIN when set                  | `authentication`                         |
-| `POST /api/reset-pin`                                      | Replace another account's PIN with a temporary one      | JWT, `ACCOUNT` `WRITE`, not itself                   | `authentication`                         |
-| `GET (SSE) /api/broadcast`                                 | Broadcast stream                                        | — (rate-limited)                                     | `broadcastStream`                        |
-| `POST /api/broadcast/subscribe`                            | FCM topic subscribe                                     | — (rate-limited)                                     | `broadcastFirebase`                      |
-| `POST /api/broadcast`                                      | Send a broadcast                                        | JWT, `NOTIFICATION` `WRITE`                          | `broadcastStream` or `broadcastFirebase` |
-| `POST /api/device-tokens`                                  | Register an FCM token                                   | JWT, account not deleted                             | `pushFirebase`                           |
-| `GET`/`POST /api/notification-preferences`                 | Read/update the user's notification preferences         | JWT                                                  | `pushSocket` or `pushFirebase`           |
-| `POST /api/tickets`                                        | Mint a WebSocket ticket                                 | JWT, account not deleted                             | `pushSocket`                             |
-| `WS /api/push`                                             | Push connection; inbound frames are acknowledgements    | Ticket                                               | `pushSocket`                             |
-| `POST /api/push`                                           | Send a targeted push                                    | JWT, `NOTIFICATION` `WRITE`                          | `pushSocket` or `pushFirebase`           |
-| `GET /api/users`                                           | Delta-sync users                                        | JWT, `USER` `READ`                                   | `users`                                  |
-| `GET /api/users/{uuid}`                                    | Fetch one user (*2)                                     | JWT, itself or `USER` `READ`                         | `users`                                  |
-| `POST /api/users`                                          | Upsert a user (*1)                                      | JWT, itself or `USER` `WRITE`                        | `users`                                  |
-| `GET /api/accounts/{userUuid}`                             | Fetch one account (*2)                                  | JWT, its own or `ACCOUNT` `READ`                     | `users`                                  |
-| `POST /api/accounts`                                       | Update an account's username, permissions or state (*4) | JWT, `ACCOUNT` `WRITE`                               | `users`                                  |
-| `GET /api/device-location` · `/api/device-location/{uuid}` | Delta-sync device locations / fetch one (*2)            | JWT, its own or `DEVICE_LOCATION` `READ`             | `deviceLocations`                        |
-| `POST /api/device-location`                                | Report a device location fix (*2)                       | JWT, its own new one or `DEVICE_LOCATION` `WRITE`    | `deviceLocations`                        |
-| `GET /api/time-punches` · `/api/time-punches/{uuid}`       | Delta-sync time punches / fetch one (*2)                | JWT, its own or `TIME_PUNCH` `READ`                  | `timePunches`                            |
-| `POST /api/time-punches`                                   | Upsert a time punch (*2)                                | JWT, its own new one or `TIME_PUNCH` `WRITE`         | `timePunches`                            |
-| `GET /api/registered-code` · `/api/registered-code/{uuid}` | Delta-sync registered codes / fetch one                 | JWT                                                  | `registeredCodes`                        |
-| `POST /api/registered-code`                                | Register or unregister a code (*5)                      | JWT, `NFC` `WRITE`                                   | `registeredCodes`                        |
-| `GET /api/files/{uuid}` · `/api/files/{uuid}/content`      | Fetch a file's metadata / download its content (*3)     | JWT, `FILE` `READ`                                   | `files`                                  |
-| `POST /api/files/{uuid}`                                   | Upload a file (*3)                                      | JWT, `FILE` `WRITE`                                  | `files`                                  |
-| `GET /api/[entity]` · `/api/[entity]/{uuid}`               | Delta-sync a entity / fetch one                         | JWT, `ENTITY` `READ`                                 | Feature flag                             |
-| `POST /api/[entity]`                                       | Upsert a feature entity                                 | JWT, `ENTITY` `WRITE`                                | Feature flag                             |
+| Method & Path                                              | Purpose                                                 | Auth                                   | Flag                                     |
+|------------------------------------------------------------|---------------------------------------------------------|----------------------------------------|------------------------------------------|
+| `GET /`                                                    | Liveness text                                           | —                                      | —                                        |
+| `HEAD /api/probe`                                          | Health check                                            | — (rate-limited)                       | `probe`                                  |
+| `GET /api/clientflags` · `/api/clientconfigs`              | Serve client flags/configs                              | —                                      | —                                        |
+| `POST /api/clientflags` · `/api/clientconfigs`             | Update client flags/configs                             | JWT, `CONFIG` `EDIT`                   | —                                        |
+| `GET`/`POST /api/serverflags` · `/api/serverconfigs`       | Read/update server flags/configs                        | JWT, `CONFIG` `READ`/`EDIT`            | —                                        |
+| `GET /api/registry`                                        | Delta-sync the request audit log (*2)                   | JWT, `REGISTRY` `READ` by scope        | —                                        |
+| `GET /api/translations`                                    | Serve translations                                      | —                                      | `translations`                           |
+| `POST /api/translations`                                   | Update the value of a translation                       | JWT, `TRANSLATION` `EDIT`              | `translations`                           |
+| `POST /api/register`                                       | Create an account for a user                            | JWT, `ACCOUNT` `CREATE`                | `authentication`                         |
+| `POST /api/login`                                          | Log in                                                  | —                                      | `authentication`                         |
+| `POST /api/logout` · `/api/refresh-tokens`                 | Log out / rotate tokens                                 | Refresh token                          | `authentication`                         |
+| `POST /api/change-password`                                | Change the account's password                           | Refresh token, current password        | `authentication`                         |
+| `POST /api/reset-password`                                 | Replace another account's password with a temporary one | JWT, `ACCOUNT` `EDIT`, not itself      | `authentication`                         |
+| `POST /api/set-password`                                   | Replace a temporary password                            | Username, temporary password           | `authentication`                         |
+| `POST /api/login/tag`                                      | Log in with an NFC Tag                                  | Tag secret, PIN when required          | `authentication`                         |
+| `POST /api/create-tag`                                     | Create or replace the login tag of an account           | JWT, `ACCOUNT` `EDIT`                  | `authentication`                         |
+| `POST /api/remove-tag`                                     | Remove the login tag of an account and its PIN          | JWT, its own or `ACCOUNT` `EDIT`       | `authentication`                         |
+| `POST /api/pin`                                            | Set, change or remove the account's PIN                 | Refresh token, current PIN when set    | `authentication`                         |
+| `POST /api/reset-pin`                                      | Replace another account's PIN with a temporary one      | JWT, `ACCOUNT` `EDIT`, not itself      | `authentication`                         |
+| `GET (SSE) /api/broadcast`                                 | Broadcast stream                                        | — (rate-limited)                       | `broadcastStream`                        |
+| `POST /api/broadcast/subscribe`                            | FCM topic subscribe                                     | — (rate-limited)                       | `broadcastFirebase`                      |
+| `POST /api/broadcast`                                      | Send a broadcast                                        | JWT, `PUSH` `BROADCAST`                | `broadcastStream` or `broadcastFirebase` |
+| `POST /api/device-tokens`                                  | Register an FCM token                                   | JWT, account not deleted               | `pushFirebase`                           |
+| `GET`/`POST /api/notification-preferences`                 | Read/update the user's notification preferences         | JWT                                    | `pushSocket` or `pushFirebase`           |
+| `POST /api/tickets`                                        | Mint a WebSocket ticket                                 | JWT, account not deleted               | `pushSocket`                             |
+| `WS /api/push`                                             | Push connection; inbound frames are acknowledgements    | Ticket                                 | `pushSocket`                             |
+| `POST /api/push`                                           | Send a targeted push                                    | JWT, `PUSH` `SEND`                     | `pushSocket` or `pushFirebase`           |
+| `GET /api/users`                                           | Delta-sync users                                        | JWT, `USER` `READ`                     | `users`                                  |
+| `GET /api/users/{uuid}`                                    | Fetch one user (*2)                                     | JWT, itself or `USER` `READ`           | `users`                                  |
+| `POST /api/users`                                          | Upsert a user (*1)                                      | JWT, `USER` action by scope            | `users`                                  |
+| `GET /api/accounts/{userUuid}`                             | Fetch one account (*2)                                  | JWT, its own or `ACCOUNT` `READ`       | `users`                                  |
+| `POST /api/accounts`                                       | Update an account's username, permissions or state (*4) | JWT, `ACCOUNT` action                  | `users`                                  |
+| `GET /api/roles` · `/api/roles/{uuid}`                     | Delta-sync roles / fetch one                            | JWT                                    | `accounts`                               |
+| `POST /api/roles`                                          | Save or delete a role                                   | JWT, `ACCOUNT` `EDIT`                  | `accounts`                               |
+| `GET /api/device-location` · `/api/device-location/{uuid}` | Delta-sync device locations / fetch one (*2)            | JWT, `DEVICE_LOCATION` `READ` by scope | `deviceLocations`                        |
+| `POST /api/device-location`                                | Report a device location fix (*2)                       | JWT, `DEVICE_LOCATION` action by scope | `deviceLocations`                        |
+| `GET /api/time-punches` · `/api/time-punches/{uuid}`       | Delta-sync time punches / fetch one (*2)                | JWT, `TIME_PUNCH` `READ` by scope      | `timePunches`                            |
+| `POST /api/time-punches`                                   | Upsert a time punch (*2)                                | JWT, `TIME_PUNCH` action by scope      | `timePunches`                            |
+| `GET /api/registered-code` · `/api/registered-code/{uuid}` | Delta-sync registered codes / fetch one                 | JWT                                    | `registeredCodes`                        |
+| `POST /api/registered-code`                                | Register or unregister a code (*5)                      | JWT, `NFC` `USE`                       | `registeredCodes`                        |
+| `GET /api/files/{uuid}` · `/api/files/{uuid}/content`      | Fetch a file's metadata / download its content (*3)     | JWT, `FILE` `READ`                     | `files`                                  |
+| `POST /api/files/{uuid}`                                   | Upload a file (*3)                                      | JWT, `FILE` `CREATE`                   | `files`                                  |
+| `GET /api/[entity]` · `/api/[entity]/{uuid}`               | Delta-sync a entity / fetch one                         | JWT, `ENTITY` `READ` by scope          | Feature flag                             |
+| `POST /api/[entity]`                                       | Upsert a feature entity                                 | JWT, `ENTITY` action by scope          | Feature flag                             |
 
-(*1) `USER` `WRITE` may upsert any user. Any other user may only update itself, keeping its stored `deletedAt`. Deleting a user with an active account is refused. Disabled accounts are narrowed further, see [Account Deletion](#account-deletion).
+(*1) `CREATE`, `EDIT` and `DELETE` on `USER` cover any user, and `EDIT` in the `MINE` scope only the account's own, keeping its stored `deletedAt`. Deleting a user with an active account is refused.
+Disabled accounts are narrowed further, see [Account Deletion](#account-deletion).
 
-(*2) The [owner rule](#accounts--sessions): `READ` on the entity type gives every user's rows, and any other user gets only its own.
-For `TIME_PUNCH` and `DEVICE_LOCATION`, `WRITE` may upsert any row, and any other user may only create one for itself or send that one again unchanged.
+(*2) The [scopes](#accounts--sessions): an action in the `ALL` scope covers every user's rows, and one in the `MINE` scope only the account's own. An account always fetches its own user and account.
+A row sent again unchanged counts as a `CREATE`.
 
-(*3) An upload sends the raw bytes as the request body, with the file name in `Content-Disposition` and the type in `Content-Type`. 
+(*3) An upload sends the raw bytes as the request body, with the file name in `Content-Disposition` and the type in `Content-Type`.
 
 (*4) A user can change neither the permissions nor the disabled state of its own account. Such a request is refused with `403`.
 
-(*5) Writing a registered code takes `WRITE` on the permission of its kind of code, `NFC` for a tag, and also `ACCOUNT` `WRITE` when it logs in to an account. Registering a code replaces its earlier registration.
+(*5) Writing a registered code takes `USE` on the permission of its kind of code, `NFC` for a tag, and also `ACCOUNT` `EDIT` when it logs in to an account. Registering a code replaces its earlier registration.
 
 ## Platform Implementations
 
 Declarations that resolve to a distinct implementation per source set:
 
-| Declaration                | What it does                                                          |
-|----------------------------|-----------------------------------------------------------------------|
-| `SqlDriver`                | SQLDelight async database driver                                      |
-| `HttpClientEngine`         | Ktor HTTP engine                                                      |
-| `NetworkClientEngine`      | Ktor engine for the design module's image loader                      |
-| `Network`                  | Connectivity check plus a `Flow<Boolean>` of changes                  |
-| `File`                     | Local filesystem IO                                                   |
-| `AppPath`                  | Absolute data and cache directory paths                               |
-| `Development`              | Debug mode flag                                                       |
-| `Cryptography`             | Encrypt, decrypt, hash and key derivation                             |
-| `PlatformLogger`           | `TelemetryEngine` writing to the native console                       |
-| `MusicPlayer`              | Platform music player                                                 |
-| `SoundEffects`             | Platform player of short in-memory sounds                             |
-| `Camera` / `CameraPreview` | Platform camera controller and preview surface                        |
-| `NfcController`            | Platform NFC reader/writer and its lifecycle                          |
-| `DeviceLocationProvider`   | Platform location capture                                             |
-| `Locale`                   | System language and a `Flow` of locale changes                        |
-| `LocalDateTime`            | Locale-aware date and time formatting in the device's time zone       |
-| `Clock`                    | Emits when the OS reports a system clock change                       |
-| `NotificationProvider`     | Renders a push payload as a native notification                       |
-| `Lifecycle`                | Foreground/background callbacks                                       |
-| `PermissionManager`        | Platform permission manager                                           |
-| `Platform`                 | OS name, version, brand and model                                     |
-| `Dispatcher`               | The IO `CoroutineDispatcher`                                          |
-| `VerticalScrollBar`        | Styled scrollbar for a `LazyList`                                     |
-| `WebPage`                  | Web page with opt-in JavaScript and navigation limited by host        |
-| `PlatformTestCase`         | Platform-specific test setup                                          |
+| Declaration                | What it does                                                    |
+|----------------------------|-----------------------------------------------------------------|
+| `SqlDriver`                | SQLDelight async database driver                                |
+| `HttpClientEngine`         | Ktor HTTP engine                                                |
+| `NetworkClientEngine`      | Ktor engine for the design module's image loader                |
+| `Network`                  | Connectivity check plus a `Flow<Boolean>` of changes            |
+| `File`                     | Local filesystem IO                                             |
+| `AppPath`                  | Absolute data and cache directory paths                         |
+| `Development`              | Debug mode flag                                                 |
+| `Cryptography`             | Encrypt, decrypt, hash and key derivation                       |
+| `PlatformLogger`           | `TelemetryEngine` writing to the native console                 |
+| `MusicPlayer`              | Platform music player                                           |
+| `SoundEffects`             | Platform player of short in-memory sounds                       |
+| `Camera` / `CameraPreview` | Platform camera controller and preview surface                  |
+| `NfcController`            | Platform NFC reader/writer and its lifecycle                    |
+| `DeviceLocationProvider`   | Platform location capture                                       |
+| `Locale`                   | System language and a `Flow` of locale changes                  |
+| `LocalDateTime`            | Locale-aware date and time formatting in the device's time zone |
+| `Clock`                    | Emits when the OS reports a system clock change                 |
+| `NotificationProvider`     | Renders a push payload as a native notification                 |
+| `Lifecycle`                | Foreground/background callbacks                                 |
+| `PermissionManager`        | Platform permission manager                                     |
+| `Platform`                 | OS name, version, brand and model                               |
+| `Dispatcher`               | The IO `CoroutineDispatcher`                                    |
+| `VerticalScrollBar`        | Styled scrollbar for a `LazyList`                               |
+| `WebPage`                  | Web page with opt-in JavaScript and navigation limited by host  |
+| `PlatformTestCase`         | Platform-specific test setup                                    |
 
 ## Package Index
 
@@ -1590,7 +1616,7 @@ Declarations that resolve to a distinct implementation per source set:
 **domain**: Every domain model, `@Serializable` and sent over the wire as-is, each in the package of its feature.
 
 * `EntityType`: Every syncable entity. The offline engine, permission map and push payloads key off it.
-* `Permission`, `PermissionType`: `READ`/`WRITE` paired with a permission type to form a permission map.
+* `PermissionType`, `PermissionAction`, `PermissionScope`: the actions an account is granted on a permission type, each in a scope, forming its `Permissions` map.
 * `User`, `Account`, `UserCredentials`, `RegistrationForm`, `PasswordChange`, `Authentication`, `BearerToken`: People, their accounts and permissions, login and password change input and tokens.
 * `LoginMethod`, `TagLoginTier`, `TagLogin`, `PinChange`, `PinFailure`, `PasswordFailure`, `TemporaryPasswordChange`: The ways an account logs in, the tag login and PIN bodies, and why a PIN or password was refused.
 * `DeviceToken`: A registered FCM token.
