@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS Task (
     deletedAt TEXT AS Instant,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
-    state TEXT AS Task.State NOT NULL
+    state TEXT AS Task.State NOT NULL,
+    userUuid TEXT AS Uuid NOT NULL
 );
 
 upsertTask:
@@ -17,6 +18,11 @@ INSERT OR REPLACE INTO Task VALUES ?;
 getTasks:
 SELECT *
 FROM Task;
+
+getTasksOfUser:
+SELECT *
+FROM Task
+WHERE userUuid = :userUuid;
 
 getTasksByUuids:
 SELECT *
@@ -31,6 +37,11 @@ WHERE uuid = :taskUuid;
 getTaskUuids:
 SELECT uuid
 FROM Task;
+
+getTaskUuidsOfUser:
+SELECT uuid
+FROM Task
+WHERE userUuid = :userUuid;
 
 getDeletedTasks:
 SELECT uuid, deletedAt

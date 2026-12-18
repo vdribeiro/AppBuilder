@@ -30,9 +30,24 @@ class TaskUseCasesTest: TestCase() {
             .taskUseCases
         val lastSyncUtc = now() - 1.days
 
-        assertTrue(actual = taskUseCases.getTasks(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
+        assertTrue(actual = taskUseCases.getTasks(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
         assertEquals(expected = Outcome.Success(data = Unit), actual = taskUseCases.upsertTask(task = FakeData.task))
-        assertEquals(expected = listOf(element = FakeData.task), actual = taskUseCases.getTasks(lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
+        assertEquals(expected = listOf(element = FakeData.task), actual = taskUseCases.getTasks(userUuid = null, lastSyncUtc = lastSyncUtc, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped())
+    }
+
+    /** Verifies that fetching the tasks of a user returns only the tasks assigned to it, leaving out the ones of another user. */
+    @Test
+    fun getTasksOfUser() = runServerTest {
+        val taskUseCases = dependency.get()
+            .useCases
+            .taskUseCases
+        val ownTask = FakeData.task.copy(uuid = uuid(), userUuid = FakeData.user.uuid)
+        val otherTask = FakeData.task.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
+        listOf(ownTask, otherTask).forEach { assertEquals(expected = Outcome.Success(data = Unit), actual = taskUseCases.upsertTask(task = it)) }
+
+        val tasks = taskUseCases.getTasks(userUuid = FakeData.user.uuid, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().unstamped()
+        assertEquals(expected = listOf(element = ownTask), actual = tasks)
+        assertEquals(expected = ownTask, actual = taskUseCases.getTask(uuid = ownTask.uuid).successData().unstamped())
     }
 
     /** Verifies that fetching a single task returns it, and null for an unknown UUID. */
@@ -56,7 +71,7 @@ class TaskUseCasesTest: TestCase() {
         database.get().reset()
 
         listOf(
-            "getTasks" to taskUseCases.getTasks(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
+            "getTasks" to taskUseCases.getTasks(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize),
             "getTask" to taskUseCases.getTask(uuid = FakeData.task.uuid),
             "upsertTask" to taskUseCases.upsertTask(task = FakeData.task)
         ).forEach { [name, outcome] -> assertEquals(expected = Outcome.Error, actual = outcome, message = name) }
@@ -75,6 +90,6 @@ class TaskUseCasesTest: TestCase() {
         }.getOrThrow()
 
         assertEquals(expected = Outcome.NotFound, actual = taskUseCases.getTask(uuid = FakeData.task.uuid))
-        assertTrue(actual = taskUseCases.getTasks(lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
+        assertTrue(actual = taskUseCases.getTasks(userUuid = null, lastSyncUtc = Instant.UNIX_EPOCH, cursorUtc = null, cursorUuid = null, pageSize = ServerConfigs.value.pageSize).successData().isEmpty())
     }
 }

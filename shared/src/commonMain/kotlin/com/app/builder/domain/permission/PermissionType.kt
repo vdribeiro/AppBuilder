@@ -47,14 +47,14 @@ enum class PermissionType {
                 PermissionAction.LINK_USER to all,
             )
 
-            MATERIAL, TASK, ACCOUNT -> mapOf(
+            MATERIAL, ACCOUNT -> mapOf(
                 PermissionAction.READ to all,
                 PermissionAction.CREATE to all,
                 PermissionAction.EDIT to all,
                 PermissionAction.DELETE to all,
             )
 
-            TIME_PUNCH -> mapOf(
+            TASK, TIME_PUNCH -> mapOf(
                 PermissionAction.READ to both,
                 PermissionAction.CREATE to both,
                 PermissionAction.EDIT to both,

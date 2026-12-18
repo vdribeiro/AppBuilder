@@ -17,11 +17,13 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getReadScope
 import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
@@ -59,7 +61,8 @@ fun Route.taskRoutes(
         route(path = URL.Tasks.path) {
             get {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.READ)) return@get
+                val userUuid = call.getUserUuid() ?: return@get
+                val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.TASK) ?: return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -69,7 +72,13 @@ fun Route.taskRoutes(
                 val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize
 
                 val tasks = call.getOrRespond(
-                    outcome = taskUseCases.getTasks(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
+                    outcome = taskUseCases.getTasks(
+                        userUuid = userUuid.takeIf { scope == PermissionScope.MINE },
+                        lastSyncUtc = lastSyncUtc,
+                        cursorUtc = cursorUtc,
+                        cursorUuid = cursorUuid,
+                        pageSize = pageSize
+                    ),
                     error = "Error getting tasks"
                 ) ?: return@get
                 call.respondSafely(status = HttpStatusCode.OK, message = tasks)
@@ -78,7 +87,6 @@ fun Route.taskRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid task uuid")
@@ -90,6 +98,10 @@ fun Route.taskRoutes(
                     notFound = "Task not found",
                     error = "Error getting task"
                 ) ?: return@get
+
+                val mine = task.userUuid == call.getUserUuid()
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.READ, mine = mine)) return@get
+
                 call.respondSafely(status = HttpStatusCode.OK, message = task)
                 Telemetry.info(tag = TAG, message = "Fetched task $uuid")
             }
@@ -106,7 +118,9 @@ fun Route.taskRoutes(
                     stored = stored != null,
                     unchanged = stored?.sameAs(other = task) == true,
                     storedDeleted = stored?.deletedAt != null,
-                    deleted = task.deletedAt != null
+                    deleted = task.deletedAt != null,
+                    // A task is the user's own when it is assigned to that user, both as stored and as received
+                    mine = task.userUuid == userUuid && (stored == null || stored.userUuid == userUuid)
                 )
                 if (!authorized) return@post
 
@@ -118,7 +132,8 @@ fun Route.taskRoutes(
                 call.saveNotification(
                     notificationsUseCases = notificationsUseCases,
                     entityType = EntityType.TASK,
-                    entityUuid = task.uuid
+                    entityUuid = task.uuid,
+                    ownerUuid = task.userUuid
                 )
 
                 call.toRegistry(

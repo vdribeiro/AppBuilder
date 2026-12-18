@@ -246,6 +246,7 @@
         "username": "olivia",
         "permissions": {
           "DEVICE_LOCATION": { "READ": "MINE", "CREATE": "MINE" },
+          "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" }
         }
       },
@@ -342,40 +343,46 @@
       "uuid": "5eed0000-0000-4000-8000-000200000001",
       "modifiedAt": "2026-11-13T07:45:00Z",
       "title": "Replace air filters",
-      "description": "Scenario: open task with a title and a description.",
-      "state": "TODO"
+      "description": "Scenario: open task with a title and a description, assigned to Olivia PerfectPunches, who reads and edits only the tasks assigned to her.",
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000002",
       "modifiedAt": "2026-11-04T08:05:00Z",
       "title": "Inspect elevator 1",
-      "description": "Scenario: completed task with a title and a description.",
-      "state": "COMPLETE"
+      "description": "Scenario: completed task with a title and a description, assigned to Olivia PerfectPunches.",
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000012"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000003",
       "modifiedAt": "2026-11-04T00:33:00Z",
-      "title": "Order LED tubes (open, no description, no state)"
+      "title": "Order LED tubes (open, no description, no state)",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000004",
       "modifiedAt": "2026-11-04T07:44:00Z",
       "title": "Check the fire extinguishers (completed, no description)",
-      "state": "COMPLETE"
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000005",
       "modifiedAt": "2026-11-04T14:55:00Z",
       "title": "Long title and description: quarterly maintenance round of the London headquarters, covering every floor, both parking levels, the roof and the plant rooms",
       "description": "Scenario: long title and a long description with line breaks.\n1. Walk every floor and note damaged ceiling tiles, leaks and broken light fixtures.\n2. Test the emergency lighting and the exit signs.\n3. Read the water, gas and electricity meters and compare them with last quarter.\n4. Check the roof drains before the rainy season.\n5. Report anything that needs a contractor.\nThis text is long on purpose so that it wraps over several lines in the list and in the detail screen and shows how each of them truncates it.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000006",
       "modifiedAt": "2026-11-04T21:06:00Z",
       "title": "Special characters: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #",
       "description": "Scenario: title and description with accents, other scripts, emoji and symbols: é ñ ü ß ø 漢字 Ελληνικά 😀 & < > \" ' \\ / % #",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000007",
@@ -383,7 +390,8 @@
       "deletedAt": "2026-11-10T09:30:00Z",
       "title": "Repaint the parking lines",
       "description": "Scenario: deleted open task.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000008",
@@ -391,175 +399,200 @@
       "deletedAt": "2026-11-10T09:30:00Z",
       "title": "Fix the leaking tap",
       "description": "Scenario: deleted completed task.",
-      "state": "COMPLETE"
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000009",
       "modifiedAt": "2026-11-05T18:39:00Z",
       "title": "Duplicate title",
-      "description": "Scenario: first of two open tasks with the same title.",
-      "state": "TODO"
+      "description": "Scenario: first of two open tasks with the same title, assigned to Jane Read, who reads every task.",
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000004"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000010",
       "modifiedAt": "2026-11-06T01:50:00Z",
       "title": "Duplicate title",
       "description": "Scenario: second of two tasks with the same title, this one completed.",
-      "state": "COMPLETE"
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000011",
       "modifiedAt": "2026-11-06T08:01:00Z",
       "title": "Unbroken word",
       "description": "Scenario: description with a word that has no place to break: https://example.com/maintenance-report-maintenance-report-maintenance-report-maintenance-report-maintenance-report-maintenance-report-maintenance-report-maintenance-report-final.pdf",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000012",
       "modifiedAt": "2026-11-06T15:12:00Z",
       "title": "lowercase title",
       "description": "Scenario: title starting with a lowercase letter, to check the sort order next to capitalised titles.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000009"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000013",
       "modifiedAt": "2026-11-06T22:23:00Z",
       "title": "Routine inspection 01",
       "description": "Scenario: bulk row 1 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000014",
       "modifiedAt": "2026-11-07T05:34:00Z",
       "title": "Routine inspection 02",
       "description": "Scenario: bulk row 2 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000015",
       "modifiedAt": "2026-11-07T12:45:00Z",
       "title": "Routine inspection 03",
       "description": "Scenario: bulk row 3 of 20, for list scrolling, search and count.",
-      "state": "COMPLETE"
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000016",
       "modifiedAt": "2026-11-07T19:56:00Z",
       "title": "Routine inspection 04",
       "description": "Scenario: bulk row 4 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000017",
       "modifiedAt": "2026-11-08T02:07:00Z",
       "title": "Routine inspection 05",
       "description": "Scenario: bulk row 5 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000018",
       "modifiedAt": "2026-11-08T09:18:00Z",
       "title": "Routine inspection 06",
       "description": "Scenario: bulk row 6 of 20, for list scrolling, search and count.",
-      "state": "COMPLETE"
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000019",
       "modifiedAt": "2026-11-08T16:29:00Z",
       "title": "Routine inspection 07",
       "description": "Scenario: bulk row 7 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000020",
       "modifiedAt": "2026-11-08T23:40:00Z",
       "title": "Routine inspection 08",
       "description": "Scenario: bulk row 8 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000021",
       "modifiedAt": "2026-11-09T06:51:00Z",
       "title": "Routine inspection 09",
       "description": "Scenario: bulk row 9 of 20, for list scrolling, search and count.",
-      "state": "COMPLETE"
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000022",
       "modifiedAt": "2026-11-09T13:02:00Z",
       "title": "Routine inspection 10",
       "description": "Scenario: bulk row 10 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000023",
       "modifiedAt": "2026-11-09T20:13:00Z",
       "title": "Routine inspection 11",
       "description": "Scenario: bulk row 11 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000024",
       "modifiedAt": "2026-11-10T03:24:00Z",
       "title": "Routine inspection 12",
       "description": "Scenario: bulk row 12 of 20, for list scrolling, search and count.",
-      "state": "COMPLETE"
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000025",
       "modifiedAt": "2026-11-10T10:35:00Z",
       "title": "Routine inspection 13",
       "description": "Scenario: bulk row 13 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000026",
       "modifiedAt": "2026-11-10T17:46:00Z",
       "title": "Routine inspection 14",
       "description": "Scenario: bulk row 14 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000027",
       "modifiedAt": "2026-11-11T00:57:00Z",
       "title": "Routine inspection 15",
       "description": "Scenario: bulk row 15 of 20, for list scrolling, search and count.",
-      "state": "COMPLETE"
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000028",
       "modifiedAt": "2026-11-11T07:08:00Z",
       "title": "Routine inspection 16",
       "description": "Scenario: bulk row 16 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000029",
       "modifiedAt": "2026-11-11T14:19:00Z",
       "title": "Routine inspection 17",
       "description": "Scenario: bulk row 17 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000030",
       "modifiedAt": "2026-11-11T21:30:00Z",
       "title": "Routine inspection 18",
       "description": "Scenario: bulk row 18 of 20, for list scrolling, search and count.",
-      "state": "COMPLETE"
+      "state": "COMPLETE",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000031",
       "modifiedAt": "2026-11-12T04:41:00Z",
       "title": "Routine inspection 19",
       "description": "Scenario: bulk row 19 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     },
     {
       "uuid": "5eed0000-0000-4000-8000-000200000032",
       "modifiedAt": "2026-11-12T11:52:00Z",
       "title": "Routine inspection 20",
       "description": "Scenario: bulk row 20 of 20, for list scrolling, search and count.",
-      "state": "TODO"
+      "state": "TODO",
+      "userUuid": "5eed0000-0000-4000-8000-000100000006"
     }
   ],
   "timePunches": [

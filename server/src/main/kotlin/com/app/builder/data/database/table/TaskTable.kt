@@ -8,4 +8,10 @@ object TaskTable: SyncedTable(name = "task") {
     val description = text(name = "description")
     /** The state of the task. */
     val state = text(name = "state")
+    /** The unique identifier of the user the task is assigned to. */
+    val userUuid = uuid(name = "user_uuid")
+
+    init {
+        index(isUnique = false, userUuid, receivedAt, uuid)
+    }
 }

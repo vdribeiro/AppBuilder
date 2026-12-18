@@ -139,7 +139,7 @@ class AuthenticationTest: TestCase() {
 
         listOf(
             mapOf(PermissionType.PUSH to mapOf(PermissionAction.READ to PermissionScope.ALL)),
-            mapOf(PermissionType.TASK to mapOf(PermissionAction.READ to PermissionScope.MINE))
+            mapOf(PermissionType.MATERIAL to mapOf(PermissionAction.READ to PermissionScope.MINE))
         ).forEach {
             val form = FakeData.registrationForm(username = "ungrantable_user", permissions = it)
             assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Register), body = form).status, message = "$it")

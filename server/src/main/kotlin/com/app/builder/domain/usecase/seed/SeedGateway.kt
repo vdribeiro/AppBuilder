@@ -213,6 +213,7 @@ class SeedGateway(
                 this[TaskTable.title] = task.title
                 this[TaskTable.description] = task.description
                 this[TaskTable.state] = task.state.name
+                this[TaskTable.userUuid] = task.userUuid
             }
             TimePunchTable.insertMissing(uuid = TimePunchTable.uuid, entities = seed.timePunches, uuidOf = { it.uuid }) { timePunch ->
                 this[TimePunchTable.uuid] = timePunch.uuid

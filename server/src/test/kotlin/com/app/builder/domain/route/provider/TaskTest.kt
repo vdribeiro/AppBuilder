@@ -20,6 +20,8 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.usecase.notification.getEntityNotifications
@@ -165,6 +167,7 @@ class TaskTest: TestCase() {
     fun getTasksRequiresReadPermission() = runServerTest {
         installRouting()
 
+        createClient(token = adminBearerToken.accessToken).post(request = HttpRequest(url = URL.Tasks), body = FakeData.task)
         val noTaskAuth = seedUser(registrationForm = FakeData.registrationForm(username = "no_task_user", permissions = mapOf(PermissionType.USER to PermissionType.USER.readOnly)))
         val client = createClient(token = noTaskAuth.bearer.accessToken)
 
@@ -205,5 +208,100 @@ class TaskTest: TestCase() {
         val notification = dependency.get().useCases.notificationsUseCases.getEntityNotifications(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK).single()
         assertTrue(actual = notification.silent)
         assertEquals(expected = deviceUuid, actual = notification.authorDeviceUuid)
+    }
+
+    /** The permissions of an account that reads, creates, edits and deletes only the tasks assigned to its user. */
+    private val ownTaskPermissions = mapOf(PermissionType.TASK to PermissionType.TASK.full.mapValues { PermissionScope.MINE })
+
+    /** Verifies that a user granted the task actions on its own tasks reads the tasks assigned to it, alone, from the list and by UUID. */
+    @Test
+    fun ownScopeReadsOnlyAssignedTasks() = runServerTest {
+        installRouting()
+        val userAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_task_user", permissions = ownTaskPermissions))
+        val ownTask = Task(title = "Own", userUuid = userAuth.user.uuid)
+        val otherTask = Task(title = "Other", userUuid = FakeData.adminUser.uuid)
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        listOf(FakeData.task, ownTask, otherTask).forEach { adminClient.post(request = HttpRequest(url = URL.Tasks), body = it) }
+
+        val userClient = createClient(token = userAuth.bearer.accessToken)
+        assertEquals(expected = listOf(ownTask), actual = userClient.get(request = HttpRequest(url = URL.Tasks)).body<List<Task>>().unstamped())
+        assertEquals(expected = ownTask, actual = userClient.ktorGet(urlString = "${URL.Tasks.path}/${ownTask.uuid}").body<Task>().unstamped())
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.Tasks.path}/${otherTask.uuid}").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.ktorGet(urlString = "${URL.Tasks.path}/${FakeData.task.uuid}").status)
+
+        assertEquals(expected = 3, actual = adminClient.get(request = HttpRequest(url = URL.Tasks)).body<List<Task>>().size)
+    }
+
+    /** Verifies that a user granted the task actions on its own tasks creates, edits, deletes and restores a task assigned to it, but can't assign it to another user or create a task assigned to another user. */
+    @Test
+    fun ownScopeWritesOnlyAssignedTasks() = runServerTest {
+        installRouting()
+        val userAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_task_user", permissions = ownTaskPermissions))
+        val userClient = createClient(token = userAuth.bearer.accessToken)
+        val request = HttpRequest(url = URL.Tasks)
+        val ownTask = Task(title = "Own", userUuid = userAuth.user.uuid)
+
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = ownTask).status)
+        val editedTask = ownTask.copy(title = "Edited", state = Task.State.COMPLETE, modifiedAt = now() + 1.seconds)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = editedTask).status)
+
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = editedTask.copy(userUuid = FakeData.adminUser.uuid)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = Task(title = "Other", userUuid = FakeData.adminUser.uuid)).status)
+
+        val deletedTask = editedTask.copy(deletedAt = now(), modifiedAt = now() + 2.seconds)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = deletedTask).status)
+        val restoredTask = deletedTask.copy(deletedAt = null, modifiedAt = now() + 3.seconds)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = restoredTask).status)
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        assertEquals(expected = restoredTask, actual = adminClient.ktorGet(urlString = "${URL.Tasks.path}/${ownTask.uuid}").body<Task>().unstamped())
+    }
+
+    /** Verifies that a user granted the task actions on its own tasks can't assign to itself a task assigned to another user, and that a user granted only to edit its own tasks neither creates nor deletes one. */
+    @Test
+    fun ownScopeTakesNoTask() = runServerTest {
+        installRouting()
+        val userAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_task_user", permissions = ownTaskPermissions))
+        val editorAuth = seedUser(
+            registrationForm = FakeData.registrationForm(
+                username = "own_task_editor",
+                permissions = mapOf(PermissionType.TASK to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.EDIT to PermissionScope.MINE))
+            )
+        )
+        val otherTask = Task(title = "Other", userUuid = FakeData.adminUser.uuid)
+        val editorTask = Task(title = "Editor", userUuid = editorAuth.user.uuid)
+
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        listOf(FakeData.task, otherTask, editorTask).forEach { adminClient.post(request = HttpRequest(url = URL.Tasks), body = it) }
+
+        val request = HttpRequest(url = URL.Tasks)
+        val userClient = createClient(token = userAuth.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = FakeData.task.copy(userUuid = userAuth.user.uuid, modifiedAt = now() + 1.seconds)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = otherTask.copy(userUuid = userAuth.user.uuid, modifiedAt = now() + 1.seconds)).status)
+        assertEquals(expected = otherTask, actual = adminClient.ktorGet(urlString = "${URL.Tasks.path}/${otherTask.uuid}").body<Task>().unstamped())
+
+        val editorClient = createClient(token = editorAuth.bearer.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = editorClient.post(request = request, body = editorTask.copy(state = Task.State.COMPLETE, modifiedAt = now() + 1.seconds)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = editorClient.post(request = request, body = editorTask.copy(deletedAt = now(), modifiedAt = now() + 2.seconds)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = editorClient.post(request = request, body = Task(title = "New", userUuid = editorAuth.user.uuid)).status)
+    }
+
+    /** Verifies that upserting a task saves a notification for the user it is assigned to, and for no other user that reads only its own tasks. */
+    @Test
+    fun upsertAssignedTaskNotifiesItsUser() = runServerTest {
+        ServerFlags.set { it.copy(pushSocket = true) }
+        installRouting()
+        val notificationsUseCases = dependency.get().useCases.notificationsUseCases
+        val assigned = seedUser(registrationForm = FakeData.registrationForm(username = "assigned_task_user", permissions = ownTaskPermissions))
+        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_task_user", permissions = ownTaskPermissions))
+
+        val client = createClient(token = adminBearerToken.accessToken)
+        val request = HttpRequest(url = URL.Tasks, headerMap = mapOf(Header.DeviceUuid to uuid().toString()))
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = FakeData.task.copy(userUuid = assigned.user.uuid)).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = Task(title = "Admin", userUuid = FakeData.adminUser.uuid)).status)
+
+        assertEquals(expected = 1, actual = notificationsUseCases.getEntityNotifications(userUuid = assigned.user.uuid, entityType = EntityType.TASK).size)
+        assertTrue(actual = notificationsUseCases.getEntityNotifications(userUuid = other.user.uuid, entityType = EntityType.TASK).isEmpty())
     }
 }

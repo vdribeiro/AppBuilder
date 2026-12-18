@@ -847,6 +847,9 @@
     "task_state":          { "en": "State", "pt": "Estado" },
     "task_state_todo":     { "en": "To Do", "pt": "Por Fazer" },
     "task_state_complete": { "en": "Complete", "pt": "Concluída" },
+    "task_user_name":      { "en": "User Name", "pt": "Nome do Utilizador" },
+    "task_user_uuid":      { "en": "User UUID", "pt": "UUID do Utilizador" },
+    "task_pick_user":      { "en": "Pick user", "pt": "Escolher utilizador" },
     "task_uuid":           { "en": "UUID", "pt": "UUID" }
   },
   "time_punch": {

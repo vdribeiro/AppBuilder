@@ -178,7 +178,8 @@ object FakeData {
 
     val task: Task = Task(
         title = "Task Title",
-        description = "Task Description"
+        description = "Task Description",
+        userUuid = user.uuid
     )
 
     val timePunch: TimePunch = TimePunch(

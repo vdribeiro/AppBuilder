@@ -12,6 +12,7 @@ interface TaskUseCases {
     /**
      * Gets a page of tasks updated after the given timestamp, newest first.
      *
+     * @param userUuid When set, only the tasks assigned to this user are returned. `null` returns every task.
      * @param lastSyncUtc The fixed lower bound below which results are already synced.
      * @param cursorUtc The `receivedAt` of the last task consumed in the previous page, for descending cursor continuation.
      * @param cursorUuid The UUID of the last task consumed in the previous page, tie-breaking [cursorUtc].
@@ -19,6 +20,7 @@ interface TaskUseCases {
      * @return [Outcome.Success] with the [Task] objects, or [Outcome.Error] when the operation failed.
      */
     suspend fun getTasks(
+        userUuid: Uuid?,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,

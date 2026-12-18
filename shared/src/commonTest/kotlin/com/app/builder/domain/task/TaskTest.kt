@@ -6,6 +6,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import com.app.builder.core.locale.now
+import com.app.builder.core.security.uuid
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.test.FakeData
@@ -16,13 +17,13 @@ class TaskTest: TestCase() {
     /** Verifies a default task is an empty, undeleted TODO stamped with the current time and a fresh UUID. */
     @Test
     fun defaults() = runUnitTest {
-        val task = Task()
+        val task = Task(userUuid = uuid())
         assertEquals(expected = now(), actual = task.modifiedAt)
         assertNull(actual = task.deletedAt)
         assertEquals(expected = "", actual = task.title)
         assertEquals(expected = "", actual = task.description)
         assertEquals(expected = Task.State.TODO, actual = task.state)
-        assertNotEquals(illegal = task.uuid, actual = Task().uuid)
+        assertNotEquals(illegal = task.uuid, actual = Task(userUuid = uuid()).uuid)
     }
 
     /** Verifies a task survives a JSON round trip. */
@@ -39,7 +40,7 @@ class TaskTest: TestCase() {
     @Test
     fun decodeFillsDefaults() = runUnitTest {
         val uuid = FakeData.task.uuid
-        val task = assertNotNull(actual = decode<Task>(value = """{"uuid":"$uuid"}"""))
+        val task = assertNotNull(actual = decode<Task>(value = """{"uuid":"$uuid","userUuid":"${FakeData.task.userUuid}"}"""))
         assertEquals(expected = uuid, actual = task.uuid)
         assertEquals(expected = now(), actual = task.modifiedAt)
         assertEquals(expected = Task.State.TODO, actual = task.state)

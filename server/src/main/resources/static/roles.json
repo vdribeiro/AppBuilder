@@ -133,7 +133,7 @@
     "uuid": "5eed0000-0000-4000-8000-001500000003",
     "modifiedAt": "2026-12-18T09:00:00Z",
     "name": "Worker",
-    "description": "Reads the buildings and equipments linked to them and all materials, and creates and reads their own time punches and device locations. Uses NFC.",
+    "description": "Reads the buildings and equipments linked to them and all materials, reads and edits the tasks assigned to them, and creates and reads their own time punches and device locations. Uses NFC.",
     "permissions": {
       "DEVICE_LOCATION": {
         "READ": "MINE",
@@ -141,6 +141,10 @@
       },
       "NFC": {
         "USE": "ALL"
+      },
+      "TASK": {
+        "READ": "MINE",
+        "EDIT": "MINE"
       },
       "TIME_PUNCH": {
         "READ": "MINE",

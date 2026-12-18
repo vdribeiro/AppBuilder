@@ -17,6 +17,7 @@ import com.app.builder.domain.translation.Translation
  * @property title The title of the task.
  * @property description The descriptive content detailing the task.
  * @property state The task state.
+ * @property userUuid The unique identifier of the user the task is assigned to.
  */
 @Serializable
 data class Task(
@@ -26,7 +27,8 @@ data class Task(
     val deletedAt: Instant? = null,
     val title: String = "",
     val description: String = "",
-    val state: State = State.TODO
+    val state: State = State.TODO,
+    val userUuid: Uuid
 ) {
     /**
      * Task state.
@@ -51,6 +53,8 @@ data class Task(
         DELETED_AT(translationKey = "task_deleted_at"),
         TITLE(translationKey = "task_title"),
         DESCRIPTION(translationKey = "task_description"),
-        STATE(translationKey = "task_state")
+        STATE(translationKey = "task_state"),
+        USER_UUID(translationKey = "task_user_uuid"),
+        USER_NAME(translationKey = "task_user_name")
     }
 }

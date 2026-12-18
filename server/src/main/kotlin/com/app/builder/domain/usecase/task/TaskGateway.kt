@@ -4,6 +4,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
@@ -27,6 +28,7 @@ class TaskGateway(
 ): TaskUseCases {
 
     override suspend fun getTasks(
+        userUuid: Uuid?,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,
@@ -34,7 +36,7 @@ class TaskGateway(
     ): Outcome<List<Task>> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             TaskTable
-                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize)
+                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize, where = userUuid?.let { TaskTable.userUuid eq it })
                 .mapNotNull { it.toTask() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
@@ -62,6 +64,7 @@ class TaskGateway(
                 it[TaskTable.title] = task.title
                 it[TaskTable.description] = task.description
                 it[TaskTable.state] = task.state.name
+                it[TaskTable.userUuid] = task.userUuid
             }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert task ${task.uuid}", throwable = it)
@@ -86,7 +89,8 @@ class TaskGateway(
         state = this[TaskTable.state].toEnumOrNull() ?: run {
             Telemetry.error(tag = TAG, message = "Invalid task state: ${this[TaskTable.state]}")
             return null
-        }
+        },
+        userUuid = this[TaskTable.userUuid]
     )
 
     companion object {
