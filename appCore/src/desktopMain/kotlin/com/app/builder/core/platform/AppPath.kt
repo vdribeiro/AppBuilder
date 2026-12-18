@@ -1,6 +1,7 @@
 package com.app.builder.core.platform
 
 import java.io.File
+import kotlin.concurrent.thread
 import com.app.builder.App
 import com.app.builder.core.telemetry.Telemetry
 
@@ -12,7 +13,7 @@ actual val appDataPath: String by lazy {
         else -> "${getProperty("user.home")}/.local/share"
     }
     resolvePath(baseDir = baseDir, folder = "data".takeIf { platform.os == OS.Windows }, label = "data")
-        .also { if (it.isNotBlank()) excludeFromBackup(path = it) }
+        .also { if (it.isNotBlank()) thread(isDaemon = true, name = "BackupExclusion") { excludeFromBackup(path = it) } }
 }
 
 actual val appCachePath: String by lazy {

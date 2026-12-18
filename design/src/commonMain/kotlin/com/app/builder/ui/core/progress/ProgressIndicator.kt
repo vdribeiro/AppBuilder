@@ -1,5 +1,6 @@
 package com.app.builder.ui.core.progress
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,18 +21,23 @@ import com.app.builder.ui.Preview
  * @param modifier The [Modifier] to apply to the resolved progress component's layout surface bounds.
  * @param progress The explicit completeness fraction ranging from 0.0 to 1.0. If null, the indicator runs indefinitely as an indeterminate loading animation sequence. Defaults to null.
  * @param circular Dictates the shape format of the drawing asset tracking completion. If `true`, outputs a [CircularProgressIndicator]; if `false`, outputs a [LinearProgressIndicator]. Defaults to `true`.
+ * @param animationSpec The animation that moves the indicator to a new [progress]. Defaults to [ProgressIndicatorDefaults.ProgressAnimationSpec].
+ * @param onProgressShown Called with the fraction the indicator shows each time it finishes moving to a new [progress].
  */
 @Composable
 fun ProgressIndicator(
     modifier: Modifier = Modifier,
     progress: Float? = null,
     circular: Boolean = true,
+    animationSpec: AnimationSpec<Float> = ProgressIndicatorDefaults.ProgressAnimationSpec,
+    onProgressShown: ((Float) -> Unit)? = null,
 ) {
     when {
         progress != null -> {
             val animatedProgress by animateFloatAsState(
                 targetValue = progress.coerceIn(0.0f, 1.0f),
-                animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+                animationSpec = animationSpec,
+                finishedListener = onProgressShown,
             )
             when {
                 circular -> CircularProgressIndicator(
