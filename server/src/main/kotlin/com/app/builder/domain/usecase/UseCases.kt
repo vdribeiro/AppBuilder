@@ -9,13 +9,13 @@ import com.app.builder.domain.usecase.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.usecase.config.ConfigUseCases
 import com.app.builder.domain.usecase.connection.ConnectionUseCases
 import com.app.builder.domain.usecase.devicelocation.DeviceLocationUseCases
-import com.app.builder.domain.usecase.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.usecase.devicetoken.DeviceTokenUseCases
 import com.app.builder.domain.usecase.equipment.EquipmentUseCases
 import com.app.builder.domain.usecase.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.usecase.file.FileUseCases
 import com.app.builder.domain.usecase.material.MaterialUseCases
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
+import com.app.builder.domain.usecase.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 import com.app.builder.domain.usecase.seed.SeedUseCases
 import com.app.builder.domain.usecase.task.TaskUseCases

@@ -25,13 +25,13 @@ import com.app.builder.data.database.table.BuildingTable
 import com.app.builder.data.database.table.BuildingUserTable
 import com.app.builder.data.database.table.ConnectionTable
 import com.app.builder.data.database.table.DeviceLocationTable
-import com.app.builder.data.database.table.RegisteredCodeTable
 import com.app.builder.data.database.table.DeviceTokenTable
 import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.MaterialTable
 import com.app.builder.data.database.table.NotificationPreferenceTable
 import com.app.builder.data.database.table.NotificationTable
+import com.app.builder.data.database.table.RegisteredCodeTable
 import com.app.builder.data.database.table.TaskTable
 import com.app.builder.data.database.table.TicketTable
 import com.app.builder.data.database.table.TimePunchTable

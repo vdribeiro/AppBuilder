@@ -21,8 +21,6 @@ import com.app.builder.domain.usecase.connection.ConnectionGateway
 import com.app.builder.domain.usecase.connection.ConnectionUseCases
 import com.app.builder.domain.usecase.devicelocation.DeviceLocationGateway
 import com.app.builder.domain.usecase.devicelocation.DeviceLocationUseCases
-import com.app.builder.domain.usecase.registeredcode.RegisteredCodeGateway
-import com.app.builder.domain.usecase.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.usecase.devicetoken.DeviceTokenGateway
 import com.app.builder.domain.usecase.devicetoken.DeviceTokenUseCases
 import com.app.builder.domain.usecase.equipment.EquipmentGateway
@@ -35,6 +33,8 @@ import com.app.builder.domain.usecase.material.MaterialGateway
 import com.app.builder.domain.usecase.material.MaterialUseCases
 import com.app.builder.domain.usecase.notification.NotificationsGateway
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
+import com.app.builder.domain.usecase.registeredcode.RegisteredCodeGateway
+import com.app.builder.domain.usecase.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.usecase.registry.RegistryGateway
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 import com.app.builder.domain.usecase.seed.SeedGateway

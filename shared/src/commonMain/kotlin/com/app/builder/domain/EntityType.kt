@@ -1,6 +1,7 @@
 package com.app.builder.domain
 
 import kotlinx.serialization.Serializable
+import com.app.builder.domain.permission.PermissionType
 
 /**
  * Defines the existing entities.

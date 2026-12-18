@@ -21,7 +21,6 @@ import com.app.builder.domain.route.provider.buildingRoutes
 import com.app.builder.domain.route.provider.buildingUserRoutes
 import com.app.builder.domain.route.provider.configRoutes
 import com.app.builder.domain.route.provider.deviceLocationRoutes
-import com.app.builder.domain.route.provider.registeredCodeRoutes
 import com.app.builder.domain.route.provider.equipmentRoutes
 import com.app.builder.domain.route.provider.equipmentUserRoutes
 import com.app.builder.domain.route.provider.fileRoutes
@@ -31,6 +30,7 @@ import com.app.builder.domain.route.provider.probeRoutes
 import com.app.builder.domain.route.provider.pushFirebaseRoutes
 import com.app.builder.domain.route.provider.pushRoutes
 import com.app.builder.domain.route.provider.pushSocketRoutes
+import com.app.builder.domain.route.provider.registeredCodeRoutes
 import com.app.builder.domain.route.provider.registryRoutes
 import com.app.builder.domain.route.provider.taskRoutes
 import com.app.builder.domain.route.provider.timePunchRoutes
