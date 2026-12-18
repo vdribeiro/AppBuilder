@@ -27,6 +27,8 @@ sealed interface TimePunchListScreenAction {
  * @property visibleProperties Time punch properties shown on each row.
  * @property openTimePunchUuid UUID of the time punch whose detail screen is open, or `null` when none is.
  * @property userUuid UUID of the current user, or `null` when no user is signed in.
+ * @property punchable Whether the current user can create a time punch for itself.
+ * @property locationRecordable Whether the current user can create a device location for itself. A punch stores its location only when this is `true`.
  * @property selectedTimePunchUuid UUID of the time punch selected or punched last, kept after its detail screen closes, or `null` when there is none.
  */
 data class TimePunchListScreenState(
@@ -34,5 +36,7 @@ data class TimePunchListScreenState(
     val visibleProperties: ImmutableSet<TimePunch.Property> = persistentSetOf(),
     val openTimePunchUuid: String? = null,
     val userUuid: Uuid? = null,
+    val punchable: Boolean = false,
+    val locationRecordable: Boolean = false,
     val selectedTimePunchUuid: String? = null,
 )

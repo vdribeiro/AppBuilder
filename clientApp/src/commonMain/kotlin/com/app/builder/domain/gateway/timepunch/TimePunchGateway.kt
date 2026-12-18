@@ -4,6 +4,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -22,11 +23,15 @@ import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.account.flatMapPermissions
+import com.app.builder.domain.gateway.account.validateAnyPermission
 import com.app.builder.domain.gateway.account.validatePermission
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.gateway.account.validateWrite
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.domain.scheduler.Scheduler
 import com.app.builder.domain.scheduler.deleteStaleRows
 import com.app.builder.domain.scheduler.mergePage
@@ -39,8 +44,8 @@ import database.AppDatabase
 
 /**
  * Gateway implementation for TimePunch Use Cases and Repository.
- * An account reads the time punches of every user with the [Permission.READ] permission and its own without it.
- * It writes any time punch with the [Permission.WRITE] permission and only creates its own without it.
+ * An account reads the time punches of every user when [PermissionAction.READ] is granted in [PermissionScope.ALL], only its own when it is granted in [PermissionScope.MINE], and none otherwise.
+ * Creating, editing and deleting follow the same rule: an action granted in [PermissionScope.ALL] applies to the time punches of every user, and one granted in [PermissionScope.MINE] only to the account's own.
  *
  * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for time punch data.
@@ -61,9 +66,13 @@ class TimePunchGateway(
     private val timePunchDao = database.timePunchQueries
 
     /** Whether the account can read the time punches of every user, rather than only its own. */
-    private val canReadTimePunches get() = account.hasPermission(permissionType = PermissionType.TIME_PUNCH, permission = Permission.READ)
+    private val canReadTimePunches get() = account.hasPermission(permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.READ)
+
+    /** Whether the account can read its own time punches. */
+    private val canReadOwnTimePunches get() = account.hasPermission(permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.READ, scope = PermissionScope.MINE)
 
     override fun observeTimePunches(): Flow<List<TimePunch>> = currentAccount.flatMapPermissions {
+        if (!canReadOwnTimePunches) return@flatMapPermissions flowOf(value = emptyList())
         val query = when {
             canReadTimePunches -> timePunchDao.getTimePunches(mapper = ::TimePunchSchema)
             else -> timePunchDao.getTimePunchesOfUser(userUuid = account.userUuid, mapper = ::TimePunchSchema)
@@ -80,7 +89,9 @@ class TimePunchGateway(
     }
 
     override fun observeTimePunch(uuid: Uuid): Flow<TimePunch?> = currentAccount.flatMapPermissions {
-        timePunchDao.getTimePunch(timePunchUuid = uuid)
+        if (!canReadOwnTimePunches) return@flatMapPermissions flowOf(value = null)
+
+        return@flatMapPermissions timePunchDao.getTimePunch(timePunchUuid = uuid)
             .asFlow { it.toTimePunch() }
             .map { timePunches -> timePunches.firstOrNull()?.takeIf { canReadTimePunches || it.userUuid == account.userUuid } }
             .flowOn(context = Dispatcher.IO)
@@ -91,8 +102,9 @@ class TimePunchGateway(
     }
 
     override suspend fun upsertTimePunch(timePunch: TimePunch) = withContext(context = Dispatcher.IO) {
-        val created = timePunch.userUuid == account.userUuid && timePunch.deletedAt == null && timePunchDao.getTimePunch(timePunchUuid = timePunch.uuid).awaitAsOneOrNull() == null
-        if (!created) account.validatePermission(tag = TAG, permissionType = PermissionType.TIME_PUNCH, permission = Permission.WRITE)?.let { return@withContext }
+        val stored = timePunchDao.getTimePunch(timePunchUuid = timePunch.uuid).awaitAsOneOrNull()
+        val mine = timePunch.userUuid == account.userUuid && (stored == null || stored.userUuid == account.userUuid)
+        account.validateWrite(tag = TAG, permissionType = PermissionType.TIME_PUNCH, stored = stored != null, deleted = timePunch.deletedAt != null, storedDeleted = stored?.deletedAt != null, mine = mine)?.let { return@withContext }
 
         database.safeTransaction {
             upsertTimePunchInDatabase(timePunch = timePunch)
@@ -110,14 +122,20 @@ class TimePunchGateway(
     }
 
     override suspend fun syncTimePunches() = withContext(context = Dispatcher.IO) {
+        if (!canReadOwnTimePunches) return@withContext
+
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TIME_PUNCH)
     }
 
     override suspend fun syncTimePunch(uuid: Uuid) = withContext(context = Dispatcher.IO) {
+        if (!canReadOwnTimePunches) return@withContext
+
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TIME_PUNCH, entityUuid = uuid)
     }
 
     override suspend fun executeSyncTimePunches(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
+
         httpClient.syncCollection<TimePunch>(
             tag = TAG,
             name = "time punches",
@@ -147,6 +165,8 @@ class TimePunchGateway(
     }
 
     override suspend fun executeSyncTimePunch(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
+
         httpClient.syncItem<TimePunch>(
             tag = TAG,
             name = "time punch",
@@ -164,7 +184,7 @@ class TimePunchGateway(
             job = job,
             database = database,
             url = URL.TimePunches,
-            validate = { if (it.userUuid != account.userUuid || it.deletedAt != null) account.validatePermission(tag = TAG, permissionType = PermissionType.TIME_PUNCH, permission = Permission.WRITE) else null },
+            validate = { account.validateAnyPermission(tag = TAG, permissionType = PermissionType.TIME_PUNCH) },
             save = { syncTimePunchesInDatabase(timePunches = listOf(it)) }
         )
     }

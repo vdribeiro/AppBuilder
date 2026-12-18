@@ -16,6 +16,8 @@ import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.ui.feature.timepunch.TimePunchItem
 import com.app.builder.ui.navigation.Router
@@ -72,6 +74,11 @@ class TimePunchDetailScreenStore(
             updateState { it.copy(userNames = userNames).refreshed() }
         }
 
+        authenticationUseCases.observeCurrentAccount().observe(id = "currentAccount") { account ->
+            val userPickable = account?.hasPermission(permissionType = PermissionType.TIME_PUNCH, action = if (new) PermissionAction.CREATE else PermissionAction.EDIT) ?: false
+            updateState { it.copy(userPickable = userPickable) }
+        }
+
         if (new) {
             val userUuid = currentUserFlow.first { it != null }?.uuid ?: return@launch
             updateState { it.copy(editing = true, new = true).withTimePunch(timePunch = TimePunch(uuid = uuid, userUuid = userUuid)) }
@@ -97,7 +104,7 @@ class TimePunchDetailScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is TimePunchDetailScreenAction.ChangeTime -> updateState { it.edited { timePunch -> timePunch.copy(time = action.time) } }
-            is TimePunchDetailScreenAction.ChangeUser -> updateState { it.edited { timePunch -> timePunch.copy(userUuid = action.userUuid) } }
+            is TimePunchDetailScreenAction.ChangeUser -> if (state.userPickable) updateState { it.edited { timePunch -> timePunch.copy(userUuid = action.userUuid) } }
             TimePunchDetailScreenAction.Edit -> updateState { it.copy(editing = true) }
             TimePunchDetailScreenAction.Save -> save(state = state)
             TimePunchDetailScreenAction.Cancel -> cancel(state = state)

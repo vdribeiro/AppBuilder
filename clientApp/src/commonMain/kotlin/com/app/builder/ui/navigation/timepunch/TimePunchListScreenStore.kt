@@ -17,6 +17,9 @@ import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.devicelocation.toDeviceLocation
 import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.ui.feature.timepunch.filtered
 import com.app.builder.ui.feature.timepunch.named
@@ -59,7 +62,7 @@ class TimePunchListScreenStore(
     }
 
     /**
-     * Observes the current user and the time punches, and keeps the displayed list in sync.
+     * Observes the current user, whether its account can create time punches and device locations, and the time punches, and keeps the displayed list in sync.
      *
      * @return The [Job] representing this execution.
      */
@@ -69,6 +72,11 @@ class TimePunchListScreenStore(
         val currentUserFlow = authenticationUseCases.observeCurrentUser().toStateFlow(initialValue = null)
         currentUserFlow.observe(id = "currentUser") { user ->
             updateState { it.copy(userUuid = user?.uuid) }
+        }
+        authenticationUseCases.observeCurrentAccount().observe(id = "currentAccount") { account ->
+            val punchable = account?.hasPermission(permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.CREATE, scope = PermissionScope.MINE) ?: false
+            val locationRecordable = account?.hasPermission(permissionType = PermissionType.DEVICE_LOCATION, action = PermissionAction.CREATE, scope = PermissionScope.MINE) ?: false
+            updateState { it.copy(punchable = punchable, locationRecordable = locationRecordable) }
         }
 
         val timePunchesFlow = timePunchUseCases.observeTimePunches().toStateFlow(initialValue = emptyList())
@@ -118,14 +126,15 @@ class TimePunchListScreenStore(
     }
 
     /**
-     * Creates a manual time punch at the current time for the current user, together with the last known location of this device when there is one, and marks the punch as the selected one.
+     * Creates a manual time punch at the current time for the current user, together with the last known location of this device when there is one and the user can create device locations, and marks the punch as the selected one.
      *
      * @param state Time punch list state at the time the punch was requested.
      * @return The [Job] representing this execution.
      */
     private fun punch(state: TimePunchListScreenState): Job = launch(id = "punch") {
         val userUuid = state.userUuid ?: return@launch
-        val deviceLocation = lastKnownLocation()?.toDeviceLocation(userUuid = userUuid)
+        if (!state.punchable) return@launch
+        val deviceLocation = if (state.locationRecordable) lastKnownLocation()?.toDeviceLocation(userUuid = userUuid) else null
         val timePunch = TimePunch(userUuid = userUuid, deviceLocationUuid = deviceLocation?.uuid)
         timePunchUseCases.upsertTimePunch(timePunch = timePunch)
         updateState { it.copy(selectedTimePunchUuid = timePunch.uuid.toString()) }

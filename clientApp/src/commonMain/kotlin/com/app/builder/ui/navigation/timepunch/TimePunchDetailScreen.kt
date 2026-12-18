@@ -67,6 +67,7 @@ fun TimePunchDetailScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore.takeIf { splitScreen },
                 entityType = EntityType.TIME_PUNCH,
+                ownerUuid = state.item?.timePunch?.userUuid,
                 deleted = deleted,
                 onReportClick = if (splitScreen && !state.editing) {
                     { router.navigate(screen = Screen.TimePunchReport, option = Router.NavOption.REPLACE_LAST) }
@@ -94,7 +95,7 @@ fun TimePunchDetailScreen(
             TimePunchCard(
                 item = state.item,
                 enabled = timePunch != null && state.editing,
-                onUserClick = timePunch?.let {
+                onUserClick = timePunch?.takeIf { state.userPickable }?.let {
                     { userPickerStore.send(action = LinkPickerAction.Open(picked = setOf(element = it.userUuid))) }
                 },
                 onTimeChange = { utc -> utc.toInstant()?.let { store.send(action = TimePunchDetailScreenAction.ChangeTime(time = it)) } },

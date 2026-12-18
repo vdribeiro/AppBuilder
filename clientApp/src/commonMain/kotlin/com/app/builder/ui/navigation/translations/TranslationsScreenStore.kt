@@ -20,7 +20,7 @@ import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.translation.Translation
 import com.app.builder.ui.feature.translation.TranslationItem
@@ -63,7 +63,7 @@ class TranslationsScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
-            val editable = account?.hasPermission(permissionType = PermissionType.TRANSLATION, permission = Permission.WRITE) == true
+            val editable = account?.hasPermission(permissionType = PermissionType.TRANSLATION, action = PermissionAction.EDIT) == true
             updateState { it.copy(editable = editable) }
         }
 

@@ -41,6 +41,7 @@ sealed interface TimePunchDetailScreenAction {
  * @property item Time punch being viewed or edited, or `null` while it's still loading.
  * @property editing Whether the time punch is being edited, which stops it from following the stored time punch.
  * @property new Whether the time punch is new and not stored yet.
+ * @property userPickable Whether the current user can change the user of the time punch to another user. A new time punch needs the create action granted for every user's time punches, and a stored one needs the edit action granted for every user's time punches.
  * @property userNames Names of the known users by their unique identifier.
  * @property deviceLocation Device location recorded with the stored time punch, or `null` when there is none on this device.
  */
@@ -48,6 +49,7 @@ data class TimePunchDetailScreenState(
     val item: TimePunchItem? = null,
     val editing: Boolean = false,
     val new: Boolean = false,
+    val userPickable: Boolean = false,
     val userNames: ImmutableMap<Uuid, String> = persistentMapOf(),
     val deviceLocation: DeviceLocation? = null,
 )

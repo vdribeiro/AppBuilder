@@ -29,7 +29,7 @@ import com.app.builder.data.storage.file.DeviceFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.account.validatePermission
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -80,7 +80,7 @@ class TranslationGateway(
             }
 
     override suspend fun updateTranslation(translation: Translation) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TRANSLATION, permission = Permission.WRITE)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TRANSLATION, action = PermissionAction.EDIT)?.let { return@withContext }
 
         val updated = database.safeTransaction {
             updateTranslationInDatabase(translation = translation)
@@ -161,7 +161,7 @@ class TranslationGateway(
     }
 
     override suspend fun executeUpdateTranslation(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TRANSLATION, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TRANSLATION, action = PermissionAction.EDIT)?.let { return@withContext it.toJobResult() }
 
         val translation = job.payload?.let { decode<Translation>(value = it) } ?: run {
             val throwable = Throwable(message = "Unable to decode translation")

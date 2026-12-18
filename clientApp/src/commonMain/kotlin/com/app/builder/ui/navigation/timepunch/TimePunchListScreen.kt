@@ -67,7 +67,7 @@ fun TimePunchListScreen(
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.TIME_PUNCH) },
-        floatingActionButton = if (state.userUuid != null) {
+        floatingActionButton = if (state.userUuid != null && state.punchable) {
             {
                 Tooltip(text = getTranslation(key = "time_punch_punch")) {
                     Fab(
