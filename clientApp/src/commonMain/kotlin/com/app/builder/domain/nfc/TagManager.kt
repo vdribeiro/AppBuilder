@@ -106,8 +106,8 @@ class TagManager(
                     }
 
                     is NfcRecord.Upsert -> {
-                        check(tag = tag, instruction = RegisteredCode.Instruction.CREATE, entityType = record.entityType, entityUuid = record.entityUuid)
-                        upsert(record = record)
+                        val check = check(tag = tag, instruction = RegisteredCode.Instruction.CREATE, entityType = record.entityType, entityUuid = record.entityUuid)
+                        upsert(record = record, check = check)
                     }
 
                     is NfcRecord.Login -> {
@@ -138,9 +138,10 @@ class TagManager(
      * @param instruction What the instruction does.
      * @param entityType The type of entity the instruction acts on.
      * @param entityUuid The unique identifier of the entity the instruction acts on, or `null` when it acts on the type alone.
+     * @return The result of the check, which is [RegisteredCodeCheck.PASSED] while [ClientFlags.registeredCodes] is off.
      */
-    private suspend fun check(tag: NfcTag, instruction: RegisteredCode.Instruction, entityType: EntityType, entityUuid: Uuid?) {
-        if (!ClientFlags.value.registeredCodes) return
+    private suspend fun check(tag: NfcTag, instruction: RegisteredCode.Instruction, entityType: EntityType, entityUuid: Uuid?): RegisteredCodeCheck {
+        if (!ClientFlags.value.registeredCodes) return RegisteredCodeCheck.PASSED
         val location = lastKnownLocation()
         val check = appGraph.getRepositories().registeredCodeRepository.checkCode(
             type = RegisteredCode.Type.NFC,
@@ -152,27 +153,34 @@ class TagManager(
             longitude = location?.longitude
         )
         val description = when (check) {
-            RegisteredCodeCheck.PASSED -> return
+            RegisteredCodeCheck.PASSED -> return check
             RegisteredCodeCheck.UNREGISTERED -> "nfc_check_unregistered"
             RegisteredCodeCheck.OUT_OF_PLACE -> "nfc_check_out_of_place"
         }
         Telemetry.error(tag = TAG, message = "Tag ${tag.id} failed the registered code check: $check")
         showNotification(PushPayload.Notification(title = "nfc_check_title", description = description))
+        return check
     }
 
     /**
      * Inserts a new entity or updates the existing one for [record].
      *
      * @param record The record to upsert.
+     * @param check The result of checking the tag against the registered codes of [record], stored as the warning of a time punch when it failed.
      */
-    private suspend fun upsert(record: NfcRecord.Upsert) {
+    private suspend fun upsert(record: NfcRecord.Upsert, check: RegisteredCodeCheck) {
         val useCases = appGraph.getUseCases()
         val dateTime = getLocalDateTime()
         val uuid = record.entityUuid ?: uuid()
         when (record.entityType) {
             EntityType.TIME_PUNCH -> useCases.authenticationUseCases.observeCurrentUser().first()?.let { user ->
                 val deviceLocation = lastKnownLocation()?.toDeviceLocation(userUuid = user.uuid)
-                val timePunch = TimePunch(userUuid = user.uuid, source = TimePunch.Source.NFC, deviceLocationUuid = deviceLocation?.uuid)
+                val warning = when (check) {
+                    RegisteredCodeCheck.PASSED -> null
+                    RegisteredCodeCheck.UNREGISTERED -> TimePunch.Warning.UNREGISTERED
+                    RegisteredCodeCheck.OUT_OF_PLACE -> TimePunch.Warning.OUT_OF_PLACE
+                }
+                val timePunch = TimePunch(userUuid = user.uuid, source = TimePunch.Source.NFC, deviceLocationUuid = deviceLocation?.uuid, warning = warning)
                 useCases.timePunchUseCases.upsertTimePunch(timePunch = timePunch)
                 deviceLocation?.let { useCases.deviceLocationUseCases.upsertDeviceLocation(deviceLocation = it) }
                 DeepLink.send(deepLink = DeepLink.Entity(entityUuid = timePunch.uuid, entityType = EntityType.TIME_PUNCH))
