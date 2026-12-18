@@ -3,6 +3,7 @@ package com.app.builder.ui.navigation.nfc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,17 +20,21 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.nfc.NfcContent
 import com.app.builder.core.nfc.NfcController
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
+import com.app.builder.core.security.uuid
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.building.Building
+import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.domain.user.User
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
@@ -38,6 +43,7 @@ import com.app.builder.ui.LocalNfcController
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.component.link.LinkPickerStore
+import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.account.SessionStore
 import com.app.builder.ui.feature.building.BuildingItem
@@ -50,6 +56,20 @@ import com.app.builder.ui.feature.timepunch.timePunchLinkPickerStore
 import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.feature.user.accountLinkPickerStore
 import com.app.builder.ui.feature.user.userLinkPickerStore
+import com.app.builder.ui.permission.LocalPermissionManager
+import com.app.builder.ui.permission.Permission
+import com.app.builder.ui.permission.PermissionManager
+import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
+
+/** A location provider that reports itself available, without reaching any platform location API. */
+private class AvailableDeviceLocationProvider: DeviceLocationProvider() {
+    override val available: Boolean = true
+}
+
+/** Grants every permission without reaching any platform permission API. */
+private class GrantingPermissionManager: PermissionManager() {
+    override suspend fun hasPermission(permission: Permission): Boolean = true
+}
 
 /**
  * Reports the given availability and records what it is asked to write, without reaching any platform NFC API.
@@ -115,9 +135,19 @@ class NfcScreenTest: TestCase() {
      * @param nfcController The controller the screen drives.
      * @param credentials The credentials to log in with.
      * @param visible If the screen is in the composition.
+     * @param deviceLocationProvider The location provider the screen reads.
+     * @param permissionManager The permission manager the screen asks for the location permission.
+     * @param lastKnownLocation The last known location the store fills the coordinates with.
      * @return The stores backing the screen.
      */
-    private suspend fun ComposeUiTest.setUpScreen(nfcController: NfcController, credentials: UserCredentials = FakeData.adminCredentials, visible: () -> Boolean = { true }): NfcStores {
+    private suspend fun ComposeUiTest.setUpScreen(
+        nfcController: NfcController,
+        credentials: UserCredentials = FakeData.adminCredentials,
+        visible: () -> Boolean = { true },
+        deviceLocationProvider: DeviceLocationProvider = DeviceLocationProvider(),
+        permissionManager: PermissionManager = PermissionManager(),
+        lastKnownLocation: DeviceLocationFix? = null,
+    ): NfcStores {
         val useCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
@@ -125,7 +155,15 @@ class NfcScreenTest: TestCase() {
         useCases.buildingUseCases.upsertBuilding(building = FakeData.building)
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
-        val store = store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases, accountUseCases = useCases.accountUseCases, registeredCodeUseCases = useCases.registeredCodeUseCases) }
+        val store = store {
+            NfcScreenStore(
+                state = NfcScreenState(),
+                authenticationUseCases = useCases.authenticationUseCases,
+                accountUseCases = useCases.accountUseCases,
+                registeredCodeUseCases = useCases.registeredCodeUseCases,
+                lastKnownLocation = { lastKnownLocation }
+            )
+        }
         val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, single = true) }
         val equipmentPickerStore = store { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true) }
         val materialPickerStore = store { materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true) }
@@ -157,7 +195,11 @@ class NfcScreenTest: TestCase() {
         val userFiltersStore = store { FiltersStore(state = FiltersState()) }
 
         setUI {
-            CompositionLocalProvider(LocalNfcController provides nfcController) {
+            CompositionLocalProvider(
+                LocalNfcController provides nfcController,
+                LocalDeviceLocationProvider provides deviceLocationProvider,
+                LocalPermissionManager provides permissionManager,
+            ) {
                 if (visible()) NfcScreen(
                     sessionStore = sessionStore,
                     buildingFiltersStore = buildingFiltersStore,
@@ -527,5 +569,110 @@ class NfcScreenTest: TestCase() {
             onNode(matcher = hasTestTag(testTag = "action_back") and hasAnyAncestor(matcher = hasTestTag(testTag = picker))).performClick()
             waitUntil { onAllNodesWithTag(testTag = picker).fetchSemanticsNodes().isEmpty() }
         }
+    }
+
+    /** Verifies that, while tags can be registered, a read tag shows what it is registered to do and the place it is registered in, and shows it as not registered once its registration is removed. */
+    @Test
+    fun scanShowsTheRegistration() = runUITest {
+        ClientFlags.set { it.copy(registeredCodes = true) }
+        val nfcController = FakeNfcController(available = true)
+        val [store, _] = setUpScreen(nfcController = nfcController)
+        val registeredCodeUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.registeredCodeUseCases
+        val registeredCode = RegisteredCode(identifier = "04A1B2", instruction = RegisteredCode.Instruction.CREATE, entityType = EntityType.TIME_PUNCH, latitude = 38.7223, longitude = -9.1393)
+        registeredCodeUseCases.registerCode(registeredCode = registeredCode)
+        waitUntil { store.state.registrable && store.state.writable }
+        onNode(matcher = hasText(text = "nfc_registration") and hasAnyAncestor(matcher = hasTestTag(testTag = "nfc_tag"))).assertExists()
+        onNodeWithText(text = "nfc_registration_none").assertDoesNotExist()
+
+        onNodeWithText(text = "nfc_scan_start").performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Scanning }
+        nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = "04A1B2", records = listOf(NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH)))))
+        waitUntil { store.state.registeredCode != null }
+
+        listOf("nfc_registration", "nfc_registration_place", "38.7223, -9.1393").forEach {
+            onNode(matcher = hasText(text = it) and hasAnyAncestor(matcher = hasTestTag(testTag = "nfc_tag"))).assertExists()
+        }
+        onNodeWithTag(testTag = "nfc_registration_remove").performScrollTo().performClick()
+        waitUntil { store.state.registeredCode == null }
+
+        onNodeWithText(text = "nfc_registration_none").assertExists()
+        onNodeWithText(text = "nfc_registration_place").assertDoesNotExist()
+        onNodeWithTag(testTag = "nfc_registration_remove").assertDoesNotExist()
+    }
+
+    /** Verifies that a read tag registered to open a list, to open one entity or to log in to an account shows its registration. */
+    @Test
+    fun scanShowsEveryKindOfRegistration() = runUITest {
+        ClientFlags.set { it.copy(registeredCodes = true) }
+        val nfcController = FakeNfcController(available = true)
+        val [store, _] = setUpScreen(nfcController = nfcController)
+        val registeredCodeUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.registeredCodeUseCases
+        val registeredCodes = listOf(
+            RegisteredCode(identifier = "0A", instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.BUILDING),
+            RegisteredCode(identifier = "0B", instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.BUILDING, entityUuid = FakeData.building.uuid),
+            RegisteredCode(identifier = "0C", instruction = RegisteredCode.Instruction.OPEN, entityType = EntityType.ACCOUNT, entityUuid = FakeData.user.uuid),
+        )
+        registeredCodes.forEach { registeredCodeUseCases.registerCode(registeredCode = it) }
+        waitUntil { store.state.registrable && store.state.writable }
+
+        registeredCodes.forEach { registeredCode ->
+            onNodeWithText(text = "nfc_scan_start").performClick()
+            waitUntil { nfcController.state.value == NfcController.State.Scanning }
+            nfcController.finish(result = NfcController.Result.Read(tag = NfcTag(id = registeredCode.identifier, records = emptyList())))
+            waitUntil { store.state.registeredCode?.identifier == registeredCode.identifier }
+            onNodeWithText(text = "nfc_registration_none").assertDoesNotExist()
+            onNodeWithText(text = "nfc_registration_place").assertDoesNotExist()
+        }
+    }
+
+    /** Verifies that the register switch shows only while tags can be registered, shows the place fields once on, fills them with the location of this device on request and registers the written tag in that place. */
+    @Test
+    fun writeRegistersTheTag() = runUITest {
+        val nfcController = FakeNfcController(available = true)
+        val lastKnownLocation = DeviceLocationFix(
+            uuid = uuid(),
+            provider = "gps",
+            fixTime = 1_600_000_000_000,
+            deviceTime = 1_600_000_001_000,
+            latitude = 41.15,
+            longitude = -8.61,
+            altitude = null,
+            accuracy = 5.0,
+            bearing = null,
+            speed = null,
+        )
+        val [store, _] = setUpScreen(
+            nfcController = nfcController,
+            deviceLocationProvider = AvailableDeviceLocationProvider(),
+            permissionManager = GrantingPermissionManager(),
+            lastKnownLocation = lastKnownLocation
+        )
+        val registeredCodeUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.registeredCodeUseCases
+
+        openWriteTab(store = store)
+        onNodeWithTag(testTag = "nfc_register").assertDoesNotExist()
+        ClientFlags.set { it.copy(registeredCodes = true, locationCapture = true) }
+        waitUntil { store.state.registrable }
+        onNodeWithTag(testTag = "nfc_latitude").assertDoesNotExist()
+
+        store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.TIME_PUNCH))
+        onNodeWithText(text = "nfc_record_upsert").performClick()
+        waitUntil { store.state.kind == NfcRecordKind.UPSERT }
+        onNodeWithTag(testTag = "nfc_register").performScrollTo().performClick()
+        waitUntil { store.state.register }
+        onNodeWithTag(testTag = "nfc_latitude").performScrollTo().performTextInput(text = "1")
+        waitUntil { store.state.latitude == "1" }
+        onNodeWithTag(testTag = "nfc_longitude").performScrollTo().performTextInput(text = "2")
+        waitUntil { store.state.longitude == "2" }
+        onNodeWithTag(testTag = "nfc_use_location").performScrollTo().performClick()
+        waitUntil { store.state.latitude == "41.15" && store.state.longitude == "-8.61" }
+
+        onNodeWithTag(testTag = "nfc_write_tag").performScrollTo().performClick()
+        waitUntil { nfcController.state.value == NfcController.State.Writing }
+        nfcController.finish(result = NfcController.Result.Written(id = "04A1B2", records = nfcController.written.last()))
+
+        val registeredCode = registeredCodeUseCases.observeRegisteredCode(type = RegisteredCode.Type.NFC, identifier = "04A1B2").first { it != null }
+        assertEquals(expected = RegisteredCode.Instruction.CREATE to EntityType.TIME_PUNCH, actual = registeredCode?.instruction to registeredCode?.entityType)
+        assertEquals(expected = 41.15 to -8.61, actual = registeredCode?.latitude to registeredCode?.longitude)
     }
 }

@@ -180,7 +180,30 @@ class TagManagerTest: TestCase() {
         tagManager.stop()
     }
 
-    /** Verifies that a task upsert record creates a task with the record's UUID. */
+    /** Verifies that, while registered codes are on, a time punch made with its registered tag away from the place the tag is registered in stores that as its warning. */
+    @Test
+    fun timePunchStoresTheOutOfPlaceCheck() = runUnitTest {
+        ClientFlags.set { it.copy(registeredCodes = true) }
+        val useCases = loggedInUseCases()
+        val registeredCode = RegisteredCode(
+            identifier = "tag",
+            instruction = RegisteredCode.Instruction.CREATE,
+            entityType = EntityType.TIME_PUNCH,
+            latitude = location.latitude + 1.0,
+            longitude = location.longitude
+        )
+        useCases.registeredCodeUseCases.registerCode(registeredCode = registeredCode)
+        val tagManager = tagManager(lastKnownLocation = location)
+
+        tagManager.start()
+        sendTag(record = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH))
+        val timePunch = useCases.timePunchUseCases.observeTimePunches().first { it.isNotEmpty() }.single()
+        tagManager.stop()
+
+        assertEquals(expected = TimePunch.Warning.OUT_OF_PLACE, actual = timePunch.warning)
+    }
+
+    /** Verifies that a task upsert record creates a task with the record's UUID, assigned to the current user. */
     @Test
     fun taskUpsertRecordCreatesTheTask() = runUnitTest {
         val useCases = loggedInUseCases()
@@ -189,8 +212,10 @@ class TagManagerTest: TestCase() {
 
         tagManager.start()
         sendTag(record = NfcRecord.Upsert(entityType = EntityType.TASK, entityUuid = uuid))
-        useCases.taskUseCases.observeTask(uuid = uuid).first { it != null }
+        val task = useCases.taskUseCases.observeTask(uuid = uuid).first { it != null }
         tagManager.stop()
+
+        assertEquals(expected = FakeData.adminUser.uuid, actual = task?.userUuid)
     }
 
     /** Verifies that a task upsert record without a UUID creates a task with a new one. */

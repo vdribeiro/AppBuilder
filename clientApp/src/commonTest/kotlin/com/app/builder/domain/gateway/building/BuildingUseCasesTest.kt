@@ -181,4 +181,24 @@ class BuildingUseCasesTest: TestCase() {
         assertEquals(expected = FakeData.building, actual = buildingUseCases.observeBuilding(uuid = FakeData.building.uuid).firstOrNull())
         assertEquals(expected = 2, actual = buildingUseCases.observeBuildings().firstOrNull().orEmpty().size)
     }
+
+    /** Verifies that the buildings a user can link things to are the ones linked to it when it links only its own, every building when it links any, and none without the link action. */
+    @Test
+    fun linkableBuildingsFollowTheLinkScope() = runUnitTest {
+        val other = storeLinkedAndOtherBuilding()
+        val read = PermissionAction.READ to PermissionScope.ALL
+
+        listOf(
+            buildingAccount(read, PermissionAction.LINK to PermissionScope.MINE) to setOf(element = FakeData.building),
+            buildingAccount(read, PermissionAction.LINK to PermissionScope.ALL) to setOf(FakeData.building, other),
+            buildingAccount(read) to emptySet(),
+        ).forEach { [account, linkable] ->
+            val buildingUseCases = dependency.get()
+                .getUserDependency(account = account)
+                .useCases
+                .buildingUseCases
+
+            assertEquals(expected = linkable, actual = buildingUseCases.observeLinkableBuildings().firstOrNull().orEmpty().toSet(), message = "${account.permissions}")
+        }
+    }
 }
