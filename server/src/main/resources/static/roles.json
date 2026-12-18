@@ -1,0 +1,246 @@
+[
+  {
+    "uuid": "5eed0000-0000-4000-8000-001500000001",
+    "modifiedAt": "2026-12-18T09:00:00Z",
+    "name": "Admin",
+    "description": "Does everything.",
+    "permissions": {
+      "CONFIG": {
+        "READ": "ALL",
+        "EDIT": "ALL"
+      },
+      "DESIGN": {
+        "USE": "ALL"
+      },
+      "REGISTRY": {
+        "READ": "ALL"
+      },
+      "PUSH": {
+        "SEND": "ALL",
+        "BROADCAST": "ALL"
+      },
+      "TRANSLATION": {
+        "READ": "ALL",
+        "EDIT": "ALL"
+      },
+      "ACCOUNT": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL"
+      },
+      "USER": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL"
+      },
+      "DEVICE_LOCATION": {
+        "READ": "ALL",
+        "CREATE": "MINE",
+        "DELETE": "ALL"
+      },
+      "NFC": {
+        "USE": "ALL"
+      },
+      "TASK": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL"
+      },
+      "TIME_PUNCH": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL"
+      },
+      "FILE": {
+        "READ": "ALL",
+        "CREATE": "ALL"
+      },
+      "EQUIPMENT": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL",
+        "LINK_USER": "ALL"
+      },
+      "BUILDING": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL",
+        "LINK": "ALL",
+        "LINK_USER": "ALL"
+      },
+      "MATERIAL": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL"
+      }
+    }
+  },
+  {
+    "uuid": "5eed0000-0000-4000-8000-001500000002",
+    "modifiedAt": "2026-12-18T09:00:00Z",
+    "name": "Manager",
+    "description": "Manages buildings, equipments, materials and tasks with all their links, and reads users, time punches, device locations and the registry. No accounts, configurations or translations.",
+    "permissions": {
+      "REGISTRY": {
+        "READ": "ALL"
+      },
+      "USER": {
+        "READ": "ALL"
+      },
+      "DEVICE_LOCATION": {
+        "READ": "ALL"
+      },
+      "TASK": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL"
+      },
+      "TIME_PUNCH": {
+        "READ": "ALL"
+      },
+      "EQUIPMENT": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL",
+        "LINK_USER": "ALL"
+      },
+      "BUILDING": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL",
+        "LINK": "ALL",
+        "LINK_USER": "ALL"
+      },
+      "MATERIAL": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL"
+      }
+    }
+  },
+  {
+    "uuid": "5eed0000-0000-4000-8000-001500000003",
+    "modifiedAt": "2026-12-18T09:00:00Z",
+    "name": "Worker",
+    "description": "Reads the buildings and equipments linked to them and all materials, and creates and reads their own time punches and device locations. Uses NFC.",
+    "permissions": {
+      "DEVICE_LOCATION": {
+        "READ": "MINE",
+        "CREATE": "MINE"
+      },
+      "NFC": {
+        "USE": "ALL"
+      },
+      "TIME_PUNCH": {
+        "READ": "MINE",
+        "CREATE": "MINE"
+      },
+      "EQUIPMENT": {
+        "READ": "MINE"
+      },
+      "BUILDING": {
+        "READ": "MINE"
+      },
+      "MATERIAL": {
+        "READ": "ALL"
+      }
+    }
+  },
+  {
+    "uuid": "5eed0000-0000-4000-8000-001500000004",
+    "modifiedAt": "2026-12-18T09:00:00Z",
+    "name": "Timekeeper",
+    "description": "Creates, edits and deletes the time punches of every user, and reads users and device locations.",
+    "permissions": {
+      "USER": {
+        "READ": "ALL"
+      },
+      "DEVICE_LOCATION": {
+        "READ": "ALL"
+      },
+      "TIME_PUNCH": {
+        "READ": "ALL",
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL"
+      }
+    }
+  },
+  {
+    "uuid": "5eed0000-0000-4000-8000-001500000005",
+    "modifiedAt": "2026-12-18T09:00:00Z",
+    "name": "Auditor",
+    "description": "Reads everything, the registry and accounts included, and changes nothing.",
+    "permissions": {
+      "CONFIG": {
+        "READ": "ALL"
+      },
+      "REGISTRY": {
+        "READ": "ALL"
+      },
+      "TRANSLATION": {
+        "READ": "ALL"
+      },
+      "ACCOUNT": {
+        "READ": "ALL"
+      },
+      "USER": {
+        "READ": "ALL"
+      },
+      "DEVICE_LOCATION": {
+        "READ": "ALL"
+      },
+      "TASK": {
+        "READ": "ALL"
+      },
+      "TIME_PUNCH": {
+        "READ": "ALL"
+      },
+      "FILE": {
+        "READ": "ALL"
+      },
+      "EQUIPMENT": {
+        "READ": "ALL"
+      },
+      "BUILDING": {
+        "READ": "ALL"
+      },
+      "MATERIAL": {
+        "READ": "ALL"
+      }
+    }
+  },
+  {
+    "uuid": "5eed0000-0000-4000-8000-001500000006",
+    "modifiedAt": "2026-12-18T09:00:00Z",
+    "name": "Developer",
+    "description": "Edits configurations and translations, opens the Design screen and reads the registry. No business data.",
+    "permissions": {
+      "CONFIG": {
+        "READ": "ALL",
+        "EDIT": "ALL"
+      },
+      "DESIGN": {
+        "USE": "ALL"
+      },
+      "REGISTRY": {
+        "READ": "ALL"
+      },
+      "TRANSLATION": {
+        "READ": "ALL",
+        "EDIT": "ALL"
+      }
+    }
+  }
+]

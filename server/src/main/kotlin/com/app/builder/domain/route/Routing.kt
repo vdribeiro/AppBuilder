@@ -32,6 +32,7 @@ import com.app.builder.domain.route.provider.pushRoutes
 import com.app.builder.domain.route.provider.pushSocketRoutes
 import com.app.builder.domain.route.provider.registeredCodeRoutes
 import com.app.builder.domain.route.provider.registryRoutes
+import com.app.builder.domain.route.provider.roleRoutes
 import com.app.builder.domain.route.provider.taskRoutes
 import com.app.builder.domain.route.provider.timePunchRoutes
 import com.app.builder.domain.route.provider.translationRoutes
@@ -132,6 +133,12 @@ fun Application.installRouting(dependency: Dependency) {
                 registryUseCases = useCases.registryUseCases,
                 notificationsUseCases = useCases.notificationsUseCases
             )
+            roleRoutes(
+                permissionService = permissionService,
+                roleUseCases = useCases.roleUseCases,
+                registryUseCases = useCases.registryUseCases,
+                notificationsUseCases = useCases.notificationsUseCases
+            )
         }
         flag(enabled = { it.deviceLocations }) {
             deviceLocationRoutes(
@@ -192,6 +199,8 @@ fun Application.installRouting(dependency: Dependency) {
             buildingEquipmentRoutes(
                 permissionService = permissionService,
                 buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                buildingUseCases = useCases.buildingUseCases,
+                equipmentUseCases = useCases.equipmentUseCases,
                 registryUseCases = useCases.registryUseCases,
                 notificationsUseCases = useCases.notificationsUseCases
             )
@@ -208,6 +217,7 @@ fun Application.installRouting(dependency: Dependency) {
             buildingMaterialRoutes(
                 permissionService = permissionService,
                 buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                buildingUseCases = useCases.buildingUseCases,
                 registryUseCases = useCases.registryUseCases,
                 notificationsUseCases = useCases.notificationsUseCases
             )
@@ -216,6 +226,7 @@ fun Application.installRouting(dependency: Dependency) {
             buildingUserRoutes(
                 permissionService = permissionService,
                 buildingUserUseCases = useCases.buildingUserUseCases,
+                buildingUseCases = useCases.buildingUseCases,
                 registryUseCases = useCases.registryUseCases,
                 notificationsUseCases = useCases.notificationsUseCases
             )
@@ -224,6 +235,7 @@ fun Application.installRouting(dependency: Dependency) {
             equipmentUserRoutes(
                 permissionService = permissionService,
                 equipmentUserUseCases = useCases.equipmentUserUseCases,
+                equipmentUseCases = useCases.equipmentUseCases,
                 registryUseCases = useCases.registryUseCases,
                 notificationsUseCases = useCases.notificationsUseCases
             )

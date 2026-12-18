@@ -4,7 +4,8 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.notification.NotificationPreference
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.usecase.Outcome
 
@@ -27,7 +28,9 @@ interface NotificationsUseCases {
     fun observeSavedNotifications(): Flow<PushPayload>
 
     /**
-     * Persists a notification to the database about an entity for each user with an active account with at least permission [Permission.READ] on [entityType], or its [ownerUuid].
+     * Persists a notification to the database about an entity, one for each user with an active account that can read the [entityType].
+     * These are the [ownerUuid] of the entity and the accounts granted [PermissionAction.READ] on the type in [PermissionScope.ALL]. When the entity has no [ownerUuid], the accounts granted it in [PermissionScope.MINE] are included too.
+     * For an entity type that has no read action, [PermissionAction.USE] is checked in its place. A notification about an [EntityType.ROLE] goes to every account.
      * The notification is never shown to the [author]. Otherwise, for an entity with an owner it is shown only to the [ownerUuid], and for an entity without one to every user,
      * as long as the user's [NotificationPreference] of [entityType] shows it. It is silent for every other user.
      * The notifications of the [author]'s user carry the [Author.deviceUuid].

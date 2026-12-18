@@ -76,11 +76,11 @@ suspend fun <T: SyncedTable> T.upsertStamped(
 }.insertedCount > 0
 
 /**
- * Stamps `receivedAt` of the rows that are not deleted and meet a condition with the current time, which delivers them again to the clients syncing by it. Must run inside a transaction.
+ * Sets `receivedAt` to the current time on the rows that are not deleted and meet a condition. The clients receive those rows again on their next delta sync. Must run inside a transaction.
  *
  * @receiver The table to update.
  * @param where The condition the rows must meet.
- * @return The number of stamped rows.
+ * @return The number of rows updated.
  */
 suspend fun <T: SyncedTable> T.restamp(where: T.() -> Op<Boolean>): Int = update(where = { deletedAt.isNull() and where() }) {
     it[receivedAt] = now()

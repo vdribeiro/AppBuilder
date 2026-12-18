@@ -33,9 +33,10 @@ import com.app.builder.data.signal.InstanceSignal
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.notification.notificationShownByDefault
-import com.app.builder.domain.permission.Permission
-import com.app.builder.domain.permission.PermissionType
-import com.app.builder.domain.permission.grants
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.Permissions
+import com.app.builder.domain.permission.scope
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.toEnumOrNull
@@ -82,7 +83,18 @@ class NotificationsGateway(
                 .filter {
                     when {
                         it[UserAccountTable.deletedAt] != null -> entityType == EntityType.ACCOUNT && it[UserAccountTable.userUuid] == ownerUuid
-                        else -> it[UserAccountTable.userUuid] == ownerUuid || decode<Map<PermissionType, Permission>>(value = it[UserAccountTable.permissions])?.grants(permissionType = entityType.permissionType, permission = Permission.READ) == true
+                        it[UserAccountTable.userUuid] == ownerUuid -> true
+                        entityType == EntityType.ROLE -> true
+                        else -> {
+                            val permissions = decode<Permissions>(value = it[UserAccountTable.permissions])
+                            val scope = permissions?.scope(permissionType = entityType.permissionType, action = PermissionAction.READ)
+                                ?: permissions?.scope(permissionType = entityType.permissionType, action = PermissionAction.USE)
+                            when (scope) {
+                                PermissionScope.ALL -> true
+                                PermissionScope.MINE -> ownerUuid == null
+                                null -> false
+                            }
+                        }
                     }
                 }
                 .map { it[UserAccountTable.userUuid] }
