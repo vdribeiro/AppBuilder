@@ -129,7 +129,7 @@ class NfcScreenTest: TestCase() {
         val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, single = true) }
         val equipmentPickerStore = store { equipmentLinkPickerStore(equipmentUseCases = useCases.equipmentUseCases, single = true) }
         val materialPickerStore = store { materialLinkPickerStore(materialUseCases = useCases.materialUseCases, single = true) }
-        val taskPickerStore = store { taskLinkPickerStore(taskUseCases = useCases.taskUseCases, single = true) }
+        val taskPickerStore = store { taskLinkPickerStore(taskUseCases = useCases.taskUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases, single = true) }
         val timePunchPickerStore = store {
             timePunchLinkPickerStore(
                 timePunchUseCases = useCases.timePunchUseCases,

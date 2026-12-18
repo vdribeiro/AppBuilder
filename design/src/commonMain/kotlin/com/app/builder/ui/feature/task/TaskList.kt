@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.app.builder.core.security.uuid
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.task.Task.Property
 import com.app.builder.ui.Preview
@@ -72,7 +73,9 @@ fun TaskList(
                 headline = task.title.takeIf { Property.TITLE in visibleProperties },
                 supporting = task.description.takeIf { Property.DESCRIPTION in visibleProperties },
                 metadata = listOf(
+                    item.userName?.takeIf { Property.USER_NAME in visibleProperties },
                     uuid.takeIf { Property.UUID in visibleProperties },
+                    task.userUuid.takeIf { Property.USER_UUID in visibleProperties }?.toString(),
                     task.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     task.deletedAt?.takeIf { Property.DELETED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 ),
@@ -87,14 +90,14 @@ fun TaskList(
 @PreviewLightDark
 @Composable
 private fun TaskListPreview() = Preview {
-    val selected = Task(title = "More things", description = "Shiny", state = Task.State.COMPLETE)
+    val selected = Task(userUuid = uuid(), title = "More things", description = "Shiny", state = Task.State.COMPLETE)
     TaskList(
         items = persistentListOf(
-            TaskItem(task = Task(title = "Things")),
-            TaskItem(task = selected),
-            TaskItem(task = Task(title = "Gone", deletedAt = Instant.parse(input = "2026-11-09T10:00:00Z")))
+            TaskItem(task = Task(userUuid = uuid(), title = "Things")),
+            TaskItem(task = selected, userName = "Vitor Ribeiro"),
+            TaskItem(task = Task(userUuid = uuid(), title = "Gone", deletedAt = Instant.parse(input = "2026-11-09T10:00:00Z")))
         ),
-        visibleProperties = persistentSetOf(Property.TITLE, Property.DESCRIPTION, Property.STATE),
+        visibleProperties = persistentSetOf(Property.TITLE, Property.DESCRIPTION, Property.STATE, Property.USER_NAME),
         selectedUuid = selected.uuid.toString()
     )
 }
@@ -102,11 +105,11 @@ private fun TaskListPreview() = Preview {
 @PreviewLightDark
 @Composable
 private fun TaskListPickerPreview() = Preview {
-    val checked = Task(title = "Inspect the boiler")
+    val checked = Task(userUuid = uuid(), title = "Inspect the boiler")
     TaskList(
         items = persistentListOf(
             TaskItem(task = checked),
-            TaskItem(task = Task(title = "Replace the filter"))
+            TaskItem(task = Task(userUuid = uuid(), title = "Replace the filter"))
         ),
         visibleProperties = persistentSetOf(Property.TITLE),
         checkedUuids = persistentSetOf(checked.uuid)

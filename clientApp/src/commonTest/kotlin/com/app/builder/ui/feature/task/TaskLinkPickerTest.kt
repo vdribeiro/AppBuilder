@@ -30,7 +30,7 @@ class TaskLinkPickerTest: TestCase() {
         val deleted = FakeData.task.copy(uuid = uuid(), title = "Pump gone", deletedAt = now())
         listOf(FakeData.task, other, deleted).forEach { useCases.taskUseCases.upsertTask(task = it) }
         AppFile.taskPreferences.save { taskFilterDefaults.copy(search = "pump", showDeleted = true) }
-        val store = store { taskLinkPickerStore(taskUseCases = useCases.taskUseCases) }
+        val store = store { taskLinkPickerStore(taskUseCases = useCases.taskUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases) }
 
         val state = store.stateFlow.first { it.candidates.size == 2 && it.filters.search == "pump" }
         assertEquals(expected = listOf(element = other), actual = state.items.map { it.task })
@@ -38,6 +38,6 @@ class TaskLinkPickerTest: TestCase() {
 
         store.send(action = LinkPickerAction.Open(picked = setOf(other.uuid)))
         assertEquals(expected = setOf(element = other.uuid), actual = store.state.picked)
-        assertEquals(expected = listOf(element = other), actual = store.state.pickedCandidates)
+        assertEquals(expected = listOf(element = other), actual = store.state.pickedCandidates.map { it.task })
     }
 }

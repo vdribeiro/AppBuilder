@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.app.builder.core.security.uuid
 import com.app.builder.domain.task.Task
 import com.app.builder.ui.Preview
 import com.app.builder.ui.feature.task.TaskCard
@@ -40,14 +41,14 @@ fun TaskShowcase() {
     }
 }
 
-/** Four sample tasks: one to do, one complete, one to do with a description and one deleted. */
+/** Four sample tasks: one to do, one complete, one to do whose user is unknown and one deleted. */
 @Composable
 private fun rememberTaskItems(): ImmutableList<TaskItem> = remember {
     persistentListOf(
-        TaskItem(task = Task(modifiedAt = Instant.parse(input = "2026-11-09T10:00:00Z"), title = "Inspect the boiler", description = "Basement, room 2")),
-        TaskItem(task = Task(modifiedAt = Instant.parse(input = "2026-11-10T14:30:00Z"), title = "Replace the filter", description = "Air handling unit", state = Task.State.COMPLETE)),
-        TaskItem(task = Task(modifiedAt = Instant.parse(input = "2026-11-11T08:15:00Z"), title = "Paint the hallway", description = "Second floor")),
-        TaskItem(task = Task(modifiedAt = Instant.parse(input = "2026-11-12T09:00:00Z"), deletedAt = Instant.parse(input = "2026-11-12T09:00:00Z"), title = "Order cement", description = "Cancelled")),
+        TaskItem(task = Task(userUuid = uuid(), modifiedAt = Instant.parse(input = "2026-11-09T10:00:00Z"), title = "Inspect the boiler", description = "Basement, room 2"), userName = "Vitor Ribeiro"),
+        TaskItem(task = Task(userUuid = uuid(), modifiedAt = Instant.parse(input = "2026-11-10T14:30:00Z"), title = "Replace the filter", description = "Air handling unit", state = Task.State.COMPLETE), userName = "Jane Doe"),
+        TaskItem(task = Task(userUuid = uuid(), modifiedAt = Instant.parse(input = "2026-11-11T08:15:00Z"), title = "Paint the hallway", description = "Second floor")),
+        TaskItem(task = Task(userUuid = uuid(), modifiedAt = Instant.parse(input = "2026-11-12T09:00:00Z"), deletedAt = Instant.parse(input = "2026-11-12T09:00:00Z"), title = "Order cement", description = "Cancelled")),
     )
 }
 
@@ -84,7 +85,7 @@ private fun TaskPickerListPreview() {
 @Composable
 private fun TaskCardPreview() {
     val item = remember {
-        TaskItem(task = Task(modifiedAt = Instant.parse(input = "2026-11-09T10:00:00Z"), title = "Inspect the boiler", description = "Basement, room 2"))
+        TaskItem(task = Task(userUuid = uuid(), modifiedAt = Instant.parse(input = "2026-11-09T10:00:00Z"), title = "Inspect the boiler", description = "Basement, room 2"), userName = "Vitor Ribeiro")
     }
     val states = remember { Task.State.entries.toImmutableList() }
     TaskCard(
@@ -94,11 +95,11 @@ private fun TaskCardPreview() {
     )
 }
 
-/** The task card in edit mode, with typed text and the chosen state changing the shown task. */
+/** The task card in edit mode, with typed text, the chosen state and the user chip changing the shown task. */
 @Composable
 private fun TaskEditableCardPreview() {
     var item by remember {
-        mutableStateOf(value = TaskItem(task = Task(modifiedAt = Instant.parse(input = "2026-11-09T10:00:00Z"), title = "Replace the filter", description = "Air handling unit", state = Task.State.COMPLETE)))
+        mutableStateOf(value = TaskItem(task = Task(userUuid = uuid(), modifiedAt = Instant.parse(input = "2026-11-09T10:00:00Z"), title = "Replace the filter", description = "Air handling unit", state = Task.State.COMPLETE)))
     }
     val states = remember { Task.State.entries.toImmutableList() }
     TaskCard(
@@ -107,6 +108,7 @@ private fun TaskEditableCardPreview() {
         states = states,
         onTitleChange = { item = item.copy(task = item.task.copy(title = it)) },
         onDescriptionChange = { item = item.copy(task = item.task.copy(description = it)) },
+        onUserClick = { item = item.copy(userName = if (item.userName == "Vitor Ribeiro") null else "Vitor Ribeiro") },
         onStateChange = { item = item.copy(task = item.task.copy(state = it)) }
     )
 }

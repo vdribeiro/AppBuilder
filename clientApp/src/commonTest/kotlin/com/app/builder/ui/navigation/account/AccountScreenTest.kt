@@ -198,19 +198,20 @@ class AccountScreenTest: TestCase() {
     /** Verifies that toggling a permission of an account with a role shows the custom role, or the other role that holds the resulting permissions. */
     @Test
     fun togglePermissionLeavesTheRole() = runUITest {
-        val taskReader = Role(name = "Task reader", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly))
-        val [store, _] = editAccountWithRoles(manager, taskReader)
-        store.send(action = AccountScreenAction.SelectRole(roleUuid = manager.uuid.toString()))
-        waitUntil { store.state.role == manager }
+        val materialReader = Role(name = "Material reader", permissions = mapOf(PermissionType.MATERIAL to PermissionType.MATERIAL.readOnly))
+        val materialManager = Role(name = "Material manager", permissions = mapOf(PermissionType.MATERIAL to PermissionType.MATERIAL.full))
+        val [store, _] = editAccountWithRoles(materialManager, materialReader)
+        store.send(action = AccountScreenAction.SelectRole(roleUuid = materialManager.uuid.toString()))
+        waitUntil { store.state.role == materialManager }
 
-        onNodeWithTag(testTag = "TASK_DELETE_all").performScrollTo().performClick()
-        waitUntil { store.state.item?.account?.permissions == mapOf(PermissionType.TASK to PermissionType.TASK.full - PermissionAction.DELETE) }
+        onNodeWithTag(testTag = "MATERIAL_DELETE_all").performScrollTo().performClick()
+        waitUntil { store.state.item?.account?.permissions == mapOf(PermissionType.MATERIAL to PermissionType.MATERIAL.full - PermissionAction.DELETE) }
         assertNull(actual = store.state.role)
         onNodeWithTag(testTag = "role_dropdown").performScrollTo().assertTextEquals("role_custom")
 
-        store.send(action = AccountScreenAction.TogglePermission(permission = permissionItem(permissionType = PermissionType.TASK, actions = PermissionType.TASK.readOnly)))
-        waitUntil { store.state.role == taskReader }
-        onNodeWithTag(testTag = "role_dropdown").performScrollTo().assertTextEquals("Task reader")
+        store.send(action = AccountScreenAction.TogglePermission(permission = permissionItem(permissionType = PermissionType.MATERIAL, actions = PermissionType.MATERIAL.readOnly)))
+        waitUntil { store.state.role == materialReader }
+        onNodeWithTag(testTag = "role_dropdown").performScrollTo().assertTextEquals("Material reader")
     }
 
     /** Verifies that among several roles holding the account's permissions the one selected last is shown, and the first by name before any is selected. */
@@ -410,9 +411,9 @@ class AccountScreenTest: TestCase() {
         onNodeWithText(text = "account_username").assertIsDisplayed()
         onNode(matcher = SemanticsMatcher.keyIsDefined(key = SemanticsProperties.EditableText) and hasText(text = FakeData.account.username)).assertDoesNotExist()
         onNodeWithText(text = "account_password").assertDoesNotExist()
-        onNodeWithTag(testTag = "TASK_READ_all").assertIsOn().assertIsNotEnabled()
-        onNodeWithTag(testTag = "TASK_EDIT_all").assertIsOff()
-        onNodeWithTag(testTag = "TASK_READ_mine").assertDoesNotExist()
+        onNodeWithTag(testTag = "MATERIAL_READ_all").assertIsOn().assertIsNotEnabled()
+        onNodeWithTag(testTag = "MATERIAL_EDIT_all").assertIsOff()
+        onNodeWithTag(testTag = "MATERIAL_READ_mine").assertDoesNotExist()
         onNodeWithTag(testTag = "BUILDING_READ_mine").assertIsOn().assertIsNotEnabled()
         onNodeWithTag(testTag = "BUILDING_EDIT_mine").assertIsOff()
         onNodeWithTag(testTag = "action_edit").assertIsDisplayed()

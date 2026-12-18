@@ -27,6 +27,9 @@ import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.task.Task
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -34,6 +37,7 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.account.SessionStore
+import com.app.builder.ui.feature.user.userLinkPickerStore
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 
@@ -45,17 +49,18 @@ class TaskDetailScreenTest: TestCase() {
     }
 
     /**
-     * Stores [FakeData.task] as the admin, then logs in with [credentials].
+     * Stores [task] as the admin, then logs in with [credentials].
      *
      * @param credentials The credentials to log in with once the task is stored.
+     * @param task The task to store.
      * @return The admin's [UseCases].
      */
-    private suspend fun storedTaskUseCases(credentials: UserCredentials = FakeData.adminCredentials): UseCases {
+    private suspend fun storedTaskUseCases(credentials: UserCredentials = FakeData.adminCredentials, task: Task = FakeData.task): UseCases {
         val useCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases
         useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
-        useCases.taskUseCases.upsertTask(task = FakeData.task)
+        useCases.taskUseCases.upsertTask(task = task)
         if (credentials != FakeData.adminCredentials) useCases.authenticationUseCases.login(credentials = credentials)
         return useCases
     }
@@ -69,14 +74,17 @@ class TaskDetailScreenTest: TestCase() {
      * @return The [TaskDetailScreenStore] and the [SessionStore] rendered.
      */
     private fun ComposeUiTest.setTaskDetailScreen(useCases: UseCases, taskUuid: Uuid = FakeData.task.uuid, new: Boolean = false): Pair<TaskDetailScreenStore, SessionStore> {
-        val store = store { TaskDetailScreenStore(state = TaskDetailScreenState(), router = router, taskUseCases = useCases.taskUseCases, taskUuid = taskUuid.toString(), new = new) }
+        val store = store { TaskDetailScreenStore(state = TaskDetailScreenState(), router = router, taskUseCases = useCases.taskUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases, taskUuid = taskUuid.toString(), new = new) }
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
 
         setUI {
             TaskDetailScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore,
+                userFiltersStore = filtersStore,
+                userPickerStore = userPickerStore,
                 store = store,
             )
         }
@@ -89,14 +97,17 @@ class TaskDetailScreenTest: TestCase() {
     fun taskDetailScreen() = runUITest {
         val useCases = storedTaskUseCases()
 
-        val store = store { TaskDetailScreenStore(state = TaskDetailScreenState(), router = router, taskUseCases = useCases.taskUseCases, taskUuid = FakeData.task.uuid.toString()) }
+        val store = store { TaskDetailScreenStore(state = TaskDetailScreenState(), router = router, taskUseCases = useCases.taskUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases, taskUuid = FakeData.task.uuid.toString()) }
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
 
         setUI {
             TaskDetailScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore,
+                userFiltersStore = filtersStore,
+                userPickerStore = userPickerStore,
                 store = store,
             )
         }
@@ -376,5 +387,90 @@ class TaskDetailScreenTest: TestCase() {
         onNodeWithText(text = FakeData.task.uuid.toString()).assertExists()
         onNodeWithTag(testTag = "section_metadata_header").performScrollTo().performClick()
         onNodeWithText(text = FakeData.task.uuid.toString()).assertDoesNotExist()
+    }
+
+    /**
+     * Makes [FakeData.credentials] log in to an account granted [actions] on its own tasks alone.
+     *
+     * @param actions The task actions granted on the tasks assigned to the user.
+     */
+    private fun grantOwnTasks(vararg actions: PermissionAction) {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to actions.associateWith { PermissionScope.MINE }))
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
+    }
+
+    /** Verifies that a user that reads and edits only its own tasks edits a task assigned to it, without the delete button and without the chip that changes its user. */
+    @Test
+    fun ownTaskIsEditable() = runUITest {
+        grantOwnTasks(PermissionAction.READ, PermissionAction.EDIT)
+        val useCases = storedTaskUseCases(credentials = FakeData.credentials, task = FakeData.task.copy(userUuid = FakeData.user.uuid))
+        val [store, sessionStore] = setTaskDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.item?.userName == FakeData.user.name && sessionStore.state.user?.name == FakeData.user.name }
+        onNodeWithTag(testTag = "task_user_name").assertExists()
+        onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_edit").assertIsDisplayed().performClick()
+
+        waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "action_save").assertIsDisplayed()
+        onNodeWithTag(testTag = "task_user_pick").assertDoesNotExist()
+        onNodeWithTag(testTag = "task_user_name").assertExists()
+    }
+
+    /** Verifies that a user that only reads tasks views a task assigned to another user read only. */
+    @Test
+    fun taskOfAnotherUserIsReadOnly() = runUITest {
+        val useCases = storedTaskUseCases(credentials = FakeData.credentials, task = FakeData.task.copy(userUuid = FakeData.adminUser.uuid))
+        val [store, sessionStore] = setTaskDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.item != null && sessionStore.state.user?.name == FakeData.user.name }
+        onNodeWithTag(testTag = "action_edit").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_delete").assertDoesNotExist()
+    }
+
+    /** Verifies that a user that edits the tasks of every user gets the chip that changes the user while editing, and that changing the user names it and saves it. */
+    @Test
+    fun editTaskUser() = runUITest {
+        val useCases = storedTaskUseCases()
+        val [store, sessionStore] = setTaskDetailScreen(useCases = useCases)
+
+        waitUntil { store.state.item != null && sessionStore.state.user != null }
+        onNodeWithTag(testTag = "task_user_pick").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_edit").performClick()
+
+        waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "task_user_pick").performScrollTo().assertIsDisplayed()
+
+        store.send(action = TaskDetailScreenAction.ChangeUser(userUuid = FakeData.adminUser.uuid))
+        waitUntil { store.state.item?.userName == FakeData.adminUser.name }
+        assertEquals(expected = FakeData.adminUser.uuid, actual = store.state.item?.task?.userUuid)
+
+        onNodeWithTag(testTag = "action_save").performClick()
+        val saved = useCases.taskUseCases.observeTask(uuid = FakeData.task.uuid).first { it?.userUuid == FakeData.adminUser.uuid }
+        assertEquals(expected = FakeData.adminUser.uuid, actual = saved?.userUuid)
+    }
+
+    /** Verifies that a new task starts assigned to the current user, with the chip that changes its user when it creates the tasks of every user. */
+    @Test
+    fun newTaskIsAssignedToTheCurrentUser() = runUITest {
+        val useCases = storedTaskUseCases()
+        val [store, _] = setTaskDetailScreen(useCases = useCases, taskUuid = uuid(), new = true)
+
+        waitUntil { store.state.item != null && store.state.userPickable }
+        assertEquals(expected = FakeData.adminUser.uuid, actual = store.state.item?.task?.userUuid)
+        onNodeWithTag(testTag = "task_user_pick").performScrollTo().assertIsDisplayed()
+    }
+
+    /** Verifies that a new task of a user that creates only its own tasks has no chip that changes its user. */
+    @Test
+    fun newOwnTaskKeepsTheCurrentUser() = runUITest {
+        grantOwnTasks(PermissionAction.READ, PermissionAction.CREATE)
+        val useCases = storedTaskUseCases(credentials = FakeData.credentials)
+        val [store, _] = setTaskDetailScreen(useCases = useCases, taskUuid = uuid(), new = true)
+
+        waitUntil { store.state.item != null }
+        assertEquals(expected = FakeData.user.uuid, actual = store.state.item?.task?.userUuid)
+        assertFalse(actual = store.state.userPickable)
+        onNodeWithTag(testTag = "task_user_pick").assertDoesNotExist()
     }
 }

@@ -12,6 +12,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
@@ -25,6 +26,8 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.toJobSchema
@@ -188,6 +191,18 @@ class TaskRepositoryTest: TestCase() {
     /** An account without any permission, so every task operation is refused. */
     private val unauthorizedAccount: Account = FakeData.account.copy(permissions = emptyMap())
 
+    /** An account that reads, creates, edits and deletes only the tasks assigned to its user. */
+    private val ownAccount: Account = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to PermissionType.TASK.full.mapValues { PermissionScope.MINE }))
+
+    /** A task assigned to the user of [ownAccount]. */
+    private val ownTask = FakeData.task.copy(uuid = uuid(), title = "Own", userUuid = ownAccount.userUuid)
+
+    /** A task assigned to a user that is neither the admin nor the user of [ownAccount]. */
+    private val strangerTask = FakeData.task.copy(uuid = uuid(), title = "Stranger", userUuid = uuid())
+
+    /** A task assigned to the admin user. */
+    private val adminTask = FakeData.task.copy(uuid = uuid(), title = "Admin", userUuid = FakeData.adminUser.uuid)
+
     /**
      * Lists the jobs queued in the scheduler, in every state.
      *
@@ -231,6 +246,62 @@ class TaskRepositoryTest: TestCase() {
         val job = Job(userUuid = Uuid.NIL, entityUuid = FakeData.task.uuid, entityType = EntityType.TASK, type = Job.Type.GET)
         assertTrue(actual = taskRepository.executeSyncTasks(job = job) is JobResult.Error)
         assertTrue(actual = taskRepository.executeSyncTask(job = job) is JobResult.Error)
+    }
+
+    /** Verifies that a user that reads only its own tasks syncs with its own watermark and observes only the tasks assigned to it. */
+    @Test
+    fun ownScopeReadsOnlyAssignedTasks() = runUnitTest {
+        mockServer.tasks = listOf(strangerTask, ownTask, adminTask)
+        val userDependency = dependency.get().getUserDependency(account = ownAccount)
+        val taskUseCases = userDependency.useCases.taskUseCases
+        val taskRepository = userDependency.repositories.taskRepository
+
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)
+        assertTrue(actual = taskRepository.executeSyncTasks(job = job) is JobResult.Success)
+        assertNotNull(actual = AppFile.sync.watermark(key = SyncFile.Key.OWN_TASKS_LAST_SYNC_UTC, userUuid = ownAccount.userUuid))
+        assertNull(actual = AppFile.sync.watermark(key = SyncFile.Key.TASKS_LAST_SYNC_UTC))
+
+        assertEquals(expected = listOf(element = ownTask), actual = taskUseCases.observeTasks().firstOrNull().orEmpty())
+        assertEquals(expected = ownTask, actual = taskUseCases.observeTask(uuid = ownTask.uuid).firstOrNull())
+        assertNull(actual = taskUseCases.observeTask(uuid = adminTask.uuid).firstOrNull())
+        assertNull(actual = taskUseCases.observeTask(uuid = strangerTask.uuid).firstOrNull())
+    }
+
+    /** Verifies that a user that reads only its own tasks queues a get job for the task list and for a single task. */
+    @Test
+    fun ownScopeQueuesGetJobs() = runUnitTest {
+        val taskRepository = dependency.get()
+            .getUserDependency(account = ownAccount)
+            .repositories
+            .taskRepository
+
+        taskRepository.syncTasks()
+        taskRepository.syncTask(uuid = ownTask.uuid)
+
+        val jobs = queuedJobs().filter { it.entityType == EntityType.TASK && it.type == Job.Type.GET }
+        assertEquals(expected = setOf(null, ownTask.uuid), actual = jobs.map { it.entityUuid }.toSet())
+    }
+
+    /** Verifies that a full sync of the own tasks, run after an expired watermark, deletes the own tasks it didn't receive and keeps the tasks of other users. */
+    @Test
+    fun executeSyncOwnTasksWithExpiredWatermarkKeepsOtherUsers() = runUnitTest {
+        mockServer.tasks = listOf(ownTask)
+        val taskRepository = dependency.get()
+            .getUserDependency(account = ownAccount)
+            .repositories
+            .taskRepository
+        val taskDao = dependency.get().database.taskQueries
+        val ownRemoved = ownTask.copy(uuid = uuid())
+        listOf(ownRemoved, adminTask, strangerTask).forEach { taskDao.upsertTask(Task = it.toTaskSchema()) }
+        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
+        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.OWN_TASKS_LAST_SYNC_UTC, userUuid = ownAccount.userUuid) to expired) }
+
+        assertTrue(actual = taskRepository.executeSyncTasks(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)) is JobResult.Success)
+
+        assertNull(actual = taskDao.getTask(taskUuid = ownRemoved.uuid).awaitAsOneOrNull())
+        assertNotNull(actual = taskDao.getTask(taskUuid = ownTask.uuid).awaitAsOneOrNull())
+        assertNotNull(actual = taskDao.getTask(taskUuid = adminTask.uuid).awaitAsOneOrNull())
+        assertNotNull(actual = taskDao.getTask(taskUuid = strangerTask.uuid).awaitAsOneOrNull())
     }
 
     /** Verifies that a tasks sync keeps a local task that is newer than the remote one, and replaces one that is older. */

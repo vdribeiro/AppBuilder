@@ -9,12 +9,12 @@ import com.app.builder.test.TestCase
 
 class MappersTest: TestCase() {
 
-    /** Verifies that a task survives a round trip through its database schema, deletion timestamp and state included. */
+    /** Verifies that a task survives a round trip through its database schema, deletion timestamp, state and user included. */
     @Test
     fun taskRoundTrip() = runUnitTest {
         assertEquals(expected = FakeData.task, actual = FakeData.task.toTaskSchema().toTask())
 
-        val deleted = FakeData.task.copy(deletedAt = now(), state = Task.State.entries.last())
+        val deleted = FakeData.task.copy(deletedAt = now(), state = Task.State.entries.last(), userUuid = FakeData.user.uuid)
         assertEquals(expected = deleted, actual = deleted.toTaskSchema().toTask())
     }
 }

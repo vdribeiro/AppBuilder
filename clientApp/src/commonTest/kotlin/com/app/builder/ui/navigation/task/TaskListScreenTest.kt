@@ -17,6 +17,9 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.task.Task
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -61,7 +64,7 @@ class TaskListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
+        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         setUI {
             TaskListScreen(
@@ -119,7 +122,7 @@ class TaskListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
+        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         setUI {
             TaskListScreen(
@@ -176,7 +179,7 @@ class TaskListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
+        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         setUI {
             TaskListScreen(
@@ -192,5 +195,33 @@ class TaskListScreenTest: TestCase() {
         val screen = assertIs<Screen.TaskDetail>(value = router.backStack.single())
         assertTrue(actual = screen.new)
         assertTrue(actual = authenticatedUseCases.taskUseCases.observeTasks().first().isEmpty())
+    }
+
+    /** Verifies that a user that creates only its own tasks gets the add action. */
+    @Test
+    fun addOwnTask() = runUITest {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.TASK to mapOf(PermissionAction.READ to PermissionScope.MINE, PermissionAction.CREATE to PermissionScope.MINE)))
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = account)
+            .useCases
+        authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.credentials)
+
+        val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val filtersStore = store { FiltersStore(state = FiltersState()) }
+        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+
+        setUI {
+            TaskListScreen(
+                sessionStore = sessionStore,
+                filtersStore = filtersStore,
+                store = taskListScreenStore
+            )
+        }
+
+        waitUntil { sessionStore.state.user != null }
+        onNodeWithTag(testTag = "action_add").assertIsDisplayed().performClick()
+        waitUntil { router.backStack.isNotEmpty() }
+        assertTrue(actual = assertIs<Screen.TaskDetail>(value = router.backStack.single()).new)
     }
 }

@@ -6,6 +6,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.task.Task
@@ -26,6 +27,7 @@ class TaskListScreenStoreTest: TestCase() {
     private val alpha = Task(
         modifiedAt = Instant.parse(input = "2020-01-01T00:00:00Z"),
         title = "Alpha",
+        userUuid = uuid(),
         description = "first",
     )
 
@@ -33,6 +35,7 @@ class TaskListScreenStoreTest: TestCase() {
     private val beta = Task(
         modifiedAt = Instant.parse(input = "2021-06-01T00:00:00Z"),
         title = "Beta",
+        userUuid = uuid(),
         description = "second",
     )
 
@@ -41,6 +44,7 @@ class TaskListScreenStoreTest: TestCase() {
         modifiedAt = Instant.parse(input = "2019-01-01T00:00:00Z"),
         deletedAt = Instant.parse(input = "2021-01-01T00:00:00Z"),
         title = "Gamma",
+        userUuid = uuid(),
         description = "third",
     )
 
@@ -64,8 +68,28 @@ class TaskListScreenStoreTest: TestCase() {
         authenticatedUseCases.taskUseCases.upsertTask(task = gamma)
         AppFile.taskPreferences.save { preferences }
 
-        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
+        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
         return store.stateFlow.first { it.tasks.size == count }
+    }
+
+    /** Verifies that each listed task carries the name of the user it is assigned to, or none when the user is unknown, and that the user name is searchable. */
+    @Test
+    fun listsTheNameOfTheUser() = runUnitTest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        val assigned = alpha.copy(userUuid = FakeData.adminUser.uuid)
+        authenticatedUseCases.taskUseCases.upsertTask(task = assigned)
+        authenticatedUseCases.taskUseCases.upsertTask(task = beta)
+        AppFile.taskPreferences.save { ActionBarFile.Data(sortProperty = Property.TITLE.name, sortAscending = true, searchableProperties = allProperties, visibleProperties = allProperties) }
+
+        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val listed = store.stateFlow.first { state -> state.tasks.size == 2 && state.tasks.any { it.userName != null } }.tasks
+        assertEquals(expected = listOf(TaskItem(task = assigned, userName = FakeData.adminUser.name), TaskItem(task = beta)), actual = listed)
+
+        AppFile.taskPreferences.save { ActionBarFile.Data(search = FakeData.adminUser.name, sortProperty = Property.TITLE.name, searchableProperties = listOf(Property.USER_NAME.name), visibleProperties = allProperties) }
+        assertEquals(expected = listOf(element = assigned), actual = store.stateFlow.first { it.tasks.size == 1 }.tasks.map { it.task })
     }
 
     /**
@@ -184,7 +208,7 @@ class TaskListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.TaskList)
         router.navigate(screen = Screen.TaskDetail(uuid = alpha.uuid.toString()))
 
-        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases) }
+        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
         val state = store.stateFlow.first { it.selectedTaskUuid != null }
 
         assertEquals(expected = alpha.uuid.toString(), actual = state.selectedTaskUuid)

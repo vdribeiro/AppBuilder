@@ -12,23 +12,31 @@ import com.app.builder.test.TestCase
 class TaskFiltersTest: TestCase() {
 
     /** A deleted task whose properties all differ from [second]. */
-    private val first = Task(
-        uuid = uuid(),
-        modifiedAt = Instant.parse(input = "2020-01-01T00:00:00Z"),
-        deletedAt = Instant.parse(input = "2020-01-02T00:00:00Z"),
-        title = "Alpha",
-        description = "First description",
-        state = Task.State.TODO,
+    private val first = TaskItem(
+        task = Task(
+            uuid = uuid(),
+            modifiedAt = Instant.parse(input = "2020-01-01T00:00:00Z"),
+            deletedAt = Instant.parse(input = "2020-01-02T00:00:00Z"),
+            title = "Alpha",
+            description = "First description",
+            state = Task.State.TODO,
+            userUuid = uuid(),
+        ),
+        userName = "Anna",
     )
 
     /** A deleted task whose properties all differ from [first]. */
-    private val second = Task(
-        uuid = uuid(),
-        modifiedAt = Instant.parse(input = "2021-01-01T00:00:00Z"),
-        deletedAt = Instant.parse(input = "2021-01-02T00:00:00Z"),
-        title = "Beta",
-        description = "Second description",
-        state = Task.State.COMPLETE,
+    private val second = TaskItem(
+        task = Task(
+            uuid = uuid(),
+            modifiedAt = Instant.parse(input = "2021-01-01T00:00:00Z"),
+            deletedAt = Instant.parse(input = "2021-01-02T00:00:00Z"),
+            title = "Beta",
+            description = "Second description",
+            state = Task.State.COMPLETE,
+            userUuid = uuid(),
+        ),
+        userName = "Bruno",
     )
 
     /** Verifies that sorting by each sortable property in descending order gives the reverse of sorting by it in ascending order. */
