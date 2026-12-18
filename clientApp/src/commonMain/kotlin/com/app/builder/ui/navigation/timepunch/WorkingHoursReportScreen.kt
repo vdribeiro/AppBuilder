@@ -80,6 +80,8 @@ fun WorkingHoursReportScreen(
             onMaxShiftHoursChange = { text ->
                 if (text.all { it.isDigit() } && (text.isEmpty() || text.toIntOrNull() != null)) store.send(action = WorkingHoursReportScreenAction.ChangeMaxShiftHours(hours = text.toIntOrNull()))
             },
+            onlyWarnings = state.onlyWarnings,
+            onOnlyWarningsChange = { store.send(action = WorkingHoursReportScreenAction.ChangeOnlyWarnings(onlyWarnings = it)) },
             total = state.total,
             shifts = state.shifts,
         )

@@ -35,6 +35,12 @@ sealed interface WorkingHoursReportScreenAction {
      * @param hours The new longest shift allowed, in hours, or `null` for no limit.
      */
     data class ChangeMaxShiftHours(val hours: Int?): WorkingHoursReportScreenAction
+    /**
+     * Changes whether only the shifts with warnings are shown.
+     *
+     * @param onlyWarnings Whether only the shifts with warnings are shown.
+     */
+    data class ChangeOnlyWarnings(val onlyWarnings: Boolean): WorkingHoursReportScreenAction
 }
 
 /**
@@ -45,8 +51,9 @@ sealed interface WorkingHoursReportScreenAction {
  * @property from Start of the range.
  * @property to End of the range.
  * @property maxShiftHours Longest shift allowed, in hours, or `null` for no limit. Defaults to [ClientConfigs.workingHoursMaxShiftHours].
+ * @property onlyWarnings Whether only the shifts with warnings are shown.
  * @property total Total time worked in the range, as shown.
- * @property shifts Shifts with time inside the range.
+ * @property shifts Shifts with time inside the range, or only the ones with a warning while [onlyWarnings].
  */
 data class WorkingHoursReportScreenState(
     val userUuid: Uuid? = null,
@@ -54,6 +61,7 @@ data class WorkingHoursReportScreenState(
     val from: Instant = now() - 7.days,
     val to: Instant = now(),
     val maxShiftHours: Int? = ClientConfigs.value.workingHoursMaxShiftHours,
+    val onlyWarnings: Boolean = false,
     val total: String = "",
     val shifts: ImmutableList<ShiftItem> = persistentListOf(),
 )

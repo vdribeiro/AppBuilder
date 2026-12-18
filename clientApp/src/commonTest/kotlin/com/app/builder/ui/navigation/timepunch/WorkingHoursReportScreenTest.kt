@@ -140,6 +140,27 @@ class WorkingHoursReportScreenTest: TestCase() {
         assertEquals(expected = listOf<Screen>(Screen.TimePunchList), actual = router.backStack.toList())
     }
 
+    /** Verifies that a shift tells the warning of the time punch that starts it, and that showing only the shifts with warnings hides the others and keeps the total. */
+    @Test
+    fun shiftsWithWarnings() = runUITest {
+        val useCases = storedTimePunchesUseCases()
+        useCases.timePunchUseCases.upsertTimePunch(timePunch = timePunches.first().copy(warning = TimePunch.Warning.LOCATION_UNKNOWN))
+        val [store, _] = setWorkingHoursReportScreen(useCases = useCases)
+
+        waitUntil { store.state.shifts.size == 2 && store.state.shifts.first().startWarning != null }
+        assertEquals(expected = listOf(TimePunch.Warning.LOCATION_UNKNOWN.translationKey, null), actual = store.state.shifts.map { it.startWarning })
+        assertEquals(expected = listOf(null, null), actual = store.state.shifts.map { it.endWarning })
+        onNodeWithTag(testTag = "working_hours_shift_warning_0", useUnmergedTree = true).assertExists()
+
+        onNodeWithTag(testTag = "working_hours_max_shift").performTextReplacement(text = "")
+        waitUntil { store.state.shifts.none { it.warning } }
+        store.send(action = WorkingHoursReportScreenAction.ChangeOnlyWarnings(onlyWarnings = true))
+        waitUntil { store.state.shifts.size == 1 }
+        assertEquals(expected = "8h 0m", actual = store.state.shifts.single().duration)
+        assertEquals(expected = "24h 30m", actual = store.state.total)
+        onNodeWithTag(testTag = "working_hours_only_warnings").assertExists()
+    }
+
     /** Verifies that the longest shift allowed changes the shifts with a warning, takes only whole hours, and gives no warning while empty. */
     @Test
     fun changeMaxShiftHours() = runUITest {

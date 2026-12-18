@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
+import com.app.builder.ui.component.field.BooleanField
 import com.app.builder.ui.component.field.DateTimeField
 import com.app.builder.ui.component.field.FieldValue
 import com.app.builder.ui.component.field.TextField
@@ -35,8 +36,8 @@ import com.app.builder.ui.getDateTime
 import com.app.builder.ui.getTranslation
 
 /**
- * The working hours report of a user: a card with the user, the range and the longest shift allowed, all of which can be changed, and the total time worked, followed by a row for each shift.
- * A shift row shows its start and end, its duration and the locations recorded at its start and end. A shift longer than the longest shift allowed, or with a time punch that has a warning, shows a warning.
+ * The working hours report of a user: a card with the user, the range, the longest shift allowed and whether only the shifts with warnings are shown, all of which can be changed, and the total time worked, followed by a row for each shift.
+ * A shift row shows its start and end, its duration and the locations recorded at its start and end. A shift longer than the longest shift allowed, or with a time punch that has a warning, shows a warning telling why.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param userName The name of the user the report is for.
@@ -47,6 +48,8 @@ import com.app.builder.ui.getTranslation
  * @param onToChange Callback for when the end of the range changes, with the new time as a UTC ISO-8601 string.
  * @param maxShiftHours The longest shift allowed, in hours, shown as given.
  * @param onMaxShiftHoursChange Callback for when the longest shift allowed changes.
+ * @param onlyWarnings Whether only the shifts with warnings are shown.
+ * @param onOnlyWarningsChange Callback for when showing only the shifts with warnings changes.
  * @param total The total time worked, shown as given.
  * @param shifts An [ImmutableList] of [ShiftItem]s.
  */
@@ -61,13 +64,14 @@ fun WorkingHoursReport(
     onToChange: (String) -> Unit = {},
     maxShiftHours: String = "",
     onMaxShiftHoursChange: (String) -> Unit = {},
+    onlyWarnings: Boolean = false,
+    onOnlyWarningsChange: (Boolean) -> Unit = {},
     total: String? = null,
     shifts: ImmutableList<ShiftItem> = persistentListOf(),
 ) {
     val typography = LocalTypography.current
     val inProgress = getTranslation(key = "report_working_hours_in_progress")
     val tooLong = getTranslation(key = "report_working_hours_too_long")
-    val punchWarning = getTranslation(key = "report_working_hours_tag_warning")
 
     LazyColumn(
         modifier = modifier
@@ -130,6 +134,13 @@ fun WorkingHoursReport(
                         onValueChange = onMaxShiftHoursChange,
                         keyboardType = KeyboardType.Number
                     )
+                    BooleanField(
+                        modifier = Modifier.testTag(tag = "working_hours_only_warnings"),
+                        label = "report_working_hours_only_warnings",
+                        checked = onlyWarnings,
+                        editing = true,
+                        onCheckedChange = onOnlyWarningsChange
+                    )
                     FieldValue(
                         modifier = Modifier.testTag(tag = "working_hours_total"),
                         label = "report_working_hours_total",
@@ -149,16 +160,21 @@ fun WorkingHoursReport(
             )
         }
         itemsIndexed(items = shifts, key = { _, item -> item.uuid }) { index, item ->
+            val warnings = listOfNotNull(
+                tooLong.takeIf { item.warning },
+                item.startWarning?.let { getTranslation(key = "report_working_hours_start_warning", args = arrayOf(getTranslation(key = it))) },
+                item.endWarning?.let { getTranslation(key = "report_working_hours_end_warning", args = arrayOf(getTranslation(key = it))) },
+            )
             EntityRow(
                 modifier = Modifier.testTag(tag = "working_hours_shift_$index"),
                 headline = "${getDateTime(utc = item.start)} → ${item.end?.let { getDateTime(utc = it) } ?: inProgress}",
                 supporting = listOfNotNull(item.duration, item.startLocation, item.endLocation).joinToString(separator = " · "),
-                metadata = listOf(tooLong.takeIf { item.warning }, punchWarning.takeIf { item.punchWarning }),
+                metadata = warnings,
                 leadingContent = {
-                    if (item.warning || item.punchWarning) Icon(
+                    if (warnings.isNotEmpty()) Icon(
                         modifier = Modifier.testTag(tag = "working_hours_shift_warning_$index"),
                         imageVector = Icons.Default.Warning,
-                        contentDescription = listOfNotNull(tooLong.takeIf { item.warning }, punchWarning.takeIf { item.punchWarning }).joinToString(separator = " · ")
+                        contentDescription = warnings.joinToString(separator = " · ")
                     )
                     else Icon(imageVector = Icons.Default.Schedule)
                 }
@@ -177,7 +193,8 @@ fun WorkingHoursReport(
  * @property startLocation The location recorded at the start of the shift, shown as given. Defaults to `null`.
  * @property endLocation The location recorded at the end of the shift, shown as given. Defaults to `null`.
  * @property warning Whether the shift is longer than the longest shift allowed.
- * @property punchWarning Whether a time punch of the shift has a warning.
+ * @property startWarning The translation key of the warning of the time punch that starts the shift, or `null` when it has none.
+ * @property endWarning The translation key of the warning of the time punch that ends the shift, or `null` when it has none.
  */
 @Stable
 data class ShiftItem(
@@ -188,8 +205,13 @@ data class ShiftItem(
     val startLocation: String? = null,
     val endLocation: String? = null,
     val warning: Boolean = false,
-    val punchWarning: Boolean = false,
-)
+    val startWarning: String? = null,
+    val endWarning: String? = null,
+) {
+    /** Whether the shift has a warning: it is longer than the longest shift allowed, or one of its time punches has a warning. */
+    val warned: Boolean
+        get() = warning || startWarning != null || endWarning != null
+}
 
 @PreviewLightDark
 @Composable
@@ -200,7 +222,11 @@ private fun WorkingHoursReportPreview() = Preview {
             "report_working_hours_from" to "From",
             "report_working_hours_to" to "To",
             "report_working_hours_max_shift" to "Longest shift (hours)",
+            "report_working_hours_only_warnings" to "Only shifts with warnings",
             "report_working_hours_total" to "Total",
+            "report_working_hours_start_warning" to "Start: %1\$s",
+            "report_working_hours_end_warning" to "End: %1\$s",
+            "time_punch_warning_out_of_place" to "NFC Tag read away from its place",
             "report_working_hours_too_long" to "Longer than the longest shift, a punch may be missing",
             "report_working_hours_in_progress" to "In progress",
         )
@@ -214,7 +240,7 @@ private fun WorkingHoursReportPreview() = Preview {
         shifts = persistentListOf(
             ShiftItem(uuid = "1", start = "2026-11-09T22:00:00Z", end = "2026-11-10T06:00:00Z", duration = "8h 0m", startLocation = "38.7223, -9.1393", endLocation = "38.7223, -9.1393"),
             ShiftItem(uuid = "2", start = "2026-11-10T22:00:00Z", end = "2026-11-11T14:30:00Z", duration = "16h 30m", warning = true),
-            ShiftItem(uuid = "3", start = "2026-11-15T22:00:00Z", duration = "2h 0m"),
+            ShiftItem(uuid = "3", start = "2026-11-15T22:00:00Z", duration = "2h 0m", startWarning = "time_punch_warning_out_of_place"),
         )
     )
 }

@@ -883,7 +883,9 @@
     "report_working_hours_picker_cancel": { "en": "Cancel", "pt": "Cancelar" },
     "report_working_hours_max_shift":     { "en": "Longest shift (hours)", "pt": "Turno mais longo (horas)" },
     "report_working_hours_total":         { "en": "Total", "pt": "Total" },
-    "report_working_hours_tag_warning":   { "en": "A time punch was made with an NFC Tag that failed its check", "pt": "Um registo de ponto foi feito com uma Tag NFC que falhou a verificação" },
+    "report_working_hours_only_warnings": { "en": "Only shifts with warnings", "pt": "Só turnos com avisos" },
+    "report_working_hours_start_warning": { "en": "Start: %1$s", "pt": "Início: %1$s" },
+    "report_working_hours_end_warning":   { "en": "End: %1$s", "pt": "Fim: %1$s" },
     "report_working_hours_too_long":      { "en": "Longer than the longest shift, a punch may be missing", "pt": "Mais longo do que o turno mais longo, pode faltar um registo de ponto" },
     "report_working_hours_in_progress":   { "en": "In progress", "pt": "Em curso" },
     "report_working_hours_empty":         { "en": "No shifts in this period", "pt": "Sem turnos neste período" }

@@ -52,6 +52,7 @@ class WorkingHoursReportScreenStore(
             is WorkingHoursReportScreenAction.ChangeFrom -> updateState { it.copy(from = action.from) }
             is WorkingHoursReportScreenAction.ChangeTo -> updateState { it.copy(to = action.to) }
             is WorkingHoursReportScreenAction.ChangeMaxShiftHours -> updateState { it.copy(maxShiftHours = action.hours) }
+            is WorkingHoursReportScreenAction.ChangeOnlyWarnings -> updateState { it.copy(onlyWarnings = action.onlyWarnings) }
         }
     }
 
@@ -62,12 +63,14 @@ class WorkingHoursReportScreenStore(
      * @property from Start of the range.
      * @property to End of the range.
      * @property maxShiftHours Longest shift allowed, in hours, or `null` for no limit.
+     * @property onlyWarnings Whether only the shifts with warnings are shown.
      */
     private data class Configuration(
         val userUuid: Uuid?,
         val from: Instant,
         val to: Instant,
         val maxShiftHours: Int?,
+        val onlyWarnings: Boolean,
     )
 
     /**
@@ -80,7 +83,7 @@ class WorkingHoursReportScreenStore(
 
         val currentUserFlow = authenticationUseCases.observeCurrentUser().toStateFlow(initialValue = null)
         val configurationFlow = stateFlow
-            .map { Configuration(userUuid = it.userUuid, from = it.from, to = it.to, maxShiftHours = it.maxShiftHours) }
+            .map { Configuration(userUuid = it.userUuid, from = it.from, to = it.to, maxShiftHours = it.maxShiftHours, onlyWarnings = it.onlyWarnings) }
             .distinctUntilChanged()
 
         combine(
@@ -107,7 +110,10 @@ class WorkingHoursReportScreenStore(
                 now = now()
             )
             val locations = deviceLocations.associateBy { it.uuid }
-            workingHours.total.toText() to workingHours.shifts.map { it.toShiftItem(locations = locations) }.toPersistentList()
+            workingHours.total.toText() to workingHours.shifts
+                .map { it.toShiftItem(locations = locations) }
+                .filter { !configuration.onlyWarnings || it.warned }
+                .toPersistentList()
         }
             .flowOn(context = Dispatcher.Default)
             .observe(id = "workingHours") { report ->
@@ -137,7 +143,8 @@ class WorkingHoursReportScreenStore(
         startLocation = start.deviceLocationUuid?.let { locations[it] }?.toText(),
         endLocation = end?.deviceLocationUuid?.let { locations[it] }?.toText(),
         warning = tooLong,
-        punchWarning = start.warning != null || end?.warning != null
+        startWarning = start.warning?.translationKey,
+        endWarning = end?.warning?.translationKey
     )
 
     /**

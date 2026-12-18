@@ -21,14 +21,14 @@ class AppTest: TestCase() {
         ClientFlags.set { it.copy(http = true) }
     }
 
-    /** Verifies that, before the application has initialized its dependencies, the app shows the splash screen's progress indicator. */
+    /** Verifies that, before the application has initialized its dependencies, the app shows the splash screen with nothing loaded. */
     @Test
     fun appShowsTheSplashScreenWhileLoading() = runUITest {
         setUI {
             App()
         }
 
-        onNode(matcher = hasProgressBarRangeInfo(rangeInfo = ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+        onNode(matcher = hasProgressBarRangeInfo(rangeInfo = ProgressBarRangeInfo(current = 0f, range = 0f..1f))).assertIsDisplayed()
         onNodeWithTag(testTag = "action_bar").assertDoesNotExist()
     }
 
@@ -44,7 +44,7 @@ class AppTest: TestCase() {
             }
 
             waitUntil { onAllNodesWithTag(testTag = "action_bar").fetchSemanticsNodes().isNotEmpty() }
-            onNode(matcher = hasProgressBarRangeInfo(rangeInfo = ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
+            onNodeWithTag(testTag = "splash_logo").assertDoesNotExist()
 
             dependency.get()
                 .getUserDependency(account = FakeData.adminAccount)
