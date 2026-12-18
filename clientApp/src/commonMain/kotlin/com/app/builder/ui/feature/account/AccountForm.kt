@@ -41,7 +41,7 @@ internal fun Permissions.toPermissionItems(): ImmutableList<PermissionItem> = Pe
     PermissionItem(
         id = permissionType.name,
         name = "permission_${permissionType.name.lowercase()}",
-        actions = permissionType.actions.entries.sortedBy { it.key }.map { (action, scopes) ->
+        actions = permissionType.actions.entries.sortedBy { it.key }.map { [action, scopes] ->
             val scope = this[permissionType]?.get(key = action)
             PermissionActionItem(
                 id = action.name,
