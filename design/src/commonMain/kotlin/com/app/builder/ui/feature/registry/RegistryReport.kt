@@ -10,12 +10,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.automirrored.outlined.Login
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Nfc
+import androidx.compose.material.icons.outlined.Password
+import androidx.compose.material.icons.outlined.Pin
+import androidx.compose.material.icons.outlined.Save
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -34,7 +43,7 @@ import com.app.builder.ui.getTranslation
 
 /**
  * The activity of a user in the registry: a card with the user and the range, both of which can be changed, followed by a row for each item, in the order given.
- * An item row shows its title and subject, its time and its text, and a warning when it has one. A row of an item with a registry can be clicked.
+ * An item row shows the icon of its kind, its title and subject, its time and its text, its note when it has one, and a warning when it has one. A row of an item with a registry can be clicked.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param userName The name of the user the report is for.
@@ -134,38 +143,70 @@ fun RegistryReport(
                     .then(other = if (item.registryUuid != null) Modifier.clickable { onClick(item) } else Modifier),
                 headline = listOfNotNull(getTranslation(key = item.title), item.subject?.let { getTranslation(key = it) }).joinToString(separator = " "),
                 supporting = listOfNotNull(item.time?.let { getDateTime(utc = it) }, item.text).joinToString(separator = " · "),
-                metadata = listOf(warning),
-                leadingContent = {
-                    if (warning != null) Icon(
-                        modifier = Modifier.testTag(tag = "registry_report_item_warning_$index"),
-                        imageVector = Icons.Default.Warning,
-                        contentDescription = warning
-                    )
-                    else Icon(imageVector = Icons.Default.Assessment)
-                }
+                metadata = listOf(item.note?.let { getTranslation(key = it) }, warning),
+                leadingContent = { Icon(imageVector = item.kind.icon) },
+                trailingContent = if (warning != null) {
+                    {
+                        Icon(
+                            modifier = Modifier.testTag(tag = "registry_report_item_warning_$index"),
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = warning
+                        )
+                    }
+                } else null
             )
         }
     }
 }
 
 /**
+ * The kinds of item of a registry report, each with the icon shown for it.
+ *
+ * @property icon The icon of the kind.
+ */
+enum class RegistryReportKind(internal val icon: ImageVector) {
+    /** An entity was saved. */
+    SAVED(icon = Icons.Outlined.Save),
+    /** An entity was deleted. */
+    DELETED(icon = Icons.Outlined.Delete),
+    /** An entity was viewed. */
+    VIEWED(icon = Icons.Outlined.Visibility),
+    /** A login. */
+    LOGIN(icon = Icons.AutoMirrored.Outlined.Login),
+    /** A logout. */
+    LOGOUT(icon = Icons.AutoMirrored.Outlined.Logout),
+    /** A change of a password. */
+    PASSWORD(icon = Icons.Outlined.Password),
+    /** A change of a PIN. */
+    PIN(icon = Icons.Outlined.Pin),
+    /** A change of a login tag. */
+    TAG(icon = Icons.Outlined.Nfc),
+    /** Any other request. */
+    OTHER(icon = Icons.Outlined.SwapVert),
+}
+
+/**
  * An item of a registry report.
  *
  * @property key A unique identifier of the item.
+ * @property kind The kind of the item, which gives its icon.
  * @property title The translation key of the title.
  * @property subject The translation key of what the title is about, shown after it, or `null` when it has none.
  * @property time The time of the item, as a UTC ISO-8601 string shown as a localized date-time, or `null` when it has none.
  * @property text A text shown as given, or `null` when it has none.
+ * @property note The translation key of a note about the item, or `null` when it has none.
  * @property warning The translation key of the warning of the item, or `null` when it has none.
  * @property registryUuid The unique identifier of the registry the item is about, or `null` when it is about none.
  */
 @Immutable
 data class RegistryReportItem(
     val key: String,
+    val kind: RegistryReportKind = RegistryReportKind.OTHER,
     val title: String,
     val subject: String? = null,
     val time: String? = null,
     val text: String? = null,
+    val note: String? = null,
     val warning: String? = null,
     val registryUuid: String? = null,
 )
@@ -190,9 +231,9 @@ private fun RegistryReportPreview() = Preview {
         from = "2026-11-09T00:00:00Z",
         to = "2026-11-16T00:00:00Z",
         items = persistentListOf(
-            RegistryReportItem(key = "1", title = "report_registry_event_tag_login_out_of_place", time = "2026-11-10T08:00:00Z", text = "Google Pixel 8", warning = "report_registry_tag_warning", registryUuid = "1"),
-            RegistryReportItem(key = "2", title = "registry_request_type_post", subject = "registry_entity_type_task", time = "2026-11-09T09:00:00Z", text = "Paint the wall · Google Pixel 8", registryUuid = "2"),
-            RegistryReportItem(key = "3", title = "report_registry_event_password_login", time = "2026-11-09T08:00:00Z", text = "Google Pixel 8", registryUuid = "3"),
+            RegistryReportItem(key = "1", kind = RegistryReportKind.LOGIN, title = "report_registry_event_tag_login_out_of_place", time = "2026-11-10T08:00:00Z", text = "Google Pixel 8", warning = "report_registry_tag_warning", registryUuid = "1"),
+            RegistryReportItem(key = "2", kind = RegistryReportKind.SAVED, title = "registry_request_type_post", subject = "registry_entity_type_task", time = "2026-11-09T09:00:00Z", text = "Paint the wall · Google Pixel 8", registryUuid = "2"),
+            RegistryReportItem(key = "3", kind = RegistryReportKind.LOGIN, title = "report_registry_event_password_login", time = "2026-11-09T08:00:00Z", text = "Google Pixel 8", registryUuid = "3"),
         )
     )
 }
