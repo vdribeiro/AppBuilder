@@ -459,6 +459,8 @@ On the server and on the client, `broadcastStream` switches the SSE stream and `
 With a persistent connection off, its service delivers over FCM only, so a device without an FCM token receives nothing from it.
 The client FCM flags only stop new registrations: a token already registered or subscribed keeps receiving until the server flag is off.
 
+Each user chooses, per entity type, whether its notifications are shown. The choices are `NotificationPreference` rows stored on the server, so they apply to every device of the user and the server sends a silent sync in place of a hidden notification.
+
 ## Delivery Guarantees
 
 * **Direct sends** (`POST /api/push`) are best-effort. If a WebSocket send fails after the FCM exclusion list was computed, that one notification can be missed until the next one triggers a fresh presence check.
@@ -907,6 +909,26 @@ A login with the temporary password opens no session: the server answers `409 Co
 `POST /api/set-password` takes the username, the temporary password and the new one, without a session, and the app then logs in with the new password.
 Wrong temporary passwords count as failed logins of the username. Once `ServerConfigs.temporaryPasswordValidity` passes, the temporary password stops working and the password has to be reset again.
 
+### Login Methods
+
+Each account carries the set of ways it may log in, `Account.loginMethods`: with its password, with an NFC Tag, or both, which is the default.
+A user with `ACCOUNT` `WRITE` switches them per account, never leaving it without one, and not on its own account. A login with a method the account lacks is refused, online and offline.
+
+### Logging in with an NFC Tag
+
+An account has at most one login tag. `POST /api/create-tag` generates a random secret for it, which the NFC screen writes to the tag together with the user's UUID; the server keeps only its hash.
+Creating a tag again replaces the secret, so the previous tag stops working, and `POST /api/remove-tag` removes it, along with the PIN.
+
+Tapping the tag sends `POST /api/login/tag`, which opens a session like a password login does. The tag works on any device and after a logout, until it is replaced or removed.
+
+* **Tiers.** `Account.minTagLoginTier` is the least a tag login asks for: the tag alone, or the tag and a PIN. An account with a PIN set is always asked for it.
+* **PIN.** Six digits, set from the profile with `POST /api/pin`. The first PIN needs no proof, and changing or removing it takes the current one. It can't be removed while the tier requires it.
+* **Wrong PINs** are counted per account. Reaching `ServerConfigs.maxPinAttempts` refuses every login with the tag until the account logs in with its password, or a user with `ACCOUNT` `WRITE` resets the PIN with `POST /api/reset-pin`, which answers with a temporary one.
+* **Another user's session is never replaced.** A tag tapped while a different user is logged in on the device is ignored.
+* **Offline**, the tag and its PIN are checked against verifiers stored by the last online login with that tag, under the same rules as [Offline Login](#offline-login). Wrong PINs are counted on the device too, which forgets the tag on the last one.
+
+A tag can also be [registered](#nfc), so a login is only accepted from that chip and, optionally, in one place.
+
 ### Offline Login
 
 A user who logged out can log back in without a connection, as long as their session is still on the device. That is the case while the logout hasn't reached the server yet: logging out offline queues it, and the session is only deleted once it runs.
@@ -1257,6 +1279,13 @@ That flow exists because Android can hand a tag to the app while it is backgroun
 `TagManager` collects that flow and turns each tag's `NfcRecord`s into a deep link or a use case.
 An upsert record of a time punch always punches the clock for the current user, so one tag serves every user that taps it.
 
+**Registered tags.** With the `registeredCodes` flags on, the NFC screen can register the tag it writes: its chip serial number, what its instruction does and, optionally, the coordinates of the place it stays in.
+Registrations are `RegisteredCode` rows, synced to every signed-in user, and generic over the kind of code so other kinds can be added next to NFC.
+Once an instruction has registered tags, a tap of it is checked: the chip must be one of them and, when it has a place, the device must be within `ServerConfigs.registeredCodeRadius` of it.
+
+* **A login** that fails the check is refused, by the server or, without a connection, against the registrations stored on the device.
+* **Any other instruction** still runs, and the user is shown a notification.
+
 **Platforms**: `NfcAdapter` reader mode with NDEF read/write on Android, backed by a transparent `NfcActivity` that catches tags carrying this app's mime type when the app isn't in the foreground; `NFCNDEFReaderSession` on Apple.
 Desktop and Web expose no generic NFC API, so the controller honestly reports itself unavailable.
 
@@ -1360,10 +1389,16 @@ Paths come from the shared `URL` registry.
 | `POST /api/change-password`                                | Change the account's password                           | Refresh token, current password                      | `authentication`                         |
 | `POST /api/reset-password`                                 | Replace another account's password with a temporary one | JWT, `ACCOUNT` `WRITE`, not itself                   | `authentication`                         |
 | `POST /api/set-password`                                   | Replace a temporary password                            | Username, temporary password                         | `authentication`                         |
+| `POST /api/login/tag`                                      | Log in with an NFC Tag                                  | Tag secret, PIN when required                        | `authentication`                         |
+| `POST /api/create-tag`                                     | Create or replace the login tag of an account           | JWT, `ACCOUNT` `WRITE`                               | `authentication`                         |
+| `POST /api/remove-tag`                                     | Remove the login tag of an account and its PIN          | JWT, its own or `ACCOUNT` `WRITE`                    | `authentication`                         |
+| `POST /api/pin`                                            | Set, change or remove the account's PIN                 | Refresh token, current PIN when set                  | `authentication`                         |
+| `POST /api/reset-pin`                                      | Replace another account's PIN with a temporary one      | JWT, `ACCOUNT` `WRITE`, not itself                   | `authentication`                         |
 | `GET (SSE) /api/broadcast`                                 | Broadcast stream                                        | — (rate-limited)                                     | `broadcastStream`                        |
 | `POST /api/broadcast/subscribe`                            | FCM topic subscribe                                     | — (rate-limited)                                     | `broadcastFirebase`                      |
 | `POST /api/broadcast`                                      | Send a broadcast                                        | JWT, `NOTIFICATION` `WRITE`                          | `broadcastStream` or `broadcastFirebase` |
 | `POST /api/device-tokens`                                  | Register an FCM token                                   | JWT, account not deleted                             | `pushFirebase`                           |
+| `GET`/`POST /api/notification-preferences`                 | Read/update the user's notification preferences         | JWT                                                  | `pushSocket` or `pushFirebase`           |
 | `POST /api/tickets`                                        | Mint a WebSocket ticket                                 | JWT, account not deleted                             | `pushSocket`                             |
 | `WS /api/push`                                             | Push connection; inbound frames are acknowledgements    | Ticket                                               | `pushSocket`                             |
 | `POST /api/push`                                           | Send a targeted push                                    | JWT, `NOTIFICATION` `WRITE`                          | `pushSocket` or `pushFirebase`           |
@@ -1376,6 +1411,8 @@ Paths come from the shared `URL` registry.
 | `POST /api/device-location`                                | Report a device location fix (*2)                       | JWT, its own new one or `DEVICE_LOCATION` `WRITE`    | `deviceLocations`                        |
 | `GET /api/time-punches` · `/api/time-punches/{uuid}`       | Delta-sync time punches / fetch one (*2)                | JWT, its own or `TIME_PUNCH` `READ`                  | `timePunches`                            |
 | `POST /api/time-punches`                                   | Upsert a time punch (*2)                                | JWT, its own new one or `TIME_PUNCH` `WRITE`         | `timePunches`                            |
+| `GET /api/registered-code` · `/api/registered-code/{uuid}` | Delta-sync registered codes / fetch one                 | JWT                                                  | `registeredCodes`                        |
+| `POST /api/registered-code`                                | Register or unregister a code (*5)                      | JWT, `NFC` `WRITE`                                   | `registeredCodes`                        |
 | `GET /api/files/{uuid}` · `/api/files/{uuid}/content`      | Fetch a file's metadata / download its content (*3)     | JWT, `FILE` `READ`                                   | `files`                                  |
 | `POST /api/files/{uuid}`                                   | Upload a file (*3)                                      | JWT, `FILE` `WRITE`                                  | `files`                                  |
 | `GET /api/[entity]` · `/api/[entity]/{uuid}`               | Delta-sync a entity / fetch one                         | JWT, `ENTITY` `READ`                                 | Feature flag                             |
@@ -1389,6 +1426,8 @@ For `TIME_PUNCH` and `DEVICE_LOCATION`, `WRITE` may upsert any row, and any othe
 (*3) An upload sends the raw bytes as the request body, with the file name in `Content-Disposition` and the type in `Content-Type`. 
 
 (*4) A user can change neither the permissions nor the disabled state of its own account. Such a request is refused with `403`.
+
+(*5) Writing a registered code takes `WRITE` on the permission of its kind of code, `NFC` for a tag, and also `ACCOUNT` `WRITE` when it logs in to an account. Registering a code replaces its earlier registration.
 
 ## Platform Implementations
 
@@ -1505,6 +1544,9 @@ Declarations that resolve to a distinct implementation per source set:
     * `Platform`: Sealed snapshot of the current execution environment.
     * `Loop`: Suspending, non-blocking polling loop.
     * `System`: Environment variables and system properties.
+* **location**
+    * `Distance`: Distance between two places over the surface of the Earth.
+    * `Coordinates`: Latitude and longitude range checks and rounding.
 * **security**
     * `Uuid`: UUID generation via the best available platform algorithm.
 * **telemetry**
@@ -1521,15 +1563,19 @@ Declarations that resolve to a distinct implementation per source set:
 * **serializer**
     * `Json`: Encoding/decoding helpers.
 
-**domain**: Every domain model, `@Serializable` and sent over the wire as-is.
+**domain**: Every domain model, `@Serializable` and sent over the wire as-is, each in the package of its feature.
 
 * `EntityType`: Every syncable entity. The offline engine, permission map and push payloads key off it.
-* `Permission`: `READ`/`WRITE` paired with an `EntityType` to form a permission map.
+* `Permission`, `PermissionType`: `READ`/`WRITE` paired with a permission type to form a permission map.
 * `User`, `Account`, `UserCredentials`, `RegistrationForm`, `PasswordChange`, `Authentication`, `BearerToken`: People, their accounts and permissions, login and password change input and tokens.
+* `LoginMethod`, `TagLoginTier`, `TagLogin`, `PinChange`, `PinFailure`, `PasswordFailure`, `TemporaryPasswordChange`: The ways an account logs in, the tag login and PIN bodies, and why a PIN or password was refused.
 * `DeviceToken`: A registered FCM token.
 * `PushPayload`: The push envelope for WebSocket, SSE and FCM alike.
 * `Registry`: A request audit entry.
 * `DeviceLocation`: A captured location fix.
+* `TimePunch`: A point in time at which a user punched the clock, with its source and warning.
+* `RegisteredCode`, `RegisteredCodeCheck`: A registered physical code, such as an NFC Tag, and the check of a code against the registered ones.
+* `NotificationPreference`: A user's choice of whether the notifications of an entity type are shown.
 * `Translation`: A `languageIso`/`key`/`value` triple with its `modifiedAt`.
 * Sample feature entities.
 
