@@ -37,6 +37,8 @@ import com.app.builder.domain.usecase.registeredcode.RegisteredCodeGateway
 import com.app.builder.domain.usecase.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.usecase.registry.RegistryGateway
 import com.app.builder.domain.usecase.registry.RegistryUseCases
+import com.app.builder.domain.usecase.role.RoleGateway
+import com.app.builder.domain.usecase.role.RoleUseCases
 import com.app.builder.domain.usecase.seed.SeedGateway
 import com.app.builder.domain.usecase.seed.SeedUseCases
 import com.app.builder.domain.usecase.task.TaskGateway
@@ -75,6 +77,7 @@ class Gateways(
     override val connectionUseCases: ConnectionUseCases = ConnectionGateway(database = database)
     override val userUseCases: UserUseCases = UserGateway(database = database)
     override val accountUseCases: AccountUseCases = AccountGateway(database = database)
+    override val roleUseCases: RoleUseCases = RoleGateway(database = database)
     override val seedUseCases: SeedUseCases = SeedGateway(database = database, authenticationUseCases = authenticationUseCases, accountUseCases = accountUseCases)
     override val tombstoneUseCases: TombstoneUseCases = TombstoneGateway(database = database)
     override val deviceLocationUseCases: DeviceLocationUseCases = DeviceLocationGateway(database = database)

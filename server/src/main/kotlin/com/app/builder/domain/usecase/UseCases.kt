@@ -17,6 +17,7 @@ import com.app.builder.domain.usecase.material.MaterialUseCases
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
+import com.app.builder.domain.usecase.role.RoleUseCases
 import com.app.builder.domain.usecase.seed.SeedUseCases
 import com.app.builder.domain.usecase.task.TaskUseCases
 import com.app.builder.domain.usecase.ticket.TicketUseCases
@@ -47,6 +48,8 @@ interface UseCases {
     val userUseCases: UserUseCases
     /** The account use cases. */
     val accountUseCases: AccountUseCases
+    /** The role use cases. */
+    val roleUseCases: RoleUseCases
     /** The seed use cases. */
     val seedUseCases: SeedUseCases
     /** The use cases purging deleted rows of the synced entities. */

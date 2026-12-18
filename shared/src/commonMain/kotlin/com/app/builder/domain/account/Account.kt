@@ -20,7 +20,7 @@ import com.app.builder.domain.user.User
  * @property receivedAt The timestamp at which the server last stored this account, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this account was disabled, or null while it is active.
  * @property username The unique login username.
- * @property permissions The scope each action is granted to this account in, by permission type. An action that is not listed is not granted.
+ * @property permissions The permissions of this account: for each permission type, the granted actions and the scope each one is granted in. An action that is missing is not granted.
  * @property loginMethods The ways this account can log in, set by an administrator and never empty.
  * @property minTagLoginTier Whether this account's tag is enough to log in or also needs its PIN, set by an administrator. A lower tier never weakens an account that has a PIN, whose tag always needs it.
  * @property tagCreatedAt The timestamp at which the tag of this account was created, or `null` while it has none. Set by the server only.
@@ -40,11 +40,11 @@ data class Account(
     val pinSetAt: Instant? = null,
 ) {
     /**
-     * Checks if the account is granted an [action] on a [permissionType] in at least a given [scope], as [grants] decides it.
+     * Checks if the account is granted an [action] on a [permissionType] for a row in the given [scope]. An action granted in [PermissionScope.ALL] is also granted for the rows in [PermissionScope.MINE].
      *
      * @param permissionType The permission type to check.
      * @param action The action to check.
-     * @param scope The scope the action is needed in.
+     * @param scope The scope of the row the action is done on.
      * @return `true` if the account is granted the action in the scope, `false` otherwise.
      */
     fun hasPermission(permissionType: PermissionType, action: PermissionAction, scope: PermissionScope = PermissionScope.ALL): Boolean =

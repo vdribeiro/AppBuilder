@@ -274,7 +274,7 @@ class AccessTest: TestCase() {
     }
 
     /**
-     * Verifies that a deleted account is confined to draining what it already queued: a write created before the deletion is let through, even one only checked against the read action, while a write created after it, a read, and a write that carries no creation time at all are all refused.
+     * Verifies that a deleted account can only send the writes it made before it was deleted: a write created before the deletion is let through, even one only checked against the read action, while a write created after it, a read, and a write that carries no creation time at all are all refused.
      */
     @Test
     fun validatePermissionDeletedUser() = runServerTest {
@@ -314,7 +314,7 @@ class AccessTest: TestCase() {
             expected = HttpStatusCode.OK,
             actual = client.post(urlString = "/test/deleted-write") { header(Header.RequestUtc.header, before) }.status
         )
-        // A write a route only guards with the read action drains the same way.
+        // A write that a route only checks against the read action is accepted in the same way.
         assertEquals(
             expected = HttpStatusCode.OK,
             actual = client.post(urlString = "/test/deleted-read-write") { header(Header.RequestUtc.header, before) }.status
@@ -333,7 +333,7 @@ class AccessTest: TestCase() {
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(urlString = "/test/deleted-write").status)
     }
 
-    /** Verifies that validateActiveOrDraining() lets an active account through without any permission, and confines a deleted one to writes created before the deletion. */
+    /** Verifies that validateActiveOrDraining() lets an active account through without any permission, and accepts from a deleted one only the writes created before the deletion. */
     @Test
     fun validateActiveOrDraining() = runServerTest {
         installRouting()
