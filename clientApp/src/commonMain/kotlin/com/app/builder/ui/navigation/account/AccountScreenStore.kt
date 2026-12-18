@@ -8,21 +8,27 @@ import com.app.builder.domain.account.Account
 import com.app.builder.domain.account.LoginMethod
 import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
+import com.app.builder.domain.gateway.role.RoleUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.role.Role
 import com.app.builder.ui.feature.account.AccountItem
+import com.app.builder.ui.feature.account.RoleForm
+import com.app.builder.ui.feature.account.active
+import com.app.builder.ui.feature.account.named
 import com.app.builder.ui.feature.account.toPermissionItems
 import com.app.builder.ui.feature.account.withPermission
 import com.app.builder.ui.feature.user.toUserItem
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the Account Screen, observing the account of a user and the user it belongs to while viewing it, and applying, saving and discarding edits while editing it.
+ * Store backing the Account Screen, observing the account of a user, the user it belongs to and the roles while viewing it, applying, saving and discarding edits while editing it, and saving and deleting roles.
  *
  * @param state Initial Account Screen state.
  * @property userUseCases Use cases used to observe the user the account belongs to.
  * @property accountUseCases Use cases used to observe and update the account, reset its password and its PIN, and remove its tag.
+ * @property roleUseCases Use cases used to observe, save and delete the roles.
  * @property authenticationUseCases Use cases used to observe the current user's account permissions.
  * @property userUuid UUID of the user whose account is displayed.
  */
@@ -30,6 +36,7 @@ class AccountScreenStore(
     state: AccountScreenState,
     private val userUseCases: UserUseCases,
     private val accountUseCases: AccountUseCases,
+    private val roleUseCases: RoleUseCases,
     private val authenticationUseCases: AuthenticationUseCases,
     private val userUuid: String
 ): Store<AccountScreenState, AccountScreenAction>(initialState = state) {
@@ -38,7 +45,7 @@ class AccountScreenStore(
     }
 
     /**
-     * Observes whether the current user can edit accounts and owns the account, the user with [userUuid] and its account, ignoring the changes to the account while it's being edited.
+     * Observes whether the current user can edit accounts and owns the account, the roles, the user with [userUuid] and its account, ignoring the changes to the account while it's being edited.
      *
      * @return The [Job] representing this execution.
      */
@@ -51,8 +58,12 @@ class AccountScreenStore(
         }
 
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
-            val accountWritable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) ?: false
+            val accountWritable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT) ?: false
             updateState { it.copy(accountWritable = accountWritable, own = account?.userUuid == uuid) }
+        }
+
+        roleUseCases.observeRoles().observe(id = "roles") { roles ->
+            updateState { it.copy(roles = roles.active()) }
         }
 
         userUseCases.observeUser(uuid = uuid).observe(id = "user") { user ->
@@ -71,6 +82,22 @@ class AccountScreenStore(
         when (action) {
             is AccountScreenAction.ChangeUsername -> updateState { it.edited { account -> account.copy(username = action.username) } }
             is AccountScreenAction.TogglePermission -> if (!state.own) updateState { current -> current.edited { account -> account.copy(permissions = account.permissions.withPermission(permission = action.permission)) } }
+            is AccountScreenAction.SelectRole -> if (!state.own) updateState { current ->
+                val role = current.roles.firstOrNull { it.uuid.toString() == action.roleUuid }
+                if (role == null) current else current.edited { account -> account.copy(permissions = role.permissions) }.copy(preferredRoleUuid = role.uuid)
+            }
+
+            AccountScreenAction.OpenRoleSaveDialog -> if (state.accountWritable) updateState {
+                it.copy(roleSaveDialog = RoleForm(name = it.role?.name.orEmpty(), description = it.role?.description.orEmpty()))
+            }
+
+            is AccountScreenAction.ChangeRoleName -> updateState { it.copy(roleSaveDialog = it.roleSaveDialog?.copy(name = action.name)) }
+            is AccountScreenAction.ChangeRoleDescription -> updateState { it.copy(roleSaveDialog = it.roleSaveDialog?.copy(description = action.description)) }
+            AccountScreenAction.DismissRoleSaveDialog -> updateState { it.copy(roleSaveDialog = null) }
+            AccountScreenAction.SaveRole -> saveRole(state = state)
+            AccountScreenAction.OpenRoleDeleteDialog -> if (state.accountWritable && state.role != null) updateState { it.copy(roleDeleteDialogOpen = true) }
+            AccountScreenAction.DismissRoleDeleteDialog -> updateState { it.copy(roleDeleteDialogOpen = false) }
+            AccountScreenAction.DeleteRole -> deleteRole(state = state)
             is AccountScreenAction.ChangeTagLoginTier -> if (!state.own) updateState { current -> current.edited { account -> account.copy(minTagLoginTier = action.tier) } }
             AccountScreenAction.Edit -> updateState { it.copy(editing = true) }
             AccountScreenAction.Save -> save(state = state)
@@ -91,6 +118,40 @@ class AccountScreenStore(
             AccountScreenAction.RemoveTag -> removeTag(state = state)
             AccountScreenAction.DismissMessage -> updateState { it.copy(message = null) }
         }
+    }
+
+    /**
+     * Saves the permissions of the account as a role with the name typed in the role save dialog, overwriting a role that already has that name. Then closes the dialog and sets the saved role as the preferred one.
+     *
+     * @param state Account Screen state at the time the save was requested.
+     * @return The [Job] representing this execution.
+     */
+    private fun saveRole(state: AccountScreenState): Job = launch(id = "save_role") {
+        val form = state.roleSaveDialog ?: return@launch
+        val permissions = state.item?.account?.permissions ?: return@launch
+        val name = form.name.trim()
+        if (!state.accountWritable || name.isEmpty()) return@launch
+
+        val role = state.roles.named(name = name)
+            ?.copy(modifiedAt = now(), name = name, description = form.description.trim(), permissions = permissions)
+            ?: Role(name = name, description = form.description.trim(), permissions = permissions)
+        roleUseCases.upsertRole(role = role)
+        updateState { it.copy(roleSaveDialog = null, preferredRoleUuid = role.uuid) }
+    }
+
+    /**
+     * Deletes the role that matches the permissions of the account, then closes the confirmation.
+     *
+     * @param state Account Screen state at the time the deletion was requested.
+     * @return The [Job] representing this execution.
+     */
+    private fun deleteRole(state: AccountScreenState): Job = launch(id = "delete_role") {
+        val role = state.role ?: return@launch
+        if (!state.accountWritable) return@launch
+
+        val now = now()
+        roleUseCases.upsertRole(role = role.copy(modifiedAt = now, deletedAt = now))
+        updateState { it.copy(roleDeleteDialogOpen = false, preferredRoleUuid = null) }
     }
 
     /**

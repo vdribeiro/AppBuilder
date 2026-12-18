@@ -1,5 +1,6 @@
 package com.app.builder.ui.component.actionbar
 
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,8 +14,10 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.resource.ImageResource
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.fullPermissions
 import com.app.builder.domain.user.User
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.AvatarButton
@@ -38,12 +41,15 @@ import com.app.builder.ui.store.previewStore
  * Renders a [TopActionBar] showing the current session, the screen's entity buttons and, when given, the list filters.
  * The status icons are shown only while a user is signed in.
  * The report button needs the reports client feature flag.
- * The add and delete buttons need write permission on [entityType], the edit and save buttons need it on [entityType] or any of [editEntityTypes].
+ * The add button needs [PermissionAction.CREATE] on the [entityType], in any scope. The edit button needs [PermissionAction.EDIT]. The delete toggle needs [PermissionAction.DELETE] to delete and the [PermissionType.restoreAction] of the entity to restore. The save button needs [PermissionAction.CREATE] or [PermissionAction.EDIT].
+ * Edit, delete and restore are checked in [PermissionScope.MINE] when the current row is [mine], and in [PermissionScope.ALL] otherwise. The edit and save buttons also show when [linksEditable].
  *
  * @param sessionStore Store holding the current user, their account and the application status.
  * @param filtersStore Store holding the list filters to show, or `null` to hide the filters.
- * @param entityType Entity the write permission is checked against, or `null` when the screen has no entity.
- * @param editEntityTypes Further entities whose write permission also allows editing.
+ * @param entityType Entity the actions are checked against, or `null` when the screen has no entity.
+ * @param mine Whether the current row is one of the account's own.
+ * @param ownerUuid The user the current row belongs to, or `null` when it belongs to no user. The row counts as [mine] when this is the user of the account.
+ * @param linksEditable Whether the account can edit the links of the current row.
  * @param deleted Whether the current domain is deleted, which turns the delete toggle into restore.
  * @param onReportClick Called when the report button is clicked, or `null` to hide it.
  * @param onAddClick Called when the add button is clicked, or `null` to hide it.
@@ -57,7 +63,9 @@ fun ActionBar(
     sessionStore: Store<SessionState, Unit>,
     filtersStore: Store<FiltersState, FiltersAction>? = null,
     entityType: EntityType? = null,
-    editEntityTypes: Set<EntityType> = emptySet(),
+    mine: Boolean = false,
+    ownerUuid: Uuid? = null,
+    linksEditable: Boolean = false,
     deleted: Boolean = false,
     onReportClick: (() -> Unit)? = null,
     onAddClick: (() -> Unit)? = null,
@@ -72,8 +80,11 @@ fun ActionBar(
     val filters = filtersStore?.stateFlow?.collectAsStateWithLifecycle()?.value ?: FiltersState()
 
     val account = session.account
-    val writable = entityType != null && account?.hasPermission(permissionType = entityType.permissionType, permission = Permission.WRITE) == true
-    val editable = writable || editEntityTypes.any { account?.hasPermission(permissionType = it.permissionType, permission = Permission.WRITE) == true }
+    val scope = if (mine || (ownerUuid != null && ownerUuid == account?.userUuid)) PermissionScope.MINE else PermissionScope.ALL
+    val creatable = entityType != null && account?.hasPermission(permissionType = entityType.permissionType, action = PermissionAction.CREATE, scope = PermissionScope.MINE) == true
+    val editable = entityType != null && account?.hasPermission(permissionType = entityType.permissionType, action = PermissionAction.EDIT, scope = scope) == true
+    val restorable = entityType != null && account?.hasPermission(permissionType = entityType.permissionType, action = entityType.permissionType.restoreAction, scope = scope) == true
+    val deletable = entityType != null && account?.hasPermission(permissionType = entityType.permissionType, action = PermissionAction.DELETE, scope = scope) == true
     val user = session.user
 
     TopActionBar(
@@ -95,12 +106,12 @@ fun ActionBar(
         actions = {
             EntityActions(
                 onReportClick = onReportClick?.takeIf { flags.reports },
-                onAddClick = onAddClick?.takeIf { writable },
-                onEditClick = onEditClick?.takeIf { editable },
-                onSaveClick = onSaveClick?.takeIf { editable },
+                onAddClick = onAddClick?.takeIf { creatable },
+                onEditClick = onEditClick?.takeIf { editable || linksEditable },
+                onSaveClick = onSaveClick?.takeIf { editable || creatable || linksEditable },
                 onCancelClick = onCancelClick,
                 deleted = deleted,
-                onDeleteClick = onDeleteClick?.takeIf { writable },
+                onDeleteClick = onDeleteClick?.takeIf { if (deleted) restorable else deletable },
             )
             if (filtersStore != null) StoreFiltersButton(filtersStore = filtersStore)
             if (session.loaded && user == null) LoginButton(onClick = { router.navigate(screen = Screen.Login) })
@@ -173,7 +184,7 @@ private fun previewSession(synced: Boolean = true): SessionState {
         account = Account(
             userUuid = user.uuid,
             username = "preview",
-            permissions = PermissionType.entries.associateWith { Permission.WRITE },
+            permissions = fullPermissions,
         ),
         synced = synced,
     )

@@ -5,7 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import org.jetbrains.annotations.VisibleForTesting
+import androidx.annotation.VisibleForTesting
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopping
 import io.ktor.server.application.serverConfig
@@ -68,7 +68,7 @@ fun main() {
  *
  * @receiver [Application] The application instance to configure.
  */
-@VisibleForTesting
+@VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal suspend fun Application.module() {
     setTelemetry()
     Telemetry.info(tag = TAG, message = "Server started")

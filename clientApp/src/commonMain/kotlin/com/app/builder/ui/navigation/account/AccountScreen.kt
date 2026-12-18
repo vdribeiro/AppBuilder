@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -28,7 +29,11 @@ import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.feature.account.AccountCard
 import com.app.builder.ui.feature.account.AccountItem
+import com.app.builder.ui.feature.account.RoleDeleteDialog
+import com.app.builder.ui.feature.account.RoleSaveDialog
 import com.app.builder.ui.feature.account.SessionState
+import com.app.builder.ui.feature.account.toRoleItem
+import com.app.builder.ui.feature.account.toRoleItems
 import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
@@ -54,6 +59,8 @@ fun AccountScreen(
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
     val account = state.item?.account
+    val roles = remember(key1 = state.roles) { state.roles.toRoleItems() }
+    val role = state.role
     val stored = state.savedAccount != null
     val disabled = account?.deletedAt != null
 
@@ -98,6 +105,15 @@ fun AccountScreen(
                 permissionsEnabled = state.editing && state.accountWritable && !state.own,
                 onUsernameChange = { store.send(action = AccountScreenAction.ChangeUsername(username = it)) },
                 onPermissionToggled = { store.send(action = AccountScreenAction.TogglePermission(permission = it)) },
+                roles = roles,
+                role = remember(key1 = role) { role?.toRoleItem() },
+                onRoleSelected = { store.send(action = AccountScreenAction.SelectRole(roleUuid = it.id)) },
+                onRoleSaveClick = if (state.editing && state.accountWritable) {
+                    { store.send(action = AccountScreenAction.OpenRoleSaveDialog) }
+                } else null,
+                onRoleDeleteClick = if (state.editing && state.accountWritable) {
+                    { store.send(action = AccountScreenAction.OpenRoleDeleteDialog) }
+                } else null,
                 onLoginMethodChange = { loginMethod, allowed -> store.send(action = AccountScreenAction.ToggleLoginMethod(loginMethod = loginMethod, allowed = allowed)) },
                 onTagLoginTierChange = { store.send(action = AccountScreenAction.ChangeTagLoginTier(tier = it)) },
             )
@@ -130,6 +146,25 @@ fun AccountScreen(
             )
         }
     }
+
+    state.roleSaveDialog?.let { form ->
+        RoleSaveDialog(
+            name = form.name,
+            onNameChange = { store.send(action = AccountScreenAction.ChangeRoleName(name = it)) },
+            description = form.description,
+            onDescriptionChange = { store.send(action = AccountScreenAction.ChangeRoleDescription(description = it)) },
+            nameTaken = state.roleNameTaken,
+            samePermissions = state.roleSamePermissions,
+            onConfirm = { store.send(action = AccountScreenAction.SaveRole) },
+            onDismiss = { store.send(action = AccountScreenAction.DismissRoleSaveDialog) },
+        )
+    }
+
+    if (state.roleDeleteDialogOpen && role != null) RoleDeleteDialog(
+        name = role.name,
+        onConfirm = { store.send(action = AccountScreenAction.DeleteRole) },
+        onDismiss = { store.send(action = AccountScreenAction.DismissRoleDeleteDialog) },
+    )
 
     if (state.removeTagDialogOpen) Dialog(
         modifier = Modifier.testTag(tag = "remove_tag_dialog"),

@@ -1,10 +1,17 @@
 package com.app.builder.ui.navigation.account
 
+import kotlin.uuid.Uuid
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.account.LoginMethod
 import com.app.builder.domain.account.TagLoginTier
+import com.app.builder.domain.role.Role
 import com.app.builder.ui.feature.account.AccountItem
 import com.app.builder.ui.feature.account.PermissionItem
+import com.app.builder.ui.feature.account.RoleForm
+import com.app.builder.ui.feature.account.matching
+import com.app.builder.ui.feature.account.named
 import com.app.builder.ui.feature.user.UserItem
 
 /** Actions supported by the Account Screen. */
@@ -21,6 +28,36 @@ sealed interface AccountScreenAction {
      * @param permission Permission item with its updated read/write flags.
      */
     data class TogglePermission(val permission: PermissionItem): AccountScreenAction
+    /**
+     * Gives the account the permissions of a role.
+     *
+     * @param roleUuid The UUID of the role, as text.
+     */
+    data class SelectRole(val roleUuid: String): AccountScreenAction
+    /** Opens the dialog to save the account's permissions as a role. The dialog starts with the name and description of the role that matches the permissions, when there is one. */
+    data object OpenRoleSaveDialog: AccountScreenAction
+    /**
+     * Updates the name in the role save dialog.
+     *
+     * @param name The new name value.
+     */
+    data class ChangeRoleName(val name: String): AccountScreenAction
+    /**
+     * Updates the description in the role save dialog.
+     *
+     * @param description The new description value.
+     */
+    data class ChangeRoleDescription(val description: String): AccountScreenAction
+    /** Closes the role save dialog without saving a role. */
+    data object DismissRoleSaveDialog: AccountScreenAction
+    /** Saves the account's permissions as a role with the name typed in the role save dialog. A role that already has that name is overwritten. */
+    data object SaveRole: AccountScreenAction
+    /** Opens the confirmation to delete the role that matches the account's permissions. */
+    data object OpenRoleDeleteDialog: AccountScreenAction
+    /** Closes the confirmation of the role deletion without deleting it. */
+    data object DismissRoleDeleteDialog: AccountScreenAction
+    /** Deletes the role that matches the account's permissions. */
+    data object DeleteRole: AccountScreenAction
     /**
      * Updates whether the account's tag is enough to log in or also needs its PIN.
      *
@@ -79,6 +116,10 @@ sealed interface AccountScreenAction {
  * @property accountWritable Whether the current user can edit accounts.
  * @property own Whether the account belongs to the current user, whose permissions, login methods, minimum tag login tier and disabled state cannot be changed.
  * @property editing Whether the account is being edited, which stops it from following the stored account.
+ * @property roles The roles that are not deleted, sorted by name.
+ * @property preferredRoleUuid The UUID of the role selected or saved last, or `null` when there is none. When several roles have the account's permissions, this is the one shown.
+ * @property roleSaveDialog The name and description typed in the role save dialog, or `null` while the dialog is closed.
+ * @property roleDeleteDialogOpen Whether the confirmation of the role deletion is shown.
  * @property resetPasswordDialogOpen Whether the confirmation of the password reset is shown.
  * @property resettingPassword Whether the password reset is in flight.
  * @property temporaryPassword The temporary password set by the last password reset, shown until it is dismissed, or `null` when there is none to show.
@@ -96,6 +137,10 @@ data class AccountScreenState(
     val accountWritable: Boolean = false,
     val own: Boolean = false,
     val editing: Boolean = false,
+    val roles: ImmutableList<Role> = persistentListOf(),
+    val preferredRoleUuid: Uuid? = null,
+    val roleSaveDialog: RoleForm? = null,
+    val roleDeleteDialogOpen: Boolean = false,
     val resetPasswordDialogOpen: Boolean = false,
     val resettingPassword: Boolean = false,
     val temporaryPassword: String? = null,
@@ -106,6 +151,22 @@ data class AccountScreenState(
     val removingTag: Boolean = false,
     val message: String? = null,
 ) {
+    /** The role whose permissions are equal to the account's, or `null` when there is no account or no role matches. */
+    val role: Role?
+        get() = item?.let { roles.matching(permissions = it.account.permissions, preferred = preferredRoleUuid) }
+
+    /** Whether an existing role already has the name typed in the role save dialog. Saving overwrites that role. */
+    val roleNameTaken: Boolean
+        get() = roleSaveDialog?.let { roles.named(name = it.name) } != null
+
+    /** The name of another role whose permissions are equal to the account's, or `null` when there is none. The role with the name typed in the role save dialog is not counted. */
+    val roleSamePermissions: String?
+        get() {
+            val form = roleSaveDialog ?: return null
+            val permissions = item?.account?.permissions ?: return null
+            return roles.filter { it.uuid != roles.named(name = form.name)?.uuid }.matching(permissions = permissions)?.name
+        }
+
     /** Whether the password of the stored account can be reset: the account is active, can log in with its password and belongs to another user, and the current user can edit accounts. */
     val passwordResettable: Boolean
         get() = savedAccount != null && savedAccount.deletedAt == null && LoginMethod.PASSWORD in savedAccount.loginMethods && accountWritable && !own
@@ -130,6 +191,10 @@ data class AccountScreenState(
                 "savedAccount=$savedAccount, " +
                 "accountWritable=$accountWritable, " +
                 "own=$own, editing=$editing, " +
+                "roles=$roles, " +
+                "preferredRoleUuid=$preferredRoleUuid, " +
+                "roleSaveDialog=$roleSaveDialog, " +
+                "roleDeleteDialogOpen=$roleDeleteDialogOpen, " +
                 "resetPasswordDialogOpen=$resetPasswordDialogOpen, " +
                 "resettingPassword=$resettingPassword, " +
                 "temporaryPassword=${temporaryPassword?.let { "********" }}, " +

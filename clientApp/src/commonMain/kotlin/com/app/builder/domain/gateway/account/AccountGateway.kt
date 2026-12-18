@@ -34,7 +34,7 @@ import com.app.builder.domain.gateway.authentication.toAccount
 import com.app.builder.domain.gateway.authentication.toAccountSchema
 import com.app.builder.domain.gateway.authentication.toPasswordResult
 import com.app.builder.domain.gateway.authentication.toUserSchema
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -72,7 +72,7 @@ class AccountGateway(
     private val userDao = database.userQueries
 
     /** Whether the account can read the accounts of every user, rather than only its own. */
-    private val canReadAccounts get() = account.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ)
+    private val canReadAccounts get() = account.hasPermission(permissionType = PermissionType.ACCOUNT, action = PermissionAction.READ)
 
     override fun observeAccounts(): Flow<List<Account>> = currentAccount.flatMapPermissions {
         val query = when {
@@ -104,7 +104,7 @@ class AccountGateway(
     }
 
     override suspend fun createAccount(registrationForm: RegistrationForm): PasswordResult<Account> = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext PasswordResult.Failed }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, action = PermissionAction.CREATE)?.let { return@withContext PasswordResult.Failed }
 
         val newAccount = when (val result = httpClient.post<RegistrationForm, Account>(
             request = HttpRequest(url = URL.Register, headerMap = requestHeaderMap()),
@@ -131,7 +131,14 @@ class AccountGateway(
     }
 
     override suspend fun updateAccount(account: Account): Account? = withContext(context = Dispatcher.IO) {
-        this@AccountGateway.account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
+        val stored = accountDao.getAccountsByUserUuids(userUuids = listOf(account.userUuid)).awaitAsList().firstOrNull()
+        this@AccountGateway.account.validateWrite(
+            tag = TAG,
+            permissionType = PermissionType.ACCOUNT,
+            stored = true,
+            deleted = account.deletedAt != null,
+            storedDeleted = stored?.deletedAt != null
+        )?.let { return@withContext null }
 
         val updated = when (val result = httpClient.post<Account, Account>(
             request = HttpRequest(url = URL.Accounts, headerMap = requestHeaderMap()),
@@ -155,7 +162,7 @@ class AccountGateway(
     }
 
     override suspend fun resetPassword(userUuid: Uuid): String? = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT)?.let { return@withContext null }
 
         when (val result = httpClient.post<String, String>(
             request = HttpRequest(url = URL.ResetPassword, headerMap = requestHeaderMap()),
@@ -174,7 +181,7 @@ class AccountGateway(
     }
 
     override suspend fun resetPin(userUuid: Uuid): String? = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext null }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT)?.let { return@withContext null }
 
         when (val result = httpClient.post<String, String>(
             request = HttpRequest(url = URL.ResetPin, headerMap = requestHeaderMap()),
@@ -194,7 +201,7 @@ class AccountGateway(
     }
 
     override suspend fun createTag(userUuid: Uuid): TagResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext TagResult.Failed }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT)?.let { return@withContext TagResult.Failed }
 
         when (val result = httpClient.post<String, String>(
             request = HttpRequest(url = URL.CreateTag, headerMap = requestHeaderMap()),
@@ -217,7 +224,7 @@ class AccountGateway(
     }
 
     override suspend fun removeTag(userUuid: Uuid): Boolean = withContext(context = Dispatcher.IO) {
-        if (userUuid != account.userUuid) account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)?.let { return@withContext false }
+        if (userUuid != account.userUuid) account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT)?.let { return@withContext false }
 
         when (val result = httpClient.post<String, String>(
             request = HttpRequest(url = URL.RemoveTag, headerMap = requestHeaderMap()),
@@ -317,13 +324,13 @@ class AccountGateway(
 
     /**
      * Validates that the current user can read the account of the user with the given [userUuid].
-     * Reading the current user's account requires no permission, while reading any other account requires [Permission.READ].
+     * Reading the current user's account requires no permission, while reading any other account requires [PermissionAction.READ].
      *
      * @param userUuid The UUID of the user whose account is read.
      * @return The denial failure if the current user cannot read the account, `null` otherwise.
      */
     private fun validateRead(userUuid: Uuid): Throwable? =
-        if (userUuid == account.userUuid) null else account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, permission = Permission.READ)
+        if (userUuid == account.userUuid) null else account.validatePermission(tag = TAG, permissionType = PermissionType.ACCOUNT, action = PermissionAction.READ)
 
     companion object {
         private const val TAG = "AccountGateway"
