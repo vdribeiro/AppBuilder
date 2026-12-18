@@ -71,7 +71,7 @@ fun MaterialDetailScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore.takeIf { splitScreen },
                 entityType = EntityType.MATERIAL,
-                editEntityTypes = if (state.buildingLinks.canEdit) setOf(EntityType.BUILDING_MATERIAL) else emptySet(),
+                linksEditable = state.buildingLinks.canEdit,
                 deleted = deleted,
                 onAddClick = if (splitScreen && !state.editing) {
                     { router.navigate(screen = Screen.MaterialDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST) }
@@ -101,10 +101,10 @@ fun MaterialDetailScreen(
                 links = {
                     if (material != null && state.buildingLinks.canRead) LinkSection(
                         label = "material_buildings",
-                        items = state.buildings.map { it.toLinkItem() }.toImmutableList(),
+                        items = state.buildings.map { it.toLinkItem(locked = it.uuid !in state.linkableBuildingUuids) }.toImmutableList(),
                         editing = state.editing && state.buildingLinks.canEdit,
                         linkLabel = "material_link_buildings",
-                        onLinkClick = { buildingPickerStore.send(action = LinkPickerAction.Open(picked = state.buildings.map { it.uuid }.toSet())) },
+                        onLinkClick = { buildingPickerStore.send(action = LinkPickerAction.Open(picked = state.buildings.map { it.uuid }.filter { it in state.linkableBuildingUuids }.toSet())) },
                         onRemove = { item -> item.uuid.toUuid()?.let { store.send(action = MaterialDetailScreenAction.RemoveBuilding(buildingUuid = it)) } },
                         onExtraChange = { item, extra ->
                             when (extra) {

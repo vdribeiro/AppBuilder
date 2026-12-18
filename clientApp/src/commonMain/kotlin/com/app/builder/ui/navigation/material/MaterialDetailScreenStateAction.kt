@@ -2,7 +2,9 @@ package com.app.builder.ui.navigation.material
 
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import com.app.builder.domain.material.Material
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
@@ -60,9 +62,10 @@ sealed interface MaterialDetailScreenAction {
  * @property storedMaterial The material as stored, or `null` while it's new or still loading.
  * @property editing Whether the material is being edited, which stops it from following the stored material.
  * @property new Whether the material is new and not stored yet.
+ * @property linkableBuildingUuids The unique identifiers of the buildings the current user can link and unlink.
  * @property buildings The buildings linked to the material with their quantities as typed, including the edits that are not saved yet.
  * @property storedBuildings The buildings linked to the material with their quantities, as stored.
- * @property writable Whether the current user can edit, delete and restore the material.
+ * @property writable Whether the current user can save the material: create it when it is new, and edit it otherwise.
  * @property buildingLinks What the current user can do with the links to the buildings of the material.
  */
 data class MaterialDetailScreenState(
@@ -70,6 +73,7 @@ data class MaterialDetailScreenState(
     val storedMaterial: Material? = null,
     val editing: Boolean = false,
     val new: Boolean = false,
+    val linkableBuildingUuids: ImmutableSet<Uuid> = persistentSetOf(),
     val buildings: ImmutableList<Link> = persistentListOf(),
     val storedBuildings: ImmutableList<Link> = persistentListOf(),
     val writable: Boolean = false,

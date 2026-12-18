@@ -54,10 +54,12 @@ fun linkChanges(edited: List<Link>, stored: List<Link>): LinkChanges {
 /**
  * Converts this link into a [LinkItem], with its quantity as a number extra.
  *
+ * @param locked Whether the link cannot be changed.
  * @return The corresponding [LinkItem].
  */
-fun Link.toLinkItem(): LinkItem = LinkItem(
+fun Link.toLinkItem(locked: Boolean = false): LinkItem = LinkItem(
     uuid = uuid.toString(),
     name = name,
-    extra = quantity?.let { LinkExtra.Number(value = it, error = quantityError) }
+    extra = quantity?.let { LinkExtra.Number(value = it, error = quantityError) },
+    locked = locked
 )

@@ -2,6 +2,7 @@ package com.app.builder.ui.navigation.material
 
 import kotlin.time.Instant
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
@@ -11,10 +12,11 @@ import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.buildingmaterial.BuildingMaterial
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
+import com.app.builder.domain.gateway.building.BuildingUseCases
 import com.app.builder.domain.gateway.buildingmaterial.BuildingMaterialUseCases
 import com.app.builder.domain.gateway.material.MaterialUseCases
 import com.app.builder.domain.material.Material
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
@@ -28,6 +30,7 @@ import com.app.builder.ui.store.Store
  *
  * @param state Initial Material Detail Screen state.
  * @property router The router used for navigation.
+ * @property buildingUseCases Use cases used to observe the buildings the current user can link and unlink.
  * @property materialUseCases Use cases used to observe and save the material.
  * @property buildingMaterialUseCases Use cases used to observe and save the building materials of the material.
  * @property authenticationUseCases Use cases used to observe the current account.
@@ -38,6 +41,7 @@ class MaterialDetailScreenStore(
     state: MaterialDetailScreenState,
     private val router: Router,
     private val materialUseCases: MaterialUseCases,
+    private val buildingUseCases: BuildingUseCases,
     private val buildingMaterialUseCases: BuildingMaterialUseCases,
     private val authenticationUseCases: AuthenticationUseCases,
     private val materialUuid: String,
@@ -66,9 +70,13 @@ class MaterialDetailScreenStore(
             flow = authenticationUseCases.observeCurrentAccount(),
             flow2 = ClientFlags.flow
         ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
-            val writable = account?.hasPermission(permissionType = PermissionType.MATERIAL, permission = Permission.WRITE) ?: false
-            val buildingLinks = account.linkPermissions(enabled = flags.buildingMaterials, linked = PermissionType.BUILDING, link = PermissionType.BUILDING_MATERIAL)
+            val writable = account?.hasPermission(permissionType = PermissionType.MATERIAL, action = if (new) PermissionAction.CREATE else PermissionAction.EDIT) ?: false
+            val buildingLinks = account.linkPermissions(enabled = flags.buildingMaterials, linked = PermissionType.BUILDING, owner = PermissionType.BUILDING, action = PermissionAction.LINK, mine = true)
             updateState { it.copy(writable = writable, buildingLinks = buildingLinks) }
+        }
+        buildingUseCases.observeLinkableBuildings().observe(id = "linkable_buildings") { buildings ->
+            val uuids = buildings.map { it.uuid }.toImmutableSet()
+            updateState { it.copy(linkableBuildingUuids = uuids) }
         }
         materialUseCases.observeMaterial(uuid = uuid).observe(id = "material") { material ->
             updateState { if (it.editing) it.copy(storedMaterial = material) else it.copy(item = material?.let { stored -> MaterialItem(material = stored) }, storedMaterial = material) }
@@ -86,17 +94,19 @@ class MaterialDetailScreenStore(
         when (action) {
             is MaterialDetailScreenAction.ChangeName -> updateState { it.edited { material -> material.copy(name = action.name) } }
             is MaterialDetailScreenAction.ChangeDescription -> updateState { it.edited { material -> material.copy(description = action.description) } }
-            is MaterialDetailScreenAction.ChangeBuildingQuantity -> updateState { current ->
+            is MaterialDetailScreenAction.ChangeBuildingQuantity -> if (action.buildingUuid in state.linkableBuildingUuids) updateState { current ->
                 current.copy(buildings = current.buildings.map { if (it.uuid == action.buildingUuid) it.copy(quantity = action.quantity) else it }.toImmutableList())
             }
 
-            is MaterialDetailScreenAction.RemoveBuilding -> updateState { current ->
+            is MaterialDetailScreenAction.RemoveBuilding -> if (action.buildingUuid in state.linkableBuildingUuids) updateState { current ->
                 current.copy(buildings = current.buildings.filter { it.uuid != action.buildingUuid }.toImmutableList())
             }
 
             is MaterialDetailScreenAction.SetBuildings -> updateState { current ->
                 val links = current.buildings.associateBy { it.uuid }
-                current.copy(buildings = action.buildings.map { links[it.uuid] ?: it.copy(quantity = "1") }.toImmutableList())
+                val locked = current.buildings.filter { it.uuid !in current.linkableBuildingUuids }
+                val picked = action.buildings.filter { it.uuid in current.linkableBuildingUuids }.map { links[it.uuid] ?: it.copy(quantity = "1") }
+                current.copy(buildings = (locked + picked).toImmutableList())
             }
 
             MaterialDetailScreenAction.Edit -> updateState { it.copy(editing = true) }
