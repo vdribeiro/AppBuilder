@@ -8,11 +8,11 @@ import com.app.builder.domain.gateway.buildingmaterial.BuildingMaterialUseCases
 import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.gateway.config.ConfigUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
-import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.gateway.material.MaterialUseCases
 import com.app.builder.domain.gateway.push.PushUseCases
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.gateway.registry.RegistryUseCases
 import com.app.builder.domain.gateway.status.StatusUseCases
 import com.app.builder.domain.gateway.task.TaskUseCases

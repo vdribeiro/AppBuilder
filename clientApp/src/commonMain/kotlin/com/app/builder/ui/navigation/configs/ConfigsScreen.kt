@@ -18,8 +18,8 @@ import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.core.navigation.Tab
 import com.app.builder.ui.core.navigation.Tabs
 import com.app.builder.ui.feature.account.SessionState
-import com.app.builder.ui.feature.config.ConfigItem
 import com.app.builder.ui.feature.config.ConfigGroups
+import com.app.builder.ui.feature.config.ConfigItem
 import com.app.builder.ui.feature.config.ConfigValue
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.getTranslationState

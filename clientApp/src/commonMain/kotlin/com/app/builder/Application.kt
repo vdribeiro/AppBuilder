@@ -29,8 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import app.cash.sqldelight.db.SqlDriver
-import com.app.builder.Application.stateMutex
-import com.app.builder.Application.updateState
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags

@@ -12,11 +12,11 @@ import database.BuildingEquipment
 import database.BuildingMaterial
 import database.BuildingUser
 import database.DeviceLocation
-import database.RegisteredCode
 import database.Equipment
 import database.EquipmentUser
 import database.Job
 import database.Material
+import database.RegisteredCode
 import database.Registry
 import database.Session
 import database.Task

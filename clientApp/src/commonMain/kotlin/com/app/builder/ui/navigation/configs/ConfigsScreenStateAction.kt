@@ -73,10 +73,10 @@ data class ConfigsScreenState(
         val byGroup = section.items
             .filter { item ->
                 query.isEmpty() ||
-                    item.name.lowercase().contains(other = compactQuery) ||
-                    item.description.lowercase().contains(other = query) ||
-                    translations[item.translationKey].orEmpty().lowercase().contains(other = query) ||
-                    translations["${item.translationKey}_description"].orEmpty().lowercase().contains(other = query)
+                        item.name.lowercase().contains(other = compactQuery) ||
+                        item.description.lowercase().contains(other = query) ||
+                        translations[item.translationKey].orEmpty().lowercase().contains(other = query) ||
+                        translations["${item.translationKey}_description"].orEmpty().lowercase().contains(other = query)
             }
             .groupBy { ConfigGroup.of(configType = section.configType, name = it.name) }
         return ConfigGroup.entries

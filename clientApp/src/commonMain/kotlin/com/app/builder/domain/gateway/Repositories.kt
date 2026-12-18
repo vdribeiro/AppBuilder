@@ -8,11 +8,11 @@ import com.app.builder.domain.gateway.buildingmaterial.BuildingMaterialRepositor
 import com.app.builder.domain.gateway.buildinguser.BuildingUserRepository
 import com.app.builder.domain.gateway.config.ConfigRepository
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationRepository
-import com.app.builder.domain.gateway.registeredcode.RegisteredCodeRepository
 import com.app.builder.domain.gateway.equipment.EquipmentRepository
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserRepository
 import com.app.builder.domain.gateway.material.MaterialRepository
 import com.app.builder.domain.gateway.push.PushRepository
+import com.app.builder.domain.gateway.registeredcode.RegisteredCodeRepository
 import com.app.builder.domain.gateway.registry.RegistryRepository
 import com.app.builder.domain.gateway.task.TaskRepository
 import com.app.builder.domain.gateway.timepunch.TimePunchRepository
