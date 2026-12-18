@@ -1,5 +1,6 @@
 package com.app.builder.ui.navigation.nfc
 
+import kotlin.math.round
 import kotlinx.coroutines.Job
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.getLastKnownLocation
@@ -76,8 +77,11 @@ class NfcScreenStore(
             is NfcScreenAction.ChangeEntityType -> updateState { if (action.entityType in it.entityTypes) it.copy(entityType = action.entityType, entity = null) else it }
             is NfcScreenAction.ChangeEntity -> updateState { if (it.entityPickable) it.copy(entity = action.entity) else it }
             is NfcScreenAction.ChangeTag -> changeTag(tag = action.tag)
-            is NfcScreenAction.ChangeRegister -> updateState { it.copy(register = action.register, fixedPlace = action.register && it.fixedPlace) }
-            is NfcScreenAction.ChangeFixedPlace -> updateState { it.copy(fixedPlace = it.register && action.fixedPlace) }
+            is NfcScreenAction.ChangeRegister -> changeRegister(register = action.register)
+            is NfcScreenAction.ChangeLatitude -> updateState { it.copy(latitude = action.latitude) }
+            is NfcScreenAction.ChangeLongitude -> updateState { it.copy(longitude = action.longitude) }
+            NfcScreenAction.UseLocation -> useLocation(report = true)
+            NfcScreenAction.LocationPermissionDenied -> updateState { it.copy(registrationMessage = "device_location_permission_denied") }
             is NfcScreenAction.TagWritten -> tagWritten(state = state, id = action.id, records = action.records)
             NfcScreenAction.RemoveRegistration -> removeRegistration(state = state)
             NfcScreenAction.ClearRegistrationMessage -> updateState { it.copy(registrationMessage = null) }
@@ -136,8 +140,40 @@ class NfcScreenStore(
     }
 
     /**
-     * Registers the tag that was written with what its instruction does, with the place this device is in when [NfcScreenState.fixedPlace], or removes its registration when it is not to be registered.
-     * A tag without a serial number is not registered, and a tag whose place is unavailable is registered without one: each sets [NfcScreenState.registrationMessage].
+     * Changes whether the tag an instruction is written to is registered. Turning it on fills the coordinates of its place with the last known location of this device, when there is one, and turning it off clears them.
+     *
+     * @param register Whether the tag is registered.
+     * @return The [Job] representing this execution, or `null` when it is turned off.
+     */
+    private fun changeRegister(register: Boolean): Job? {
+        updateState { it.copy(register = register, latitude = "", longitude = "") }
+        return if (register) useLocation(report = false) else null
+    }
+
+    /**
+     * Fills the coordinates of the place with the last known location of this device, rounded to six decimal places.
+     *
+     * @param report Whether [NfcScreenState.registrationMessage] is set when there is no last known location.
+     * @return The [Job] representing this execution.
+     */
+    private fun useLocation(report: Boolean): Job = launch(id = "useLocation") {
+        val location = lastKnownLocation() ?: run {
+            if (report) updateState { it.copy(registrationMessage = "device_location_unavailable") }
+            return@launch
+        }
+        updateState { it.copy(latitude = location.latitude.rounded().toString(), longitude = location.longitude.rounded().toString()) }
+    }
+
+    /**
+     * Rounds this coordinate to six decimal places, about 10 cm.
+     *
+     * @return The rounded coordinate.
+     */
+    private fun Double.rounded(): Double = round(x = this * 1_000_000) / 1_000_000
+
+    /**
+     * Registers the tag that was written with what its instruction does and the place of [NfcScreenState.latitude] and [NfcScreenState.longitude], if any, or removes its registration when it is not to be registered.
+     * A tag without a serial number is not registered, which sets [NfcScreenState.registrationMessage].
      *
      * @param state The screen state at the time the tag was written.
      * @param id The serial number of the tag, or an empty string if the tag's type exposes none.
@@ -151,11 +187,7 @@ class NfcScreenStore(
             when {
                 id.isBlank() -> if (registration != null) updateState { it.copy(registrationMessage = "nfc_register_no_identifier") }
                 registration == null -> registeredCodeUseCases.unregisterCode(type = RegisteredCode.Type.NFC, identifier = id)
-                else -> {
-                    val location = if (state.fixedPlace) lastKnownLocation() else null
-                    registeredCodeUseCases.registerCode(registeredCode = registration.copy(latitude = location?.latitude, longitude = location?.longitude))
-                    if (state.fixedPlace && location == null) updateState { it.copy(registrationMessage = "nfc_register_no_place") }
-                }
+                else -> registeredCodeUseCases.registerCode(registeredCode = registration.copy(latitude = state.latitude.toDoubleOrNull(), longitude = state.longitude.toDoubleOrNull()))
             }
         }
     }

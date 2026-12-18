@@ -66,15 +66,25 @@ sealed interface NfcScreenAction {
     /**
      * Changes whether the tag an instruction is written to is registered.
      *
-     * @param register Whether the tag is registered. Turning it off also turns [NfcScreenState.fixedPlace] off.
+     * @param register Whether the tag is registered. Turning it on fills the coordinates of its place with the last known location of this device, when there is one, and turning it off clears them.
      */
     data class ChangeRegister(val register: Boolean): NfcScreenAction
     /**
-     * Changes whether the tag an instruction is written to is registered with the place this device is in, while [NfcScreenState.register].
+     * Changes the latitude of the place the tag an instruction is written to is registered with.
      *
-     * @param fixedPlace Whether the tag stays in this place.
+     * @param latitude The latitude as typed.
      */
-    data class ChangeFixedPlace(val fixedPlace: Boolean): NfcScreenAction
+    data class ChangeLatitude(val latitude: String): NfcScreenAction
+    /**
+     * Changes the longitude of the place the tag an instruction is written to is registered with.
+     *
+     * @param longitude The longitude as typed.
+     */
+    data class ChangeLongitude(val longitude: String): NfcScreenAction
+    /** Fills the coordinates of the place with the last known location of this device, or sets [NfcScreenState.registrationMessage] when there is none. */
+    data object UseLocation: NfcScreenAction
+    /** Sets [NfcScreenState.registrationMessage] to tell that the location permission was denied. */
+    data object LocationPermissionDenied: NfcScreenAction
     /**
      * Registers the tag that was written with what its instruction does, while [NfcScreenState.registrable] and [NfcScreenState.register], and removes its registration otherwise.
      *
@@ -144,9 +154,10 @@ enum class NfcRecordKind(val translationKey: String) {
  * @property tag The last tag read, or `null` before any is read.
  * @property registrable Whether tags can be registered: the registered codes flag is on.
  * @property register Whether the tag an instruction is written to is registered.
- * @property fixedPlace Whether the tag an instruction is written to is registered with the place this device is in.
+ * @property latitude The latitude, as typed, of the place the tag an instruction is written to is registered with, or empty for none.
+ * @property longitude The longitude, as typed, of the place the tag an instruction is written to is registered with, or empty for none.
  * @property registeredCode The registration of [tag], or `null` when it has none.
- * @property registrationMessage Translation key of the message about the registration of the tag that was written, or `null` when there is nothing to report.
+ * @property registrationMessage Translation key of the message about the registration of the tag that was written or the place it is registered with, or `null` when there is nothing to report.
  * @property creatingTagSecret Whether the tag secret of a login instruction is being created.
  * @property tagSecret The tag secret created for the account a login instruction logs in to, or `null` before it is created and once it is being written.
  * @property tagSecretMessage Translation key of the message telling why the tag secret could not be created, or `null` when there is nothing to report.
@@ -165,7 +176,8 @@ data class NfcScreenState(
     val tag: NfcTag? = null,
     val registrable: Boolean = false,
     val register: Boolean = false,
-    val fixedPlace: Boolean = false,
+    val latitude: String = "",
+    val longitude: String = "",
     val registeredCode: RegisteredCode? = null,
     val registrationMessage: String? = null,
     val creatingTagSecret: Boolean = false,
@@ -192,9 +204,18 @@ data class NfcScreenState(
             false -> writable
         }
 
-    /** Whether a tag can be written: a login while no tag secret is being created, any other instruction once it has a record, a custom record only while valid. */
+    /** Whether [latitude] is invalid: not a number within ±90, or missing while [longitude] is set. */
+    val latitudeError: Boolean
+        get() = !latitude.isCoordinate(limit = 90.0) || (latitude.isBlank() && longitude.isNotBlank())
+
+    /** Whether [longitude] is invalid: not a number within ±180, or missing while [latitude] is set. */
+    val longitudeError: Boolean
+        get() = !longitude.isCoordinate(limit = 180.0) || (longitude.isBlank() && latitude.isNotBlank())
+
+    /** Whether a tag can be written: never while the place of a tag to register is invalid, a login while no tag secret is being created, any other instruction once it has a record, a custom record only while valid. */
     val writeReady: Boolean
         get() = when {
+            mode == NfcWriteMode.INSTRUCTION && registrable && register && (latitudeError || longitudeError) -> false
             login -> !creatingTagSecret
             else -> when (val record = record) {
                 null -> false
@@ -223,6 +244,14 @@ data class NfcScreenState(
         }
 
     /**
+     * Checks whether this text is empty or a number within ±[limit].
+     *
+     * @param limit The largest absolute value allowed.
+     * @return `true` if the text is blank or a valid coordinate.
+     */
+    private fun String.isCoordinate(limit: Double): Boolean = isBlank() || toDoubleOrNull()?.let { it in -limit..limit } == true
+
+    /**
      * Returns a string representation of the state with the tag secret masked.
      *
      * @return A sanitized string excluding the raw tag secret value.
@@ -242,7 +271,8 @@ data class NfcScreenState(
                 "tag=$tag, " +
                 "registrable=$registrable, " +
                 "register=$register, " +
-                "fixedPlace=$fixedPlace, " +
+                "latitude=$latitude, " +
+                "longitude=$longitude, " +
                 "registeredCode=$registeredCode, " +
                 "registrationMessage=$registrationMessage, " +
                 "creatingTagSecret=$creatingTagSecret, " +

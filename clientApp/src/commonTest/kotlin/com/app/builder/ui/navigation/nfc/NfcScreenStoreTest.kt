@@ -72,22 +72,32 @@ class NfcScreenStoreTest: TestCase() {
         speed = null,
     )
 
-    /** Verifies that tags can be registered only while the registered codes flag is on, and that the place switch follows the register switch. */
+    /** Verifies that tags can be registered only while the registered codes flag is on, that registering fills the place with the location of this device and stopping clears it, and that an invalid or incomplete place can't be written. */
     @Test
-    fun registrationSwitches() = runUnitTest {
-        val store = store()
+    fun registrationPlace() = runUnitTest {
+        val store = store(lastKnownLocation = fix)
         assertFalse(actual = store.stateFlow.first { it.writable }.registrable)
 
         ClientFlags.set { it.copy(registeredCodes = true) }
         store.stateFlow.first { it.registrable }
 
-        store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = true))
-        assertFalse(actual = store.stateFlow.value.fixedPlace)
         store.send(action = NfcScreenAction.ChangeRegister(register = true))
-        store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = true))
-        assertTrue(actual = store.stateFlow.value.register && store.stateFlow.value.fixedPlace)
+        val filled = store.stateFlow.first { it.latitude.isNotEmpty() }
+        assertEquals(expected = fix.latitude to fix.longitude, actual = filled.latitude.toDouble() to filled.longitude.toDouble())
+        assertTrue(actual = filled.writeReady)
+
+        store.send(action = NfcScreenAction.ChangeLatitude(latitude = "91"))
+        assertTrue(actual = store.stateFlow.value.latitudeError && !store.stateFlow.value.writeReady)
+        store.send(action = NfcScreenAction.ChangeLatitude(latitude = ""))
+        assertTrue(actual = store.stateFlow.value.latitudeError && !store.stateFlow.value.writeReady)
+        store.send(action = NfcScreenAction.ChangeLongitude(longitude = ""))
+        assertTrue(actual = store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.UseLocation)
+        store.stateFlow.first { it.latitude.isNotEmpty() }
         store.send(action = NfcScreenAction.ChangeRegister(register = false))
-        assertFalse(actual = store.stateFlow.value.register || store.stateFlow.value.fixedPlace)
+        assertEquals(expected = "" to "", actual = store.stateFlow.value.latitude to store.stateFlow.value.longitude)
+        assertFalse(actual = store.stateFlow.value.register)
     }
 
     /** Verifies that a written tag is registered with what its instruction does and the place of this device, is shown as the registration of that tag once read, and loses it when its registration is removed. */
@@ -99,7 +109,7 @@ class NfcScreenStoreTest: TestCase() {
         store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
         store.send(action = NfcScreenAction.ChangeEntity(entity = building))
         store.send(action = NfcScreenAction.ChangeRegister(register = true))
-        store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = true))
+        store.stateFlow.first { it.latitude.isNotEmpty() }
 
         store.send(action = NfcScreenAction.TagWritten(id = tagId, records = listOfNotNull(store.stateFlow.value.record)))
         store.send(action = NfcScreenAction.ChangeTag(tag = NfcTag(id = tagId, records = emptyList())))
@@ -115,22 +125,26 @@ class NfcScreenStoreTest: TestCase() {
         store.stateFlow.first { it.registeredCode == null }
     }
 
-    /** Verifies that a tag registered without an available location is registered without a place and says so, that a tag without a serial number is not registered and says so, and that writing a tag without registering it removes its registration. */
+    /** Verifies that a tag registered without an available location is registered without a place, that asking for the location then says it is unavailable, as a denied permission says so, that a tag without a serial number is not registered and says so, and that writing a tag without registering it removes its registration. */
     @Test
     fun registerWrittenTagMessages() = runUnitTest {
         ClientFlags.set { it.copy(registeredCodes = true) }
         val store = store()
         store.stateFlow.first { it.writable && it.registrable }
         store.send(action = NfcScreenAction.ChangeRegister(register = true))
-        store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = true))
         val record = NfcRecord.Upsert(entityType = EntityType.TIME_PUNCH)
+
+        listOf(NfcScreenAction.UseLocation to "device_location_unavailable", NfcScreenAction.LocationPermissionDenied to "device_location_permission_denied").forEach { (action, message) ->
+            store.send(action = action)
+            assertEquals(expected = message, actual = store.stateFlow.first { it.registrationMessage != null }.registrationMessage)
+            store.send(action = NfcScreenAction.ClearRegistrationMessage)
+        }
 
         store.send(action = NfcScreenAction.TagWritten(id = "", records = listOf(record)))
         assertEquals(expected = "nfc_register_no_identifier", actual = store.stateFlow.first { it.registrationMessage != null }.registrationMessage)
         store.send(action = NfcScreenAction.ClearRegistrationMessage)
 
         store.send(action = NfcScreenAction.TagWritten(id = tagId, records = listOf(record)))
-        assertEquals(expected = "nfc_register_no_place", actual = store.stateFlow.first { it.registrationMessage != null }.registrationMessage)
         store.send(action = NfcScreenAction.ChangeTag(tag = NfcTag(id = tagId, records = emptyList())))
         val registeredCode = store.stateFlow.first { it.registeredCode != null }.registeredCode
         assertEquals(expected = RegisteredCode.Instruction.CREATE to EntityType.TIME_PUNCH, actual = registeredCode?.instruction to registeredCode?.entityType)

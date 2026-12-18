@@ -1,6 +1,7 @@
 package com.app.builder.ui.navigation.nfc
 
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ import com.app.builder.ui.LocalNfcController
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
+import com.app.builder.ui.component.field.AddressField
 import com.app.builder.ui.component.field.BooleanField
 import com.app.builder.ui.component.field.ChoiceField
 import com.app.builder.ui.component.field.FieldValue
@@ -55,6 +58,7 @@ import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.core.button.Button
+import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.button.Chip
 import com.app.builder.ui.core.button.FloatingActionButtonPadding
@@ -82,6 +86,8 @@ import com.app.builder.ui.feature.user.UserLinkPicker
 import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.authenticatedScreen
+import com.app.builder.ui.permission.LocalPermissionManager
+import com.app.builder.ui.permission.Permission
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
@@ -136,6 +142,9 @@ fun NfcScreen(
 ) {
     val router = LocalRouter.current
     val nfc = LocalNfcController.current
+    val permissionManager = LocalPermissionManager.current
+    val deviceLocationProvider = LocalDeviceLocationProvider.current
+    val coroutineScope = rememberCoroutineScope()
     val typography = LocalTypography.current
 
     val nfcState by nfc.state.collectAsStateWithLifecycle()
@@ -391,12 +400,25 @@ fun NfcScreen(
                                             editing = idle,
                                             onCheckedChange = { store.send(action = NfcScreenAction.ChangeRegister(register = it)) },
                                         )
-                                        BooleanField(
-                                            modifier = Modifier.testTag(tag = "nfc_fixed_place"),
-                                            label = "nfc_fixed_place",
-                                            checked = state.fixedPlace,
-                                            editing = idle && state.register,
-                                            onCheckedChange = { store.send(action = NfcScreenAction.ChangeFixedPlace(fixedPlace = it)) },
+                                        if (state.register) AddressField(
+                                            editing = idle,
+                                            latitudeLabel = "nfc_latitude",
+                                            latitude = state.latitude,
+                                            onLatitudeChange = { store.send(action = NfcScreenAction.ChangeLatitude(latitude = it)) },
+                                            latitudeError = state.latitudeError,
+                                            longitudeLabel = "nfc_longitude",
+                                            longitude = state.longitude,
+                                            onLongitudeChange = { store.send(action = NfcScreenAction.ChangeLongitude(longitude = it)) },
+                                            longitudeError = state.longitudeError,
+                                            useLocationLabel = "nfc_use_location",
+                                            onUseLocationClick = if (deviceLocationProvider.available) {
+                                                {
+                                                    coroutineScope.launch {
+                                                        val granted = permissionManager.grantPermission(permission = Permission.LOCATION)
+                                                        store.send(action = if (granted) NfcScreenAction.UseLocation else NfcScreenAction.LocationPermissionDenied)
+                                                    }
+                                                }
+                                            } else null,
                                         )
                                     }
                                 }
