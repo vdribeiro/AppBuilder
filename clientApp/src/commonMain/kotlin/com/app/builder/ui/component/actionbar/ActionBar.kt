@@ -19,6 +19,7 @@ import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.fullPermissions
 import com.app.builder.domain.user.User
+import com.app.builder.test.ExcludeFromTesting
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.AvatarButton
 import com.app.builder.ui.component.bar.EntityActions
@@ -176,6 +177,7 @@ private fun ActionBarEditPreview() = Preview {
  * @param synced Whether the session shows as synced.
  * @return The preview session.
  */
+@ExcludeFromTesting
 private fun previewSession(synced: Boolean = true): SessionState {
     val user = User(name = "V R")
     return SessionState(
