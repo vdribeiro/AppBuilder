@@ -28,6 +28,8 @@ import com.app.builder.data.database.table.DeviceLocationTable
 import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.EquipmentUserTable
 import com.app.builder.data.database.table.MaterialTable
+import com.app.builder.data.database.table.NotificationPreferenceTable
+import com.app.builder.data.database.table.RegisteredCodeTable
 import com.app.builder.data.database.table.RegistryTable
 import com.app.builder.data.database.table.RoleTable
 import com.app.builder.data.database.table.TaskTable
@@ -39,8 +41,21 @@ import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.authentication.RegistrationForm
+import com.app.builder.domain.building.Building
+import com.app.builder.domain.buildingequipment.BuildingEquipment
+import com.app.builder.domain.buildingmaterial.BuildingMaterial
+import com.app.builder.domain.buildinguser.BuildingUser
+import com.app.builder.domain.devicelocation.DeviceLocation
+import com.app.builder.domain.equipment.Equipment
+import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.material.Material
+import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.permission.fullPermissions
+import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.role.Role
+import com.app.builder.domain.task.Task
+import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.domain.translation.Translation
 import com.app.builder.domain.translation.decodeTranslations
 import com.app.builder.domain.usecase.Outcome
@@ -196,129 +211,21 @@ class SeedGateway(
         }
 
         database.safeTransaction {
-            UserTable.insertMissing(uuid = UserTable.uuid, entities = seed.users + seed.registrations.map { it.user }, uuidOf = { it.uuid }) { user ->
-                this[UserTable.uuid] = user.uuid
-                this[UserTable.modifiedAt] = user.modifiedAt
-                this[UserTable.receivedAt] = now()
-                this[UserTable.deletedAt] = user.deletedAt
-                this[UserTable.name] = user.name
-                this[UserTable.avatar] = user.avatar
-            }
+            insertMissingUsers(users = seed.users + seed.registrations.map { it.user })
             insertMissingAccounts(registrations = seed.registrations, passwordHashes = passwordHashes)
-            TaskTable.insertMissing(uuid = TaskTable.uuid, entities = seed.tasks, uuidOf = { it.uuid }) { task ->
-                this[TaskTable.uuid] = task.uuid
-                this[TaskTable.modifiedAt] = task.modifiedAt
-                this[TaskTable.receivedAt] = now()
-                this[TaskTable.deletedAt] = task.deletedAt
-                this[TaskTable.title] = task.title
-                this[TaskTable.description] = task.description
-                this[TaskTable.state] = task.state.name
-                this[TaskTable.userUuid] = task.userUuid
-            }
-            TimePunchTable.insertMissing(uuid = TimePunchTable.uuid, entities = seed.timePunches, uuidOf = { it.uuid }) { timePunch ->
-                this[TimePunchTable.uuid] = timePunch.uuid
-                this[TimePunchTable.modifiedAt] = timePunch.modifiedAt
-                this[TimePunchTable.receivedAt] = now()
-                this[TimePunchTable.deletedAt] = timePunch.deletedAt
-                this[TimePunchTable.userUuid] = timePunch.userUuid
-                this[TimePunchTable.time] = timePunch.time
-                this[TimePunchTable.punchSource] = timePunch.source.name
-                this[TimePunchTable.deviceLocationUuid] = timePunch.deviceLocationUuid
-            }
-            DeviceLocationTable.insertMissing(uuid = DeviceLocationTable.uuid, entities = seed.deviceLocations, uuidOf = { it.uuid }) { deviceLocation ->
-                this[DeviceLocationTable.uuid] = deviceLocation.uuid
-                this[DeviceLocationTable.modifiedAt] = deviceLocation.modifiedAt
-                this[DeviceLocationTable.receivedAt] = now()
-                this[DeviceLocationTable.deletedAt] = deviceLocation.deletedAt
-                this[DeviceLocationTable.userUuid] = deviceLocation.userUuid
-                this[DeviceLocationTable.provider] = deviceLocation.provider
-                this[DeviceLocationTable.fixTime] = deviceLocation.fixTime
-                this[DeviceLocationTable.deviceTime] = deviceLocation.deviceTime
-                this[DeviceLocationTable.latitude] = deviceLocation.latitude
-                this[DeviceLocationTable.longitude] = deviceLocation.longitude
-                this[DeviceLocationTable.altitude] = deviceLocation.altitude
-                this[DeviceLocationTable.accuracy] = deviceLocation.accuracy
-                this[DeviceLocationTable.bearing] = deviceLocation.bearing
-                this[DeviceLocationTable.speed] = deviceLocation.speed
-            }
-            EquipmentTable.insertMissing(uuid = EquipmentTable.uuid, entities = seed.equipments, uuidOf = { it.uuid }) { equipment ->
-                this[EquipmentTable.uuid] = equipment.uuid
-                this[EquipmentTable.modifiedAt] = equipment.modifiedAt
-                this[EquipmentTable.receivedAt] = now()
-                this[EquipmentTable.deletedAt] = equipment.deletedAt
-                this[EquipmentTable.name] = equipment.name
-                this[EquipmentTable.description] = equipment.description
-                this[EquipmentTable.status] = equipment.status.name
-            }
-            BuildingTable.insertMissing(uuid = BuildingTable.uuid, entities = seed.buildings, uuidOf = { it.uuid }) { building ->
-                this[BuildingTable.uuid] = building.uuid
-                this[BuildingTable.modifiedAt] = building.modifiedAt
-                this[BuildingTable.receivedAt] = now()
-                this[BuildingTable.deletedAt] = building.deletedAt
-                this[BuildingTable.name] = building.name
-                this[BuildingTable.description] = building.description
-                this[BuildingTable.address] = building.address
-                this[BuildingTable.latitude] = building.latitude
-                this[BuildingTable.longitude] = building.longitude
-            }
-            MaterialTable.insertMissing(uuid = MaterialTable.uuid, entities = seed.materials, uuidOf = { it.uuid }) { material ->
-                this[MaterialTable.uuid] = material.uuid
-                this[MaterialTable.modifiedAt] = material.modifiedAt
-                this[MaterialTable.receivedAt] = now()
-                this[MaterialTable.deletedAt] = material.deletedAt
-                this[MaterialTable.name] = material.name
-                this[MaterialTable.description] = material.description
-            }
-            BuildingEquipmentTable.insertMissing(uuid = BuildingEquipmentTable.uuid, entities = seed.buildingEquipments, uuidOf = { it.uuid }) { buildingEquipment ->
-                this[BuildingEquipmentTable.uuid] = buildingEquipment.uuid
-                this[BuildingEquipmentTable.modifiedAt] = buildingEquipment.modifiedAt
-                this[BuildingEquipmentTable.receivedAt] = now()
-                this[BuildingEquipmentTable.deletedAt] = buildingEquipment.deletedAt
-                this[BuildingEquipmentTable.buildingUuid] = buildingEquipment.buildingUuid
-                this[BuildingEquipmentTable.equipmentUuid] = buildingEquipment.equipmentUuid
-            }
-            BuildingMaterialTable.insertMissing(uuid = BuildingMaterialTable.uuid, entities = seed.buildingMaterials, uuidOf = { it.uuid }) { buildingMaterial ->
-                this[BuildingMaterialTable.uuid] = buildingMaterial.uuid
-                this[BuildingMaterialTable.modifiedAt] = buildingMaterial.modifiedAt
-                this[BuildingMaterialTable.receivedAt] = now()
-                this[BuildingMaterialTable.deletedAt] = buildingMaterial.deletedAt
-                this[BuildingMaterialTable.buildingUuid] = buildingMaterial.buildingUuid
-                this[BuildingMaterialTable.materialUuid] = buildingMaterial.materialUuid
-                this[BuildingMaterialTable.quantity] = buildingMaterial.quantity
-            }
-            BuildingUserTable.insertMissing(uuid = BuildingUserTable.uuid, entities = seed.buildingUsers, uuidOf = { it.uuid }) { buildingUser ->
-                this[BuildingUserTable.uuid] = buildingUser.uuid
-                this[BuildingUserTable.modifiedAt] = buildingUser.modifiedAt
-                this[BuildingUserTable.receivedAt] = now()
-                this[BuildingUserTable.deletedAt] = buildingUser.deletedAt
-                this[BuildingUserTable.buildingUuid] = buildingUser.buildingUuid
-                this[BuildingUserTable.userUuid] = buildingUser.userUuid
-            }
-            EquipmentUserTable.insertMissing(uuid = EquipmentUserTable.uuid, entities = seed.equipmentUsers, uuidOf = { it.uuid }) { equipmentUser ->
-                this[EquipmentUserTable.uuid] = equipmentUser.uuid
-                this[EquipmentUserTable.modifiedAt] = equipmentUser.modifiedAt
-                this[EquipmentUserTable.receivedAt] = now()
-                this[EquipmentUserTable.deletedAt] = equipmentUser.deletedAt
-                this[EquipmentUserTable.equipmentUuid] = equipmentUser.equipmentUuid
-                this[EquipmentUserTable.userUuid] = equipmentUser.userUuid
-            }
-            RegistryTable.insertMissing(uuid = RegistryTable.requestUuid, entities = seed.registries, uuidOf = { it.requestUuid }) { registry ->
-                this[RegistryTable.requestUuid] = registry.requestUuid
-                this[RegistryTable.requestType] = registry.requestType
-                this[RegistryTable.requestUtc] = registry.requestUtc
-                this[RegistryTable.requestSentUtc] = registry.requestSentUtc
-                this[RegistryTable.receivedAt] = now()
-                this[RegistryTable.userUuid] = registry.userUuid
-                this[RegistryTable.appVersion] = registry.appVersion
-                this[RegistryTable.os] = registry.os.toString()
-                this[RegistryTable.osVersion] = registry.osVersion
-                this[RegistryTable.brand] = registry.brand
-                this[RegistryTable.model] = registry.model
-                this[RegistryTable.deviceUuid] = registry.deviceUuid
-                this[RegistryTable.entityUuid] = registry.entityUuid
-                this[RegistryTable.entityType] = registry.entityType?.name
-                this[RegistryTable.payload] = registry.payload
-            }
+            insertMissingTasks(tasks = seed.tasks)
+            insertMissingTimePunches(timePunches = seed.timePunches)
+            insertMissingDeviceLocations(deviceLocations = seed.deviceLocations)
+            insertMissingEquipments(equipments = seed.equipments)
+            insertMissingBuildings(buildings = seed.buildings)
+            insertMissingMaterials(materials = seed.materials)
+            insertMissingBuildingEquipments(buildingEquipments = seed.buildingEquipments)
+            insertMissingBuildingMaterials(buildingMaterials = seed.buildingMaterials)
+            insertMissingBuildingUsers(buildingUsers = seed.buildingUsers)
+            insertMissingEquipmentUsers(equipmentUsers = seed.equipmentUsers)
+            insertMissingRegistries(registries = seed.registries)
+            insertMissingRegisteredCodes(registeredCodes = seed.registeredCodes)
+            insertMissingNotificationPreferences(notificationPreferences = seed.notificationPreferences)
             Outcome.Success(data = Unit)
         }.getOrElse {
             Telemetry.error(tag = TAG, message = "Unable to seed entities", throwable = it)
@@ -392,6 +299,22 @@ class SeedGateway(
         if (days == 0L) this else TIMESTAMP.replace(input = this) { (Instant.parse(input = it.value) + days.days).toString() }
 
     /**
+     * Inserts the users whose UUID is not stored yet, keeping the first of the users that share an UUID.
+     *
+     * @param users The users to insert.
+     */
+    private suspend fun insertMissingUsers(users: List<User>) {
+        UserTable.insertMissing(uuid = UserTable.uuid, entities = users, uuidOf = { it.uuid }) { user ->
+            this[UserTable.uuid] = user.uuid
+            this[UserTable.modifiedAt] = user.modifiedAt
+            this[UserTable.receivedAt] = now()
+            this[UserTable.deletedAt] = user.deletedAt
+            this[UserTable.name] = user.name
+            this[UserTable.avatar] = user.avatar
+        }
+    }
+
+    /**
      * Inserts the accounts whose user has no account and whose username is not stored yet.
      *
      * @param registrations The registrations holding the accounts to insert.
@@ -418,6 +341,252 @@ class SeedGateway(
             this[UserAccountTable.permissions] = encode(value = account.permissions).orEmpty()
             this[UserAccountTable.loginMethods] = encode(value = account.loginMethods).orEmpty()
             this[UserAccountTable.minTagLoginTier] = account.minTagLoginTier.name
+        }
+    }
+
+    /**
+     * Inserts the tasks whose UUID is not stored yet, keeping the first of the tasks that share an UUID.
+     *
+     * @param tasks The tasks to insert.
+     */
+    private suspend fun insertMissingTasks(tasks: List<Task>) {
+        TaskTable.insertMissing(uuid = TaskTable.uuid, entities = tasks, uuidOf = { it.uuid }) { task ->
+            this[TaskTable.uuid] = task.uuid
+            this[TaskTable.modifiedAt] = task.modifiedAt
+            this[TaskTable.receivedAt] = now()
+            this[TaskTable.deletedAt] = task.deletedAt
+            this[TaskTable.title] = task.title
+            this[TaskTable.description] = task.description
+            this[TaskTable.state] = task.state.name
+            this[TaskTable.userUuid] = task.userUuid
+        }
+    }
+
+    /**
+     * Inserts the time punches whose UUID is not stored yet, keeping the first of the time punches that share an UUID.
+     *
+     * @param timePunches The time punches to insert.
+     */
+    private suspend fun insertMissingTimePunches(timePunches: List<TimePunch>) {
+        TimePunchTable.insertMissing(uuid = TimePunchTable.uuid, entities = timePunches, uuidOf = { it.uuid }) { timePunch ->
+            this[TimePunchTable.uuid] = timePunch.uuid
+            this[TimePunchTable.modifiedAt] = timePunch.modifiedAt
+            this[TimePunchTable.receivedAt] = now()
+            this[TimePunchTable.deletedAt] = timePunch.deletedAt
+            this[TimePunchTable.userUuid] = timePunch.userUuid
+            this[TimePunchTable.time] = timePunch.time
+            this[TimePunchTable.punchSource] = timePunch.source.name
+            this[TimePunchTable.deviceLocationUuid] = timePunch.deviceLocationUuid
+            this[TimePunchTable.warning] = timePunch.warning?.name
+        }
+    }
+
+    /**
+     * Inserts the device location fixes whose UUID is not stored yet, keeping the first of the device location fixes that share an UUID.
+     *
+     * @param deviceLocations The device location fixes to insert.
+     */
+    private suspend fun insertMissingDeviceLocations(deviceLocations: List<DeviceLocation>) {
+        DeviceLocationTable.insertMissing(uuid = DeviceLocationTable.uuid, entities = deviceLocations, uuidOf = { it.uuid }) { deviceLocation ->
+            this[DeviceLocationTable.uuid] = deviceLocation.uuid
+            this[DeviceLocationTable.modifiedAt] = deviceLocation.modifiedAt
+            this[DeviceLocationTable.receivedAt] = now()
+            this[DeviceLocationTable.deletedAt] = deviceLocation.deletedAt
+            this[DeviceLocationTable.userUuid] = deviceLocation.userUuid
+            this[DeviceLocationTable.provider] = deviceLocation.provider
+            this[DeviceLocationTable.fixTime] = deviceLocation.fixTime
+            this[DeviceLocationTable.deviceTime] = deviceLocation.deviceTime
+            this[DeviceLocationTable.latitude] = deviceLocation.latitude
+            this[DeviceLocationTable.longitude] = deviceLocation.longitude
+            this[DeviceLocationTable.altitude] = deviceLocation.altitude
+            this[DeviceLocationTable.accuracy] = deviceLocation.accuracy
+            this[DeviceLocationTable.bearing] = deviceLocation.bearing
+            this[DeviceLocationTable.speed] = deviceLocation.speed
+        }
+    }
+
+    /**
+     * Inserts the equipments whose UUID is not stored yet, keeping the first of the equipments that share an UUID.
+     *
+     * @param equipments The equipments to insert.
+     */
+    private suspend fun insertMissingEquipments(equipments: List<Equipment>) {
+        EquipmentTable.insertMissing(uuid = EquipmentTable.uuid, entities = equipments, uuidOf = { it.uuid }) { equipment ->
+            this[EquipmentTable.uuid] = equipment.uuid
+            this[EquipmentTable.modifiedAt] = equipment.modifiedAt
+            this[EquipmentTable.receivedAt] = now()
+            this[EquipmentTable.deletedAt] = equipment.deletedAt
+            this[EquipmentTable.name] = equipment.name
+            this[EquipmentTable.description] = equipment.description
+            this[EquipmentTable.status] = equipment.status.name
+        }
+    }
+
+    /**
+     * Inserts the buildings whose UUID is not stored yet, keeping the first of the buildings that share an UUID.
+     *
+     * @param buildings The buildings to insert.
+     */
+    private suspend fun insertMissingBuildings(buildings: List<Building>) {
+        BuildingTable.insertMissing(uuid = BuildingTable.uuid, entities = buildings, uuidOf = { it.uuid }) { building ->
+            this[BuildingTable.uuid] = building.uuid
+            this[BuildingTable.modifiedAt] = building.modifiedAt
+            this[BuildingTable.receivedAt] = now()
+            this[BuildingTable.deletedAt] = building.deletedAt
+            this[BuildingTable.name] = building.name
+            this[BuildingTable.description] = building.description
+            this[BuildingTable.address] = building.address
+            this[BuildingTable.latitude] = building.latitude
+            this[BuildingTable.longitude] = building.longitude
+        }
+    }
+
+    /**
+     * Inserts the materials whose UUID is not stored yet, keeping the first of the materials that share an UUID.
+     *
+     * @param materials The materials to insert.
+     */
+    private suspend fun insertMissingMaterials(materials: List<Material>) {
+        MaterialTable.insertMissing(uuid = MaterialTable.uuid, entities = materials, uuidOf = { it.uuid }) { material ->
+            this[MaterialTable.uuid] = material.uuid
+            this[MaterialTable.modifiedAt] = material.modifiedAt
+            this[MaterialTable.receivedAt] = now()
+            this[MaterialTable.deletedAt] = material.deletedAt
+            this[MaterialTable.name] = material.name
+            this[MaterialTable.description] = material.description
+        }
+    }
+
+    /**
+     * Inserts the links between buildings and equipments whose UUID is not stored yet, keeping the first of the links between buildings and equipments that share an UUID.
+     *
+     * @param buildingEquipments The links between buildings and equipments to insert.
+     */
+    private suspend fun insertMissingBuildingEquipments(buildingEquipments: List<BuildingEquipment>) {
+        BuildingEquipmentTable.insertMissing(uuid = BuildingEquipmentTable.uuid, entities = buildingEquipments, uuidOf = { it.uuid }) { buildingEquipment ->
+            this[BuildingEquipmentTable.uuid] = buildingEquipment.uuid
+            this[BuildingEquipmentTable.modifiedAt] = buildingEquipment.modifiedAt
+            this[BuildingEquipmentTable.receivedAt] = now()
+            this[BuildingEquipmentTable.deletedAt] = buildingEquipment.deletedAt
+            this[BuildingEquipmentTable.buildingUuid] = buildingEquipment.buildingUuid
+            this[BuildingEquipmentTable.equipmentUuid] = buildingEquipment.equipmentUuid
+        }
+    }
+
+    /**
+     * Inserts the links between buildings and materials whose UUID is not stored yet, keeping the first of the links between buildings and materials that share an UUID.
+     *
+     * @param buildingMaterials The links between buildings and materials to insert.
+     */
+    private suspend fun insertMissingBuildingMaterials(buildingMaterials: List<BuildingMaterial>) {
+        BuildingMaterialTable.insertMissing(uuid = BuildingMaterialTable.uuid, entities = buildingMaterials, uuidOf = { it.uuid }) { buildingMaterial ->
+            this[BuildingMaterialTable.uuid] = buildingMaterial.uuid
+            this[BuildingMaterialTable.modifiedAt] = buildingMaterial.modifiedAt
+            this[BuildingMaterialTable.receivedAt] = now()
+            this[BuildingMaterialTable.deletedAt] = buildingMaterial.deletedAt
+            this[BuildingMaterialTable.buildingUuid] = buildingMaterial.buildingUuid
+            this[BuildingMaterialTable.materialUuid] = buildingMaterial.materialUuid
+            this[BuildingMaterialTable.quantity] = buildingMaterial.quantity
+        }
+    }
+
+    /**
+     * Inserts the links between buildings and users whose UUID is not stored yet, keeping the first of the links between buildings and users that share an UUID.
+     *
+     * @param buildingUsers The links between buildings and users to insert.
+     */
+    private suspend fun insertMissingBuildingUsers(buildingUsers: List<BuildingUser>) {
+        BuildingUserTable.insertMissing(uuid = BuildingUserTable.uuid, entities = buildingUsers, uuidOf = { it.uuid }) { buildingUser ->
+            this[BuildingUserTable.uuid] = buildingUser.uuid
+            this[BuildingUserTable.modifiedAt] = buildingUser.modifiedAt
+            this[BuildingUserTable.receivedAt] = now()
+            this[BuildingUserTable.deletedAt] = buildingUser.deletedAt
+            this[BuildingUserTable.buildingUuid] = buildingUser.buildingUuid
+            this[BuildingUserTable.userUuid] = buildingUser.userUuid
+        }
+    }
+
+    /**
+     * Inserts the links between equipments and users whose UUID is not stored yet, keeping the first of the links between equipments and users that share an UUID.
+     *
+     * @param equipmentUsers The links between equipments and users to insert.
+     */
+    private suspend fun insertMissingEquipmentUsers(equipmentUsers: List<EquipmentUser>) {
+        EquipmentUserTable.insertMissing(uuid = EquipmentUserTable.uuid, entities = equipmentUsers, uuidOf = { it.uuid }) { equipmentUser ->
+            this[EquipmentUserTable.uuid] = equipmentUser.uuid
+            this[EquipmentUserTable.modifiedAt] = equipmentUser.modifiedAt
+            this[EquipmentUserTable.receivedAt] = now()
+            this[EquipmentUserTable.deletedAt] = equipmentUser.deletedAt
+            this[EquipmentUserTable.equipmentUuid] = equipmentUser.equipmentUuid
+            this[EquipmentUserTable.userUuid] = equipmentUser.userUuid
+        }
+    }
+
+    /**
+     * Inserts the registry entries whose request UUID is not stored yet, keeping the first of the registry entries that share a request UUID.
+     *
+     * @param registries The registry entries to insert.
+     */
+    private suspend fun insertMissingRegistries(registries: List<Registry>) {
+        RegistryTable.insertMissing(uuid = RegistryTable.requestUuid, entities = registries, uuidOf = { it.requestUuid }) { registry ->
+            this[RegistryTable.requestUuid] = registry.requestUuid
+            this[RegistryTable.requestType] = registry.requestType
+            this[RegistryTable.requestUtc] = registry.requestUtc
+            this[RegistryTable.requestSentUtc] = registry.requestSentUtc
+            this[RegistryTable.receivedAt] = now()
+            this[RegistryTable.userUuid] = registry.userUuid
+            this[RegistryTable.appVersion] = registry.appVersion
+            this[RegistryTable.os] = registry.os.toString()
+            this[RegistryTable.osVersion] = registry.osVersion
+            this[RegistryTable.brand] = registry.brand
+            this[RegistryTable.model] = registry.model
+            this[RegistryTable.deviceUuid] = registry.deviceUuid
+            this[RegistryTable.entityUuid] = registry.entityUuid
+            this[RegistryTable.entityType] = registry.entityType?.name
+            this[RegistryTable.payload] = registry.payload
+        }
+    }
+
+    /**
+     * Inserts the registered codes whose UUID is not stored yet, keeping the first of the registered codes that share an UUID.
+     *
+     * @param registeredCodes The registered codes to insert.
+     */
+    private suspend fun insertMissingRegisteredCodes(registeredCodes: List<RegisteredCode>) {
+        RegisteredCodeTable.insertMissing(uuid = RegisteredCodeTable.uuid, entities = registeredCodes, uuidOf = { it.uuid }) { registeredCode ->
+            this[RegisteredCodeTable.uuid] = registeredCode.uuid
+            this[RegisteredCodeTable.modifiedAt] = registeredCode.modifiedAt
+            this[RegisteredCodeTable.receivedAt] = now()
+            this[RegisteredCodeTable.deletedAt] = registeredCode.deletedAt
+            this[RegisteredCodeTable.type] = registeredCode.type.name
+            this[RegisteredCodeTable.identifier] = registeredCode.identifier
+            this[RegisteredCodeTable.instruction] = registeredCode.instruction.name
+            this[RegisteredCodeTable.entityType] = registeredCode.entityType.name
+            this[RegisteredCodeTable.entityUuid] = registeredCode.entityUuid
+            this[RegisteredCodeTable.latitude] = registeredCode.latitude
+            this[RegisteredCodeTable.longitude] = registeredCode.longitude
+        }
+    }
+
+    /**
+     * Inserts the notification choices whose user and entity type are not stored yet, keeping the first of the choices of a user that share an entity type.
+     *
+     * @param notificationPreferences The notification choices of each user, by the UUID of the user.
+     */
+    private suspend fun insertMissingNotificationPreferences(notificationPreferences: Map<Uuid, List<NotificationPreference>>) {
+        val stored = NotificationPreferenceTable
+            .select(NotificationPreferenceTable.userUuid, NotificationPreferenceTable.entityType)
+            .toList()
+            .map { it[NotificationPreferenceTable.userUuid] to it[NotificationPreferenceTable.entityType] }
+            .toSet()
+        val missing = notificationPreferences
+            .flatMap { [userUuid, preferences] -> preferences.distinctBy { it.entityType }.map { userUuid to it } }
+            .filter { [userUuid, preference] -> (userUuid to preference.entityType.name) !in stored }
+        NotificationPreferenceTable.batchInsert(data = missing, shouldReturnGeneratedValues = false) { [userUuid, preference] ->
+            this[NotificationPreferenceTable.userUuid] = userUuid
+            this[NotificationPreferenceTable.entityType] = preference.entityType.name
+            this[NotificationPreferenceTable.shown] = preference.shown
+            this[NotificationPreferenceTable.modifiedAt] = preference.modifiedAt
         }
     }
 

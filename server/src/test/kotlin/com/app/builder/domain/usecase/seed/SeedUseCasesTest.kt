@@ -3,18 +3,24 @@ package com.app.builder.domain.usecase.seed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
+import com.app.builder.core.platform.readResource
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
+import com.app.builder.data.serializer.decode
+import com.app.builder.domain.EntityType
 import com.app.builder.domain.authentication.RegistrationForm
 import com.app.builder.domain.authentication.UserCredentials
+import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.fullPermissions
 import com.app.builder.domain.role.Role
+import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.authentication.LoginOutcome
 import com.app.builder.domain.usecase.registry.getAllRegistries
@@ -32,12 +38,15 @@ class SeedUseCasesTest: TestCase() {
     /** A user with an account. */
     private val seedRegistration: RegistrationForm = FakeData.registrationForm(username = "seed", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.readOnly))
 
+    /** A notification choice of [seedUser]. */
+    private val seedPreference = NotificationPreference(entityType = EntityType.TASK, shown = false, modifiedAt = FakeData.task.modifiedAt)
+
     /** A seed holding one entity of each kind. */
     private val seed = Seed(
         users = listOf(element = seedUser),
         registrations = listOf(element = seedRegistration),
         tasks = listOf(element = FakeData.task),
-        timePunches = listOf(element = FakeData.timePunch.copy(deviceLocationUuid = FakeData.deviceLocation.uuid)),
+        timePunches = listOf(element = FakeData.timePunch.copy(deviceLocationUuid = FakeData.deviceLocation.uuid, warning = TimePunch.Warning.OUT_OF_PLACE)),
         deviceLocations = listOf(element = FakeData.deviceLocation),
         equipments = listOf(element = FakeData.equipment),
         buildings = listOf(element = FakeData.building),
@@ -46,7 +55,9 @@ class SeedUseCasesTest: TestCase() {
         buildingMaterials = listOf(element = FakeData.buildingMaterial),
         buildingUsers = listOf(element = FakeData.buildingUser),
         equipmentUsers = listOf(element = FakeData.equipmentUser),
-        registries = listOf(element = FakeData.registry)
+        registries = listOf(element = FakeData.registry),
+        registeredCodes = listOf(element = FakeData.registeredCode),
+        notificationPreferences = mapOf(seedUser.uuid to listOf(element = seedPreference))
     )
 
     /** Verifies that seeding the admin account registers an account granted every action of every permission type that can log in. */
@@ -187,6 +198,22 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = FakeData.buildingUser, actual = useCases.buildingUserUseCases.getBuildingUser(uuid = FakeData.buildingUser.uuid).successData().unstamped())
         assertEquals(expected = FakeData.equipmentUser, actual = useCases.equipmentUserUseCases.getEquipmentUser(uuid = FakeData.equipmentUser.uuid).successData().unstamped())
         assertEquals(expected = listOf(element = FakeData.registry), actual = dependency.get().useCases.registryUseCases.getAllRegistries().unstamped())
+        assertEquals(expected = FakeData.registeredCode, actual = useCases.registeredCodeUseCases.getRegisteredCode(uuid = FakeData.registeredCode.uuid).successData().unstamped())
+        assertEquals(expected = listOf(element = seedPreference), actual = useCases.notificationsUseCases.getPreferences(userUuid = seedUser.uuid).successData())
+    }
+
+    /** Verifies that the entities of the seed resource are stored. */
+    @Test
+    fun seedEntitiesOfTheSeedResource() = runServerTest {
+        val useCases = dependency.get().useCases
+        val resource = assertNotNull(actual = decode<Seed>(value = readResource(path = "static/seed.json").orEmpty()))
+
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (useCases.seedUseCases as SeedGateway).seedEntities(seed = resource))
+
+        val registeredCode = resource.registeredCodes.first()
+        val [userUuid, preferences] = resource.notificationPreferences.entries.first()
+        assertEquals(expected = registeredCode, actual = useCases.registeredCodeUseCases.getRegisteredCode(uuid = registeredCode.uuid).successData().unstamped())
+        assertEquals(expected = preferences.toSet(), actual = useCases.notificationsUseCases.getPreferences(userUuid = userUuid).successData().toSet())
     }
 
     /** Verifies that seeding inserts only the entities that are not stored yet, keeping the stored ones unchanged. */
@@ -202,6 +229,26 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = stored, actual = useCases.buildingUseCases.getBuilding(uuid = stored.uuid).successData().unstamped())
         assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData().unstamped())
         assertEquals(expected = listOf(element = FakeData.registry), actual = dependency.get().useCases.registryUseCases.getAllRegistries().unstamped())
+        assertEquals(expected = listOf(element = seedPreference), actual = useCases.notificationsUseCases.getPreferences(userUuid = seedUser.uuid).successData())
+    }
+
+    /** Verifies that seeding keeps a stored notification choice and the first of the choices of a user that share an entity type. */
+    @Test
+    fun seedKeepsStoredNotificationPreferences() = runServerTest {
+        val useCases = dependency.get().useCases
+        val stored = seedPreference.copy(shown = true)
+        val other = NotificationPreference(entityType = EntityType.BUILDING, shown = false, modifiedAt = FakeData.task.modifiedAt)
+        assertIs<Outcome.Success<Unit>>(value = useCases.userUseCases.upsertUser(user = seedUser))
+        assertIs<Outcome.Success<NotificationPreference>>(value = useCases.notificationsUseCases.setPreference(userUuid = seedUser.uuid, preference = stored))
+
+        assertEquals(
+            expected = Outcome.Success(data = Unit),
+            actual = (useCases.seedUseCases as SeedGateway).seedEntities(
+                seed = Seed(notificationPreferences = mapOf(seedUser.uuid to listOf(seedPreference, other, other.copy(shown = true))))
+            )
+        )
+
+        assertEquals(expected = setOf(stored, other), actual = useCases.notificationsUseCases.getPreferences(userUuid = seedUser.uuid).successData().toSet())
     }
 
     /** Verifies that seeding a list holding the same UUID twice stores the first one. */

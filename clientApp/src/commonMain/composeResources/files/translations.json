@@ -947,7 +947,7 @@
     "report_registry_event_pin_reset":                  { "en": "PIN reset", "pt": "PIN reposto" },
     "report_registry_event_tag_created":                { "en": "NFC Tag created", "pt": "Tag NFC criada" },
     "report_registry_event_tag_removed":                { "en": "NFC Tag removed", "pt": "Tag NFC removida" },
-    "report_registry_event_new_device":                 { "en": "New device", "pt": "Dispositivo novo" }
+    "report_registry_new_device":                       { "en": "New device", "pt": "Dispositivo novo" }
   },
   "device_location": {
     "device_location_record":            { "en": "Record location", "pt": "Registar localização" },

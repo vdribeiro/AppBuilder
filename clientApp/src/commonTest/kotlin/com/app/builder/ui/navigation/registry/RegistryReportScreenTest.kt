@@ -21,6 +21,7 @@ import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.account.SessionStore
+import com.app.builder.ui.feature.registry.RegistryReportKind
 import com.app.builder.ui.feature.user.userLinkPickerStore
 import com.app.builder.ui.navigation.Screen
 
@@ -99,7 +100,7 @@ class RegistryReportScreenTest: TestCase() {
         return store
     }
 
-    /** Verifies that the report is for the current user at first, lists its saved task and its security events newest first, warns on the tag login away from its place, and that an item opens its registry. */
+    /** Verifies that the report is for the current user at first, lists its saved task and the events of its account newest first, noting the first registry of its device, warns on the tag login away from its place, and that an item opens its registry. */
     @Test
     fun registryReport() = runUITest {
         val store = setRegistryReportScreen()
@@ -112,8 +113,12 @@ class RegistryReportScreenTest: TestCase() {
         assertEquals(expected = "report_registry_tag_warning", actual = warned.warning)
         val saved = store.state.items.single { it.subject == "registry_entity_type_task" }
         assertEquals(expected = "registry_request_type_post", actual = saved.title)
+        assertEquals(expected = RegistryReportKind.SAVED, actual = saved.kind)
+        assertEquals(expected = RegistryReportKind.LOGIN, actual = warned.kind)
         assertEquals(expected = true, actual = saved.text?.startsWith(prefix = FakeData.task.title))
         assertEquals(expected = 1, actual = store.state.items.count { it.title == "report_registry_event_password_login" })
+        assertEquals(expected = listOf("report_registry_new_device"), actual = store.state.items.mapNotNull { it.note })
+        assertEquals(expected = "report_registry_new_device", actual = store.state.items.last().note)
 
         onNodeWithTag(testTag = "registry_report").assertIsDisplayed()
         store.send(action = RegistryReportScreenAction.SelectRegistry(registryUuid = warned.registryUuid.orEmpty()))

@@ -38,7 +38,7 @@ class ResourceTest: TestCase() {
         assertEquals(expected = keys.distinct(), actual = keys)
     }
 
-    /** Verifies that the seed resource holds entities of every kind, registers each account for its own user, and links stored entities only. */
+    /** Verifies that the seed resource holds entities of every kind, registers each account for its own user, links stored entities only, and holds the notification choices of stored users only. */
     @Test
     fun seedResource() = runServerTest {
         val seed = assertNotNull(actual = decode<Seed>(value = readResource(path = "static/seed.json").orEmpty()))
@@ -50,7 +50,8 @@ class ResourceTest: TestCase() {
 
         listOf(
             seed.users, seed.registrations, seed.tasks, seed.timePunches, seed.deviceLocations, seed.equipments, seed.buildings, seed.materials,
-            seed.buildingEquipments, seed.buildingMaterials, seed.buildingUsers, seed.equipmentUsers, seed.registries
+            seed.buildingEquipments, seed.buildingMaterials, seed.buildingUsers, seed.equipmentUsers, seed.registries, seed.registeredCodes,
+            seed.notificationPreferences.values.flatten()
         ).forEach { assertTrue(actual = it.isNotEmpty()) }
         listOf(
             users, buildings, equipments, materials, deviceLocations,
@@ -61,6 +62,9 @@ class ResourceTest: TestCase() {
             seed.buildingUsers.map { it.uuid },
             seed.equipmentUsers.map { it.uuid },
             seed.registries.map { it.requestUuid },
+            seed.registeredCodes.map { it.uuid },
+            seed.registeredCodes.filter { it.deletedAt == null }.map { it.type to it.identifier },
+            seed.notificationPreferences.flatMap { [userUuid, preferences] -> preferences.map { userUuid to it.entityType } },
             seed.registrations.map { it.account.username }
         ).forEach { assertEquals(expected = it.distinct(), actual = it) }
 
@@ -71,6 +75,7 @@ class ResourceTest: TestCase() {
         seed.buildingMaterials.forEach { assertTrue(actual = it.buildingUuid in buildings && it.materialUuid in materials && it.quantity >= 1, message = it.toString()) }
         seed.buildingUsers.forEach { assertTrue(actual = it.buildingUuid in buildings && it.userUuid in users, message = it.toString()) }
         seed.equipmentUsers.forEach { assertTrue(actual = it.equipmentUuid in equipments && it.userUuid in users, message = it.toString()) }
+        seed.notificationPreferences.keys.forEach { assertTrue(actual = it in users, message = it.toString()) }
     }
 
     /** Verifies that the roles resource holds six roles with distinct UUIDs and names, each granting at least one action and only actions that can be granted. */

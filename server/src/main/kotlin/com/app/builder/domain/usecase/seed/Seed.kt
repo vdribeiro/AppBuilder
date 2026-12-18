@@ -1,6 +1,7 @@
 package com.app.builder.domain.usecase.seed
 
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import com.app.builder.domain.authentication.RegistrationForm
 import com.app.builder.domain.building.Building
@@ -11,6 +12,8 @@ import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
 import com.app.builder.domain.material.Material
+import com.app.builder.domain.notification.NotificationPreference
+import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.timepunch.TimePunch
@@ -33,6 +36,8 @@ import com.app.builder.domain.user.User
  * @property buildingUsers The links between buildings and users.
  * @property equipmentUsers The links between equipments and users.
  * @property registries The registry entries.
+ * @property registeredCodes The registered codes.
+ * @property notificationPreferences The notification choices of each user, by the UUID of the user.
  */
 @Serializable
 data class Seed(
@@ -49,5 +54,7 @@ data class Seed(
     val buildingMaterials: List<BuildingMaterial> = emptyList(),
     val buildingUsers: List<BuildingUser> = emptyList(),
     val equipmentUsers: List<EquipmentUser> = emptyList(),
-    val registries: List<Registry> = emptyList()
+    val registries: List<Registry> = emptyList(),
+    val registeredCodes: List<RegisteredCode> = emptyList(),
+    val notificationPreferences: Map<Uuid, List<NotificationPreference>> = emptyMap()
 )
