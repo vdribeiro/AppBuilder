@@ -8,6 +8,9 @@ import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -71,5 +74,51 @@ class BuildingEquipmentUseCasesTest: TestCase() {
         assertEquals(expected = listOf(element = FakeData.equipment), actual = readerUseCases.observeEquipmentsInBuilding(buildingUuid = FakeData.building.uuid).firstOrNull())
         readerUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment.copy(modifiedAt = now(), deletedAt = now()))
         assertEquals(expected = listOf(element = FakeData.equipment), actual = readerUseCases.observeEquipmentsInBuilding(buildingUuid = FakeData.building.uuid).firstOrNull())
+    }
+
+    /** Verifies that an account that links only on its own buildings links an equipment to a building linked to its user, and not to another building. */
+    @Test
+    fun linkOnOwnBuildingsOnly() = runUnitTest {
+        val useCases = storedUseCases()
+        val otherBuilding = FakeData.building.copy(uuid = uuid())
+        useCases.buildingUseCases.upsertBuilding(building = otherBuilding)
+        useCases.buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser)
+        val linkerUseCases = dependency.get()
+            .getUserDependency(
+                account = FakeData.account.copy(
+                    permissions = mapOf(
+                        PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.LINK to PermissionScope.MINE),
+                        PermissionType.EQUIPMENT to PermissionType.EQUIPMENT.readOnly
+                    )
+                )
+            )
+            .useCases
+            .buildingEquipmentUseCases
+
+        linkerUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment)
+        linkerUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment.copy(buildingUuid = otherBuilding.uuid))
+
+        assertEquals(expected = listOf(element = FakeData.building), actual = linkerUseCases.observeBuildingsOfEquipment(equipmentUuid = FakeData.equipment.uuid).firstOrNull())
+    }
+
+    /** Verifies that an account that links on every building and reads only its own equipments links no equipment that is not linked to its user. */
+    @Test
+    fun linkNeedsTheEquipmentRead() = runUnitTest {
+        val useCases = storedUseCases()
+        val linkerUseCases = dependency.get()
+            .getUserDependency(
+                account = FakeData.account.copy(
+                    permissions = mapOf(
+                        PermissionType.BUILDING to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.LINK to PermissionScope.ALL),
+                        PermissionType.EQUIPMENT to mapOf(PermissionAction.READ to PermissionScope.MINE)
+                    )
+                )
+            )
+            .useCases
+            .buildingEquipmentUseCases
+
+        linkerUseCases.upsertBuildingEquipment(buildingEquipment = FakeData.buildingEquipment)
+
+        assertTrue(actual = useCases.buildingEquipmentUseCases.observeBuildingsOfEquipment(equipmentUuid = FakeData.equipment.uuid).firstOrNull().orEmpty().isEmpty())
     }
 }

@@ -19,6 +19,8 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.authentication.PasswordFailure
 import com.app.builder.domain.gateway.authentication.PasswordResult
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -77,6 +79,16 @@ class AccountUseCasesTest: TestCase() {
 
         assertEquals(expected = PasswordResult.Failed, actual = accountUseCases.createAccount(registrationForm = FakeData.registrationForm))
         assertNull(actual = accountUseCases.updateAccount(account = FakeData.account))
+    }
+
+    /** Verifies that an account granted to edit accounts without deleting them updates an account and does not disable it. */
+    @Test
+    fun disablingNeedsTheDeleteAction() = runUnitTest {
+        val editor = FakeData.adminAccount.copy(permissions = mapOf(PermissionType.ACCOUNT to mapOf(PermissionAction.READ to PermissionScope.ALL, PermissionAction.EDIT to PermissionScope.ALL)))
+        val accountUseCases = dependency.get().getUserDependency(account = editor).useCases.accountUseCases
+
+        assertEquals(expected = FakeData.account, actual = accountUseCases.updateAccount(account = FakeData.account))
+        assertNull(actual = accountUseCases.updateAccount(account = FakeData.account.copy(deletedAt = FakeData.account.modifiedAt)))
     }
 
     /** Verifies that resetting a password returns the temporary password the server set, and fails without a connection or without write permission. */

@@ -222,4 +222,20 @@ class TimePunchListScreenTest: TestCase() {
         assertEquals(expected = TimePunch.Source.MANUAL, actual = punched.source)
         assertTrue(actual = router.backStack.isEmpty())
     }
+
+    /** Verifies that a user granted to read its own time punches without creating them is not offered the punch button. */
+    @Test
+    fun punchHiddenWithoutCreatePermission() = runUITest {
+        val account = FakeData.account.copy(permissions = mapOf(PermissionType.TIME_PUNCH to mapOf(PermissionAction.READ to PermissionScope.MINE)))
+        mockServer.logins = mockServer.logins + (FakeData.credentials to FakeData.authentication.copy(account = account))
+        val useCases = dependency.get()
+            .getUserDependency(account = account)
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.credentials)
+        val [store, sessionStore] = setTimePunchListScreen(useCases = useCases)
+
+        waitUntil { store.state.userUuid == FakeData.user.uuid && sessionStore.state.account != null }
+        onNodeWithTag(testTag = "time_punch_list").assertIsDisplayed()
+        onNodeWithTag(testTag = "time_punch_punch").assertDoesNotExist()
+    }
 }

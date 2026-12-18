@@ -1,6 +1,7 @@
 package com.app.builder.ui.feature.account
 
 import kotlin.time.Instant
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +33,7 @@ import com.app.builder.ui.feature.user.UserItem
 import com.app.builder.ui.getDateTime
 
 /**
- * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password, the ways it can log in, whether its tag is enough to log in or also needs its PIN, shown while the account can log in with a tag, and permissions.
+ * An account card, with the avatar and name of the user it belongs to on top, followed below a divider by the account's username, password, the ways it can log in, whether its tag is enough to log in or also needs its PIN, shown while the account can log in with a tag, the role that matches its permissions, and its permissions.
  * The user is shown when there is a [user], and the account when there is an [item].
  *
  * @param modifier The [Modifier] to be applied to the root layout.
@@ -44,6 +45,11 @@ import com.app.builder.ui.getDateTime
  * @param password The password of a new account, or `null` to hide it.
  * @param onPasswordChange Callback for when the password changes.
  * @param onPermissionToggled Callback for when a permission is toggled.
+ * @param roles The roles that can be selected. Selecting one applies its permissions.
+ * @param role The role that matches the permissions of the account, or `null` when no role matches.
+ * @param onRoleSelected Callback for when a role is selected.
+ * @param onRoleSaveClick Callback for when the button saving the permissions as a role is clicked, or `null` to hide the button.
+ * @param onRoleDeleteClick Callback for when the button deleting the selected role is clicked, or `null` to hide the button.
  * @param onLoginMethodChange Callback for when a login method of the account is switched on or off, with the method and whether it is allowed, or `null` to hide the login methods. They are editable whenever the permissions are.
  * @param onTagLoginTierChange Callback for when the choice between the account's tag being enough to log in and also needing its PIN changes, or `null` to hide the choice, which is also hidden while the account can't log in with a tag. The choice is editable whenever the permissions are.
  */
@@ -58,6 +64,11 @@ fun AccountCard(
     password: String? = null,
     onPasswordChange: (String) -> Unit = {},
     onPermissionToggled: (PermissionItem) -> Unit = {},
+    roles: ImmutableList<RoleItem> = persistentListOf(),
+    role: RoleItem? = null,
+    onRoleSelected: (RoleItem) -> Unit = {},
+    onRoleSaveClick: (() -> Unit)? = null,
+    onRoleDeleteClick: (() -> Unit)? = null,
     onLoginMethodChange: ((LoginMethod, Boolean) -> Unit)? = null,
     onTagLoginTierChange: ((TagLoginTier) -> Unit)? = null,
 ) {
@@ -123,10 +134,18 @@ fun AccountCard(
                 onSelect = { key -> TagLoginTier.entries.firstOrNull { it.translationKey == key }?.let { onTagLoginTierChange(it) } },
             )
             item?.let {
+                RoleSelector(
+                    enabled = permissionsEnabled,
+                    roles = roles,
+                    selected = role,
+                    onRoleSelected = onRoleSelected,
+                    onSaveClick = onRoleSaveClick,
+                    onDeleteClick = onRoleDeleteClick
+                )
                 PermissionSelector(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(vertical = 8.dp),
                     enabled = permissionsEnabled,
                     permissions = it.permissions,
                     onPermissionToggled = onPermissionToggled
@@ -155,15 +174,15 @@ private fun AccountCardPreview() = Preview {
             "account_password" to "Password",
             "account_modified_at" to "Modified At",
             "permission_title" to "Permissions",
-            "permission_read" to "Read",
-            "permission_write" to "Write",
+            "permission_mine" to "Mine",
+            "permission_all" to "All",
         )
     )
     val user = UserItem(user = User(name = "Vitor Ribeiro"))
     val account = Account(userUuid = user.user.uuid, modifiedAt = Instant.parse(input = "2026-11-04T10:00:00Z"), username = "vribeiro")
     val permissions = persistentListOf(
-        PermissionItem(id = "TASK", name = "Task", read = true, write = true),
-        PermissionItem(id = "USER", name = "User", read = true),
+        PermissionItem(id = "TASK", name = "Task", actions = persistentListOf(PermissionActionItem(id = "READ", name = "Read", all = true), PermissionActionItem(id = "EDIT", name = "Edit", all = true))),
+        PermissionItem(id = "USER", name = "User", actions = persistentListOf(PermissionActionItem(id = "READ", name = "Read", all = true), PermissionActionItem(id = "EDIT", name = "Edit", all = false))),
     )
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         AccountCard(

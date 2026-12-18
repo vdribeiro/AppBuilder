@@ -19,7 +19,7 @@ import com.app.builder.ui.component.field.TextField
 import com.app.builder.ui.component.overlay.PickerDialog
 
 /**
- * A dialog taking up the whole screen to fill in a new login account: its username, its password and its permissions.
+ * A dialog taking up the whole screen to fill in a new login account: its username, its password, the role that matches its permissions, and its permissions.
  *
  * @param modifier The [Modifier] to be applied to the dialog's content.
  * @param title The title of the dialog, translated.
@@ -29,6 +29,9 @@ import com.app.builder.ui.component.overlay.PickerDialog
  * @param onPasswordChange Callback for when the password changes.
  * @param permissions The permissions of the account.
  * @param onPermissionToggled Callback for when a permission is toggled.
+ * @param roles The roles that can be selected. Selecting one applies its permissions.
+ * @param role The role that matches the permissions of the account, or `null` when no role matches.
+ * @param onRoleSelected Callback for when a role is selected.
  * @param onSave Callback for when the save button is clicked.
  * @param onDismiss Callback for when the dialog is closed without saving.
  */
@@ -42,6 +45,9 @@ fun AccountDialog(
     onPasswordChange: (String) -> Unit = {},
     permissions: ImmutableList<PermissionItem> = persistentListOf(),
     onPermissionToggled: (PermissionItem) -> Unit = {},
+    roles: ImmutableList<RoleItem> = persistentListOf(),
+    role: RoleItem? = null,
+    onRoleSelected: (RoleItem) -> Unit = {},
     onSave: () -> Unit = {},
     onDismiss: () -> Unit = {},
 ) {
@@ -70,10 +76,15 @@ fun AccountDialog(
                 onValueChange = onPasswordChange,
                 keyboardType = KeyboardType.Password
             )
+            RoleSelector(
+                roles = roles,
+                selected = role,
+                onRoleSelected = onRoleSelected
+            )
             PermissionSelector(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(vertical = 8.dp),
                 permissions = permissions,
                 onPermissionToggled = onPermissionToggled
             )
@@ -90,16 +101,16 @@ private fun AccountDialogPreview() = Preview {
             "account_username" to "Username",
             "account_password" to "Password",
             "permission_title" to "Permissions",
-            "permission_read" to "Read",
-            "permission_write" to "Write",
+            "permission_mine" to "Mine",
+            "permission_all" to "All",
         )
     )
     AccountDialog(
         title = "user_link_account_title",
         username = "vribeiro",
         permissions = persistentListOf(
-            PermissionItem(id = "TASK", name = "Task", read = true, write = true),
-            PermissionItem(id = "USER", name = "User", read = true),
+            PermissionItem(id = "TASK", name = "Task", actions = persistentListOf(PermissionActionItem(id = "READ", name = "Read", all = true), PermissionActionItem(id = "EDIT", name = "Edit", all = true))),
+            PermissionItem(id = "USER", name = "User", actions = persistentListOf(PermissionActionItem(id = "READ", name = "Read", all = true), PermissionActionItem(id = "EDIT", name = "Edit", all = false))),
         )
     )
 }

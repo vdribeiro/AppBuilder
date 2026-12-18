@@ -72,9 +72,9 @@ class DeviceLocationDetailScreenStoreTest: TestCase() {
         assertNull(actual = store.state.item)
     }
 
-    /** Verifies that deleting sets the deletion time, and that a deleted device location is not restored. */
+    /** Verifies that deleting sets the deletion time, and that restoring clears it. */
     @Test
-    fun deletesAndDoesNotRestore() = runUnitTest {
+    fun deletesAndRestores() = runUnitTest {
         val useCases = storedDeviceLocationUseCases()
         val store = store(useCases = useCases)
         store.stateFlow.first { it.item != null }
@@ -84,7 +84,6 @@ class DeviceLocationDetailScreenStoreTest: TestCase() {
         store.stateFlow.first { it.item?.deviceLocation?.deletedAt != null }
 
         store.send(action = DeviceLocationDetailScreenAction.Restore)
-        testScheduler.advanceUntilIdle()
-        assertNotNull(actual = useCases.deviceLocationUseCases.observeDeviceLocation(uuid = stored.uuid).first()?.deletedAt)
+        assertNull(actual = useCases.deviceLocationUseCases.observeDeviceLocation(uuid = stored.uuid).first { it?.deletedAt == null }?.deletedAt)
     }
 }

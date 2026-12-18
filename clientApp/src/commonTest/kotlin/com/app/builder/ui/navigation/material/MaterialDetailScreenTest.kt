@@ -82,6 +82,7 @@ class MaterialDetailScreenTest: TestCase() {
                 state = MaterialDetailScreenState(),
                 router = router,
                 materialUseCases = useCases.materialUseCases,
+                buildingUseCases = useCases.buildingUseCases,
                 buildingMaterialUseCases = useCases.buildingMaterialUseCases,
                 authenticationUseCases = useCases.authenticationUseCases,
                 materialUuid = materialUuid.toString(),
@@ -91,7 +92,7 @@ class MaterialDetailScreenTest: TestCase() {
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
         val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
-        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, linkable = true) }
 
         setUI {
             MaterialDetailScreen(
@@ -116,6 +117,7 @@ class MaterialDetailScreenTest: TestCase() {
                 state = MaterialDetailScreenState(),
                 router = router,
                 materialUseCases = useCases.materialUseCases,
+                buildingUseCases = useCases.buildingUseCases,
                 buildingMaterialUseCases = useCases.buildingMaterialUseCases,
                 authenticationUseCases = useCases.authenticationUseCases,
                 materialUuid = FakeData.material.uuid.toString()
@@ -124,7 +126,7 @@ class MaterialDetailScreenTest: TestCase() {
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
         val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
-        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, linkable = true) }
 
         setUI {
             MaterialDetailScreen(
@@ -400,6 +402,7 @@ class MaterialDetailScreenTest: TestCase() {
             state = MaterialDetailScreenState(),
             router = router,
             materialUseCases = useCases.materialUseCases,
+            buildingUseCases = useCases.buildingUseCases,
             buildingMaterialUseCases = useCases.buildingMaterialUseCases,
             authenticationUseCases = useCases.authenticationUseCases,
             materialUuid = FakeData.material.uuid.toString()
@@ -497,8 +500,9 @@ class MaterialDetailScreenTest: TestCase() {
         val store = materialStore(useCases = useCases)
         val picked = Link(uuid = FakeData.building.uuid, name = FakeData.building.name)
         val other = Link(uuid = uuid(), name = "Other")
+        useCases.buildingUseCases.upsertBuilding(building = FakeData.building.copy(uuid = other.uuid, name = other.name))
 
-        store.stateFlow.first { it.buildings.isNotEmpty() }
+        store.stateFlow.first { it.buildings.isNotEmpty() && it.linkableBuildingUuids.size == 2 }
         store.send(action = MaterialDetailScreenAction.Edit)
         store.send(action = MaterialDetailScreenAction.ChangeBuildingQuantity(buildingUuid = FakeData.building.uuid, quantity = "8"))
         store.send(action = MaterialDetailScreenAction.SetBuildings(buildings = persistentListOf(picked, other)))

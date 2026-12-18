@@ -100,6 +100,24 @@ class DeviceLocationUseCasesTest: TestCase() {
         assertNull(actual = deviceLocationUseCases.observeDeviceLocation(uuid = adminDeviceLocation.uuid).firstOrNull()?.deletedAt)
     }
 
+    /** Verifies that a user granted to delete its own device locations restores its own deleted device location, and not the one of another user. */
+    @Test
+    fun ownRowsRestore() = runUnitTest {
+        val deviceLocationDao = dependency.get().database.deviceLocationQueries
+        val deletedAt = now()
+        listOf(FakeData.deviceLocation, adminDeviceLocation).forEach { deviceLocationDao.upsertDeviceLocation(DeviceLocation = it.copy(deletedAt = deletedAt).toDeviceLocationSchema()) }
+        val deviceLocationUseCases = dependency.get()
+            .getUserDependency(account = ownerAccount(PermissionAction.READ to PermissionScope.ALL, PermissionAction.DELETE to PermissionScope.MINE))
+            .useCases
+            .deviceLocationUseCases
+
+        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = FakeData.deviceLocation)
+        deviceLocationUseCases.upsertDeviceLocation(deviceLocation = adminDeviceLocation)
+
+        assertNull(actual = deviceLocationUseCases.observeDeviceLocation(uuid = FakeData.deviceLocation.uuid).firstOrNull()?.deletedAt)
+        assertEquals(expected = deletedAt, actual = deviceLocationUseCases.observeDeviceLocation(uuid = adminDeviceLocation.uuid).firstOrNull()?.deletedAt)
+    }
+
     /** Verifies that a user without any device location permission creates no device location and observes none. */
     @Test
     fun withoutPermission() = runUnitTest {

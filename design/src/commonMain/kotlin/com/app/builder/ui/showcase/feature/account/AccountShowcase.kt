@@ -26,6 +26,7 @@ import com.app.builder.ui.feature.account.AccountItem
 import com.app.builder.ui.feature.account.ChangePassword
 import com.app.builder.ui.feature.account.ChangePin
 import com.app.builder.ui.feature.account.Login
+import com.app.builder.ui.feature.account.PermissionActionItem
 import com.app.builder.ui.feature.account.PermissionItem
 import com.app.builder.ui.feature.account.PermissionSelector
 import com.app.builder.ui.feature.user.UserItem
@@ -53,9 +54,9 @@ private val MODIFIED_AT = Instant.parse(input = "2026-11-09T10:00:00Z")
 
 /** The sample permissions: one entity readable and writable, one readable and one with neither. */
 private val PERMISSIONS = persistentListOf(
-    PermissionItem(id = "TASK", name = "Task", read = true, write = true),
-    PermissionItem(id = "USER", name = "User", read = true),
-    PermissionItem(id = "CONFIG", name = "Configurations"),
+    PermissionItem(id = "TASK", name = "Task", actions = persistentListOf(PermissionActionItem(id = "READ", name = "Read", all = true), PermissionActionItem(id = "EDIT", name = "Edit", all = true))),
+    PermissionItem(id = "USER", name = "User", actions = persistentListOf(PermissionActionItem(id = "READ", name = "Read", all = true), PermissionActionItem(id = "EDIT", name = "Edit", all = false))),
+    PermissionItem(id = "CONFIG", name = "Configurations", actions = persistentListOf(PermissionActionItem(id = "READ", name = "Read", all = false), PermissionActionItem(id = "EDIT", name = "Edit", all = false))),
 )
 
 /** Returns these permissions with the one of the same [PermissionItem.id] as [permission] replaced by it. */

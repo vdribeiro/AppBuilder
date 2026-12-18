@@ -34,6 +34,7 @@ import com.app.builder.ui.getTranslation
  * @param onTypeSelected Called when the user selects a different payload type.
  * @param broadcast Whether the push is sent to all users or only to [selectedUsers].
  * @param onBroadcastChange Called when the broadcast toggle is switched.
+ * @param broadcastEnabled Whether the broadcast toggle can be switched.
  * @param title Notification title field value, shown when [type] is [PushPayloadType.NOTIFICATION].
  * @param onTitleChange Called when the title field changes.
  * @param description Notification description field value, shown when [type] is [PushPayloadType.NOTIFICATION].
@@ -52,6 +53,7 @@ fun PushForm(
     onTypeSelected: (PushPayloadType) -> Unit = {},
     broadcast: Boolean = false,
     onBroadcastChange: (Boolean) -> Unit = {},
+    broadcastEnabled: Boolean = true,
     title: String = "",
     onTitleChange: (String) -> Unit = {},
     description: String = "",
@@ -92,6 +94,7 @@ fun PushForm(
             ) {
                 Text(text = getTranslation(key = "push_field_broadcast"), style = typography.titleMedium)
                 Switch(
+                    enabled = broadcastEnabled,
                     checked = broadcast,
                     onCheckedChange = onBroadcastChange,
                 )

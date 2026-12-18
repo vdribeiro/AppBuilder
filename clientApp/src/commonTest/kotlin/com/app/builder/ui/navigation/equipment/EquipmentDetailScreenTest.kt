@@ -103,6 +103,7 @@ class EquipmentDetailScreenTest: TestCase() {
                 state = EquipmentDetailScreenState(),
                 router = router,
                 equipmentUseCases = useCases.equipmentUseCases,
+                buildingUseCases = useCases.buildingUseCases,
                 buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
                 equipmentUserUseCases = useCases.equipmentUserUseCases,
                 authenticationUseCases = useCases.authenticationUseCases,
@@ -113,7 +114,7 @@ class EquipmentDetailScreenTest: TestCase() {
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
         val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
-        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, linkable = true) }
         val userFiltersStore = store { FiltersStore(state = FiltersState()) }
         val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases) }
 
@@ -142,6 +143,7 @@ class EquipmentDetailScreenTest: TestCase() {
                 state = EquipmentDetailScreenState(),
                 router = router,
                 equipmentUseCases = useCases.equipmentUseCases,
+                buildingUseCases = useCases.buildingUseCases,
                 buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
                 equipmentUserUseCases = useCases.equipmentUserUseCases,
                 authenticationUseCases = useCases.authenticationUseCases,
@@ -151,7 +153,7 @@ class EquipmentDetailScreenTest: TestCase() {
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
         val buildingFiltersStore = store { FiltersStore(state = FiltersState()) }
-        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) }
+        val buildingPickerStore = store { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, linkable = true) }
         val userFiltersStore = store { FiltersStore(state = FiltersState()) }
         val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases) }
 
@@ -532,6 +534,7 @@ class EquipmentDetailScreenTest: TestCase() {
             state = EquipmentDetailScreenState(),
             router = router,
             equipmentUseCases = useCases.equipmentUseCases,
+            buildingUseCases = useCases.buildingUseCases,
             buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
             equipmentUserUseCases = useCases.equipmentUserUseCases,
             authenticationUseCases = useCases.authenticationUseCases,

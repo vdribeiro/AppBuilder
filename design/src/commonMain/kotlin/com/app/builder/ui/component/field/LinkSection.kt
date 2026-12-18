@@ -54,6 +54,7 @@ sealed interface LinkExtra {
  * @property name The name of the linked entity, shown as given.
  * @property deleted Whether the linked entity is deleted, which dims its row.
  * @property extra The value the link carries, or `null` when it carries none.
+ * @property locked Whether the link cannot be changed, which hides its remove button and keeps its [extra] read-only while editing.
  */
 @Stable
 data class LinkItem(
@@ -61,12 +62,13 @@ data class LinkItem(
     val name: String = "",
     val deleted: Boolean = false,
     val extra: LinkExtra? = null,
+    val locked: Boolean = false,
 )
 
 /**
  * The entities linked to the one being shown, in a [Section] that starts expanded, and stays expanded when not [collapsible].
- * While [editing], each linked entity shows a remove button, and a link button calls [onLinkClick].
- * A linked entity with a [LinkItem.extra] shows it after its name, editable while [editing].
+ * While [editing], each linked entity that is not [LinkItem.locked] shows a remove button, and a link button calls [onLinkClick].
+ * A linked entity with a [LinkItem.extra] shows it after its name, editable while [editing] unless it is [LinkItem.locked].
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param label The label of the section, translated. Its key is the test tag of this section, and the prefix of the test tags of its header row, expand button and rows.
@@ -114,7 +116,7 @@ fun LinkSection(
                     style = typography.bodyLarge
                 )
                 when (val extra = item.extra) {
-                    is LinkExtra.Number -> if (editing) Input(
+                    is LinkExtra.Number -> if (editing && !item.locked) Input(
                         modifier = Modifier
                             .testTag(tag = "${label}_extra_${item.uuid}")
                             .width(width = 96.dp)
@@ -134,7 +136,7 @@ fun LinkSection(
 
                     null -> Unit
                 }
-                if (editing) Button(
+                if (editing && !item.locked) Button(
                     modifier = Modifier.testTag(tag = "${label}_remove_${item.uuid}"),
                     content = { Icon(imageVector = Icons.Filled.Close, contentDescription = "remove") },
                     onClick = { onRemove(item) }
