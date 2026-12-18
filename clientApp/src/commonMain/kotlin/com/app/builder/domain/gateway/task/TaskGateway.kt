@@ -26,6 +26,7 @@ import com.app.builder.domain.gateway.account.validateAnyPermission
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.gateway.account.validateWrite
 import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -42,6 +43,8 @@ import database.AppDatabase
 
 /**
  * Gateway implementation for Task Use Cases and Repository.
+ * An account reads every task when [PermissionAction.READ] is granted in [PermissionScope.ALL], only the tasks assigned to its user when it is granted in [PermissionScope.MINE], and none otherwise.
+ * Creating, editing and deleting follow the same rule: an action granted in [PermissionScope.ALL] applies to every task, and one granted in [PermissionScope.MINE] only to the tasks assigned to the user of the account.
  *
  * @property currentAccount The account of the current user, holding its latest permissions.
  * @property database The SQLite database instance for task data.
@@ -61,10 +64,20 @@ class TaskGateway(
     /** Query interface for the tasks table. */
     private val taskDao = database.taskQueries
 
-    override fun observeTasks(): Flow<List<Task>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, action = PermissionAction.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+    /** Whether the account can read every task, rather than only the ones assigned to its user. */
+    private val canReadTasks get() = account.hasPermission(permissionType = PermissionType.TASK, action = PermissionAction.READ)
 
-        return@flatMapPermissions taskDao.getTasks(mapper = ::TaskSchema)
+    /** Whether the account can read the tasks assigned to its user. */
+    private val canReadOwnTasks get() = account.hasPermission(permissionType = PermissionType.TASK, action = PermissionAction.READ, scope = PermissionScope.MINE)
+
+    override fun observeTasks(): Flow<List<Task>> = currentAccount.flatMapPermissions {
+        if (!canReadOwnTasks) return@flatMapPermissions flowOf(value = emptyList())
+        val query = when {
+            canReadTasks -> taskDao.getTasks(mapper = ::TaskSchema)
+            else -> taskDao.getTasksOfUser(userUuid = account.userUuid, mapper = ::TaskSchema)
+        }
+
+        return@flatMapPermissions query
             .asFlow { it.toTask() }
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TASK) }
             .flowOn(context = Dispatcher.IO)
@@ -75,11 +88,11 @@ class TaskGateway(
     }
 
     override fun observeTask(uuid: Uuid): Flow<Task?> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, action = PermissionAction.READ)?.let { return@flatMapPermissions flowOf(value = null) }
+        if (!canReadOwnTasks) return@flatMapPermissions flowOf(value = null)
 
         return@flatMapPermissions taskDao.getTask(taskUuid = uuid)
             .asFlow { it.toTask() }
-            .map { it.firstOrNull() }
+            .map { tasks -> tasks.firstOrNull()?.takeIf { canReadTasks || it.userUuid == account.userUuid } }
             .flowOn(context = Dispatcher.IO)
             .catch {
                 Telemetry.error(tag = TAG, message = "Unable to observe task", throwable = it)
@@ -89,7 +102,8 @@ class TaskGateway(
 
     override suspend fun upsertTask(task: Task) = withContext(context = Dispatcher.IO) {
         val stored = taskDao.getTasksByUuids(taskUuids = listOf(task.uuid)).awaitAsList().firstOrNull()
-        account.validateWrite(tag = TAG, permissionType = PermissionType.TASK, stored = stored != null, deleted = task.deletedAt != null, storedDeleted = stored?.deletedAt != null)?.let { return@withContext }
+        val mine = task.userUuid == account.userUuid && (stored == null || stored.userUuid == account.userUuid)
+        account.validateWrite(tag = TAG, permissionType = PermissionType.TASK, stored = stored != null, deleted = task.deletedAt != null, storedDeleted = stored?.deletedAt != null, mine = mine)?.let { return@withContext }
 
         database.safeTransaction {
             upsertTaskInDatabase(task = task)
@@ -107,19 +121,19 @@ class TaskGateway(
     }
 
     override suspend fun syncTasks() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, action = PermissionAction.READ)?.let { return@withContext }
+        if (!canReadOwnTasks) return@withContext
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TASK)
     }
 
     override suspend fun syncTask(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, action = PermissionAction.READ)?.let { return@withContext }
+        if (!canReadOwnTasks) return@withContext
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.TASK, entityUuid = uuid)
     }
 
     override suspend fun executeSyncTasks(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<Task>(
             tag = TAG,
@@ -127,7 +141,8 @@ class TaskGateway(
             job = job,
             database = database,
             url = URL.Tasks,
-            lastSyncKey = SyncFile.Key.TASKS_LAST_SYNC_UTC,
+            lastSyncKey = if (canReadTasks) SyncFile.Key.TASKS_LAST_SYNC_UTC else SyncFile.Key.OWN_TASKS_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeUnless { canReadTasks },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncTasksInDatabase,
@@ -136,7 +151,12 @@ class TaskGateway(
                     entityType = EntityType.TASK,
                     receivedUuids = receivedUuids,
                     getDeleted = { taskDao.getDeletedTasks().awaitAsList().map { it.uuid to it.deletedAt } },
-                    getUuids = { taskDao.getTaskUuids().awaitAsList() },
+                    getUuids = {
+                        when {
+                            canReadTasks -> taskDao.getTaskUuids().awaitAsList()
+                            else -> taskDao.getTaskUuidsOfUser(userUuid = account.userUuid).awaitAsList()
+                        }
+                    },
                     delete = { taskDao.deleteTasksByUuids(taskUuids = it) }
                 )
             }
@@ -144,7 +164,7 @@ class TaskGateway(
     }
 
     override suspend fun executeSyncTask(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.TASK, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<Task>(
             tag = TAG,

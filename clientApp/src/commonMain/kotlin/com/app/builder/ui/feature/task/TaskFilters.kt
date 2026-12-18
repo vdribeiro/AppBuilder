@@ -8,6 +8,7 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.task.Task.Property
+import com.app.builder.domain.user.User
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
 
@@ -20,6 +21,7 @@ internal val taskVisibleProperties = listOf(
     Property.TITLE,
     Property.DESCRIPTION,
     Property.STATE,
+    Property.USER_NAME,
 ).map { it.name }
 
 /**
@@ -49,14 +51,26 @@ internal val taskFilterDefaults: ActionBarFile.Data = ActionBarFile.Data(
 )
 
 /**
+ * Converts each task into a [TaskItem] with the name of its user, looked up in [users] and [currentUser].
+ *
+ * @param users The known users.
+ * @param currentUser The current user, or `null` when there is none.
+ * @return The task items with the names of their users.
+ */
+internal fun List<Task>.named(users: List<User>, currentUser: User?): List<TaskItem> {
+    val names = (users + listOfNotNull(currentUser)).associate { it.uuid to it.name }
+    return map { TaskItem(task = it, userName = names[it.userUuid]) }
+}
+
+/**
  * Keeps the tasks matching [actionBarData]: leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
  *
  * @param actionBarData The task filters.
  * @return The matching tasks, sorted.
  */
-internal fun List<Task>.filtered(actionBarData: ActionBarFile.Data): List<Task> {
+internal fun List<TaskItem>.filtered(actionBarData: ActionBarFile.Data): List<TaskItem> {
     val comparator = taskComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
-    return filter { actionBarData.showDeleted || it.deletedAt == null }
+    return filter { actionBarData.showDeleted || it.task.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
 }
@@ -68,14 +82,16 @@ internal fun List<Task>.filtered(actionBarData: ActionBarFile.Data): List<Task> 
  * @param searchableProperties Names of the [Property] values to search within.
  * @return `true` if any of the searchable properties contains [search], ignoring case.
  */
-private fun Task.matchesSearch(search: String, searchableProperties: List<String>): Boolean {
+private fun TaskItem.matchesSearch(search: String, searchableProperties: List<String>): Boolean {
     return search.isBlank() || searchableProperties.any { property ->
         when (property) {
-            Property.UUID.name -> uuid.toString()
-            Property.TITLE.name -> title
-            Property.DESCRIPTION.name -> description
-            Property.MODIFIED_AT.name -> modifiedAt.toString()
-            Property.DELETED_AT.name -> deletedAt?.toString()
+            Property.UUID.name -> task.uuid.toString()
+            Property.TITLE.name -> task.title
+            Property.DESCRIPTION.name -> task.description
+            Property.USER_UUID.name -> task.userUuid.toString()
+            Property.USER_NAME.name -> userName
+            Property.MODIFIED_AT.name -> task.modifiedAt.toString()
+            Property.DELETED_AT.name -> task.deletedAt?.toString()
             else -> null
         }?.contains(other = search, ignoreCase = true) == true
     }
@@ -88,13 +104,15 @@ private fun Task.matchesSearch(search: String, searchableProperties: List<String
  * @param sortAscending Whether the comparator should sort in ascending order.
  * @return Comparator for the given property, or `null` if it doesn't match a known [Task.Property].
  */
-private fun taskComparator(sortProperty: String, sortAscending: Boolean): Comparator<Task>? {
+private fun taskComparator(sortProperty: String, sortAscending: Boolean): Comparator<TaskItem>? {
     val comparator = when (sortProperty) {
-        Property.UUID.name -> compareBy<Task> { it.uuid.toString() }
-        Property.MODIFIED_AT.name -> compareBy { it.modifiedAt }
-        Property.DELETED_AT.name -> compareBy { it.deletedAt }
-        Property.TITLE.name -> compareBy { it.title }
-        Property.DESCRIPTION.name -> compareBy { it.description }
+        Property.UUID.name -> compareBy<TaskItem> { it.task.uuid.toString() }
+        Property.MODIFIED_AT.name -> compareBy { it.task.modifiedAt }
+        Property.DELETED_AT.name -> compareBy { it.task.deletedAt }
+        Property.TITLE.name -> compareBy { it.task.title }
+        Property.DESCRIPTION.name -> compareBy { it.task.description }
+        Property.USER_UUID.name -> compareBy { it.task.userUuid.toString() }
+        Property.USER_NAME.name -> compareBy { it.userName }
         else -> return null
     }
     return if (sortAscending) comparator else comparator.reversed()

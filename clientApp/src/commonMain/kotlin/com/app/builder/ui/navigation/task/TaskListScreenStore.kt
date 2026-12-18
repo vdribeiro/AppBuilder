@@ -11,25 +11,31 @@ import androidx.compose.runtime.snapshotFlow
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.task.TaskUseCases
-import com.app.builder.ui.feature.task.TaskItem
+import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.feature.task.filtered
+import com.app.builder.ui.feature.task.named
 import com.app.builder.ui.feature.task.toTaskProperties
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the task list, combining tasks with the shared action bar state to filter, sort, and select them.
+ * Store backing the task list, combining tasks with their users and the shared action bar state to filter, sort, and select them.
  *
  * @param state Initial task list state.
  * @property router The router used for navigation.
  * @property taskUseCases Use cases used to observe and delete tasks.
+ * @property userUseCases Use cases used to observe the users the tasks are assigned to.
+ * @property authenticationUseCases Use cases used to observe the current user.
  */
 class TaskListScreenStore(
     state: TaskListScreenState,
     private val router: Router,
-    private val taskUseCases: TaskUseCases
+    private val taskUseCases: TaskUseCases,
+    private val userUseCases: UserUseCases,
+    private val authenticationUseCases: AuthenticationUseCases
 ): Store<TaskListScreenState, TaskListScreenAction>(initialState = state) {
     init {
         setup()
@@ -43,7 +49,7 @@ class TaskListScreenStore(
     }
 
     /**
-     * Observes tasks and keeps the displayed list in sync.
+     * Observes tasks with the names of their users and keeps the displayed list in sync.
      *
      * @return The [Job] representing this execution.
      */
@@ -51,6 +57,8 @@ class TaskListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val tasksFlow = taskUseCases.observeTasks().toStateFlow(initialValue = emptyList())
+        val usersFlow = userUseCases.observeUsers().toStateFlow(initialValue = emptyList())
+        val currentUserFlow = authenticationUseCases.observeCurrentUser().toStateFlow(initialValue = null)
         val actionBarDataFlow = AppFile.taskPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
@@ -60,13 +68,21 @@ class TaskListScreenStore(
             selectedUuidFlow.collect { uuid -> updateState { it.copy(openTaskUuid = uuid, selectedTaskUuid = uuid ?: it.selectedTaskUuid) } }
         }
 
-        combine(
+        val namedTasksFlow = combine(
             flow = tasksFlow,
+            flow2 = usersFlow,
+            flow3 = currentUserFlow
+        ) { tasks, users, currentUser ->
+            tasks.named(users = users, currentUser = currentUser)
+        }
+
+        combine(
+            flow = namedTasksFlow,
             flow2 = actionBarDataFlow,
         ) { tasks, actionBarData ->
             tasks to actionBarData
         }.mapLatest { [tasks, actionBarData] ->
-            tasks.filtered(actionBarData = actionBarData).map { TaskItem(task = it) }.toPersistentList() to actionBarData.visibleProperties.toTaskProperties()
+            tasks.filtered(actionBarData = actionBarData).toPersistentList() to actionBarData.visibleProperties.toTaskProperties()
         }
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterTasks") { [tasks, visibleProperties] ->

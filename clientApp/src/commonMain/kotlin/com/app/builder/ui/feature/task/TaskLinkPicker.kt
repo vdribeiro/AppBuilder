@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -14,8 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.task.TaskUseCases
+import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.domain.task.Task
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
@@ -33,17 +37,30 @@ import com.app.builder.ui.store.previewStore
  * Creates the store of a task picker, picking from every task that is not deleted, with the task list filters.
  *
  * @param taskUseCases Use cases used to observe every task.
+ * @param userUseCases Use cases used to observe the users the tasks are assigned to.
+ * @param authenticationUseCases Use cases used to observe the current user.
  * @param single Whether at most one task is ticked.
  * @return The task picker store.
  */
-internal fun taskLinkPickerStore(taskUseCases: TaskUseCases, single: Boolean = false): LinkPickerStore<Task, TaskItem> = LinkPickerStore(
+internal fun taskLinkPickerStore(
+    taskUseCases: TaskUseCases,
+    userUseCases: UserUseCases,
+    authenticationUseCases: AuthenticationUseCases,
+    single: Boolean = false
+): LinkPickerStore<TaskItem, TaskItem> = LinkPickerStore(
     state = LinkPickerState(filters = taskFilterDefaults),
-    candidates = taskUseCases.observeTasks().map { tasks -> tasks.filter { it.deletedAt == null } },
+    candidates = combine(
+        flow = taskUseCases.observeTasks(),
+        flow2 = userUseCases.observeUsers(),
+        flow3 = authenticationUseCases.observeCurrentUser()
+    ) { tasks, users, currentUser ->
+        tasks.filter { it.deletedAt == null }.named(users = users, currentUser = currentUser)
+    },
     filters = flow { emitAll(flow = AppFile.taskPreferences.cache().map { it ?: taskFilterDefaults }) },
-    uuid = { it.uuid },
+    uuid = { it.task.uuid },
     single = single,
     toItems = { candidates, filters, _ ->
-        candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { TaskItem(task = it) }
+        candidates.filtered(actionBarData = filters.copy(showDeleted = false))
     }
 )
 
@@ -57,7 +74,7 @@ internal fun taskLinkPickerStore(taskUseCases: TaskUseCases, single: Boolean = f
  */
 @Composable
 fun TaskLinkPicker(
-    store: Store<LinkPickerState<Task, TaskItem>, LinkPickerAction>,
+    store: Store<LinkPickerState<TaskItem, TaskItem>, LinkPickerAction>,
     filtersStore: Store<FiltersState, FiltersAction>,
     title: String = "",
     onConfirm: (ImmutableList<Link>) -> Unit = {},
@@ -70,7 +87,7 @@ fun TaskLinkPicker(
         store = store,
         filtersStore = filtersStore,
         title = title,
-        onConfirm = { tasks -> onConfirm(tasks.map { Link(uuid = it.uuid, name = it.title) }.toImmutableList()) },
+        onConfirm = { tasks -> onConfirm(tasks.map { Link(uuid = it.task.uuid, name = it.task.title) }.toImmutableList()) },
     ) { items, onClick ->
         TaskList(items = items, visibleProperties = visibleProperties, checkedUuids = state.picked, onClick = { onClick(it.task.uuid.toString()) })
     }
@@ -80,14 +97,14 @@ fun TaskLinkPicker(
 @Composable
 private fun TaskLinkPickerPreview() = Preview {
     InjectTranslations(translations = mapOf("nfc_pick_entity" to "Pick an item"))
-    val picked = Task(title = "Inspect the boiler")
+    val picked = Task(userUuid = uuid(), title = "Inspect the boiler")
     TaskLinkPicker(
         store = previewStore(
             initialState = LinkPickerState(
                 open = true,
                 picked = persistentSetOf(picked.uuid),
                 filters = taskFilterDefaults,
-                items = persistentListOf(TaskItem(task = picked), TaskItem(task = Task(title = "Replace the filter"))),
+                items = persistentListOf(TaskItem(task = picked), TaskItem(task = Task(userUuid = uuid(), title = "Replace the filter"))),
             )
         ),
         filtersStore = previewStore(initialState = FiltersState()),
