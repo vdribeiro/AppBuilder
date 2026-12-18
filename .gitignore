@@ -58,3 +58,5 @@ replay_pid*
 hosting.*.cache
 # Gradle
 /gradle/gradle-daemon-jvm.properties
+# Server scripts
+/server/scripts/
