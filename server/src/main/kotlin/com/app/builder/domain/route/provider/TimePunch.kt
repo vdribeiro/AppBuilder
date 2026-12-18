@@ -16,26 +16,26 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
-import com.app.builder.domain.route.getAccess
+import com.app.builder.domain.permission.writeAction
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getReadScope
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
-import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
-import com.app.builder.domain.route.validateOwnerOrPermission
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.timepunch.TimePunch
-import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 import com.app.builder.domain.usecase.timepunch.TimePunchUseCases
@@ -61,8 +61,7 @@ fun Route.timePunchRoutes(
             get {
                 if (!call.validateTime()) return@get
                 val userUuid = call.getUserUuid() ?: return@get
-                val access = call.getAccess(permissionService = permissionService) ?: return@get
-                if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
+                val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.TIME_PUNCH) ?: return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -73,7 +72,7 @@ fun Route.timePunchRoutes(
 
                 val timePunches = call.getOrRespond(
                     outcome = timePunchUseCases.getTimePunches(
-                        userUuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.TIME_PUNCH),
+                        userUuid = userUuid.takeIf { scope == PermissionScope.MINE },
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
@@ -99,8 +98,8 @@ fun Route.timePunchRoutes(
                     error = "Error getting time punch"
                 ) ?: return@get
 
-                // A user with read permission can get any time punch, while any other user can only get its own
-                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = timePunch.userUuid, permissionType = PermissionType.TIME_PUNCH, permission = Permission.READ)) return@get
+                val mine = timePunch.userUuid == call.getUserUuid()
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TIME_PUNCH, action = PermissionAction.READ, mine = mine)) return@get
 
                 call.respondSafely(status = HttpStatusCode.OK, message = timePunch)
                 Telemetry.info(tag = TAG, message = "Fetched time punch $uuid")
@@ -112,21 +111,17 @@ fun Route.timePunchRoutes(
                 val userUuid = call.getUserUuid() ?: return@post
                 val timePunch = call.receive<TimePunch>() ?: return@post
 
-                val dbTimePunch = when (val outcome = timePunchUseCases.getTimePunch(uuid = timePunch.uuid)) {
-                    is Outcome.Success -> outcome.data
-                    Outcome.NotFound -> null
-                    is Outcome.Failure -> {
-                        call.getOrRespond(outcome = outcome, error = "Error getting time punch ${timePunch.uuid}")
-                        return@post
-                    }
-                }
-                // A user with write permission can change any time punch, while any other user can only create its own, or send it again unchanged
-                val created = timePunch.userUuid == userUuid && timePunch.deletedAt == null && (dbTimePunch == null || dbTimePunch.matches(other = timePunch))
-                val authorized = when {
-                    created -> call.validateActiveOrDraining(permissionService = permissionService)
-                    else -> call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TIME_PUNCH, permission = Permission.WRITE)
-                }
-                if (!authorized) return@post
+                val stored = call.getStored(outcome = timePunchUseCases.getTimePunch(uuid = timePunch.uuid), error = "Error getting time punch ${timePunch.uuid}") { return@post }
+                val action = writeAction(
+                    permissionType = PermissionType.TIME_PUNCH,
+                    stored = stored != null,
+                    unchanged = stored?.matches(other = timePunch) == true,
+                    storedDeleted = stored?.deletedAt != null,
+                    deleted = timePunch.deletedAt != null
+                )
+                // A time punch is the user's own when it holds that user, both as stored and as received
+                val mine = timePunch.userUuid == userUuid && (stored == null || stored.userUuid == userUuid)
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TIME_PUNCH, action = action, mine = mine)) return@post
 
                 call.getOrRespond(outcome = timePunchUseCases.upsertTimePunch(timePunch = timePunch), error = "Error upserting time punch") ?: return@post
 

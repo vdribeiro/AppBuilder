@@ -16,20 +16,26 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.grants
+import com.app.builder.domain.permission.writeAction
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getReadScope
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.sameAs
 import com.app.builder.domain.route.toRegistry
-import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validateOwnerOrPermission
+import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.Outcome
@@ -57,8 +63,7 @@ fun Route.userRoutes(
             get {
                 if (!call.validateTime()) return@get
                 val userUuid = call.getUserUuid() ?: return@get
-                val access = call.getAccess(permissionService = permissionService) ?: return@get
-                if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
+                val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.USER, own = true) ?: return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -69,7 +74,7 @@ fun Route.userRoutes(
 
                 val users = call.getOrRespond(
                     outcome = userUseCases.getUsers(
-                        uuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.USER),
+                        uuid = userUuid.takeIf { scope == PermissionScope.MINE },
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
@@ -90,7 +95,7 @@ fun Route.userRoutes(
                 }
 
                 // A user with read permission can get any user, while any other user can only get itself
-                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = uuid, permissionType = PermissionType.USER, permission = Permission.READ)) return@get
+                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = uuid, permissionType = PermissionType.USER, action = PermissionAction.READ)) return@get
 
                 val user = call.getOrRespond(
                     outcome = userUseCases.getUser(uuid = uuid),
@@ -104,52 +109,47 @@ fun Route.userRoutes(
             post {
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
-                val user = call.receive<User>() ?: return@post
+                val received = call.receive<User>() ?: return@post
 
-                // A user with write permission can change any user, while any other user can only change itself
-                if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = user.uuid, permissionType = PermissionType.USER, permission = Permission.WRITE)) return@post
-                val hasPermission = call.getAccess(permissionService = permissionService)?.permissions?.get(PermissionType.USER) == Permission.WRITE
-                val dbUser = when (val outcome = userUseCases.getUser(uuid = user.uuid)) {
-                    is Outcome.Success -> outcome.data
-                    Outcome.NotFound -> null
-                    is Outcome.Failure -> {
-                        call.getOrRespond(outcome = outcome, error = "Error getting user ${user.uuid}")
-                        return@post
-                    }
-                }
-                // Also, only a user with write permission can change the deleted state.
-                val validatedUser = if (hasPermission) user else {
-                    dbUser ?: run {
-                        call.respondSafely(status = HttpStatusCode.NotFound, message = "User not found")
-                        return@post
-                    }
-                    user.copy(deletedAt = dbUser.deletedAt)
-                }
+                val userUuid = call.getUserUuid() ?: return@post
+                val access = call.getAccess(permissionService = permissionService) ?: return@post
+                val dbUser = call.getStored(outcome = userUseCases.getUser(uuid = received.uuid), error = "Error getting user ${received.uuid}") { return@post }
+                // An account that edits only its own user can't restore it
+                val restorable = received.uuid != userUuid || access.permissions.grants(permissionType = PermissionType.USER, action = PermissionAction.EDIT)
+                val user = if (dbUser?.deletedAt != null && !restorable) received.copy(deletedAt = dbUser.deletedAt) else received
+                val action = writeAction(
+                    permissionType = PermissionType.USER,
+                    stored = dbUser != null,
+                    unchanged = dbUser?.sameAs(other = user) == true,
+                    storedDeleted = dbUser?.deletedAt != null,
+                    deleted = user.deletedAt != null
+                )
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.USER, action = action, mine = user.uuid == userUuid)) return@post
                 // A user can only be deleted once its account is disabled
-                if (validatedUser.deletedAt != null && dbUser?.deletedAt == null) {
-                    val account = when (val outcome = accountUseCases.getAccount(userUuid = validatedUser.uuid)) {
+                if (user.deletedAt != null && dbUser?.deletedAt == null) {
+                    val account = when (val outcome = accountUseCases.getAccount(userUuid = user.uuid)) {
                         is Outcome.Success -> outcome.data
                         Outcome.NotFound -> null
                         is Outcome.Failure -> {
-                            call.getOrRespond(outcome = outcome, error = "Error getting the account of user ${validatedUser.uuid}")
+                            call.getOrRespond(outcome = outcome, error = "Error getting the account of user ${user.uuid}")
                             return@post
                         }
                     }
                     if (account != null && account.deletedAt == null) {
-                        call.respondSafely(status = HttpStatusCode.Conflict, message = "Disable the account of user ${validatedUser.uuid} first")
+                        call.respondSafely(status = HttpStatusCode.Conflict, message = "Disable the account of user ${user.uuid} first")
                         return@post
                     }
                 }
 
-                call.getOrRespond(outcome = userUseCases.upsertUser(user = validatedUser), error = "Error upserting user") ?: return@post
+                call.getOrRespond(outcome = userUseCases.upsertUser(user = user), error = "Error upserting user") ?: return@post
 
-                call.respondSafely(status = HttpStatusCode.OK, message = validatedUser)
-                Telemetry.info(tag = TAG, message = "Upserted user ${validatedUser.uuid}")
+                call.respondSafely(status = HttpStatusCode.OK, message = user)
+                Telemetry.info(tag = TAG, message = "Upserted user ${user.uuid}")
 
                 call.toRegistry(
                     entityType = EntityType.USER,
-                    entityUuid = validatedUser.uuid,
-                    payload = encode(value = validatedUser)
+                    entityUuid = user.uuid,
+                    payload = encode(value = user)
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

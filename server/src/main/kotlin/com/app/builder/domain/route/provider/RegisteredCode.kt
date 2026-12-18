@@ -18,7 +18,7 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.registeredcode.RegisteredCode
@@ -42,7 +42,7 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
 /**
  * Configures the registered code routing endpoints for the server.
  * This function sets up the HTTP routes for listing, fetching and writing registered codes.
- * Every active account reads the registered codes. Writing one takes the [Permission.WRITE] permission on the type of permission of its kind of code, and on [PermissionType.ACCOUNT] for a registered code that logs in to an account.
+ * Every active account can read the registered codes. Writing one needs the permission of its type of code ([PermissionAction.USE] on [PermissionType.NFC] for an NFC code), and also [PermissionAction.EDIT] on [PermissionType.ACCOUNT] when the code logs in to an account.
  * It delegates the core registered code business logic to the provided [RegisteredCodeUseCases].
  *
  * @param permissionService The permission service.
@@ -115,9 +115,9 @@ fun Route.registeredCodeRoutes(
                     }
                 }
                 // The user can write the registered code as it is stored and as it is received
-                val permissionTypes = registeredCode.writePermissionTypes + dbRegisteredCode?.writePermissionTypes.orEmpty()
-                for (permissionType in permissionTypes) {
-                    if (!call.validatePermission(permissionService = permissionService, permissionType = permissionType, permission = Permission.WRITE)) return@post
+                val permissions = registeredCode.writePermissions + dbRegisteredCode?.writePermissions.orEmpty()
+                for ([permissionType, action] in permissions) {
+                    if (!call.validatePermission(permissionService = permissionService, permissionType = permissionType, action = action)) return@post
                 }
 
                 val identifierValid = registeredCode.identifier.isNotBlank() && registeredCode.identifier.length <= MAX_IDENTIFIER_LENGTH
@@ -153,13 +153,13 @@ fun Route.registeredCodeRoutes(
     }
 }
 
-/** The types of permission writing this registered code takes: the one of its kind of code, and [PermissionType.ACCOUNT] when it logs in to an account. */
-private val RegisteredCode.writePermissionTypes: Set<PermissionType>
+/** The permissions an account needs to write this registered code: the one of its type of code ([PermissionAction.USE] on [PermissionType.NFC] for an NFC code), and also [PermissionAction.EDIT] on [PermissionType.ACCOUNT] when the code logs in to an account. */
+private val RegisteredCode.writePermissions: Set<Pair<PermissionType, PermissionAction>>
     get() = setOfNotNull(
         when (type) {
-            RegisteredCode.Type.NFC -> PermissionType.NFC
+            RegisteredCode.Type.NFC -> PermissionType.NFC to PermissionAction.USE
         },
-        PermissionType.ACCOUNT.takeIf { login }
+        (PermissionType.ACCOUNT to PermissionAction.EDIT).takeIf { login }
     )
 
 /** The most characters the identifier of a registered code can have. */

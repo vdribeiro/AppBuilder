@@ -16,21 +16,24 @@ import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.sameAs
 import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
+import com.app.builder.domain.route.validateWrite
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
@@ -56,7 +59,7 @@ fun Route.taskRoutes(
         route(path = URL.Tasks.path) {
             get {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.READ)) return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -75,7 +78,7 @@ fun Route.taskRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.READ)) return@get
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, action = PermissionAction.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid task uuid")
@@ -95,8 +98,17 @@ fun Route.taskRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.TASK, permission = Permission.WRITE)) return@post
                 val task = call.receive<Task>() ?: return@post
+                val stored = call.getStored(outcome = taskUseCases.getTask(uuid = task.uuid), error = "Error getting task ${task.uuid}") { return@post }
+                val authorized = call.validateWrite(
+                    permissionService = permissionService,
+                    permissionType = PermissionType.TASK,
+                    stored = stored != null,
+                    unchanged = stored?.sameAs(other = task) == true,
+                    storedDeleted = stored?.deletedAt != null,
+                    deleted = task.deletedAt != null
+                )
+                if (!authorized) return@post
 
                 call.getOrRespond(outcome = taskUseCases.upsertTask(task = task), error = "Error upserting task") ?: return@post
 

@@ -261,7 +261,6 @@ private fun Route.flag(enabled: (ServerFlags) -> Boolean, build: Route.() -> Uni
 private class FlagRouteSelector(
     private val enabled: (ServerFlags) -> Boolean
 ): RouteSelector() {
-
     override suspend fun evaluate(context: RoutingResolveContext, segmentIndex: Int): RouteSelectorEvaluation =
         if (enabled(ServerFlags.value)) RouteSelectorEvaluation.Transparent else RouteSelectorEvaluation.Failed
 }

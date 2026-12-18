@@ -13,14 +13,14 @@ import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
-import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getReadScope
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.respondSafely
-import com.app.builder.domain.route.validateActiveOrDraining
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
@@ -41,8 +41,7 @@ fun Route.registryRoutes(
             get {
                 if (!call.validateTime()) return@get
                 val userUuid = call.getUserUuid() ?: return@get
-                val access = call.getAccess(permissionService = permissionService) ?: return@get
-                if (!call.validateActiveOrDraining(permissionService = permissionService)) return@get
+                val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.REGISTRY) ?: return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -52,7 +51,7 @@ fun Route.registryRoutes(
 
                 val registries = call.getOrRespond(
                     outcome = registryUseCases.getRegistries(
-                        userUuid = access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.REGISTRY),
+                        userUuid = userUuid.takeIf { scope == PermissionScope.MINE },
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
