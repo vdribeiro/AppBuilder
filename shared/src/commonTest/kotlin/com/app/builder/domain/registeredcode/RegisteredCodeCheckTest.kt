@@ -34,13 +34,13 @@ class RegisteredCodeCheckTest: TestCase() {
         assertEquals(expected = RegisteredCodeCheck.UNREGISTERED, actual = check(registeredCodes = listOf(moving), identifier = null))
     }
 
-    /** Verifies that a code that stays in a place passes within the radius of it, and fails farther away or from an unknown place. */
+    /** Verifies that a code that stays in a place passes within the radius of it, is out of place farther away and has an unknown location without a place to compare. */
     @Test
     fun placedCodePassesInPlace() = runUnitTest {
         val registeredCodes = listOf(placed, moving)
         assertEquals(expected = RegisteredCodeCheck.PASSED, actual = check(registeredCodes = registeredCodes, identifier = placed.identifier, latitude = 38.7227, longitude = -9.1393))
         assertEquals(expected = RegisteredCodeCheck.OUT_OF_PLACE, actual = check(registeredCodes = registeredCodes, identifier = placed.identifier, latitude = 38.7323, longitude = -9.1393))
-        assertEquals(expected = RegisteredCodeCheck.OUT_OF_PLACE, actual = check(registeredCodes = registeredCodes, identifier = placed.identifier))
+        assertEquals(expected = RegisteredCodeCheck.LOCATION_UNKNOWN, actual = check(registeredCodes = registeredCodes, identifier = placed.identifier))
         assertEquals(expected = RegisteredCodeCheck.PASSED, actual = check(registeredCodes = registeredCodes, identifier = moving.identifier))
     }
 }

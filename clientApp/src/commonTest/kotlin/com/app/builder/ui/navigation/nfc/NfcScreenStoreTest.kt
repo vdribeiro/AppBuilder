@@ -73,7 +73,7 @@ class NfcScreenStoreTest: TestCase() {
         speed = null,
     )
 
-    /** Verifies that tags can be registered only while the registered codes flag is on, that registering fills the place with the location of this device and stopping clears it, and that an invalid or incomplete place can't be written. */
+    /** Verifies that tags can be registered only while the registered codes flag is on, that registering starts without a place, that the location of this device fills it on request and that stopping clears it, and that an invalid or incomplete place can't be written. */
     @Test
     fun registrationPlace() = runUnitTest {
         val store = store(lastKnownLocation = fix)
@@ -83,6 +83,10 @@ class NfcScreenStoreTest: TestCase() {
         store.stateFlow.first { it.registrable }
 
         store.send(action = NfcScreenAction.ChangeRegister(register = true))
+        assertEquals(expected = "" to "", actual = store.stateFlow.value.latitude to store.stateFlow.value.longitude)
+        assertTrue(actual = store.stateFlow.value.register && store.stateFlow.value.writeReady)
+
+        store.send(action = NfcScreenAction.UseLocation)
         val filled = store.stateFlow.first { it.latitude.isNotEmpty() }
         assertEquals(expected = fix.latitude to fix.longitude, actual = filled.latitude.toDouble() to filled.longitude.toDouble())
         assertTrue(actual = filled.writeReady)
@@ -110,6 +114,7 @@ class NfcScreenStoreTest: TestCase() {
         store.send(action = NfcScreenAction.ChangeEntityType(entityType = EntityType.BUILDING))
         store.send(action = NfcScreenAction.ChangeEntity(entity = building))
         store.send(action = NfcScreenAction.ChangeRegister(register = true))
+        store.send(action = NfcScreenAction.UseLocation)
         store.stateFlow.first { it.latitude.isNotEmpty() }
 
         store.send(action = NfcScreenAction.TagWritten(id = tagId, records = listOfNotNull(store.stateFlow.value.record)))

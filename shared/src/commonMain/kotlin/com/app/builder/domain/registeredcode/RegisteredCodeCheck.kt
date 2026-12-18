@@ -8,8 +8,10 @@ enum class RegisteredCodeCheck {
     PASSED,
     /** Codes are registered for the instruction, and the code is none of them. */
     UNREGISTERED,
-    /** The code is registered for the instruction, but away from the place it stays in, or the place it is in is unknown. */
-    OUT_OF_PLACE
+    /** The code is registered for the instruction, but away from the place it stays in. */
+    OUT_OF_PLACE,
+    /** The code is registered for the instruction and stays in a place, but the place it is in is unknown. */
+    LOCATION_UNKNOWN
 }
 
 /**
@@ -43,5 +45,9 @@ fun List<RegisteredCode>.check(
             otherLongitude = placeLongitude
         ) <= radius
     }
-    return if (inPlace) RegisteredCodeCheck.PASSED else RegisteredCodeCheck.OUT_OF_PLACE
+    return when {
+        inPlace -> RegisteredCodeCheck.PASSED
+        latitude == null || longitude == null -> RegisteredCodeCheck.LOCATION_UNKNOWN
+        else -> RegisteredCodeCheck.OUT_OF_PLACE
+    }
 }

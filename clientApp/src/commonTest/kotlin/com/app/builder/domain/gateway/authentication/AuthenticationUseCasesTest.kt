@@ -462,7 +462,7 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = Job.State.CANCELED, actual = queuedJobs().single().state)
     }
 
-    /** Verifies that, while registered codes are on, an offline tag login of an account with a registered tag stored on this device is refused from another tag and logs in from the registered one. */
+    /** Verifies that, while registered codes are on, an offline tag login of an account with a registered tag stored on this device is refused from another tag and logs in from the registered one, also away from the place of the tag. */
     @Test
     fun loginWithRegisteredTagOffline() = runUnitTest {
         val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
@@ -477,6 +477,10 @@ class AuthenticationUseCasesTest: TestCase() {
         authenticationUseCases.logout(userUuid = tagLogin.userUuid)
         assertEquals(expected = LoginResult.WrongCredentials, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
         assertEquals(expected = LoginResult.WrongCredentials, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04COPY")))
+        assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN")))
+
+        dependency.get().database.registeredCodeQueries.upsertRegisteredCode(RegisteredCode = registeredCode.copy(latitude = 38.7223, longitude = -9.1393).toRegisteredCodeSchema())
+        assertEquals(expected = LoginResult.WrongCredentials, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04COPY", latitude = 38.7223, longitude = -9.1393)))
         assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN")))
     }
 

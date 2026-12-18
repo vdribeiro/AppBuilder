@@ -168,7 +168,7 @@ class TagManagerTest: TestCase() {
 
         listOf(
             registeredCode to TimePunch.Warning.UNREGISTERED,
-            registeredCode.copy(uuid = uuid(), identifier = "tag", latitude = 38.7223, longitude = -9.1393) to TimePunch.Warning.OUT_OF_PLACE,
+            registeredCode.copy(uuid = uuid(), identifier = "tag", latitude = 38.7223, longitude = -9.1393) to TimePunch.Warning.LOCATION_UNKNOWN,
             registeredCode.copy(uuid = uuid(), identifier = "tag") to null,
         ).fold(initial = emptySet<Uuid>()) { known, [registered, warning] ->
             useCases.registeredCodeUseCases.registerCode(registeredCode = registered)

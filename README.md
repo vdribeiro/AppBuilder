@@ -626,7 +626,7 @@ That flow exists because Android can hand a tag to the app while it is backgroun
 Registrations are `RegisteredCode` rows, synced to every signed-in user, and generic over the kind of code so other kinds can be added next to NFC.
 Once an instruction has registered tags, a tap of it is checked: the chip must be one of them and, when it has a place, the device must be within `ServerConfigs.registeredCodeRadius` of it.
 
-* **A login** that fails the check is refused, by the server or, without a connection, against the registrations stored on the device.
+* **A login** from a chip that isn't registered is refused, by the server or, without a connection, against the registrations stored on the device. One from the registered chip away from its place, or at an unknown place, is accepted, and the server records it in the registry as such.
 * **Any other instruction** still runs, and the user is shown a notification.
 
 **Platforms**: `NfcAdapter` reader mode with NDEF read/write on Android, backed by a transparent `NfcActivity` that catches tags carrying this app's mime type when the app isn't in the foreground; `NFCNDEFReaderSession` on Apple.
@@ -1117,7 +1117,7 @@ Tapping the tag sends `POST /api/login/tag`, which opens a session like a passwo
 * **Another user's session is never replaced.** A tag tapped while a different user is logged in on the device is ignored.
 * **Offline**, the tag and its PIN are checked against verifiers stored by the last online login with that tag, under the same rules as [Offline Login](#offline-login). Wrong PINs are counted on the device too, which forgets the tag on the last one.
 
-A tag can also be [registered](#nfc), so a login is only accepted from that chip and, optionally, in one place.
+A tag can also be [registered](#nfc), so a login is only accepted from that chip, and one away from the place of the tag is recorded.
 
 ### Offline Login
 

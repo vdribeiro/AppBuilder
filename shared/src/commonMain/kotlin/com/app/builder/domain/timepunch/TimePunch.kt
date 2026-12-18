@@ -52,8 +52,10 @@ data class TimePunch(
     enum class Warning(val translationKey: String) {
         /** Codes are registered to punch the clock, and the code is none of them. */
         UNREGISTERED(translationKey = "time_punch_warning_unregistered"),
-        /** The code was read away from the place it stays in, or from an unknown place. */
-        OUT_OF_PLACE(translationKey = "time_punch_warning_out_of_place")
+        /** The code was read away from the place it stays in. */
+        OUT_OF_PLACE(translationKey = "time_punch_warning_out_of_place"),
+        /** The code stays in a place, and the place it was read in is unknown. */
+        LOCATION_UNKNOWN(translationKey = "time_punch_warning_location_unknown")
     }
 
     /**

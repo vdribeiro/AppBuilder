@@ -19,13 +19,20 @@ class AccountFormTest: TestCase() {
         assertEquals(expected = AccountForm(username = "", password = "", permissions = emptyMap(), preferredRoleUuid = null), actual = AccountForm())
     }
 
-    /** Verifies that the permissions convert into one item per permission type, in order, named with the translation key of the type, with nothing granted. */
+    /** Verifies that the permissions convert into one item per permission type, grouped by kind, named with the translation key of the type, with nothing granted. */
     @Test
-    fun permissionItemsFollowPermissionTypes() = runUnitTest {
+    fun permissionItemsAreGroupedByKind() = runUnitTest {
         val items = emptyMap<PermissionType, Map<PermissionAction, PermissionScope>>().toPermissionItems()
+        val order = listOf(
+            PermissionType.BUILDING, PermissionType.EQUIPMENT, PermissionType.MATERIAL, PermissionType.TASK, PermissionType.TIME_PUNCH, PermissionType.DEVICE_LOCATION,
+            PermissionType.USER, PermissionType.ACCOUNT,
+            PermissionType.NFC, PermissionType.PUSH, PermissionType.FILE,
+            PermissionType.REGISTRY, PermissionType.CONFIG, PermissionType.TRANSLATION, PermissionType.DESIGN
+        )
 
-        assertEquals(expected = PermissionType.entries.map { it.name }, actual = items.map { it.id })
-        assertEquals(expected = PermissionType.entries.map { "permission_${it.name.lowercase()}" }, actual = items.map { it.name })
+        assertEquals(expected = PermissionType.entries.toSet(), actual = order.toSet())
+        assertEquals(expected = order.map { it.name }, actual = items.map { it.id })
+        assertEquals(expected = order.map { "permission_${it.name.lowercase()}" }, actual = items.map { it.name })
         assertTrue(actual = items.flatMap { it.actions }.none { it.mine == true || it.all == true })
     }
 

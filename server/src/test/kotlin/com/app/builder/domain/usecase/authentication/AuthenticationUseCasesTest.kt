@@ -40,6 +40,7 @@ import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.getAccess
 import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.registeredcode.RegisteredCodeCheck
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -562,7 +563,7 @@ class AuthenticationUseCasesTest: TestCase() {
         assertFalse(actual = TagLogin(userUuid = userUuid, secret = newSecret, pin = "123456").toString().let { it.contains(other = newSecret) || it.contains(other = "123456") })
     }
 
-    /** Verifies that, while registered codes are on, an account with a registered tag only logs in with that tag and, when the tag stays in a place, from that place, and logs in with any tag again once the registration is deleted. */
+    /** Verifies that, while registered codes are on, an account with a registered tag only logs in with that tag, that a login away from the place of the tag or at an unknown place tells so, and that the account logs in with any tag again once the registration is deleted. */
     @Test
     fun loginWithRegisteredTag() = runServerTest {
         ServerFlags.set { it.copy(registeredCodes = true) }
@@ -582,9 +583,10 @@ class AuthenticationUseCasesTest: TestCase() {
         assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN")))
 
         useCases.registeredCodeUseCases.upsertRegisteredCode(registeredCode = registeredCode.copy(latitude = 38.7223, longitude = -9.1393)).successData()
-        assertEquals(expected = TagLoginOutcome.Rejected, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN")))
-        assertEquals(expected = TagLoginOutcome.Rejected, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN", latitude = 38.7323, longitude = -9.1393)))
-        assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN", latitude = 38.7227, longitude = -9.1393)))
+        assertEquals(expected = TagLoginOutcome.Rejected, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04COPY", latitude = 38.7227, longitude = -9.1393)))
+        assertEquals(expected = RegisteredCodeCheck.LOCATION_UNKNOWN, actual = assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN"))).check)
+        assertEquals(expected = RegisteredCodeCheck.OUT_OF_PLACE, actual = assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN", latitude = 38.7323, longitude = -9.1393))).check)
+        assertEquals(expected = RegisteredCodeCheck.PASSED, actual = assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin.copy(identifier = "04LOGIN", latitude = 38.7227, longitude = -9.1393))).check)
 
         ServerFlags.set { it.copy(registeredCodes = false) }
         assertIs<TagLoginOutcome.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
