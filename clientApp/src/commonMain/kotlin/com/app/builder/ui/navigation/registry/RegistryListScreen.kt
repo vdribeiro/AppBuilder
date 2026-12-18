@@ -14,6 +14,8 @@ import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.registry.RegistryList
 import com.app.builder.ui.navigation.LocalRouter
+import com.app.builder.ui.navigation.Router
+import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
@@ -38,7 +40,13 @@ fun RegistryListScreen(
 
     Screen(
         onBackClick = { router.back(fallback = authenticatedScreen) },
-        topBar = { ActionBar(sessionStore = sessionStore, filtersStore = filtersStore) },
+        topBar = {
+            ActionBar(
+                sessionStore = sessionStore,
+                filtersStore = filtersStore,
+                onReportClick = { router.navigate(screen = Screen.RegistryReport, option = Router.NavOption.REPLACE_LAST) },
+            )
+        },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.REGISTRY) },
     ) {
         RegistryList(

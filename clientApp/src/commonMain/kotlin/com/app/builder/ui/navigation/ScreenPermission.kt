@@ -23,7 +23,7 @@ internal val Screen.permissionType: PermissionType?
         Screen.MaterialList, is Screen.MaterialDetail -> PermissionType.MATERIAL
         Screen.TimePunchList, is Screen.TimePunchDetail -> PermissionType.TIME_PUNCH
         Screen.DeviceLocationList, is Screen.DeviceLocationDetail -> PermissionType.DEVICE_LOCATION
-        Screen.RegistryList, is Screen.RegistryDetail -> PermissionType.REGISTRY
+        Screen.RegistryList, is Screen.RegistryDetail, Screen.RegistryReport -> PermissionType.REGISTRY
         else -> null
     }
 

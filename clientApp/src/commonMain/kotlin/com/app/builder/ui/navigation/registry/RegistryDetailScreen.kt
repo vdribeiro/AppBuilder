@@ -26,6 +26,8 @@ import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.registry.RegistryCard
 import com.app.builder.ui.feature.registry.RegistryItem
 import com.app.builder.ui.navigation.LocalRouter
+import com.app.builder.ui.navigation.Router
+import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
@@ -49,7 +51,15 @@ fun RegistryDetailScreen(
 
     Screen(
         onBackClick = { router.back() },
-        topBar = { ActionBar(sessionStore = sessionStore, filtersStore = filtersStore.takeIf { splitScreen }) },
+        topBar = {
+            ActionBar(
+                sessionStore = sessionStore,
+                filtersStore = filtersStore.takeIf { splitScreen },
+                onReportClick = if (splitScreen) {
+                    { router.navigate(screen = Screen.RegistryReport, option = Router.NavOption.REPLACE_LAST) }
+                } else null,
+            )
+        },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.REGISTRY) },
     ) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState())) {

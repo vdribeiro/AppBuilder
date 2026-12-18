@@ -76,6 +76,10 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_registry_detail")
     data class RegistryDetail(val uuid: String): Screen
+    /** The screen showing the reports of the registry. */
+    @Serializable
+    @SerialName(value = "screen_registry_report")
+    data object RegistryReport: Screen
     /** User profile screen. */
     @Serializable
     @SerialName(value = "screen_user_profile")
