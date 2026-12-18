@@ -15,9 +15,10 @@ import com.app.builder.domain.authentication.RegistrationForm
 import com.app.builder.domain.authentication.TagLogin
 import com.app.builder.domain.authentication.TemporaryPasswordChange
 import com.app.builder.domain.authentication.UserCredentials
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.granted
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
@@ -59,9 +60,9 @@ fun Route.authenticationRoutes(
     authenticate {
         post(path = URL.Register.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, action = PermissionAction.CREATE)) return@post
             val registrationForm = call.receive<RegistrationForm>() ?: return@post
-            if (registrationForm.account.userUuid != registrationForm.user.uuid) {
+            if (registrationForm.account.userUuid != registrationForm.user.uuid || registrationForm.account.permissions != registrationForm.account.permissions.granted()) {
                 call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid registration form")
                 return@post
             }
@@ -95,7 +96,7 @@ fun Route.authenticationRoutes(
 
         post(path = URL.ResetPassword.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT)) return@post
             val callerUuid = call.getUserUuid() ?: return@post
             val userUuid = call.receive<String>()?.toUuid() ?: run {
                 call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid user uuid")
@@ -135,7 +136,7 @@ fun Route.authenticationRoutes(
 
         post(path = URL.ResetPin.path) {
             if (!call.validateRegistryHeaders()) return@post
-            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT)) return@post
             val callerUuid = call.getUserUuid() ?: return@post
             val userUuid = call.receive<String>()?.toUuid() ?: run {
                 call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid user uuid")
@@ -180,7 +181,7 @@ fun Route.authenticationRoutes(
                 return@post
             }
             // A tag is created with account write permission
-            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+            if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT)) return@post
 
             val secret = call.getOrRespond(
                 outcome = authenticationUseCases.createTag(userUuid = userUuid),
@@ -214,7 +215,7 @@ fun Route.authenticationRoutes(
                 return@post
             }
             // A user can remove its own tag, while the tag of any other user takes account write permission
-            if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = userUuid, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
+            if (!call.validateOwnerOrPermission(permissionService = permissionService, ownerUuid = userUuid, permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT)) return@post
 
             call.getOrRespond(
                 outcome = authenticationUseCases.deleteTag(userUuid = userUuid),

@@ -4,7 +4,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.domain.account.Account
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.usecase.Outcome
 
@@ -40,7 +40,7 @@ interface AccountUseCases {
     /**
      * Updates the username, permissions, login methods, minimum tag login tier and deleted state of an existing account, leaving its password unchanged, and stamps it with the current time as its `receivedAt`.
      * When the account is deleted, the device tokens of its user are removed too. When its login methods no longer hold the tag, its tag and PIN are removed too.
-     * The update is refused when it would leave no active account with [PermissionType.ACCOUNT] [Permission.WRITE].
+     * The update is refused when it would leave no active account granted [PermissionAction.EDIT] on [PermissionType.ACCOUNT].
      *
      * @param account The [account] to update.
      * @return [Outcome.Success] when updated, [Outcome.NotFound] when the user has no account, [Outcome.Conflict] when another account has the username, [Outcome.Invalid] when the account has no login method or no active account would keep account write permission, or [Outcome.Error] when the operation failed.

@@ -26,8 +26,9 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.account.LoginMethod
 import com.app.builder.domain.account.TagLoginTier
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.permission.grants
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.toEnumOrNull
@@ -89,7 +90,7 @@ class AccountGateway(
                 Telemetry.error(tag = TAG, message = "Rejected the account of user ${account.userUuid}, it has no login method")
                 return@safeTransaction Outcome.Invalid
             }
-            if (!keepsAccountWriter(account = account)) {
+            if (!keepsAccountEditor(account = account)) {
                 Telemetry.error(tag = TAG, message = "Rejected the account of user ${account.userUuid}, no active account would keep account write permission")
                 return@safeTransaction Outcome.Invalid
             }
@@ -120,25 +121,25 @@ class AccountGateway(
     }
 
     /**
-     * Locks the active accounts and checks that one of them still has [PermissionType.ACCOUNT] [Permission.WRITE] once [account] is stored.
+     * Locks the active accounts and checks that, with [account] stored, at least one active account is still granted [PermissionAction.EDIT] on [PermissionType.ACCOUNT].
      * Must run inside the transaction that stores [account].
      *
      * @param account The account about to be stored.
-     * @return `true` if an active account keeps account write permission, `false` otherwise.
+     * @return `true` if at least one active account can still edit accounts, `false` otherwise.
      */
-    private suspend fun keepsAccountWriter(account: Account): Boolean {
-        val writers = UserAccountTable
+    private suspend fun keepsAccountEditor(account: Account): Boolean {
+        val editors = UserAccountTable
             .select(UserAccountTable.userUuid, UserAccountTable.permissions)
             .where { UserAccountTable.deletedAt.isNull() }
             .orderBy(column = UserAccountTable.userUuid, order = SortOrder.ASC)
             .forUpdate()
             .toList()
-            .filter { decode<Map<PermissionType, Permission>>(value = it[UserAccountTable.permissions]).orEmpty().grants(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) }
+            .filter { decode<Permissions>(value = it[UserAccountTable.permissions]).orEmpty().grants(permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT) }
             .map { it[UserAccountTable.userUuid] }
         return when {
-            account.userUuid !in writers -> true
-            account.deletedAt == null && account.permissions.grants(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) -> true
-            else -> writers.size > 1
+            account.userUuid !in editors -> true
+            account.deletedAt == null && account.permissions.grants(permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT) -> true
+            else -> editors.size > 1
         }
     }
 
@@ -154,7 +155,7 @@ class AccountGateway(
         receivedAt = this[UserAccountTable.receivedAt],
         deletedAt = this[UserAccountTable.deletedAt],
         username = this[UserAccountTable.username],
-        permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty(),
+        permissions = decode<Permissions>(value = this[UserAccountTable.permissions]).orEmpty(),
         loginMethods = decode<Set<LoginMethod>>(value = this[UserAccountTable.loginMethods]).orEmpty(),
         minTagLoginTier = this[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() ?: TagLoginTier.PIN,
         tagCreatedAt = this[UserAccountTable.tagCreatedAt],

@@ -58,8 +58,7 @@ import com.app.builder.domain.authentication.RegistrationForm
 import com.app.builder.domain.authentication.TagLogin
 import com.app.builder.domain.authentication.TemporaryPasswordChange
 import com.app.builder.domain.authentication.UserCredentials
-import com.app.builder.domain.permission.Permission
-import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.createAccessToken
 import com.app.builder.domain.registeredcode.RegisteredCode
@@ -398,7 +397,7 @@ class AuthenticationGateway(
         } ?: return@withContext Outcome.Rejected
 
         val access = UserAccess(
-            permissions = decode<Map<PermissionType, Permission>>(value = accountRow[UserAccountTable.permissions]) ?: return@withContext Outcome.Error,
+            permissions = decode<Permissions>(value = accountRow[UserAccountTable.permissions]) ?: return@withContext Outcome.Error,
             deletedAt = accountRow[UserAccountTable.deletedAt]
         )
         val expiresAt = listOfNotNull(
@@ -834,7 +833,7 @@ class AuthenticationGateway(
         modifiedAt = this[UserAccountTable.modifiedAt],
         deletedAt = this[UserAccountTable.deletedAt],
         username = this[UserAccountTable.username],
-        permissions = decode<Map<PermissionType, Permission>>(value = this[UserAccountTable.permissions]).orEmpty(),
+        permissions = decode<Permissions>(value = this[UserAccountTable.permissions]).orEmpty(),
         loginMethods = decode<Set<LoginMethod>>(value = this[UserAccountTable.loginMethods]).orEmpty(),
         minTagLoginTier = this[UserAccountTable.minTagLoginTier].toEnumOrNull<TagLoginTier>() ?: TagLoginTier.PIN,
         tagCreatedAt = this[UserAccountTable.tagCreatedAt],

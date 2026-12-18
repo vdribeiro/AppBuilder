@@ -17,24 +17,30 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.UserAccess
+import com.app.builder.domain.permission.granted
+import com.app.builder.domain.permission.scope
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondFailure
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.sameAs
 import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
+import com.app.builder.domain.route.validateWrite
 import com.app.builder.domain.usecase.account.AccountUseCases
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
@@ -70,7 +76,7 @@ fun Route.accountRoutes(
                 val accounts = call.getOrRespond(
                     outcome = accountUseCases.getAccounts(
                         // A deleted account only gets itself, whichever its permissions
-                        userUuid = if (access.deletedAt != null) userUuid else access.ownerFilter(userUuid = userUuid, permissionType = PermissionType.ACCOUNT),
+                        userUuid = userUuid.takeUnless { access.deletedAt == null && access.permissions.scope(permissionType = PermissionType.ACCOUNT, action = PermissionAction.READ) == PermissionScope.ALL },
                         lastSyncUtc = lastSyncUtc,
                         cursorUtc = cursorUtc,
                         cursorUuid = cursorUuid,
@@ -92,7 +98,7 @@ fun Route.accountRoutes(
                 }
 
                 // A user with read permission can get any account, while any other user can only get its own, even once it is deleted
-                if (uuid != userUuid && !call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.READ)) return@get
+                if (uuid != userUuid && !call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, action = PermissionAction.READ)) return@get
 
                 val account = call.getOrRespond(
                     outcome = accountUseCases.getAccount(userUuid = uuid),
@@ -113,9 +119,25 @@ fun Route.accountRoutes(
             post {
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)) return@post
                 val userUuid = call.getUserUuid() ?: return@post
                 val account = call.receive<Account>() ?: return@post
+                val dbAccount = call.getStored(
+                    outcome = accountUseCases.getAccount(userUuid = account.userUuid),
+                    error = "Error getting the account of user ${account.userUuid}"
+                ) { return@post }
+                val authorized = call.validateWrite(
+                    permissionService = permissionService,
+                    permissionType = PermissionType.ACCOUNT,
+                    stored = dbAccount != null,
+                    unchanged = dbAccount?.sameAs(other = account) == true,
+                    storedDeleted = dbAccount?.deletedAt != null,
+                    deleted = account.deletedAt != null
+                )
+                if (!authorized) return@post
+                if (account.permissions != account.permissions.granted()) {
+                    call.respondFailure(status = HttpStatusCode.BadRequest, message = "Invalid account permissions")
+                    return@post
+                }
 
                 // A user can change neither the permissions, the disabled state, the login methods nor the minimum tag login tier of its own account
                 if (account.userUuid == userUuid) {
