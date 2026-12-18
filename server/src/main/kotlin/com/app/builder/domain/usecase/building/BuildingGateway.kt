@@ -4,15 +4,19 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingTable
+import com.app.builder.data.database.table.BuildingUserTable
+import com.app.builder.data.database.table.buildingsOf
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.domain.building.Building
+import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
 
@@ -26,6 +30,7 @@ class BuildingGateway(
 ): BuildingUseCases {
 
     override suspend fun getBuildings(
+        userUuid: Uuid?,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,
@@ -33,7 +38,7 @@ class BuildingGateway(
     ): Outcome<List<Building>> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             BuildingTable
-                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize)
+                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize, where = userUuid?.let { BuildingTable.uuid inSubQuery BuildingUserTable.buildingsOf(userUuid = it) })
                 .map { it.toBuilding() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
@@ -55,8 +60,25 @@ class BuildingGateway(
         }
     }
 
-    override suspend fun upsertBuilding(building: Building): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+    override suspend fun isBuildingOfUser(uuid: Uuid, userUuid: Uuid): Outcome<Boolean> = withContext(context = Dispatcher.IO) {
+        database.safeTransaction {
+            val link = BuildingUser(buildingUuid = uuid, userUuid = userUuid)
+            Outcome.Success(data = BuildingUserTable.getRow(uuid = link.uuid)?.let { it[BuildingUserTable.deletedAt] == null } == true)
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to check if building $uuid is linked to user $userUuid", throwable = it)
+            Outcome.Error
+        }
+    }
+
+    override suspend fun upsertBuilding(building: Building, linkedUserUuid: Uuid?): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
+            if (linkedUserUuid != null) {
+                val link = BuildingUser(buildingUuid = building.uuid, userUuid = linkedUserUuid)
+                BuildingUserTable.upsertStamped(uuid = link.uuid, modifiedAt = link.modifiedAt, deletedAt = link.deletedAt) {
+                    it[BuildingUserTable.buildingUuid] = link.buildingUuid
+                    it[BuildingUserTable.userUuid] = link.userUuid
+                }
+            }
             BuildingTable.upsertStamped(uuid = building.uuid, modifiedAt = building.modifiedAt, deletedAt = building.deletedAt) {
                 it[BuildingTable.name] = building.name
                 it[BuildingTable.description] = building.description

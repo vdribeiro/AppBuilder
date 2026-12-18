@@ -4,13 +4,21 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inSubQuery
+import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
+import com.app.builder.data.database.table.BuildingEquipmentTable
+import com.app.builder.data.database.table.BuildingMaterialTable
+import com.app.builder.data.database.table.BuildingTable
 import com.app.builder.data.database.table.BuildingUserTable
+import com.app.builder.data.database.table.buildingsOf
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
+import com.app.builder.data.database.table.restamp
 import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.domain.usecase.Outcome
@@ -26,6 +34,7 @@ class BuildingUserGateway(
 ): BuildingUserUseCases {
 
     override suspend fun getBuildingUsers(
+        userUuid: Uuid?,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,
@@ -33,7 +42,12 @@ class BuildingUserGateway(
     ): Outcome<List<BuildingUser>> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             BuildingUserTable
-                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize)
+                .getPage(
+                    lastSyncUtc = lastSyncUtc,
+                    cursorUtc = cursorUtc,
+                    cursorUuid = cursorUuid,
+                    pageSize = pageSize,
+                    where = userUuid?.let { (BuildingUserTable.buildingUuid inSubQuery BuildingUserTable.buildingsOf(userUuid = it)) or (BuildingUserTable.userUuid eq it) })
                 .map { it.toBuildingUser() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
@@ -60,6 +74,14 @@ class BuildingUserGateway(
             BuildingUserTable.upsertStamped(uuid = buildingUser.uuid, modifiedAt = buildingUser.modifiedAt, deletedAt = buildingUser.deletedAt) {
                 it[BuildingUserTable.buildingUuid] = buildingUser.buildingUuid
                 it[BuildingUserTable.userUuid] = buildingUser.userUuid
+            }.also {
+                // A user linked to a building that reads only its own buildings has never received the building or its links, which are delivered by their receipt time
+                if (buildingUser.deletedAt == null) {
+                    BuildingTable.restamp { BuildingTable.uuid eq buildingUser.buildingUuid }
+                    BuildingUserTable.restamp { BuildingUserTable.buildingUuid eq buildingUser.buildingUuid }
+                    BuildingEquipmentTable.restamp { BuildingEquipmentTable.buildingUuid eq buildingUser.buildingUuid }
+                    BuildingMaterialTable.restamp { BuildingMaterialTable.buildingUuid eq buildingUser.buildingUuid }
+                }
             }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert building user ${buildingUser.uuid}", throwable = it)

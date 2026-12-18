@@ -19,19 +19,26 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.building.Building
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.scope
+import com.app.builder.domain.permission.writeAction
+import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getReadScope
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
+import com.app.builder.domain.route.sameAs
 import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateBuildingPermission
 import com.app.builder.domain.route.validateLastSync
-import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
 import com.app.builder.domain.usecase.building.BuildingUseCases
@@ -58,7 +65,8 @@ fun Route.buildingRoutes(
         route(path = URL.Buildings.path) {
             get {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING, permission = Permission.READ)) return@get
+                val userUuid = call.getUserUuid() ?: return@get
+                val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.BUILDING) ?: return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -68,7 +76,7 @@ fun Route.buildingRoutes(
                 val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize
 
                 val buildings = call.getOrRespond(
-                    outcome = buildingUseCases.getBuildings(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
+                    outcome = buildingUseCases.getBuildings(userUuid = userUuid.takeIf { scope == PermissionScope.MINE }, lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
                     error = "Error getting buildings"
                 ) ?: return@get
                 call.respondSafely(status = HttpStatusCode.OK, message = buildings)
@@ -77,12 +85,12 @@ fun Route.buildingRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid building uuid")
                     return@get
                 }
+                if (!call.validateBuildingPermission(permissionService = permissionService, buildingUseCases = buildingUseCases, buildingUuid = uuid, action = PermissionAction.READ)) return@get
 
                 val building = call.getOrRespond(
                     outcome = buildingUseCases.getBuilding(uuid = uuid),
@@ -97,8 +105,17 @@ fun Route.buildingRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING, permission = Permission.WRITE)) return@post
+                val access = call.getAccess(permissionService = permissionService) ?: return@post
                 val building = call.receive<Building>() ?: return@post
+                val stored = call.getStored(outcome = buildingUseCases.getBuilding(uuid = building.uuid), error = "Error getting building ${building.uuid}") { return@post }
+                val action = writeAction(
+                    permissionType = PermissionType.BUILDING,
+                    stored = stored != null,
+                    unchanged = stored?.sameAs(other = building) == true,
+                    storedDeleted = stored?.deletedAt != null,
+                    deleted = building.deletedAt != null
+                )
+                if (!call.validateBuildingPermission(permissionService = permissionService, buildingUseCases = buildingUseCases, buildingUuid = building.uuid, action = action)) return@post
                 val latitude = building.latitude
                 val longitude = building.longitude
                 val validCoordinates = when {
@@ -111,7 +128,19 @@ fun Route.buildingRoutes(
                     return@post
                 }
 
-                call.getOrRespond(outcome = buildingUseCases.upsertBuilding(building = building), error = "Error upserting building") ?: return@post
+                call.getOrRespond(
+                    outcome = buildingUseCases.upsertBuilding(
+                        building = building,
+                        // A new building is linked to the user that creates it when that user only reads its own buildings
+                        linkedUserUuid = userUuid.takeIf {
+                            stored == null && access.permissions.scope(
+                                permissionType = PermissionType.BUILDING,
+                                action = PermissionAction.READ
+                            ) == PermissionScope.MINE
+                        }
+                    ),
+                    error = "Error upserting building"
+                ) ?: return@post
 
                 call.respondSafely(status = HttpStatusCode.OK, message = building)
                 Telemetry.info(tag = TAG, message = "Upserted building ${building.uuid} for user $userUuid")

@@ -17,21 +17,25 @@ import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.buildingmaterial.BuildingMaterial
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
+import com.app.builder.domain.route.getReadScope
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.saveNotification
 import com.app.builder.domain.route.toRegistry
+import com.app.builder.domain.route.validateBuildingPermission
 import com.app.builder.domain.route.validateLastSync
 import com.app.builder.domain.route.validatePermission
 import com.app.builder.domain.route.validateRegistryHeaders
 import com.app.builder.domain.route.validateTime
+import com.app.builder.domain.usecase.building.BuildingUseCases
 import com.app.builder.domain.usecase.buildingmaterial.BuildingMaterialUseCases
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
@@ -43,12 +47,14 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
  *
  * @param permissionService The permission service.
  * @param buildingMaterialUseCases The collection of use cases handling building material logic.
+ * @param buildingUseCases The use cases used to check whether a building is linked to the user.
  * @param registryUseCases The registry use cases used to record request telemetry.
  * @param notificationsUseCases The use cases saving a notification about every written entity.
  */
 fun Route.buildingMaterialRoutes(
     permissionService: PermissionService,
     buildingMaterialUseCases: BuildingMaterialUseCases,
+    buildingUseCases: BuildingUseCases,
     registryUseCases: RegistryUseCases,
     notificationsUseCases: NotificationsUseCases
 ) {
@@ -56,7 +62,8 @@ fun Route.buildingMaterialRoutes(
         route(path = URL.BuildingMaterials.path) {
             get {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)) return@get
+                val userUuid = call.getUserUuid() ?: return@get
+                val scope = call.getReadScope(permissionService = permissionService, permissionType = PermissionType.BUILDING) ?: return@get
 
                 val queryMap = call.getQueryMap()
                 val lastSyncUtc = queryMap[Query.LastSyncUtc.parameter]?.toInstant() ?: Instant.UNIX_EPOCH
@@ -66,7 +73,7 @@ fun Route.buildingMaterialRoutes(
                 val pageSize = queryMap[Query.PageSize.parameter]?.toIntOrNull() ?: ServerConfigs.value.pageSize
 
                 val buildingMaterials = call.getOrRespond(
-                    outcome = buildingMaterialUseCases.getBuildingMaterials(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
+                    outcome = buildingMaterialUseCases.getBuildingMaterials(userUuid = userUuid.takeIf { scope == PermissionScope.MINE }, lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize),
                     error = "Error getting building materials"
                 ) ?: return@get
                 call.respondSafely(status = HttpStatusCode.OK, message = buildingMaterials)
@@ -75,7 +82,6 @@ fun Route.buildingMaterialRoutes(
 
             get(path = "/{uuid}") {
                 if (!call.validateTime()) return@get
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.READ)) return@get
 
                 val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid building material uuid")
@@ -87,6 +93,8 @@ fun Route.buildingMaterialRoutes(
                     notFound = "Building material link not found",
                     error = "Error getting building material"
                 ) ?: return@get
+                if (!call.validateBuildingPermission(permissionService = permissionService, buildingUseCases = buildingUseCases, buildingUuid = buildingMaterial.buildingUuid, action = PermissionAction.READ)) return@get
+
                 call.respondSafely(status = HttpStatusCode.OK, message = buildingMaterial)
                 Telemetry.info(tag = TAG, message = "Fetched building material $uuid")
             }
@@ -95,8 +103,10 @@ fun Route.buildingMaterialRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.BUILDING_MATERIAL, permission = Permission.WRITE)) return@post
                 val buildingMaterial = call.receive<BuildingMaterial>() ?: return@post
+                // Linking takes the link action on the building and reading the material
+                if (!call.validateBuildingPermission(permissionService = permissionService, buildingUseCases = buildingUseCases, buildingUuid = buildingMaterial.buildingUuid, action = PermissionAction.LINK)) return@post
+                if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.MATERIAL, action = PermissionAction.READ)) return@post
                 if (buildingMaterial.quantity < 1) {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid building material quantity")
                     return@post

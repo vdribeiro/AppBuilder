@@ -12,6 +12,7 @@ interface BuildingMaterialUseCases {
     /**
      * Gets a page of building materials updated after the given timestamp, newest first.
      *
+     * @param userUuid When set, only the links of the buildings linked to this user are returned. `null` returns every building material.
      * @param lastSyncUtc The fixed lower bound below which results are already synced.
      * @param cursorUtc The `receivedAt` of the last building material consumed in the previous page, for descending cursor continuation.
      * @param cursorUuid The UUID of the last building material consumed in the previous page, tie-breaking [cursorUtc].
@@ -19,6 +20,7 @@ interface BuildingMaterialUseCases {
      * @return [Outcome.Success] with the [BuildingMaterial] objects, or [Outcome.Error] when the operation failed.
      */
     suspend fun getBuildingMaterials(
+        userUuid: Uuid? = null,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,

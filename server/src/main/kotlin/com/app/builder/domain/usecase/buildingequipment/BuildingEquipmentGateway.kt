@@ -4,11 +4,14 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.inSubQuery
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.BuildingEquipmentTable
+import com.app.builder.data.database.table.BuildingUserTable
+import com.app.builder.data.database.table.buildingsOf
 import com.app.builder.data.database.table.getPage
 import com.app.builder.data.database.table.getRow
 import com.app.builder.data.database.table.upsertStamped
@@ -26,6 +29,7 @@ class BuildingEquipmentGateway(
 ): BuildingEquipmentUseCases {
 
     override suspend fun getBuildingEquipments(
+        userUuid: Uuid?,
         lastSyncUtc: Instant,
         cursorUtc: Instant?,
         cursorUuid: Uuid?,
@@ -33,7 +37,7 @@ class BuildingEquipmentGateway(
     ): Outcome<List<BuildingEquipment>> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             BuildingEquipmentTable
-                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize)
+                .getPage(lastSyncUtc = lastSyncUtc, cursorUtc = cursorUtc, cursorUuid = cursorUuid, pageSize = pageSize, where = userUuid?.let { BuildingEquipmentTable.buildingUuid inSubQuery BuildingUserTable.buildingsOf(userUuid = it) })
                 .map { it.toBuildingEquipment() }
                 .let { Outcome.Success(data = it) }
         }.getOrElse {
