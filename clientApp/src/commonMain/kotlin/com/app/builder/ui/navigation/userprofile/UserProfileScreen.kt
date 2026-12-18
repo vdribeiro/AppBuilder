@@ -85,7 +85,9 @@ fun UserProfileScreen(
             onAppVersionClick = if (flags.easterEggs) {
                 { router.navigate(screen = Screen.EasterEgg) }
             } else null,
-            onEditProfileClick = { router.navigate(screen = Screen.EditProfile) },
+            onEditProfileClick = if (state.profileEditable) {
+                { router.navigate(screen = Screen.EditProfile) }
+            } else null,
             onAccountClick = state.userUuid?.let { uuid -> { router.navigate(screen = Screen.Account(uuid = uuid)) } },
             onChangePasswordClick = if (state.passwordAllowed) {
                 { router.navigate(screen = Screen.ChangePassword) }

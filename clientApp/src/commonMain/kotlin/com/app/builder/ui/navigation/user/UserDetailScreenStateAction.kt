@@ -4,6 +4,7 @@ import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import com.app.builder.domain.account.Account
+import com.app.builder.domain.role.Role
 import com.app.builder.domain.user.User
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.LinkPermissions
@@ -45,6 +46,12 @@ sealed interface UserDetailScreenAction {
     data class RemoveEquipment(val equipmentUuid: Uuid): UserDetailScreenAction
     /** Opens the dialog to fill in the account the edited user is given, starting from the one already filled in. */
     data object OpenAccountDialog: UserDetailScreenAction
+    /**
+     * Gives the account in the account dialog the permissions of a role.
+     *
+     * @param roleUuid The UUID of the role, as text.
+     */
+    data class SelectAccountRole(val roleUuid: String): UserDetailScreenAction
     /**
      * Updates the username in the account dialog.
      *
@@ -96,11 +103,12 @@ sealed interface UserDetailScreenAction {
  * @property item User being viewed or edited, or `null` while it's still loading.
  * @property savedUser The stored user, or `null` while it's still loading or when the user is new.
  * @property account The user's stored account, or `null` when it has none or accounts can't be read.
- * @property userWritable Whether the current user can create, edit and delete users.
+ * @property userWritable Whether the current user can save the user: create it when it is new, and edit it otherwise.
  * @property accountReadable Whether the current user can read the user's account, as its own or by reading accounts, needed to know the user's account isn't active before deleting it.
  * @property accountWritable Whether the current user can create accounts.
  * @property accountForm The account the user is given when it is saved, or `null` when it is given none.
  * @property accountDialog What the open account dialog holds, or `null` while it is closed.
+ * @property roles The roles that are not deleted, sorted by name.
  * @property message Translation key of the message shown to the user, or null when there is nothing to report.
  * @property messageArgs Arguments the message is formatted with.
  * @property editing Whether the user is being edited, which stops it from following the stored user.
@@ -121,6 +129,7 @@ data class UserDetailScreenState(
     val accountWritable: Boolean = false,
     val accountForm: AccountForm? = null,
     val accountDialog: AccountForm? = null,
+    val roles: ImmutableList<Role> = persistentListOf(),
     val message: String? = null,
     val messageArgs: ImmutableList<String> = persistentListOf(),
     val editing: Boolean = false,

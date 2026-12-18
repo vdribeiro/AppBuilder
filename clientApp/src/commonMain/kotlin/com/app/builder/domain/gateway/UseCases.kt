@@ -14,6 +14,7 @@ import com.app.builder.domain.gateway.material.MaterialUseCases
 import com.app.builder.domain.gateway.push.PushUseCases
 import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.gateway.registry.RegistryUseCases
+import com.app.builder.domain.gateway.role.RoleUseCases
 import com.app.builder.domain.gateway.status.StatusUseCases
 import com.app.builder.domain.gateway.task.TaskUseCases
 import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
@@ -36,6 +37,8 @@ interface UseCases {
     val userUseCases: UserUseCases
     /** The use cases for managing accounts. */
     val accountUseCases: AccountUseCases
+    /** The use cases for managing roles. */
+    val roleUseCases: RoleUseCases
     /** The use cases for managing tasks. */
     val taskUseCases: TaskUseCases
     /** The use cases for managing time punches. */

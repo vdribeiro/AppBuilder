@@ -63,6 +63,7 @@ sealed interface UserProfileScreenAction {
  * @property guest true if it is a guest account, false otherwise.
  * @property userUuid UUID of the current user, or `null` for a guest.
  * @property name Name of the current user.
+ * @property profileEditable Whether the current user can edit its own user.
  * @property passwordAllowed Whether the account of the current user can log in with its password.
  * @property tagSet Whether the account of the current user has a tag.
  * @property image Image of the current user's avatar.
@@ -83,6 +84,7 @@ data class UserProfileScreenState(
     val guest: Boolean = true,
     val userUuid: String? = null,
     val name: String? = null,
+    val profileEditable: Boolean = false,
     val passwordAllowed: Boolean = true,
     val tagSet: Boolean = false,
     val image: Image? = null,

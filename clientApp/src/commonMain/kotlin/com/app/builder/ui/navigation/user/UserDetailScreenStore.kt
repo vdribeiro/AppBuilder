@@ -18,14 +18,17 @@ import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.authentication.PasswordResult
 import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
+import com.app.builder.domain.gateway.role.RoleUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.user.User
 import com.app.builder.ui.component.link.Link
 import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
 import com.app.builder.ui.feature.account.AccountForm
+import com.app.builder.ui.feature.account.active
 import com.app.builder.ui.feature.account.toMessage
 import com.app.builder.ui.feature.account.withPermission
 import com.app.builder.ui.feature.user.toUserItem
@@ -39,6 +42,7 @@ import com.app.builder.ui.store.Store
  * @property router The router used for navigation.
  * @property userUseCases Use cases used to observe and save the user.
  * @property accountUseCases Use cases used to observe the user's account and create the one it is given.
+ * @property roleUseCases Use cases used to observe the roles that can be selected in the account dialog.
  * @property buildingUserUseCases Use cases used to observe and save the building users of the user.
  * @property equipmentUserUseCases Use cases used to observe and save the equipment users of the user.
  * @property authenticationUseCases Use cases used to observe the current user's account permissions.
@@ -50,6 +54,7 @@ class UserDetailScreenStore(
     private val router: Router,
     private val userUseCases: UserUseCases,
     private val accountUseCases: AccountUseCases,
+    private val roleUseCases: RoleUseCases,
     private val buildingUserUseCases: BuildingUserUseCases,
     private val equipmentUserUseCases: EquipmentUserUseCases,
     private val authenticationUseCases: AuthenticationUseCases,
@@ -82,11 +87,14 @@ class UserDetailScreenStore(
             flow = authenticationUseCases.observeCurrentAccount(),
             flow2 = ClientFlags.flow
         ) { account, flags -> account to flags }.observe(id = "current_account") { [account, flags] ->
-            val userWritable = account?.hasPermission(permissionType = PermissionType.USER, permission = Permission.WRITE) ?: false
-            val accountReadable = account != null && (account.userUuid.toString() == userUuid || account.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.READ))
-            val accountWritable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE) ?: false
-            val buildingLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = PermissionType.BUILDING, link = PermissionType.BUILDING_USER)
-            val equipmentLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = PermissionType.EQUIPMENT, link = PermissionType.EQUIPMENT_USER)
+            val userWritable = when {
+                new -> account?.hasPermission(permissionType = PermissionType.USER, action = PermissionAction.CREATE)
+                else -> account?.hasPermission(permissionType = PermissionType.USER, action = PermissionAction.EDIT, scope = if (account.userUuid.toString() == userUuid) PermissionScope.MINE else PermissionScope.ALL)
+            } ?: false
+            val accountReadable = account != null && (account.userUuid.toString() == userUuid || account.hasPermission(permissionType = PermissionType.ACCOUNT, action = PermissionAction.READ))
+            val accountWritable = account?.hasPermission(permissionType = PermissionType.ACCOUNT, action = PermissionAction.CREATE) ?: false
+            val buildingLinks = account.linkPermissions(enabled = flags.buildingUsers, linked = PermissionType.BUILDING, owner = PermissionType.BUILDING, action = PermissionAction.LINK_USER)
+            val equipmentLinks = account.linkPermissions(enabled = flags.equipmentUsers, linked = PermissionType.EQUIPMENT, owner = PermissionType.EQUIPMENT, action = PermissionAction.LINK_USER)
             updateState {
                 it.copy(
                     userWritable = userWritable,
@@ -96,6 +104,10 @@ class UserDetailScreenStore(
                     equipmentLinks = equipmentLinks
                 )
             }
+        }
+
+        roleUseCases.observeRoles().observe(id = "roles") { roles ->
+            updateState { it.copy(roles = roles.active()) }
         }
 
         userUseCases.observeUser(uuid = uuid).observe(id = "user") { user ->
@@ -136,6 +148,11 @@ class UserDetailScreenStore(
             UserDetailScreenAction.OpenAccountDialog -> updateState { it.copy(accountDialog = it.accountForm ?: AccountForm()) }
             is UserDetailScreenAction.ChangeAccountUsername -> updateState { it.copy(accountDialog = it.accountDialog?.copy(username = action.username)) }
             is UserDetailScreenAction.ChangeAccountPassword -> updateState { it.copy(accountDialog = it.accountDialog?.copy(password = action.password)) }
+            is UserDetailScreenAction.SelectAccountRole -> updateState { current ->
+                val role = current.roles.firstOrNull { it.uuid.toString() == action.roleUuid }
+                if (role == null) current else current.copy(accountDialog = current.accountDialog?.copy(permissions = role.permissions, preferredRoleUuid = role.uuid))
+            }
+
             is UserDetailScreenAction.ToggleAccountPermission -> updateState { current ->
                 current.copy(accountDialog = current.accountDialog?.let { it.copy(permissions = it.permissions.withPermission(permission = action.permission)) })
             }

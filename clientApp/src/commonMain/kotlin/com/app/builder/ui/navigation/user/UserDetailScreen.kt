@@ -18,7 +18,6 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.building.Building
 import com.app.builder.domain.equipment.Equipment
-import com.app.builder.domain.permission.Permission
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.user.User
 import com.app.builder.ui.InjectTranslations
@@ -38,7 +37,10 @@ import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.feature.account.AccountDialog
 import com.app.builder.ui.feature.account.AccountForm
 import com.app.builder.ui.feature.account.SessionState
+import com.app.builder.ui.feature.account.matching
 import com.app.builder.ui.feature.account.toPermissionItems
+import com.app.builder.ui.feature.account.toRoleItem
+import com.app.builder.ui.feature.account.toRoleItems
 import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.feature.building.BuildingLinkPicker
 import com.app.builder.ui.feature.equipment.EquipmentItem
@@ -90,7 +92,8 @@ fun UserDetailScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore.takeIf { splitScreen },
                 entityType = EntityType.USER,
-                editEntityTypes = setOfNotNull(EntityType.BUILDING_USER.takeIf { state.buildingLinks.canEdit }, EntityType.EQUIPMENT_USER.takeIf { state.equipmentLinks.canEdit }),
+                ownerUuid = state.item?.user?.uuid,
+                linksEditable = state.buildingLinks.canEdit || state.equipmentLinks.canEdit,
                 deleted = deleted,
                 onAddClick = if (splitScreen && !state.editing) {
                     { router.navigate(screen = Screen.UserDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST) }
@@ -172,6 +175,11 @@ fun UserDetailScreen(
             onPasswordChange = { store.send(action = UserDetailScreenAction.ChangeAccountPassword(password = it)) },
             permissions = remember(key1 = form.permissions) { form.permissions.toPermissionItems() },
             onPermissionToggled = { store.send(action = UserDetailScreenAction.ToggleAccountPermission(permission = it)) },
+            roles = remember(key1 = state.roles) { state.roles.toRoleItems() },
+            role = remember(key1 = state.roles, key2 = form.permissions, key3 = form.preferredRoleUuid) {
+                state.roles.matching(permissions = form.permissions, preferred = form.preferredRoleUuid)?.toRoleItem()
+            },
+            onRoleSelected = { store.send(action = UserDetailScreenAction.SelectAccountRole(roleUuid = it.id)) },
             onSave = { store.send(action = UserDetailScreenAction.ConfirmAccountDialog) },
             onDismiss = { store.send(action = UserDetailScreenAction.CloseAccountDialog) }
         )
@@ -258,8 +266,8 @@ private fun UserDetailScreenAccountDialogPreview() = Preview {
             "account_username" to "Username",
             "account_password" to "Password",
             "permission_title" to "Permissions",
-            "permission_read" to "Read",
-            "permission_write" to "Write",
+            "permission_mine" to "Mine",
+            "permission_all" to "All",
         )
     )
     UserDetailScreen(
@@ -274,7 +282,7 @@ private fun UserDetailScreenAccountDialogPreview() = Preview {
                 item = UserItem(user = User(name = "Vitor Ribeiro")),
                 accountReadable = true,
                 accountWritable = true,
-                accountDialog = AccountForm(username = "vribeiro", permissions = mapOf(PermissionType.TASK to Permission.WRITE, PermissionType.USER to Permission.READ)),
+                accountDialog = AccountForm(username = "vribeiro", permissions = mapOf(PermissionType.TASK to PermissionType.TASK.full, PermissionType.USER to PermissionType.USER.readOnly)),
                 editing = true
             )
         )

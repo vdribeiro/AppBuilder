@@ -46,6 +46,9 @@ import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
 import com.app.builder.domain.gateway.registry.RegistryGateway
 import com.app.builder.domain.gateway.registry.RegistryRepository
 import com.app.builder.domain.gateway.registry.RegistryUseCases
+import com.app.builder.domain.gateway.role.RoleGateway
+import com.app.builder.domain.gateway.role.RoleRepository
+import com.app.builder.domain.gateway.role.RoleUseCases
 import com.app.builder.domain.gateway.status.StatusGateway
 import com.app.builder.domain.gateway.status.StatusUseCases
 import com.app.builder.domain.gateway.task.TaskGateway
@@ -167,6 +170,15 @@ class Gateways(
     )
     override val accountUseCases: AccountUseCases = accountGateway
     override val accountRepository: AccountRepository = accountGateway
+
+    private val roleGateway: RoleGateway = RoleGateway(
+        currentAccount = currentAccount,
+        database = database,
+        httpClient = httpClient,
+        scheduler = scheduler
+    )
+    override val roleUseCases: RoleUseCases = roleGateway
+    override val roleRepository: RoleRepository = roleGateway
 
     private val taskGateway: TaskGateway = TaskGateway(
         currentAccount = currentAccount,

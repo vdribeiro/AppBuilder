@@ -48,6 +48,7 @@ fun EntryProviderScope<NavKey>.userProvider(useCases: UseCases) {
                     router = router,
                     userUseCases = useCases.userUseCases,
                     accountUseCases = useCases.accountUseCases,
+                    roleUseCases = useCases.roleUseCases,
                     buildingUserUseCases = useCases.buildingUserUseCases,
                     equipmentUserUseCases = useCases.equipmentUserUseCases,
                     authenticationUseCases = useCases.authenticationUseCases,
@@ -65,6 +66,7 @@ fun EntryProviderScope<NavKey>.userProvider(useCases: UseCases) {
                     state = AccountScreenState(),
                     userUseCases = useCases.userUseCases,
                     accountUseCases = useCases.accountUseCases,
+                    roleUseCases = useCases.roleUseCases,
                     authenticationUseCases = useCases.authenticationUseCases,
                     userUuid = it.uuid
                 )

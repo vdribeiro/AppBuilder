@@ -22,9 +22,11 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
+import com.app.builder.domain.gateway.account.validateWrite
 import com.app.builder.domain.gateway.authentication.toUser
 import com.app.builder.domain.gateway.authentication.toUserSchema
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -61,7 +63,7 @@ class UserGateway(
     private val userDao = database.userQueries
 
     /** Whether the account can read every user, rather than only its own. */
-    private val canReadUsers get() = account.hasPermission(permissionType = PermissionType.USER, permission = Permission.READ)
+    private val canReadUsers get() = account.hasPermission(permissionType = PermissionType.USER, action = PermissionAction.READ)
 
     override fun observeUsers(): Flow<List<User>> = currentAccount.flatMapPermissions {
         val query = when {
@@ -93,7 +95,15 @@ class UserGateway(
     }
 
     override suspend fun upsertUser(user: User) = withContext(context = Dispatcher.IO) {
-        validateUpsert(user = user)?.let { return@withContext }
+        val stored = userDao.getUsersByUuids(userUuids = listOf(user.uuid)).awaitAsList().firstOrNull()
+        account.validateWrite(
+            tag = TAG,
+            permissionType = PermissionType.USER,
+            stored = stored != null || user.uuid == account.userUuid,
+            deleted = user.deletedAt != null,
+            storedDeleted = stored?.deletedAt != null,
+            mine = user.uuid == account.userUuid
+        )?.let { return@withContext }
 
         database.safeTransaction {
             upsertUserInDatabase(user = user)
@@ -171,23 +181,27 @@ class UserGateway(
 
     /**
      * Validates that the current user can read the user with the given [uuid].
-     * Reading the current user requires no permission, while reading any other user requires [Permission.READ].
+     * Reading the current user requires no permission, while reading any other user requires [PermissionAction.READ].
      *
      * @param uuid The UUID of the user to read.
      * @return The denial failure if the current user cannot read the user, `null` otherwise.
      */
     private fun validateRead(uuid: Uuid): Throwable? =
-        if (uuid == account.userUuid) null else account.validatePermission(tag = TAG, permissionType = PermissionType.USER, permission = Permission.READ)
+        if (uuid == account.userUuid) null else account.validatePermission(tag = TAG, permissionType = PermissionType.USER, action = PermissionAction.READ)
 
     /**
      * Validates that the current user can upsert the given [user].
-     * Upserting the current user requires no permission, while upserting any other user requires [Permission.WRITE].
+     * Deleting a user requires [PermissionAction.DELETE], upserting the current user requires [PermissionAction.EDIT] on its own rows, and upserting any other user requires [PermissionAction.CREATE] or [PermissionAction.EDIT].
      *
      * @param user The user to upsert.
      * @return The denial failure if the current user cannot upsert [user], `null` otherwise.
      */
-    private fun validateUpsert(user: User): Throwable? =
-        if (user.uuid == account.userUuid) null else account.validatePermission(tag = TAG, permissionType = PermissionType.USER, permission = Permission.WRITE)
+    private fun validateUpsert(user: User): Throwable? = when {
+        user.deletedAt != null -> account.validatePermission(tag = TAG, permissionType = PermissionType.USER, action = PermissionAction.DELETE)
+        user.uuid == account.userUuid -> account.validatePermission(tag = TAG, permissionType = PermissionType.USER, action = PermissionAction.EDIT, scope = PermissionScope.MINE)
+        account.hasPermission(permissionType = PermissionType.USER, action = PermissionAction.CREATE) -> null
+        else -> account.validatePermission(tag = TAG, permissionType = PermissionType.USER, action = PermissionAction.EDIT)
+    }
 
     /**
      * Saves the users that have no local row, or that are not older than it.
