@@ -12,7 +12,7 @@ import com.app.builder.domain.gateway.account.AccountUseCases
 import com.app.builder.domain.gateway.account.TagResult
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.registeredcode.RegisteredCodeUseCases
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.ui.store.Store
@@ -50,8 +50,8 @@ class NfcScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
-            val writable = account?.hasPermission(permissionType = PermissionType.NFC, permission = Permission.WRITE) ?: false
-            val loginWritable = writable && account.hasPermission(permissionType = PermissionType.ACCOUNT, permission = Permission.WRITE)
+            val writable = account?.hasPermission(permissionType = PermissionType.NFC, action = PermissionAction.USE) ?: false
+            val loginWritable = writable && account.hasPermission(permissionType = PermissionType.ACCOUNT, action = PermissionAction.EDIT)
             updateState { state ->
                 val updated = state.copy(writable = writable, loginWritable = loginWritable)
                 if (updated.entityPickable) updated else updated.copy(entity = null)

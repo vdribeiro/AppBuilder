@@ -34,12 +34,13 @@ fun EntryProviderScope<NavKey>.materialProvider(useCases: UseCases) {
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = materialFiltersStore(),
             buildingFiltersStore = buildingFiltersStore(),
-            buildingPickerStore = viewModel(key = "building_picker") { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases) },
+            buildingPickerStore = viewModel(key = "building_picker") { buildingLinkPickerStore(buildingUseCases = useCases.buildingUseCases, linkable = true) },
             store = viewModel {
                 MaterialDetailScreenStore(
                     state = MaterialDetailScreenState(),
                     router = router,
                     materialUseCases = useCases.materialUseCases,
+                    buildingUseCases = useCases.buildingUseCases,
                     buildingMaterialUseCases = useCases.buildingMaterialUseCases,
                     authenticationUseCases = useCases.authenticationUseCases,
                     materialUuid = it.uuid,

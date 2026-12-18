@@ -211,6 +211,7 @@ private fun toBackStack(
     EntityType.NOTIFICATION -> listOf(Screen.Push)
     EntityType.TRANSLATION -> listOf(Screen.Translations)
     EntityType.ACCOUNT -> buildList { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())); add(Screen.Account(uuid = it.toString())) } }
+    EntityType.ROLE -> listOf(Screen.UserList)
     EntityType.USER -> buildList { add(Screen.UserList); entityUuid?.let { add(Screen.UserDetail(uuid = it.toString())) } }
     EntityType.DEVICE_LOCATION -> buildList { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
     EntityType.TIME_PUNCH -> buildList { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }

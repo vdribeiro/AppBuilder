@@ -22,9 +22,11 @@ import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.gateway.account.flatMapPermissions
+import com.app.builder.domain.gateway.account.validateAnyPermission
 import com.app.builder.domain.gateway.account.validatePermission
+import com.app.builder.domain.gateway.account.validateWrite
 import com.app.builder.domain.material.Material
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
@@ -60,7 +62,7 @@ class MaterialGateway(
     private val materialDao = database.materialQueries
 
     override fun observeMaterials(): Flow<List<Material>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, action = PermissionAction.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
         return@flatMapPermissions materialDao.getMaterials(mapper = ::MaterialSchema)
             .asFlow { it.toMaterial() }
@@ -73,7 +75,7 @@ class MaterialGateway(
     }
 
     override fun observeMaterial(uuid: Uuid): Flow<Material?> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = null) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, action = PermissionAction.READ)?.let { return@flatMapPermissions flowOf(value = null) }
 
         return@flatMapPermissions materialDao.getMaterial(materialUuid = uuid)
             .asFlow { it.toMaterial() }
@@ -86,7 +88,8 @@ class MaterialGateway(
     }
 
     override suspend fun upsertMaterial(material: Material) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.WRITE)?.let { return@withContext }
+        val stored = materialDao.getMaterialsByUuids(materialUuids = listOf(material.uuid)).awaitAsList().firstOrNull()
+        account.validateWrite(tag = TAG, permissionType = PermissionType.MATERIAL, stored = stored != null, deleted = material.deletedAt != null, storedDeleted = stored?.deletedAt != null)?.let { return@withContext }
 
         database.safeTransaction {
             upsertMaterialInDatabase(material = material)
@@ -104,19 +107,19 @@ class MaterialGateway(
     }
 
     override suspend fun syncMaterials() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, action = PermissionAction.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.MATERIAL)
     }
 
     override suspend fun syncMaterial(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, action = PermissionAction.READ)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.MATERIAL, entityUuid = uuid)
     }
 
     override suspend fun executeSyncMaterials(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<Material>(
             tag = TAG,
@@ -141,7 +144,7 @@ class MaterialGateway(
     }
 
     override suspend fun executeSyncMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<Material>(
             tag = TAG,
@@ -154,7 +157,7 @@ class MaterialGateway(
     }
 
     override suspend fun executeUpsertMaterial(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validateAnyPermission(tag = TAG, permissionType = PermissionType.MATERIAL)?.let { return@withContext it.toJobResult() }
 
         httpClient.postItem<Material>(
             tag = TAG,

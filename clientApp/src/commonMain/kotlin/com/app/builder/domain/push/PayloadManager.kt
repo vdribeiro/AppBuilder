@@ -101,6 +101,7 @@ class PayloadManager(
         when (payload.entityType) {
             EntityType.USER -> appGraph.getRepositories(payload = payload).userRepository.syncUser(uuid = entityUuid)
             EntityType.ACCOUNT -> appGraph.getRepositories(payload = payload).accountRepository.syncAccount(userUuid = entityUuid)
+            EntityType.ROLE -> appGraph.getRepositories(payload = payload).roleRepository.syncRole(uuid = entityUuid)
             EntityType.TASK -> appGraph.getRepositories(payload = payload).taskRepository.syncTask(uuid = entityUuid)
             EntityType.TIME_PUNCH -> appGraph.getRepositories(payload = payload).timePunchRepository.syncTimePunch(uuid = entityUuid)
             EntityType.DEVICE_LOCATION -> appGraph.getRepositories(payload = payload).deviceLocationRepository.syncDeviceLocation(uuid = entityUuid)
