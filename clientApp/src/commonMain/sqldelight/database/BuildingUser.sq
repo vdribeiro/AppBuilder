@@ -48,3 +48,24 @@ WHERE deletedAt IS NOT NULL;
 deleteBuildingUsersByUuids:
 DELETE FROM BuildingUser
 WHERE uuid IN :buildingUserUuids;
+
+getLinkedBuildings:
+SELECT Building.*
+FROM Building
+JOIN BuildingUser ON BuildingUser.buildingUuid = Building.uuid
+WHERE BuildingUser.userUuid = :userUuid
+    AND BuildingUser.deletedAt IS NULL;
+
+getLinkedBuilding:
+SELECT Building.*
+FROM Building
+JOIN BuildingUser ON BuildingUser.buildingUuid = Building.uuid
+WHERE Building.uuid = :buildingUuid
+    AND BuildingUser.userUuid = :userUuid
+    AND BuildingUser.deletedAt IS NULL;
+
+getLinkedBuildingUuids:
+SELECT buildingUuid
+FROM BuildingUser
+WHERE userUuid = :userUuid
+    AND deletedAt IS NULL;

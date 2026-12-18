@@ -48,3 +48,24 @@ WHERE deletedAt IS NOT NULL;
 deleteEquipmentUsersByUuids:
 DELETE FROM EquipmentUser
 WHERE uuid IN :equipmentUserUuids;
+
+getLinkedEquipments:
+SELECT Equipment.*
+FROM Equipment
+JOIN EquipmentUser ON EquipmentUser.equipmentUuid = Equipment.uuid
+WHERE EquipmentUser.userUuid = :userUuid
+    AND EquipmentUser.deletedAt IS NULL;
+
+getLinkedEquipment:
+SELECT Equipment.*
+FROM Equipment
+JOIN EquipmentUser ON EquipmentUser.equipmentUuid = Equipment.uuid
+WHERE Equipment.uuid = :equipmentUuid
+    AND EquipmentUser.userUuid = :userUuid
+    AND EquipmentUser.deletedAt IS NULL;
+
+getLinkedEquipmentUuids:
+SELECT equipmentUuid
+FROM EquipmentUser
+WHERE userUuid = :userUuid
+    AND deletedAt IS NULL;

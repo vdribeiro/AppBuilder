@@ -1,0 +1,41 @@
+import kotlin.time.Instant;
+import kotlin.uuid.Uuid;
+
+CREATE TABLE IF NOT EXISTS Role (
+    uuid TEXT AS Uuid NOT NULL PRIMARY KEY,
+    modifiedAt TEXT AS Instant NOT NULL,
+    deletedAt TEXT AS Instant,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    permissions TEXT NOT NULL
+);
+
+upsertRole:
+INSERT OR REPLACE INTO Role VALUES ?;
+
+getRoles:
+SELECT *
+FROM Role;
+
+getRolesByUuids:
+SELECT *
+FROM Role
+WHERE uuid IN :roleUuids;
+
+getRole:
+SELECT *
+FROM Role
+WHERE uuid = :roleUuid;
+
+getRoleUuids:
+SELECT uuid
+FROM Role;
+
+getDeletedRoles:
+SELECT uuid, deletedAt
+FROM Role
+WHERE deletedAt IS NOT NULL;
+
+deleteRolesByUuids:
+DELETE FROM Role
+WHERE uuid IN :roleUuids;

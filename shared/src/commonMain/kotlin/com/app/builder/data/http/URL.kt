@@ -66,6 +66,8 @@ sealed class URL(val path: String) {
     data object SetPassword: URL(path = "/api/set-password")
     /** Endpoint for accounts. */
     data object Accounts: URL(path = "/api/accounts")
+    /** Endpoint for roles. */
+    data object Roles: URL(path = "/api/roles")
     /** Endpoint for users. */
     data object Users: URL(path = "/api/users")
     /** Endpoint to report a device location fix. */
