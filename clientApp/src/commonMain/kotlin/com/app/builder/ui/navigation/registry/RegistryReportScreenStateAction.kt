@@ -43,6 +43,9 @@ sealed interface RegistryReportScreenAction {
  * @property userName Name of the user the report is for, or `null` when it is not known.
  * @property from Start of the range.
  * @property to End of the range.
+ * @property logins Number of logins of the user in the range.
+ * @property tagWarnings Number of logins of the user in the range with a tag that failed the check of its place.
+ * @property lastActivity Time of the latest request the user made in the range, or `null` when it made none.
  * @property items Activity of the user in the range, newest first.
  */
 data class RegistryReportScreenState(
@@ -50,5 +53,8 @@ data class RegistryReportScreenState(
     val userName: String? = null,
     val from: Instant = now() - 7.days,
     val to: Instant = now(),
+    val logins: Int = 0,
+    val tagWarnings: Int = 0,
+    val lastActivity: Instant? = null,
     val items: ImmutableList<RegistryReportItem> = persistentListOf(),
 )

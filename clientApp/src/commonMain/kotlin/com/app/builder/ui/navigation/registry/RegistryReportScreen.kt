@@ -65,6 +65,9 @@ fun RegistryReportScreen(
             onFromChange = { utc -> utc.toInstant()?.let { store.send(action = RegistryReportScreenAction.ChangeFrom(from = it)) } },
             to = state.to.toString(),
             onToChange = { utc -> utc.toInstant()?.let { store.send(action = RegistryReportScreenAction.ChangeTo(to = it)) } },
+            logins = state.logins.toString(),
+            tagWarnings = state.tagWarnings.toString(),
+            lastActivity = state.lastActivity?.toString(),
             items = state.items,
             onClick = { item -> item.registryUuid?.let { store.send(action = RegistryReportScreenAction.SelectRegistry(registryUuid = it)) } },
         )

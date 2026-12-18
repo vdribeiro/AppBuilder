@@ -38,6 +38,10 @@ enum class AccountEvent(val payload: String) {
     /** The login tag was removed. */
     TAG_REMOVED(payload = "remove_tag");
 
+    /** Whether the event is a login, with the password or with a tag. */
+    val login: Boolean
+        get() = this == PASSWORD_LOGIN || this == TAG_LOGIN || tagWarning
+
     /** Whether the event is a login with a tag that failed the check of its place. */
     val tagWarning: Boolean
         get() = this == TAG_LOGIN_OUT_OF_PLACE || this == TAG_LOGIN_LOCATION_UNKNOWN

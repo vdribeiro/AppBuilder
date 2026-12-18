@@ -32,6 +32,7 @@ import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.field.DateTimeField
+import com.app.builder.ui.component.field.FieldValue
 import com.app.builder.ui.component.list.EntityRow
 import com.app.builder.ui.core.button.Chip
 import com.app.builder.ui.core.card.Card
@@ -42,7 +43,7 @@ import com.app.builder.ui.getDateTime
 import com.app.builder.ui.getTranslation
 
 /**
- * The activity of a user in the registry: a card with the user and the range, both of which can be changed, followed by a row for each item, in the order given.
+ * The activity of a user in the registry: a card with the user and the range, both of which can be changed, the number of logins and of logins with a tag warning, and the time of the last activity, followed by a row for each item, in the order given.
  * An item row shows the icon of its kind, its title and subject, its time and its text, its note when it has one, and a warning when it has one. A row of an item with a registry can be clicked.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
@@ -52,6 +53,9 @@ import com.app.builder.ui.getTranslation
  * @param onFromChange Callback for when the start of the range changes, with the new time as a UTC ISO-8601 string.
  * @param to The end of the range, as a UTC ISO-8601 string shown as a localized date-time.
  * @param onToChange Callback for when the end of the range changes, with the new time as a UTC ISO-8601 string.
+ * @param logins The number of logins, shown as given.
+ * @param tagWarnings The number of logins with a tag that failed the check of its place, shown as given.
+ * @param lastActivity The time of the last activity, as a UTC ISO-8601 string shown as a localized date-time, or `null` when there is none.
  * @param items An [ImmutableList] of [RegistryReportItem]s.
  * @param onClick Callback for when the row of an item with a registry is clicked.
  */
@@ -64,6 +68,9 @@ fun RegistryReport(
     onFromChange: (String) -> Unit = {},
     to: String? = null,
     onToChange: (String) -> Unit = {},
+    logins: String? = null,
+    tagWarnings: String? = null,
+    lastActivity: String? = null,
     items: ImmutableList<RegistryReportItem> = persistentListOf(),
     onClick: (RegistryReportItem) -> Unit = {},
 ) {
@@ -121,6 +128,21 @@ fun RegistryReport(
                         confirmLabel = "report_registry_picker_apply",
                         dismissLabel = "report_registry_picker_cancel",
                         onValueChange = onToChange
+                    )
+                    FieldValue(
+                        modifier = Modifier.testTag(tag = "registry_report_logins"),
+                        label = "report_registry_logins",
+                        value = logins
+                    )
+                    FieldValue(
+                        modifier = Modifier.testTag(tag = "registry_report_tag_warnings"),
+                        label = "report_registry_tag_warnings",
+                        value = tagWarnings
+                    )
+                    FieldValue(
+                        modifier = Modifier.testTag(tag = "registry_report_last_activity"),
+                        label = "report_registry_last_activity",
+                        value = lastActivity?.let { getDateTime(utc = it) }
                     )
                 }
             }
@@ -219,6 +241,9 @@ private fun RegistryReportPreview() = Preview {
             "report_registry_user" to "User",
             "report_registry_from" to "From",
             "report_registry_to" to "To",
+            "report_registry_logins" to "Logins",
+            "report_registry_tag_warnings" to "NFC Tag logins with a warning",
+            "report_registry_last_activity" to "Last activity",
             "report_registry_event_password_login" to "Password login",
             "report_registry_event_tag_login_out_of_place" to "NFC Tag login away from its place",
             "report_registry_tag_warning" to "The NFC Tag failed the check of its place",
@@ -230,6 +255,9 @@ private fun RegistryReportPreview() = Preview {
         userName = "Vitor Ribeiro",
         from = "2026-11-09T00:00:00Z",
         to = "2026-11-16T00:00:00Z",
+        logins = "2",
+        tagWarnings = "1",
+        lastActivity = "2026-11-10T08:00:00Z",
         items = persistentListOf(
             RegistryReportItem(key = "1", kind = RegistryReportKind.LOGIN, title = "report_registry_event_tag_login_out_of_place", time = "2026-11-10T08:00:00Z", text = "Google Pixel 8", warning = "report_registry_tag_warning", registryUuid = "1"),
             RegistryReportItem(key = "2", kind = RegistryReportKind.SAVED, title = "registry_request_type_post", subject = "registry_entity_type_task", time = "2026-11-09T09:00:00Z", text = "Paint the wall · Google Pixel 8", registryUuid = "2"),

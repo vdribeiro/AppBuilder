@@ -2,6 +2,7 @@ package com.app.builder.ui.navigation.registry
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
@@ -72,6 +73,21 @@ class RegistryReportScreenStore(
     )
 
     /**
+     * The computed report.
+     *
+     * @property logins Number of logins.
+     * @property tagWarnings Number of logins with a tag that failed the check of its place.
+     * @property lastActivity Time of the latest request the user made, or `null` when it made none.
+     * @property items Activity of the user, newest first.
+     */
+    private data class Report(
+        val logins: Int,
+        val tagWarnings: Int,
+        val lastActivity: Instant?,
+        val items: ImmutableList<RegistryReportItem>,
+    )
+
+    /**
      * Chooses the current user when no user is chosen, then observes the usernames, and computes the report again whenever its configuration or the registries change.
      *
      * @return The [Job] representing this execution.
@@ -100,14 +116,19 @@ class RegistryReportScreenStore(
         ) { entries, configuration ->
             val userUuid = configuration.userUuid ?: return@combine null
             val newDeviceRequests = entries.toNewDeviceRequests(userUuid = userUuid)
-            entries.toActivity(userUuid = userUuid, from = configuration.from, to = configuration.to)
-                .map { it.toItem(newDevice = it.registry.requestUuid in newDeviceRequests) }
-                .toPersistentList()
+            val activity = entries.toActivity(userUuid = userUuid, from = configuration.from, to = configuration.to)
+            val events = activity.mapNotNull { it.registry.accountEvent }
+            Report(
+                logins = events.count { it.login },
+                tagWarnings = events.count { it.tagWarning },
+                lastActivity = activity.firstOrNull { it.registry.userUuid == userUuid }?.registry?.requestUtc,
+                items = activity.map { it.toItem(newDevice = it.registry.requestUuid in newDeviceRequests) }.toPersistentList()
+            )
         }
             .flowOn(context = Dispatcher.Default)
-            .observe(id = "report") { items ->
-                if (items == null) return@observe
-                updateState { it.copy(items = items) }
+            .observe(id = "report") { report ->
+                if (report == null) return@observe
+                updateState { it.copy(logins = report.logins, tagWarnings = report.tagWarnings, lastActivity = report.lastActivity, items = report.items) }
             }
 
         if (stateFlow.value.userUuid == null) {

@@ -65,6 +65,7 @@ class RegistryActivityTest: TestCase() {
         assertEquals(expected = listOf(null, AccountEvent.PIN_RESET, AccountEvent.TAG_LOGIN_OUT_OF_PLACE, AccountEvent.PASSWORD_LOGIN), actual = activity.map { it.accountEvent })
         assertTrue(actual = AccountEvent.TAG_LOGIN_OUT_OF_PLACE.tagWarning && AccountEvent.TAG_LOGIN_LOCATION_UNKNOWN.tagWarning)
         assertFalse(actual = AccountEvent.PASSWORD_LOGIN.tagWarning)
+        assertEquals(expected = setOf(AccountEvent.PASSWORD_LOGIN, AccountEvent.TAG_LOGIN, AccountEvent.TAG_LOGIN_OUT_OF_PLACE, AccountEvent.TAG_LOGIN_LOCATION_UNKNOWN), actual = AccountEvent.entries.filter { it.login }.toSet())
     }
 
     /** Verifies that a registry tells an account event only when it is the registry of an account with the payload of the event. */

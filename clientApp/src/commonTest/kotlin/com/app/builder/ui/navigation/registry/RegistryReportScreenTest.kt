@@ -100,7 +100,7 @@ class RegistryReportScreenTest: TestCase() {
         return store
     }
 
-    /** Verifies that the report is for the current user at first, lists its saved task and the events of its account newest first, noting the first registry of its device, warns on the tag login away from its place, and that an item opens its registry. */
+    /** Verifies that the report is for the current user at first, counts its logins and tag warnings, tells its last activity, lists its saved task and the events of its account newest first, noting the first registry of its device, warns on the tag login away from its place, and that an item opens its registry. */
     @Test
     fun registryReport() = runUITest {
         val store = setRegistryReportScreen()
@@ -120,7 +120,11 @@ class RegistryReportScreenTest: TestCase() {
         assertEquals(expected = listOf("report_registry_new_device"), actual = store.state.items.mapNotNull { it.note })
         assertEquals(expected = "report_registry_new_device", actual = store.state.items.last().note)
 
+        assertEquals(expected = 2, actual = store.state.logins)
+        assertEquals(expected = 1, actual = store.state.tagWarnings)
+        assertEquals(expected = registries.first().requestUtc, actual = store.state.lastActivity)
         onNodeWithTag(testTag = "registry_report").assertIsDisplayed()
+        onNodeWithTag(testTag = "registry_report_logins").assertIsDisplayed()
         store.send(action = RegistryReportScreenAction.SelectRegistry(registryUuid = warned.registryUuid.orEmpty()))
         waitUntil { router.backStack.lastOrNull() == Screen.RegistryDetail(uuid = registries.first().requestUuid.toString()) }
     }
