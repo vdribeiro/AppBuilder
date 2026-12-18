@@ -30,6 +30,7 @@ configurations.testRuntimeOnly.get().extendsFrom(developmentOnly)
 dependencies {
     implementation(dependencyNotation = projects.shared)
     implementation(dependencyNotation = libs.bundles.server)
+    compileOnly(dependencyNotation = libs.androidx.annotation)
 
     developmentOnly(dependencyNotation = libs.bundles.server.debug)
 

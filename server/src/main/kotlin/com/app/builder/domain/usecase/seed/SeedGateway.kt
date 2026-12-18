@@ -5,7 +5,7 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
-import org.jetbrains.annotations.VisibleForTesting
+import androidx.annotation.VisibleForTesting
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.statements.BatchInsertStatement
@@ -88,8 +88,8 @@ class SeedGateway(
      * @param password The login password of the admin account.
      * @return [Outcome.Success] when the account was registered or already exists, or [Outcome.Error] when the operation failed.
      */
-    @VisibleForTesting
-    suspend fun seedAdmin(uuid: Uuid, username: String, password: String): Outcome<Unit> {
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal suspend fun seedAdmin(uuid: Uuid, username: String, password: String): Outcome<Unit> {
         when (accountUseCases.getAccount(userUuid = uuid)) {
             is Outcome.Success -> {
                 Telemetry.info(tag = TAG, message = "Admin account already exists")
@@ -133,8 +133,8 @@ class SeedGateway(
      * @param translations The translations to seed.
      * @return [Outcome.Success] when persisted, or [Outcome.Error] when the operation failed.
      */
-    @VisibleForTesting
-    suspend fun seedTranslations(translations: List<Translation>): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal suspend fun seedTranslations(translations: List<Translation>): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             val stored = TranslationTable
                 .select(TranslationTable.languageIso, TranslationTable.key)
@@ -163,8 +163,8 @@ class SeedGateway(
      * @param roles The roles to seed.
      * @return [Outcome.Success] when the roles were inserted or when the table already had a role, or [Outcome.Error] when the operation failed.
      */
-    @VisibleForTesting
-    suspend fun seedRoles(roles: List<Role>): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal suspend fun seedRoles(roles: List<Role>): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
             if (RoleTable.select(RoleTable.uuid).limit(count = 1).toList().isEmpty()) RoleTable.batchInsert(data = roles.distinctBy { it.uuid }, shouldReturnGeneratedValues = false) { role ->
                 this[RoleTable.uuid] = role.uuid
@@ -189,8 +189,8 @@ class SeedGateway(
      * @param seed The seed to store.
      * @return [Outcome.Success] when persisted, or [Outcome.Error] when the operation failed.
      */
-    @VisibleForTesting
-    suspend fun seedEntities(seed: Seed): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+    @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+    internal suspend fun seedEntities(seed: Seed): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val passwordHashes = seed.registrations.associate { registration ->
             registration.account.userUuid to (hashPassword(password = registration.password) ?: return@withContext Outcome.Error)
         }
