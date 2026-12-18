@@ -62,7 +62,7 @@ data class ServerFlags(
             users = true,
             accounts = true,
             deviceLocations = true,
-            registeredCodes = false,
+            registeredCodes = true,
             tasks = true,
             timePunches = true,
             equipments = true,
@@ -72,7 +72,7 @@ data class ServerFlags(
             buildingMaterials = true,
             buildingUsers = true,
             equipmentUsers = true,
-            files = false
+            files = true
         )
     ) {
         /**

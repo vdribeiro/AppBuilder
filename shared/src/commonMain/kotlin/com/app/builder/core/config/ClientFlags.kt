@@ -107,7 +107,7 @@ data class ClientFlags(
             timePunches = true,
             reports = true,
             deviceLocations = true,
-            registeredCodes = false,
+            registeredCodes = true,
             equipments = true,
             buildings = true,
             buildingEquipments = true,
