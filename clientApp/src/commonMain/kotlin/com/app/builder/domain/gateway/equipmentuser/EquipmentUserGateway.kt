@@ -23,12 +23,15 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.gateway.account.filterMine
 import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validatePermission
 import com.app.builder.domain.gateway.authentication.toUser
 import com.app.builder.domain.gateway.equipment.toEquipment
-import com.app.builder.domain.permission.Permission
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.scope
 import com.app.builder.domain.scheduler.Job
 import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
@@ -63,8 +66,15 @@ class EquipmentUserGateway(
     /** Query interface for the equipment users table. */
     private val equipmentUserDao = database.equipmentUserQueries
 
+    /** Whether the account can read only the equipments linked to its user, and not every equipment: [PermissionAction.READ] is granted in [PermissionScope.MINE]. */
+    private val readsOwnEquipments get() = account.permissions.scope(permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ) == PermissionScope.MINE
+
+    /** The unique identifiers of the equipments linked to the user of the account, or `null` when the account reads every equipment. */
+    private val ownEquipmentUuids: Flow<List<Uuid>>?
+        get() = database.equipmentUserQueries.getLinkedEquipmentUuids(userUuid = account.userUuid).asFlow { it }.takeIf { readsOwnEquipments }
+
     override fun observeUsersOfEquipment(equipmentUuid: Uuid): Flow<List<User>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
         return@flatMapPermissions equipmentUserDao.getUsersOfEquipment(equipmentUuid = equipmentUuid, mapper = ::UserSchema)
             .asFlow { it.toUser() }
@@ -77,10 +87,11 @@ class EquipmentUserGateway(
     }
 
     override fun observeEquipmentsOfUser(userUuid: Uuid): Flow<List<Equipment>> = currentAccount.flatMapPermissions {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@flatMapPermissions flowOf(value = emptyList()) }
 
         return@flatMapPermissions equipmentUserDao.getEquipmentsOfUser(userUuid = userUuid, mapper = ::EquipmentSchema)
             .asFlow { it.toEquipment() }
+            .filterMine(mine = ownEquipmentUuids, uuidOf = { it.uuid })
             .onStart { scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.EQUIPMENT_USER) }
             .flowOn(context = Dispatcher.IO)
             .catch {
@@ -90,7 +101,7 @@ class EquipmentUserGateway(
     }
 
     override suspend fun upsertEquipmentUser(equipmentUser: EquipmentUser) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.WRITE)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.LINK_USER)?.let { return@withContext }
 
         database.safeTransaction {
             upsertEquipmentUserInDatabase(equipmentUser = equipmentUser)
@@ -108,19 +119,19 @@ class EquipmentUserGateway(
     }
 
     override suspend fun syncEquipmentUsers() = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.EQUIPMENT_USER)
     }
 
     override suspend fun syncEquipmentUser(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)?.let { return@withContext }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext }
 
         scheduler.queueGet(userUuid = account.userUuid, entityType = EntityType.EQUIPMENT_USER, entityUuid = uuid)
     }
 
     override suspend fun executeSyncEquipmentUsers(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncCollection<EquipmentUser>(
             tag = TAG,
@@ -128,7 +139,8 @@ class EquipmentUserGateway(
             job = job,
             database = database,
             url = URL.EquipmentUsers,
-            lastSyncKey = SyncFile.Key.EQUIPMENT_USERS_LAST_SYNC_UTC,
+            lastSyncKey = if (readsOwnEquipments) SyncFile.Key.OWN_EQUIPMENT_USERS_LAST_SYNC_UTC else SyncFile.Key.EQUIPMENT_USERS_LAST_SYNC_UTC,
+            lastSyncUserUuid = account.userUuid.takeIf { readsOwnEquipments },
             uuidOf = { it.uuid },
             receivedAtOf = { it.receivedAt },
             savePage = ::syncEquipmentUsersInDatabase,
@@ -145,7 +157,7 @@ class EquipmentUserGateway(
     }
 
     override suspend fun executeSyncEquipmentUser(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.READ)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext it.toJobResult() }
 
         httpClient.syncItem<EquipmentUser>(
             tag = TAG,
@@ -158,7 +170,7 @@ class EquipmentUserGateway(
     }
 
     override suspend fun executeUpsertEquipmentUser(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT_USER, permission = Permission.WRITE)?.let { return@withContext it.toJobResult() }
+        account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.LINK_USER)?.let { return@withContext it.toJobResult() }
 
         httpClient.postItem<EquipmentUser>(
             tag = TAG,

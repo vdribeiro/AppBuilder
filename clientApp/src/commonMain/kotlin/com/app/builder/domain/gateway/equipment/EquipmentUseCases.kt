@@ -23,6 +23,14 @@ interface EquipmentUseCases {
     fun observeEquipment(uuid: Uuid): Flow<Equipment?>
 
     /**
+     * Observes whether an equipment is linked to the current user by a link that is not deleted.
+     *
+     * @param uuid The unique identifier of the equipment.
+     * @return A [Flow] that emits whether the equipment is linked to the current user.
+     */
+    fun observeEquipmentMine(uuid: Uuid): Flow<Boolean>
+
+    /**
      * Inserts a new equipment or updates an existing one.
      *
      * @param equipment The [Equipment] to be inserted or updated.

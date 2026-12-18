@@ -13,8 +13,7 @@ import com.app.builder.domain.account.Account
 import com.app.builder.domain.account.LoginMethod
 import com.app.builder.domain.authentication.BearerToken
 import com.app.builder.domain.authentication.UserCredentials
-import com.app.builder.domain.permission.Permission
-import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.user.User
 
 /**
@@ -53,7 +52,7 @@ fun AccountSchema.toAccount(): Account = Account(
     modifiedAt = modifiedAt,
     deletedAt = deletedAt,
     username = username,
-    permissions = decode<Map<PermissionType, Permission>>(value = permissions).orEmpty(),
+    permissions = decode<Permissions>(value = permissions).orEmpty(),
     loginMethods = decode<Set<LoginMethod>>(value = loginMethods).orEmpty(),
     minTagLoginTier = minTagLoginTier,
     tagCreatedAt = tagCreatedAt,

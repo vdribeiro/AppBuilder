@@ -70,6 +70,7 @@ class JobProvider(
             EntityType.REGISTERED_CODE -> registeredCodeRepository.executeSyncRegisteredCodes(job = job)
             EntityType.USER -> userRepository.executeSyncUsers(job = job)
             EntityType.ACCOUNT -> accountRepository.executeSyncAccounts(job = job)
+            EntityType.ROLE -> roleRepository.executeSyncRoles(job = job)
             EntityType.TASK -> taskRepository.executeSyncTasks(job = job)
             EntityType.TIME_PUNCH -> timePunchRepository.executeSyncTimePunches(job = job)
             EntityType.EQUIPMENT -> equipmentRepository.executeSyncEquipments(job = job)
@@ -93,6 +94,7 @@ class JobProvider(
         when (job.entityType) {
             EntityType.USER -> userRepository.executeSyncUser(job = job)
             EntityType.ACCOUNT -> accountRepository.executeSyncAccount(job = job)
+            EntityType.ROLE -> roleRepository.executeSyncRole(job = job)
             EntityType.TASK -> taskRepository.executeSyncTask(job = job)
             EntityType.TIME_PUNCH -> timePunchRepository.executeSyncTimePunch(job = job)
             EntityType.DEVICE_LOCATION -> deviceLocationRepository.executeSyncDeviceLocation(job = job)
@@ -119,6 +121,7 @@ class JobProvider(
             EntityType.TRANSLATION -> translationRepository.executeUpdateTranslation(job = job)
             EntityType.NOTIFICATION -> pushRepository.executeUpsertNotificationPreference(job = job)
             EntityType.USER -> userRepository.executeUpsertUser(job = job)
+            EntityType.ROLE -> roleRepository.executeUpsertRole(job = job)
             EntityType.TASK -> taskRepository.executeUpsertTask(job = job)
             EntityType.TIME_PUNCH -> timePunchRepository.executeUpsertTimePunch(job = job)
             EntityType.DEVICE_LOCATION -> deviceLocationRepository.executeUpsertDeviceLocation(job = job)
