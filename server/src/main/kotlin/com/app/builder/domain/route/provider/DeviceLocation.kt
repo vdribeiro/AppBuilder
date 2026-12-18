@@ -10,6 +10,8 @@ import io.ktor.server.routing.route
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.toInstant
+import com.app.builder.core.location.isLatitude
+import com.app.builder.core.location.isLongitude
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Query
@@ -128,7 +130,7 @@ fun Route.deviceLocationRoutes(
                 }
                 if (!authorized) return@post
 
-                if (deviceLocation.latitude !in -90.0..90.0 || deviceLocation.longitude !in -180.0..180.0) {
+                if (!deviceLocation.latitude.isLatitude() || !deviceLocation.longitude.isLongitude()) {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid device location parameters")
                     return@post
                 }

@@ -1,5 +1,7 @@
 package com.app.builder.ui.navigation.nfc
 
+import com.app.builder.core.location.isLatitude
+import com.app.builder.core.location.isLongitude
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.domain.EntityType
@@ -206,11 +208,11 @@ data class NfcScreenState(
 
     /** Whether [latitude] is invalid: not a number within ±90, or missing while [longitude] is set. */
     val latitudeError: Boolean
-        get() = !latitude.isCoordinate(limit = 90.0) || (latitude.isBlank() && longitude.isNotBlank())
+        get() = !(latitude.isBlank() || latitude.toDoubleOrNull()?.isLatitude() == true) || (latitude.isBlank() && longitude.isNotBlank())
 
     /** Whether [longitude] is invalid: not a number within ±180, or missing while [latitude] is set. */
     val longitudeError: Boolean
-        get() = !longitude.isCoordinate(limit = 180.0) || (longitude.isBlank() && latitude.isNotBlank())
+        get() = !(longitude.isBlank() || longitude.toDoubleOrNull()?.isLongitude() == true) || (longitude.isBlank() && latitude.isNotBlank())
 
     /** Whether a tag can be written: never while the place of a tag to register is invalid, a login while no tag secret is being created, any other instruction once it has a record, a custom record only while valid. */
     val writeReady: Boolean
@@ -242,14 +244,6 @@ data class NfcScreenState(
             kind == NfcRecordKind.OPEN -> NfcRecord.Open(entityType = entityType, entityUuid = entity?.uuid)
             else -> NfcRecord.Upsert(entityType = entityType)
         }
-
-    /**
-     * Checks whether this text is empty or a number within ±[limit].
-     *
-     * @param limit The largest absolute value allowed.
-     * @return `true` if the text is blank or a valid coordinate.
-     */
-    private fun String.isCoordinate(limit: Double): Boolean = isBlank() || toDoubleOrNull()?.let { it in -limit..limit } == true
 
     /**
      * Returns a string representation of the state with the tag secret masked.

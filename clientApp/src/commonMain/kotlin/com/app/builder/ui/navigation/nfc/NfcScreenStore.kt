@@ -1,9 +1,9 @@
 package com.app.builder.ui.navigation.nfc
 
-import kotlin.math.round
 import kotlinx.coroutines.Job
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.getLastKnownLocation
+import com.app.builder.core.location.roundedCoordinate
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.telemetry.Telemetry
@@ -161,15 +161,8 @@ class NfcScreenStore(
             if (report) updateState { it.copy(registrationMessage = "device_location_unavailable") }
             return@launch
         }
-        updateState { it.copy(latitude = location.latitude.rounded().toString(), longitude = location.longitude.rounded().toString()) }
+        updateState { it.copy(latitude = location.latitude.roundedCoordinate().toString(), longitude = location.longitude.roundedCoordinate().toString()) }
     }
-
-    /**
-     * Rounds this coordinate to six decimal places, about 10 cm.
-     *
-     * @return The rounded coordinate.
-     */
-    private fun Double.rounded(): Double = round(x = this * 1_000_000) / 1_000_000
 
     /**
      * Registers the tag that was written with what its instruction does and the place of [NfcScreenState.latitude] and [NfcScreenState.longitude], if any, or removes its registration when it is not to be registered.

@@ -1,6 +1,5 @@
 package com.app.builder.ui.navigation.building
 
-import kotlin.math.round
 import kotlin.time.Instant
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
@@ -10,6 +9,9 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.DeviceLocation
 import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.locale.now
+import com.app.builder.core.location.isLatitude
+import com.app.builder.core.location.isLongitude
+import com.app.builder.core.location.roundedCoordinate
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.building.Building
@@ -300,17 +302,9 @@ class BuildingDetailScreenStore(
     private fun BuildingItem.withCoordinates(latitude: String = this.latitude, longitude: String = this.longitude): BuildingItem = copy(
         latitude = latitude,
         longitude = longitude,
-        latitudeError = !latitude.isCoordinate(limit = 90.0) || (latitude.isBlank() && longitude.isNotBlank()),
-        longitudeError = !longitude.isCoordinate(limit = 180.0) || (longitude.isBlank() && latitude.isNotBlank())
+        latitudeError = !(latitude.isBlank() || latitude.toDoubleOrNull()?.isLatitude() == true) || (latitude.isBlank() && longitude.isNotBlank()),
+        longitudeError = !(longitude.isBlank() || longitude.toDoubleOrNull()?.isLongitude() == true) || (longitude.isBlank() && latitude.isNotBlank())
     )
-
-    /**
-     * Checks whether this text is empty or a number within ±[limit].
-     *
-     * @param limit The largest absolute value allowed.
-     * @return `true` if the text is blank or a valid coordinate.
-     */
-    private fun String.isCoordinate(limit: Double): Boolean = isBlank() || toDoubleOrNull()?.let { it in -limit..limit } == true
 
     /**
      * Applies an edit to the building of this state.
@@ -319,13 +313,6 @@ class BuildingDetailScreenStore(
      * @return This state with the edited building, or unchanged when it has no building.
      */
     private fun BuildingDetailScreenState.edited(edit: (Building) -> Building): BuildingDetailScreenState = copy(item = item?.let { it.copy(building = edit(it.building)) })
-
-    /**
-     * Rounds this coordinate to six decimal places, about 10 cm.
-     *
-     * @return The rounded coordinate.
-     */
-    private fun Double.rounded(): Double = round(x = this * 1_000_000) / 1_000_000
 
     /**
      * Fills both coordinates with the last known location of this device, or shows a message when there is none.
@@ -337,7 +324,7 @@ class BuildingDetailScreenStore(
             updateState { it.copy(message = "device_location_unavailable") }
             return@launch
         }
-        updateState { it.copy(item = it.item?.withCoordinates(latitude = location.latitude.rounded().toString(), longitude = location.longitude.rounded().toString())) }
+        updateState { it.copy(item = it.item?.withCoordinates(latitude = location.latitude.roundedCoordinate().toString(), longitude = location.longitude.roundedCoordinate().toString())) }
     }
 
     companion object {

@@ -10,6 +10,8 @@ import io.ktor.server.routing.route
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.toInstant
+import com.app.builder.core.location.isLatitude
+import com.app.builder.core.location.isLongitude
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Query
@@ -121,7 +123,7 @@ fun Route.registeredCodeRoutes(
                 val identifierValid = registeredCode.identifier.isNotBlank() && registeredCode.identifier.length <= MAX_IDENTIFIER_LENGTH
                 val placeValid = when (val latitude = registeredCode.latitude) {
                     null -> registeredCode.longitude == null
-                    else -> latitude in -90.0..90.0 && registeredCode.longitude?.let { it in -180.0..180.0 } == true
+                    else -> latitude.isLatitude() && registeredCode.longitude?.isLongitude() == true
                 }
                 if (!identifierValid || !placeValid) {
                     call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid registered code parameters")
