@@ -12,6 +12,7 @@ import com.app.builder.core.security.uuidOf
  * Each building can store many materials, and each material can be stored in many buildings, with one building material per pair.
  *
  * @property modifiedAt The timestamp indicating when this building material was last updated.
+ * @property createdAt The timestamp indicating when this building material was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this building material, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this building material was last deleted.
  * @property buildingUuid The unique identifier of the linked building.
@@ -21,6 +22,7 @@ import com.app.builder.core.security.uuidOf
 @Serializable
 data class BuildingMaterial(
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val buildingUuid: Uuid,

@@ -12,6 +12,7 @@ import com.app.builder.domain.translation.Translation
  *
  * @property uuid The unique, immutable identifier for this equipment.
  * @property modifiedAt The timestamp indicating when this equipment was last updated.
+ * @property createdAt The timestamp indicating when this equipment was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this equipment, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this equipment was last deleted.
  * @property name The name of the equipment.
@@ -22,6 +23,7 @@ import com.app.builder.domain.translation.Translation
 data class Equipment(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val name: String = "",
@@ -47,6 +49,7 @@ data class Equipment(
     @Serializable
     enum class Property(val translationKey: String) {
         UUID(translationKey = "equipment_uuid"),
+        CREATED_AT(translationKey = "equipment_created_at"),
         MODIFIED_AT(translationKey = "equipment_modified_at"),
         DELETED_AT(translationKey = "equipment_deleted_at"),
         NAME(translationKey = "equipment_name"),

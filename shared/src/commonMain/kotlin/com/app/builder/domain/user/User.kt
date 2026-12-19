@@ -13,6 +13,7 @@ import com.app.builder.domain.translation.Translation
  *
  * @property uuid The unique identifier for the user.
  * @property modifiedAt The timestamp indicating when this user was last updated.
+ * @property createdAt The timestamp indicating when this user was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this user, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this user was last deleted.
  * @property name The display name of the user.
@@ -22,6 +23,7 @@ import com.app.builder.domain.translation.Translation
 data class User(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val name: String = "",
@@ -35,6 +37,7 @@ data class User(
     @Serializable
     enum class Property(val translationKey: String) {
         UUID(translationKey = "user_uuid"),
+        CREATED_AT(translationKey = "user_created_at"),
         MODIFIED_AT(translationKey = "user_modified_at"),
         DELETED_AT(translationKey = "user_deleted_at"),
         NAME(translationKey = "user_name"),

@@ -12,6 +12,7 @@ import com.app.builder.domain.translation.Translation
  *
  * @property uuid The unique, immutable identifier for this time punch.
  * @property modifiedAt The timestamp indicating when this time punch was last updated.
+ * @property createdAt The timestamp indicating when this time punch was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this time punch, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this time punch was last deleted.
  * @property userUuid The unique identifier of the user that punched the clock.
@@ -24,6 +25,7 @@ import com.app.builder.domain.translation.Translation
 data class TimePunch(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val userUuid: Uuid,
@@ -66,6 +68,7 @@ data class TimePunch(
     @Serializable
     enum class Property(val translationKey: String) {
         UUID(translationKey = "time_punch_uuid"),
+        CREATED_AT(translationKey = "time_punch_created_at"),
         MODIFIED_AT(translationKey = "time_punch_modified_at"),
         DELETED_AT(translationKey = "time_punch_deleted_at"),
         USER_UUID(translationKey = "time_punch_user_uuid"),

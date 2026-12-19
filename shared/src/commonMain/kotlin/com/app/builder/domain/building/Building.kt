@@ -12,6 +12,7 @@ import com.app.builder.domain.translation.Translation
  *
  * @property uuid The unique, immutable identifier for this building.
  * @property modifiedAt The timestamp indicating when this building was last updated.
+ * @property createdAt The timestamp indicating when this building was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this building, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this building was last deleted.
  * @property name The name of the building.
@@ -24,6 +25,7 @@ import com.app.builder.domain.translation.Translation
 data class Building(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val name: String = "",
@@ -40,6 +42,7 @@ data class Building(
     @Serializable
     enum class Property(val translationKey: String) {
         UUID(translationKey = "building_uuid"),
+        CREATED_AT(translationKey = "building_created_at"),
         MODIFIED_AT(translationKey = "building_modified_at"),
         DELETED_AT(translationKey = "building_deleted_at"),
         NAME(translationKey = "building_name"),

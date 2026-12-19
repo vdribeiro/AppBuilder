@@ -11,6 +11,7 @@ import com.app.builder.domain.translation.Translation
  *
  * @property uuid The unique, immutable identifier for this fix, generated on-device so retried deliveries stay idempotent.
  * @property modifiedAt The timestamp indicating when this fix was last updated.
+ * @property createdAt The timestamp indicating when this fix was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this fix, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this fix was last deleted.
  * @property userUuid The unique identifier of the user.
@@ -28,6 +29,7 @@ import com.app.builder.domain.translation.Translation
 data class DeviceLocation(
     val uuid: Uuid,
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val userUuid: Uuid,
@@ -49,6 +51,7 @@ data class DeviceLocation(
     @Serializable
     enum class Property(val translationKey: String) {
         UUID(translationKey = "device_location_uuid"),
+        CREATED_AT(translationKey = "device_location_created_at"),
         MODIFIED_AT(translationKey = "device_location_modified_at"),
         DELETED_AT(translationKey = "device_location_deleted_at"),
         USER_UUID(translationKey = "device_location_user_uuid"),

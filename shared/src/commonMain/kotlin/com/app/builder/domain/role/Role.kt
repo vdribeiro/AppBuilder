@@ -12,6 +12,7 @@ import com.app.builder.domain.permission.Permissions
  *
  * @property uuid The unique, immutable identifier for this role.
  * @property modifiedAt The timestamp indicating when this role was last updated.
+ * @property createdAt The timestamp indicating when this role was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this role, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this role was last deleted.
  * @property name The name of the role.
@@ -22,6 +23,7 @@ import com.app.builder.domain.permission.Permissions
 data class Role(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val name: String = "",

@@ -12,6 +12,7 @@ import com.app.builder.domain.translation.Translation
  *
  * @property uuid The unique, immutable identifier for this material.
  * @property modifiedAt The timestamp indicating when this material was last updated.
+ * @property createdAt The timestamp indicating when this material was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this material, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this material was last deleted.
  * @property name The name of the material.
@@ -21,6 +22,7 @@ import com.app.builder.domain.translation.Translation
 data class Material(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val name: String = "",
@@ -34,6 +36,7 @@ data class Material(
     @Serializable
     enum class Property(val translationKey: String) {
         UUID(translationKey = "material_uuid"),
+        CREATED_AT(translationKey = "material_created_at"),
         MODIFIED_AT(translationKey = "material_modified_at"),
         DELETED_AT(translationKey = "material_deleted_at"),
         NAME(translationKey = "material_name"),

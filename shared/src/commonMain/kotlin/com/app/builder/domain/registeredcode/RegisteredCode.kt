@@ -12,6 +12,7 @@ import com.app.builder.domain.EntityType
  *
  * @property uuid The unique, immutable identifier for this registered code.
  * @property modifiedAt The timestamp indicating when this registered code was last updated.
+ * @property createdAt The timestamp indicating when this registered code was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this registered code, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this registered code was deleted.
  * @property type The kind of code.
@@ -26,6 +27,7 @@ import com.app.builder.domain.EntityType
 data class RegisteredCode(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val type: Type = Type.NFC,

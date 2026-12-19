@@ -12,6 +12,7 @@ import com.app.builder.core.security.uuidOf
  * Each building can be linked to many users, and each user to many buildings, with one building user per pair.
  *
  * @property modifiedAt The timestamp indicating when this building user was last updated.
+ * @property createdAt The timestamp indicating when this building user was created, defaulting to [modifiedAt].
  * @property receivedAt The timestamp at which the server last stored this building user, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this building user was last deleted.
  * @property buildingUuid The unique identifier of the linked building.
@@ -20,6 +21,7 @@ import com.app.builder.core.security.uuidOf
 @Serializable
 data class BuildingUser(
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
     val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val buildingUuid: Uuid,
