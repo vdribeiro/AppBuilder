@@ -94,7 +94,7 @@ private fun DatePickerPreview() {
             selectedDate = selected.date,
             onDateSelected = { date -> date?.let { selected = it.atTime(time = selected.time) } }
         )
-        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString(), parts = DateTimeParts(hour = false, minute = false))}")
+        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString(), parts = DateTimeParts(hour = false, minute = false, second = false))}")
     }
 }
 
@@ -105,7 +105,7 @@ private fun DatePickerDialogPreview() {
 
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         Button(text = "Pick a date", onClick = { showPicker = true })
-        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString(), parts = DateTimeParts(hour = false, minute = false))}")
+        Text(text = "Selected: ${getDateTime(utc = selected.toInstant().toString(), parts = DateTimeParts(hour = false, minute = false, second = false))}")
     }
 
     if (showPicker) DatePicker(

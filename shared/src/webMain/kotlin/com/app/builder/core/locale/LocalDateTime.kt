@@ -5,7 +5,7 @@ import com.app.builder.core.telemetry.Telemetry
 actual fun getLocalDateTime(utc: String, languageIso: String?, parts: DateTimeParts): String = runCatching {
     if (parts.skeleton.isEmpty()) return ""
     val language = languageIso?.takeIf { it != browserLanguageJs().substringBefore(delimiter = "-") }.orEmpty()
-    formatDateJs(utc = utc, language = language, year = parts.year, month = parts.month, day = parts.day, hour = parts.hour, minute = parts.minute)
+    formatDateJs(utc = utc, language = language, year = parts.year, month = parts.month, day = parts.day, hour = parts.hour, minute = parts.minute, second = parts.second)
         .also { if (it == "INVALID") throw IllegalArgumentException() }
 }.onFailure {
     Telemetry.error(tag = TAG, message = "Unable to get local date time", throwable = it)
@@ -21,11 +21,12 @@ actual fun getLocalDateTime(utc: String, languageIso: String?, parts: DateTimePa
  * @param day Whether the day of the month is included.
  * @param hour Whether the hour is included.
  * @param minute Whether the minute is included.
+ * @param second Whether the second is included.
  * @return The localized string, or `"INVALID"` if [utc] cannot be parsed.
  */
 @JsFun(
     code = """
-        (utc, language, year, month, day, hour, minute) => {
+        (utc, language, year, month, day, hour, minute, second) => {
             const value = new Date(utc);
             if (isNaN(value.getTime())) return "INVALID";
             const options = {};
@@ -34,11 +35,12 @@ actual fun getLocalDateTime(utc: String, languageIso: String?, parts: DateTimePa
             if (day) options.day = 'numeric';
             if (hour) options.hour = 'numeric';
             if (minute) options.minute = '2-digit';
+            if (second) options.second = '2-digit';
             return value.toLocaleString(language || undefined, options);
         }
     """
 )
-private external fun formatDateJs(utc: String, language: String, year: Boolean, month: Boolean, day: Boolean, hour: Boolean, minute: Boolean): String
+private external fun formatDateJs(utc: String, language: String, year: Boolean, month: Boolean, day: Boolean, hour: Boolean, minute: Boolean, second: Boolean): String
 
 /**
  * Returns the language tag of the browser.

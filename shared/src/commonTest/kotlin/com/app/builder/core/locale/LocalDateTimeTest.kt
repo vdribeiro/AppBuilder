@@ -52,23 +52,23 @@ class LocalDateTimeTest: TestCase() {
     @Test
     fun getLocalDateTimeDateAndTimeParts() = runUnitTest {
         val utc = "2020-01-31T12:00:00Z"
-        val date = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(hour = false, minute = false))
+        val date = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(hour = false, minute = false, second = false))
         val time = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(year = false, month = false, day = false))
         val dateTime = getLocalDateTime(utc = utc, languageIso = "de")
 
         assertTrue(actual = date.isNotEmpty() && time.isNotEmpty() && date != time)
         assertTrue(actual = dateTime.startsWith(prefix = date) && dateTime.endsWith(suffix = time))
-        assertTrue(actual = date != getLocalDateTime(utc = utc, languageIso = "en", parts = DateTimeParts(hour = false, minute = false)))
+        assertTrue(actual = date != getLocalDateTime(utc = utc, languageIso = "en", parts = DateTimeParts(hour = false, minute = false, second = false)))
     }
 
     /** Verifies that [getLocalDateTime] leaves out each part that is not included. */
     @Test
     fun getLocalDateTimeLeavesOutExcludedParts() = runUnitTest {
         val utc = "2020-06-15T12:00:00Z"
-        val date = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(hour = false, minute = false))
-        val monthDay = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(year = false, hour = false, minute = false))
-        val yearMonth = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(day = false, hour = false, minute = false))
-        val year = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(month = false, day = false, hour = false, minute = false))
+        val date = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(hour = false, minute = false, second = false))
+        val monthDay = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(year = false, hour = false, minute = false, second = false))
+        val yearMonth = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(day = false, hour = false, minute = false, second = false))
+        val year = getLocalDateTime(utc = utc, languageIso = "de", parts = DateTimeParts(month = false, day = false, hour = false, minute = false, second = false))
 
         assertTrue(actual = "2020" in date)
         assertTrue(actual = "1" in date && "6" in date)
@@ -80,13 +80,13 @@ class LocalDateTimeTest: TestCase() {
     /** Verifies that [getLocalDateTime] returns an empty string when no part is included. */
     @Test
     fun getLocalDateTimeWithoutParts() = runUnitTest {
-        assertEquals(expected = "", actual = getLocalDateTime(utc = "2020-06-15T12:00:00Z", parts = DateTimeParts(year = false, month = false, day = false, hour = false, minute = false)))
+        assertEquals(expected = "", actual = getLocalDateTime(utc = "2020-06-15T12:00:00Z", parts = DateTimeParts(year = false, month = false, day = false, hour = false, minute = false, second = false)))
     }
 
     /** Verifies that [getLocalDateTime] returns the input unchanged when it is invalid, whichever parts are included. */
     @Test
     fun getLocalDateTimePartsInvalid() = runUnitTest {
-        assertEquals(expected = "invalid", actual = getLocalDateTime(utc = "invalid", parts = DateTimeParts(hour = false, minute = false)))
+        assertEquals(expected = "invalid", actual = getLocalDateTime(utc = "invalid", parts = DateTimeParts(hour = false, minute = false, second = false)))
         assertEquals(expected = "invalid", actual = getLocalDateTime(utc = "invalid", parts = DateTimeParts(year = false, month = false, day = false)))
     }
 
@@ -100,6 +100,6 @@ class LocalDateTimeTest: TestCase() {
     /** Verifies that [DateTimeParts] includes every part by default. */
     @Test
     fun dateTimePartsIncludesEveryPartByDefault() = runUnitTest {
-        assertEquals(expected = DateTimeParts(year = true, month = true, day = true, hour = true, minute = true), actual = DateTimeParts())
+        assertEquals(expected = DateTimeParts(year = true, month = true, day = true, hour = true, minute = true, second = true), actual = DateTimeParts())
     }
 }

@@ -70,7 +70,7 @@ fun DateTimeField(
         date -> "date_time_field_date"
         else -> "date_time_field_time"
     }
-    val text = value?.let { getDateTime(utc = it, parts = DateTimeParts(year = date, month = date, day = date, hour = time, minute = time)) }
+    val text = value?.let { getDateTime(utc = it, parts = DateTimeParts(year = date, month = date, day = date, hour = time, minute = time, second = time)) }
 
     if (!editing) {
         FieldValue(modifier = modifier, label = labelKey, value = text)

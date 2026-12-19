@@ -8,6 +8,7 @@ package com.app.builder.core.locale
  * @property day Whether the day of the month is included.
  * @property hour Whether the hour is included.
  * @property minute Whether the minute is included.
+ * @property second Whether the second is included.
  */
 data class DateTimeParts(
     val year: Boolean = true,
@@ -15,8 +16,9 @@ data class DateTimeParts(
     val day: Boolean = true,
     val hour: Boolean = true,
     val minute: Boolean = true,
+    val second: Boolean = true,
 ) {
-    /** The Unicode date-time skeleton naming the included parts (e.g., "yMdjm"), with the hour in the 12-hour or 24-hour convention of the locale it is resolved in. Empty when no part is included. */
+    /** The Unicode date-time skeleton naming the included parts (e.g., "yMdjms"), with the hour in the 12-hour or 24-hour convention of the locale it is resolved in. Empty when no part is included. */
     internal val skeleton: String
         get() = buildString {
             if (year) append("y")
@@ -24,6 +26,7 @@ data class DateTimeParts(
             if (day) append("d")
             if (hour) append("j")
             if (minute) append("m")
+            if (second) append("s")
         }
 }
 
