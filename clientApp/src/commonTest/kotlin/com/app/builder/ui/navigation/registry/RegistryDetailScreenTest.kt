@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
@@ -72,7 +73,7 @@ class RegistryDetailScreenTest: TestCase() {
         return store to sessionStore
     }
 
-    /** Verifies that the registry detail screen displays the request, the client that made it and the indented payload of the stored registry, without any add, edit, save or delete action. */
+    /** Verifies that the registry detail screen displays the request and its device in its main fields, the indented payload once its section is expanded and the UUIDs once the metadata is expanded, without any add, edit, save or delete action. */
     @Test
     fun registryDetailScreen() = runUITest {
         val useCases = loggedInUseCases(registry = FakeData.registry)
@@ -90,32 +91,28 @@ class RegistryDetailScreenTest: TestCase() {
         listOf(
             "registry_entity_type",
             "registry_entity_name",
-            "registry_entity_uuid",
+            "registry_user_name",
             "registry_request_utc",
             "registry_request_sent_utc",
-            "registry_request_uuid",
-            "registry_user_name",
-            "registry_user_uuid",
             "registry_device",
-            "registry_device_uuid",
-            "registry_payload",
+            "registry_app_version",
         ).forEach { onNodeWithText(text = it).assertExists() }
-        listOf(
-            "USER",
-            FakeData.user.name,
-            FakeData.user.uuid.toString(),
-            FakeData.registry.requestUuid.toString(),
-            FakeData.adminUser.name,
-            FakeData.adminUser.uuid.toString(),
-            FakeData.registry.deviceUuid.toString(),
-        ).forEach { onNodeWithText(text = it).assertExists() }
+        listOf("USER", FakeData.user.name, FakeData.adminUser.name).forEach { onNodeWithText(text = it).assertExists() }
+        listOf("registry_payload", "section_metadata").forEach { onNodeWithTag(testTag = it).assertExists() }
 
         val payload = requireNotNull(value = store.state.item?.payload)
         assertTrue(actual = payload.contains(other = "\n"))
+        onNodeWithText(text = payload).assertDoesNotExist()
+        onNodeWithTag(testTag = "registry_payload_expand").performScrollTo().performClick()
         onNodeWithText(text = payload).performScrollTo().assertIsDisplayed()
+
+        val uuids = listOf(FakeData.user.uuid, FakeData.registry.requestUuid, FakeData.adminUser.uuid, FakeData.registry.deviceUuid).map { it.toString() }
+        uuids.forEach { onNodeWithText(text = it).assertDoesNotExist() }
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
+        uuids.forEach { onNodeWithText(text = it).assertExists() }
     }
 
-    /** Verifies that the properties without a value are left out of the card. */
+    /** Verifies that the properties and the sections without a value are left out of the card. */
     @Test
     fun propertiesWithoutAValueAreLeftOut() = runUITest {
         val registry = FakeData.registry.copy(requestUuid = uuid(), entityUuid = null, entityType = null, payload = null)
@@ -125,13 +122,11 @@ class RegistryDetailScreenTest: TestCase() {
         waitUntil { store.state.item?.userName != null && sessionStore.state.account != null }
 
         onNodeWithText(text = "registry_request_type").assertIsDisplayed()
+        listOf("registry_entity_type", "registry_entity_name").forEach { onNodeWithText(text = it).assertDoesNotExist() }
+        onNodeWithTag(testTag = "registry_payload").assertDoesNotExist()
+        onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
         onNodeWithText(text = registry.requestUuid.toString()).assertExists()
-        listOf(
-            "registry_entity_type",
-            "registry_entity_name",
-            "registry_entity_uuid",
-            "registry_payload",
-        ).forEach { onNodeWithText(text = it).assertDoesNotExist() }
+        onNodeWithText(text = "registry_entity_uuid").assertDoesNotExist()
     }
 
     /** Verifies that the screen shows its bars and no registry property while the item is `null`. */

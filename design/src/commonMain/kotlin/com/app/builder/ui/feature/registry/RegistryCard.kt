@@ -2,6 +2,7 @@ package com.app.builder.ui.feature.registry
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,14 +17,17 @@ import com.app.builder.domain.registry.Registry
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.field.FieldValue
+import com.app.builder.ui.component.field.MetadataSection
+import com.app.builder.ui.component.field.Section
 import com.app.builder.ui.core.card.Card
-import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.getDateTime
 import com.app.builder.ui.getTranslation
 
 /**
- * A read-only registry card, showing the properties that have a value, grouped into the request, the client that made it, and its body, or nothing while [item] is `null`.
- * The brand, model, operating system and application version share one device line.
+ * A read-only registry card, or an empty card while [item] is `null`.
+ * It shows the action, the entity type, the entity name, the user name, the times the request was made and sent,
+ * the device as its brand, model, operating system and operating system version on one line, and the application version, those with a value,
+ * followed by a "Data" section with the payload, which starts collapsed and is left out without a payload, and the metadata with the request, entity, user and device UUIDs.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param item The registry to show, or `null` while it's still loading.
@@ -34,30 +38,6 @@ fun RegistryCard(
     item: RegistryItem? = null,
 ) {
     val registry = item?.registry
-    val groups = if (registry == null) emptyList() else listOf(
-        listOf(
-            "registry_request_type" to getTranslation(key = "registry_request_type_${item.action.lowercase()}", default = item.action),
-            "registry_entity_type" to registry.entityType?.let { getTranslation(key = "registry_entity_type_${it.name.lowercase()}", default = it.name) },
-            "registry_entity_name" to item.entityName,
-            "registry_entity_uuid" to registry.entityUuid?.toString(),
-            "registry_request_utc" to getDateTime(utc = registry.requestUtc.toString()),
-            "registry_request_sent_utc" to getDateTime(utc = registry.requestSentUtc.toString()),
-        ),
-        listOf(
-            "registry_request_uuid" to registry.requestUuid.toString(),
-            "registry_user_name" to item.userName,
-            "registry_user_uuid" to registry.userUuid.toString(),
-            "registry_device" to listOf(
-                listOf(registry.brand, registry.model).filter { it.isNotEmpty() }.joinToString(separator = " "),
-                listOf(registry.os.toString(), registry.osVersion).filter { it.isNotEmpty() }.joinToString(separator = " "),
-                registry.appVersion,
-            ).filter { it.isNotEmpty() }.joinToString(separator = " · ").takeIf { it.isNotEmpty() },
-            "registry_device_uuid" to registry.deviceUuid.toString(),
-        ),
-        listOf(
-            "registry_payload" to item.payload,
-        ),
-    ).map { group -> group.filter { it.second != null } }.filter { it.isNotEmpty() }
 
     Card(
         modifier = modifier
@@ -69,10 +49,33 @@ fun RegistryCard(
                 .fillMaxWidth()
                 .padding(vertical = 8.dp),
         ) {
-            groups.forEachIndexed { index, group ->
-                if (index > 0) Divider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-                group.forEach { [label, value] -> FieldValue(label = label, value = value) }
+            if (registry == null) return@Column
+            listOf(
+                "registry_request_type" to getTranslation(key = "registry_request_type_${item.action.lowercase()}", default = item.action),
+                "registry_entity_type" to registry.entityType?.let { getTranslation(key = "registry_entity_type_${it.name.lowercase()}", default = it.name) },
+                "registry_entity_name" to item.entityName,
+                "registry_user_name" to item.userName,
+                "registry_request_utc" to getDateTime(utc = registry.requestUtc.toString()),
+                "registry_request_sent_utc" to getDateTime(utc = registry.requestSentUtc.toString()),
+                "registry_device" to listOf(registry.brand, registry.model, registry.os.toString(), registry.osVersion)
+                    .filter { it.isNotEmpty() }
+                    .joinToString(separator = " ")
+                    .takeIf { it.isNotEmpty() },
+                "registry_app_version" to registry.appVersion.takeIf { it.isNotEmpty() },
+            ).forEach { [label, value] -> if (value != null) FieldValue(label = label, value = value) }
+            item.payload?.let { payload ->
+                Section(label = "registry_payload", expanded = false) {
+                    FieldValue(value = payload)
+                }
             }
+            MetadataSection(
+                entries = persistentListOf(
+                    "registry_request_uuid" to registry.requestUuid.toString(),
+                    "registry_entity_uuid" to registry.entityUuid?.toString(),
+                    "registry_user_uuid" to registry.userUuid.toString(),
+                    "registry_device_uuid" to registry.deviceUuid.toString(),
+                )
+            )
         }
     }
 }
@@ -91,7 +94,9 @@ private fun RegistryCardPreview() = Preview {
             "registry_entity_name" to "Entity Name",
             "registry_request_utc" to "Made At",
             "registry_device" to "Device",
+            "registry_app_version" to "App Version",
             "registry_payload" to "Data",
+            "section_metadata" to "Metadata",
         )
     )
     val registry = Registry(
