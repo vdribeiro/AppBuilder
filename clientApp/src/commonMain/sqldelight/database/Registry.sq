@@ -1,4 +1,5 @@
 import com.app.builder.domain.EntityType;
+import com.app.builder.domain.registry.Registry;
 import kotlin.time.Instant;
 import kotlin.uuid.Uuid;
 
@@ -16,7 +17,8 @@ CREATE TABLE IF NOT EXISTS Registry (
     deviceUuid TEXT AS Uuid NOT NULL,
     entityUuid TEXT AS Uuid,
     entityType TEXT AS EntityType,
-    payload TEXT
+    payload TEXT,
+    change TEXT AS Registry.Change
 );
 
 upsertRegistry:

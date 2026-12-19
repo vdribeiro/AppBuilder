@@ -21,10 +21,12 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getReadScope
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
@@ -111,6 +113,7 @@ fun Route.buildingEquipmentRoutes(
                 if (!call.validateBuildingPermission(permissionService = permissionService, buildingUseCases = buildingUseCases, buildingUuid = buildingEquipment.buildingUuid, action = PermissionAction.LINK)) return@post
                 if (!call.validateEquipmentPermission(permissionService = permissionService, equipmentUseCases = equipmentUseCases, equipmentUuid = buildingEquipment.equipmentUuid, action = PermissionAction.READ)) return@post
 
+                val stored = call.getStored(outcome = buildingEquipmentUseCases.getBuildingEquipment(uuid = buildingEquipment.uuid), error = "Error getting building equipment ${buildingEquipment.uuid}") { return@post }
                 call.getOrRespond(outcome = buildingEquipmentUseCases.upsertBuildingEquipment(buildingEquipment = buildingEquipment), error = "Error upserting building equipment") ?: return@post
 
                 call.respondSafely(status = HttpStatusCode.OK, message = buildingEquipment)
@@ -125,7 +128,12 @@ fun Route.buildingEquipmentRoutes(
                 call.toRegistry(
                     entityType = EntityType.BUILDING_EQUIPMENT,
                     entityUuid = buildingEquipment.uuid,
-                    payload = encode(value = buildingEquipment)
+                    payload = encode(value = buildingEquipment),
+                    change = Registry.Change.of(
+                        stored = stored != null,
+                        storedDeleted = stored?.deletedAt != null,
+                        deleted = buildingEquipment.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

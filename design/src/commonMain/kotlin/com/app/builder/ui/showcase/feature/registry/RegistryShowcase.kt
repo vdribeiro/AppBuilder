@@ -22,6 +22,7 @@ import com.app.builder.ui.Preview
 import com.app.builder.ui.feature.registry.RegistryCard
 import com.app.builder.ui.feature.registry.RegistryItem
 import com.app.builder.ui.feature.registry.RegistryList
+import com.app.builder.ui.feature.registry.RegistryReportKind
 import com.app.builder.ui.showcase.ShowcaseSection
 
 /** Displays the registry list and the registry card with and without a payload. */
@@ -70,7 +71,8 @@ private fun RegistryListPreview() {
                 ),
                 userName = "Vitor Ribeiro",
                 itemName = "John Smith",
-                action = "DELETE",
+                actionKey = "registry_request_type_delete",
+                kind = RegistryReportKind.DELETED,
                 device = "Google Pixel Android 16"
             ),
         )

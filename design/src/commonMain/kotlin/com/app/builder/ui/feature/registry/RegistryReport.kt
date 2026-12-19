@@ -13,10 +13,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Login
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Nfc
 import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Pin
+import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Visibility
@@ -189,6 +192,12 @@ fun RegistryReport(
 enum class RegistryReportKind(internal val icon: ImageVector) {
     /** An entity was saved. */
     SAVED(icon = Icons.Outlined.Save),
+    /** An entity was created. */
+    CREATED(icon = Icons.Outlined.AddCircleOutline),
+    /** An entity was updated. */
+    UPDATED(icon = Icons.Outlined.Edit),
+    /** A deleted entity was restored. */
+    RESTORED(icon = Icons.Outlined.RestoreFromTrash),
     /** An entity was deleted. */
     DELETED(icon = Icons.Outlined.Delete),
     /** An entity was viewed. */

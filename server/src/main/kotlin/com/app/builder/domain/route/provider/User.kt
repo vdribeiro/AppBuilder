@@ -22,6 +22,7 @@ import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.grants
 import com.app.builder.domain.permission.writeAction
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
@@ -149,7 +150,12 @@ fun Route.userRoutes(
                 call.toRegistry(
                     entityType = EntityType.USER,
                     entityUuid = user.uuid,
-                    payload = encode(value = user)
+                    payload = encode(value = user),
+                    change = Registry.Change.of(
+                        stored = dbUser != null,
+                        storedDeleted = dbUser?.deletedAt != null,
+                        deleted = user.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

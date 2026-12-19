@@ -20,6 +20,7 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.granted
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.role.Role
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
@@ -119,7 +120,12 @@ fun Route.roleRoutes(
                 call.toRegistry(
                     entityType = EntityType.ROLE,
                     entityUuid = role.uuid,
-                    payload = encode(value = role)
+                    payload = encode(value = role),
+                    change = Registry.Change.of(
+                        stored = stored != null,
+                        storedDeleted = stored?.deletedAt != null,
+                        deleted = role.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

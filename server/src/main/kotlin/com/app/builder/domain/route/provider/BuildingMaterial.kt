@@ -21,10 +21,12 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getReadScope
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
@@ -112,6 +114,7 @@ fun Route.buildingMaterialRoutes(
                     return@post
                 }
 
+                val stored = call.getStored(outcome = buildingMaterialUseCases.getBuildingMaterial(uuid = buildingMaterial.uuid), error = "Error getting building material ${buildingMaterial.uuid}") { return@post }
                 call.getOrRespond(outcome = buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = buildingMaterial), error = "Error upserting building material") ?: return@post
 
                 call.respondSafely(status = HttpStatusCode.OK, message = buildingMaterial)
@@ -126,7 +129,12 @@ fun Route.buildingMaterialRoutes(
                 call.toRegistry(
                     entityType = EntityType.BUILDING_MATERIAL,
                     entityUuid = buildingMaterial.uuid,
-                    payload = encode(value = buildingMaterial)
+                    payload = encode(value = buildingMaterial),
+                    change = Registry.Change.of(
+                        stored = stored != null,
+                        storedDeleted = stored?.deletedAt != null,
+                        deleted = buildingMaterial.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

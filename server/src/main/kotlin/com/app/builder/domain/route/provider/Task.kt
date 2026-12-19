@@ -20,6 +20,7 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
@@ -139,7 +140,12 @@ fun Route.taskRoutes(
                 call.toRegistry(
                     entityType = EntityType.TASK,
                     entityUuid = task.uuid,
-                    payload = encode(value = task)
+                    payload = encode(value = task),
+                    change = Registry.Change.of(
+                        stored = stored != null,
+                        storedDeleted = stored?.deletedAt != null,
+                        deleted = task.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

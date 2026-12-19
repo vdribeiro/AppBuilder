@@ -11,14 +11,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.core.platform.OS
@@ -67,7 +62,7 @@ fun RegistryList(
         itemsIndexed(items = items, key = { _, item -> item.registry.requestUuid.toString() }) { index, item ->
             val registry = item.registry
             val uuid = registry.requestUuid.toString()
-            val action = item.action.takeIf { Property.REQUEST_TYPE in visibleProperties }
+            val actionShown = Property.REQUEST_TYPE in visibleProperties
             EntityRow(
                 modifier = Modifier
                     .testTag(tag = "registry_row_$index")
@@ -75,7 +70,7 @@ fun RegistryList(
                 selected = uuid == selectedUuid,
                 headline = listOfNotNull(
                     item.userName.takeIf { Property.USER_NAME in visibleProperties },
-                    action?.let { getTranslation(key = "registry_request_type_${it.lowercase()}") },
+                    getTranslation(key = item.actionKey).takeIf { actionShown },
                     registry.entityType?.takeIf { Property.ENTITY_TYPE in visibleProperties }?.let { getTranslation(key = "registry_entity_type_${it.name.lowercase()}") },
                     (item.itemName ?: item.itemTime?.let { getDateTime(utc = it.toString()) }).takeIf { Property.ITEM in visibleProperties },
                 ).joinToString(separator = " "),
@@ -95,22 +90,10 @@ fun RegistryList(
                     registry.deviceUuid.toString().takeIf { Property.DEVICE_UUID in visibleProperties },
                     registry.entityUuid?.toString().takeIf { Property.ENTITY_UUID in visibleProperties },
                 ),
-                leadingContent = { Icon(imageVector = requestIcon(action = action)) }
+                leadingContent = { Icon(imageVector = (if (actionShown) item.kind else RegistryReportKind.OTHER).icon) }
             )
         }
     }
-}
-
-/**
- * Picks the icon of a request from its action.
- *
- * @param action The action of the request as an HTTP method, or `null` when hidden.
- * @return The icon for saving, editing or deleting, or a generic one for any other method.
- */
-private fun requestIcon(action: String?): ImageVector = when (action?.uppercase()) {
-    "POST" -> Icons.Outlined.Save
-    "DELETE" -> Icons.Outlined.Delete
-    else -> Icons.Outlined.SwapVert
 }
 
 @PreviewLightDark
@@ -118,7 +101,7 @@ private fun requestIcon(action: String?): ImageVector = when (action?.uppercase(
 private fun RegistryListPreview() = Preview {
     InjectTranslations(
         translations = mapOf(
-            "registry_request_type_post" to "Saved",
+            "registry_request_type_create" to "Created",
             "registry_request_type_delete" to "Deleted",
             "registry_entity_type_task" to "Task",
             "registry_entity_type_user" to "User",
@@ -143,8 +126,8 @@ private fun RegistryListPreview() = Preview {
     val selected = registry.copy(requestUuid = Uuid.random(), entityType = EntityType.USER, payload = "{\"name\":\"Jane\"}")
     RegistryList(
         items = persistentListOf(
-            RegistryItem(registry = registry, userName = "Jane", itemName = "Fix the door", device = "Google Pixel Android 16"),
-            RegistryItem(registry = selected, userName = "Jane", itemName = "Jane", action = "DELETE", device = "Google Pixel Android 16"),
+            RegistryItem(registry = registry, userName = "Jane", itemName = "Fix the door", actionKey = "registry_request_type_create", kind = RegistryReportKind.CREATED, device = "Google Pixel Android 16"),
+            RegistryItem(registry = selected, userName = "Jane", itemName = "Jane", actionKey = "registry_request_type_delete", kind = RegistryReportKind.DELETED, device = "Google Pixel Android 16"),
         ),
         visibleProperties = persistentSetOf(Property.REQUEST_TYPE, Property.ENTITY_TYPE, Property.ITEM, Property.REQUEST_UTC, Property.USER_NAME, Property.DEVICE, Property.PAYLOAD),
         selectedUuid = selected.requestUuid.toString()

@@ -20,6 +20,7 @@ import com.app.builder.domain.material.Material
 import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
@@ -124,7 +125,12 @@ fun Route.materialRoutes(
                 call.toRegistry(
                     entityType = EntityType.MATERIAL,
                     entityUuid = material.uuid,
-                    payload = encode(value = material)
+                    payload = encode(value = material),
+                    change = Registry.Change.of(
+                        stored = stored != null,
+                        storedDeleted = stored?.deletedAt != null,
+                        deleted = material.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

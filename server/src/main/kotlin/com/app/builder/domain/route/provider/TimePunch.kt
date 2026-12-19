@@ -21,6 +21,7 @@ import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.writeAction
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
@@ -138,7 +139,12 @@ fun Route.timePunchRoutes(
                 call.toRegistry(
                     entityType = EntityType.TIME_PUNCH,
                     entityUuid = timePunch.uuid,
-                    payload = encode(value = timePunch)
+                    payload = encode(value = timePunch),
+                    change = Registry.Change.of(
+                        stored = stored != null,
+                        storedDeleted = stored?.deletedAt != null,
+                        deleted = timePunch.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

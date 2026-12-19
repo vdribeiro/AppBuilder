@@ -25,6 +25,7 @@ import com.app.builder.domain.translation.Translation
  * @property entityUuid The unique identifier of the entity targeted by the request, if any.
  * @property entityType The type of the entity targeted by the request, if any.
  * @property payload The request body, if captured.
+ * @property change What a write did to the entity it targets, or `null` for a request that is not such a write.
  */
 @Serializable
 data class Registry(
@@ -43,7 +44,39 @@ data class Registry(
     val entityUuid: Uuid?,
     val entityType: EntityType?,
     val payload: String?,
+    val change: Change? = null,
 ) {
+    /** What a write did to the entity it targets. */
+    @Serializable
+    enum class Change {
+        /** The entity was not stored before the write. */
+        CREATED,
+        /** The entity was stored and stays as deleted or not deleted as it was. */
+        UPDATED,
+        /** The entity was stored and not deleted, and the write deleted it. */
+        DELETED,
+        /** The entity was stored as deleted, and the write restored it. */
+        RESTORED;
+
+        companion object {
+            /**
+             * Gets the change a write makes from the entity as stored before it and as written.
+             *
+             * @param stored Whether the entity was stored before the write.
+             * @param storedDeleted Whether the stored entity was deleted.
+             * @param deleted Whether the written entity is deleted.
+             * @return The change of the write.
+             */
+            fun of(stored: Boolean, storedDeleted: Boolean, deleted: Boolean): Change = when {
+                !stored -> CREATED
+                deleted && !storedDeleted -> DELETED
+                !deleted && storedDeleted -> RESTORED
+                else -> UPDATED
+            }
+        }
+    }
+
+
     /**
      * Enumerates the [Registry] fields, the name of its user, its item and its device, that map to a localized display label.
      *

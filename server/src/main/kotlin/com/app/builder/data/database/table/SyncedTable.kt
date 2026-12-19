@@ -27,6 +27,8 @@ import com.app.builder.core.locale.now
 abstract class SyncedTable(name: String): PagedTable(name = name) {
     /** The unique, immutable identifier for the row. */
     val uuid = uuid(name = "uuid")
+    /** The timestamp indicating when this row was created, set by the client that created it. */
+    val createdAt = timestamp(name = "created_at")
     /** The timestamp indicating when this row was last updated. */
     val modifiedAt = timestamp(name = "modified_at")
     /** The timestamp indicating when this row was deleted. */
@@ -57,6 +59,7 @@ suspend fun SyncedTable.getRow(uuid: Uuid): ResultRow? = selectAll()
  *
  * @receiver The table to write to.
  * @param uuid The UUID of the row.
+ * @param createdAt The time the row was created.
  * @param modifiedAt The time the row was last updated.
  * @param deletedAt The time the row was deleted, or `null`.
  * @param body Sets the remaining columns.
@@ -64,11 +67,13 @@ suspend fun SyncedTable.getRow(uuid: Uuid): ResultRow? = selectAll()
  */
 suspend fun <T: SyncedTable> T.upsertStamped(
     uuid: Uuid,
+    createdAt: Instant,
     modifiedAt: Instant,
     deletedAt: Instant?,
     body: T.(UpsertStatement<Long>) -> Unit
-): Boolean = upsert {
+): Boolean = upsert(onUpdateExclude = listOf(this.createdAt)) {
     it[this.uuid] = uuid
+    it[this.createdAt] = createdAt
     it[this.modifiedAt] = modifiedAt
     it[this.receivedAt] = now()
     it[this.deletedAt] = deletedAt

@@ -34,13 +34,15 @@ suspend fun ApplicationCall.validateRegistryHeaders(): Boolean = runCatching { g
  * @param entityUuid The unique identifier of the entity targeted by the request, if any.
  * @param userUuid The optional user unique identifier.
  * @param payload The request payload to record, if any.
+ * @param change What the request did to the entity it targets, if it writes one.
  * @return The [Registry] describing this call, or `null` if it could not be built.
  */
 fun ApplicationCall.toRegistry(
     entityType: EntityType,
     entityUuid: Uuid? = null,
     userUuid: Uuid? = null,
-    payload: String? = null
+    payload: String? = null,
+    change: Registry.Change? = null
 ): Registry? = runCatching {
     val headers = getRegistryHeaders()
     Registry(
@@ -57,7 +59,8 @@ fun ApplicationCall.toRegistry(
         deviceUuid = headers.deviceUuid,
         entityUuid = entityUuid,
         entityType = entityType,
-        payload = payload
+        payload = payload,
+        change = change
     )
 }.onFailure {
     Telemetry.error(tag = TAG, message = "Unable to map to registry", throwable = it)

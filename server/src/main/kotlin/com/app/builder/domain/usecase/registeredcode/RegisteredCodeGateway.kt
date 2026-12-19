@@ -93,7 +93,7 @@ class RegisteredCodeGateway(
                     it[RegisteredCodeTable.deletedAt] = now
                 }
             }
-            RegisteredCodeTable.upsertStamped(uuid = registeredCode.uuid, modifiedAt = registeredCode.modifiedAt, deletedAt = registeredCode.deletedAt) {
+            RegisteredCodeTable.upsertStamped(uuid = registeredCode.uuid, createdAt = registeredCode.createdAt, modifiedAt = registeredCode.modifiedAt, deletedAt = registeredCode.deletedAt) {
                 it[RegisteredCodeTable.type] = registeredCode.type.name
                 it[RegisteredCodeTable.identifier] = registeredCode.identifier
                 it[RegisteredCodeTable.instruction] = registeredCode.instruction.name
@@ -146,6 +146,7 @@ class RegisteredCodeGateway(
     private fun ResultRow.toRegisteredCode(): RegisteredCode? = RegisteredCode(
         uuid = this[RegisteredCodeTable.uuid],
         modifiedAt = this[RegisteredCodeTable.modifiedAt],
+        createdAt = this[RegisteredCodeTable.createdAt],
         receivedAt = this[RegisteredCodeTable.receivedAt],
         deletedAt = this[RegisteredCodeTable.deletedAt],
         type = this[RegisteredCodeTable.type].toEnumOrNull() ?: return invalid(),

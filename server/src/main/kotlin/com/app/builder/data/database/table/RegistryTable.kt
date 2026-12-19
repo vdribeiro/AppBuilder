@@ -34,6 +34,8 @@ object RegistryTable: PagedTable(name = "registry") {
     val entityType = text(name = "entity_type").nullable()
     /** The request body, if captured. */
     val payload = text(name = "payload").nullable()
+    /** What a write did to the entity it targets, if the request is such a write. */
+    val change = text(name = "change").nullable()
 
     override val key: Column<Uuid> get() = requestUuid
 

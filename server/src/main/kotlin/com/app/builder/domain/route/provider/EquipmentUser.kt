@@ -21,10 +21,12 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getReadScope
+import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
@@ -106,6 +108,7 @@ fun Route.equipmentUserRoutes(
                 val equipmentUser = call.receive<EquipmentUser>() ?: return@post
                 if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.LINK_USER)) return@post
 
+                val stored = call.getStored(outcome = equipmentUserUseCases.getEquipmentUser(uuid = equipmentUser.uuid), error = "Error getting equipment user ${equipmentUser.uuid}") { return@post }
                 call.getOrRespond(outcome = equipmentUserUseCases.upsertEquipmentUser(equipmentUser = equipmentUser), error = "Error upserting equipment user") ?: return@post
 
                 call.respondSafely(status = HttpStatusCode.OK, message = equipmentUser)
@@ -120,7 +123,12 @@ fun Route.equipmentUserRoutes(
                 call.toRegistry(
                     entityType = EntityType.EQUIPMENT_USER,
                     entityUuid = equipmentUser.uuid,
-                    payload = encode(value = equipmentUser)
+                    payload = encode(value = equipmentUser),
+                    change = Registry.Change.of(
+                        stored = stored != null,
+                        storedDeleted = stored?.deletedAt != null,
+                        deleted = equipmentUser.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

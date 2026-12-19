@@ -64,6 +64,7 @@ class RegistryGateway(
                 it[entityUuid] = registry.entityUuid
                 it[entityType] = registry.entityType?.name
                 it[payload] = registry.payload
+                it[change] = registry.change?.name
             }.insertedCount > 0
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to save registry ${registry.requestUuid}", throwable = it)
@@ -92,6 +93,7 @@ class RegistryGateway(
         entityUuid = this[RegistryTable.entityUuid],
         entityType = this[RegistryTable.entityType]?.toEnumOrNull(),
         payload = this[RegistryTable.payload],
+        change = this[RegistryTable.change]?.toEnumOrNull(),
     )
 
     companion object {

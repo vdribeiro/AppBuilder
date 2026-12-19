@@ -15,6 +15,7 @@ import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.push.BroadcastService
 import com.app.builder.domain.push.PushPayload
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
@@ -68,7 +69,8 @@ fun Route.translationRoutes(
 
             call.toRegistry(
                 entityType = EntityType.TRANSLATION,
-                payload = encode(value = stored)
+                payload = encode(value = stored),
+                change = Registry.Change.UPDATED
             )?.let { registryUseCases.upsertRegistry(registry = it) }
         }
     }

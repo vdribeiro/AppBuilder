@@ -23,6 +23,7 @@ import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.scope
 import com.app.builder.domain.permission.writeAction
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
@@ -136,7 +137,12 @@ fun Route.equipmentRoutes(
                 call.toRegistry(
                     entityType = EntityType.EQUIPMENT,
                     entityUuid = equipment.uuid,
-                    payload = encode(value = equipment)
+                    payload = encode(value = equipment),
+                    change = Registry.Change.of(
+                        stored = stored != null,
+                        storedDeleted = stored?.deletedAt != null,
+                        deleted = equipment.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

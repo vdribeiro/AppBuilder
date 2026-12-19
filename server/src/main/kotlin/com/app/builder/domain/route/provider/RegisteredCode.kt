@@ -22,6 +22,7 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.registeredcode.RegisteredCode
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
@@ -146,7 +147,12 @@ fun Route.registeredCodeRoutes(
                 call.toRegistry(
                     entityType = EntityType.REGISTERED_CODE,
                     entityUuid = registeredCode.uuid,
-                    payload = encode(value = registeredCode)
+                    payload = encode(value = registeredCode),
+                    change = Registry.Change.of(
+                        stored = dbRegisteredCode != null,
+                        storedDeleted = dbRegisteredCode?.deletedAt != null,
+                        deleted = registeredCode.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

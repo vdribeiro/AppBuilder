@@ -24,6 +24,7 @@ import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.granted
 import com.app.builder.domain.permission.scope
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
@@ -174,7 +175,12 @@ fun Route.accountRoutes(
                 call.toRegistry(
                     entityType = EntityType.ACCOUNT,
                     entityUuid = account.userUuid,
-                    payload = encode(value = account)
+                    payload = encode(value = account),
+                    change = Registry.Change.of(
+                        stored = dbAccount != null,
+                        storedDeleted = dbAccount?.deletedAt != null,
+                        deleted = account.deletedAt != null
+                    )
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }
