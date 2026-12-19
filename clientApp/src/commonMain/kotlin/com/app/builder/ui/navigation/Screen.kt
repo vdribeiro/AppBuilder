@@ -104,6 +104,10 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_help")
     data object Help: Screen
+    /** The screen listing the current user's background jobs on this device that are waiting, running or failed. */
+    @Serializable
+    @SerialName(value = "screen_jobs")
+    data object Jobs: Screen
     /** The hidden screen.  */
     @Serializable
     @SerialName(value = "screen_easter_egg")

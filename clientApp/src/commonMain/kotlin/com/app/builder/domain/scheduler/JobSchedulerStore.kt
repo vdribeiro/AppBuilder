@@ -31,6 +31,11 @@ class JobSchedulerStore(database: AppDatabase): JobStore {
             .asFlow { it.toJob() }
             .flowOn(context = Dispatcher.IO)
 
+    override fun observeJobsOfUser(userUuid: Uuid, states: Set<Job.State>): Flow<List<Job>> =
+        jobDao.getJobsOfUserByState(userUuid = userUuid, states = states)
+            .asFlow { it.toJob() }
+            .flowOn(context = Dispatcher.IO)
+
     override suspend fun upsertJob(job: Job): Boolean = withContext(context = Dispatcher.IO) {
         jobDao.upsertJob(Job = job.toJobSchema()) > 0
     }
