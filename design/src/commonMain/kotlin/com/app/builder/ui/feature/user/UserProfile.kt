@@ -54,7 +54,7 @@ data class UserProfileHardware(
  * @param onThemeClick Callback invoked when theme is clicked, or `null` for a theme row that can't be clicked.
  * @param appVersion The app version, shown as an informative label.
  * @param onAppVersionClick Callback invoked when the app version is clicked, or `null` for an app version row that can't be clicked.
- * @param onEditProfileClick Callback invoked when edit profile is clicked, or `null` to hide the entry.
+ * @param onUserClick Callback invoked when user details is clicked, or `null` to hide user details.
  * @param onAccountClick Callback invoked when account details is clicked, or `null` to hide account details.
  * @param onChangePasswordClick Callback invoked when change password is clicked, or `null` to hide change password.
  * @param onChangePinClick Callback invoked when PIN is clicked, or `null` to hide PIN.
@@ -81,7 +81,7 @@ fun UserProfile(
     onThemeClick: (() -> Unit)? = null,
     appVersion: String = "",
     onAppVersionClick: (() -> Unit)? = null,
-    onEditProfileClick: (() -> Unit)? = {},
+    onUserClick: (() -> Unit)? = null,
     onAccountClick: (() -> Unit)? = null,
     onChangePasswordClick: (() -> Unit)? = {},
     onChangePinClick: (() -> Unit)? = null,
@@ -115,10 +115,12 @@ fun UserProfile(
 
         if (!guest) item {
             UserProfileSection(title = "profile_account") {
-                if (onEditProfileClick != null) {
+                if (onUserClick != null) {
                     ListItem(
-                        modifier = Modifier.clickable { onEditProfileClick() },
-                        headlineText = getTranslation(key = "profile_edit_profile"),
+                        modifier = Modifier
+                            .testTag(tag = "profile_user_details")
+                            .clickable { onUserClick() },
+                        headlineText = getTranslation(key = "profile_user_details"),
                     )
                     Divider()
                 }
@@ -283,6 +285,7 @@ private fun UserProfilePreview() = Preview {
         language = "en",
         appVersion = "1.0.0",
         guest = false,
+        onUserClick = {},
         hardware = persistentListOf(
             UserProfileHardware(name = "NFC", available = true),
             UserProfileHardware(name = "Location"),

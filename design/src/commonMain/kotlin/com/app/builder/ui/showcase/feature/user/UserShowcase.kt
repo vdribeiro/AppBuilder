@@ -27,7 +27,6 @@ import com.app.builder.ui.component.field.LinkItem
 import com.app.builder.ui.component.field.LinkSection
 import com.app.builder.ui.core.button.Button
 import com.app.builder.ui.core.text.Text
-import com.app.builder.ui.feature.user.EditProfile
 import com.app.builder.ui.feature.user.LanguageDialog
 import com.app.builder.ui.feature.user.NotificationSetting
 import com.app.builder.ui.feature.user.NotificationSettings
@@ -53,7 +52,6 @@ fun UserShowcase() {
         ShowcaseSection(title = "User multi selector") { UserMultiSelectorPreview() }
         ShowcaseSection(title = "Notification settings") { NotificationSettingsPreview() }
         ShowcaseSection(title = "User profile") { UserProfilePreview() }
-        ShowcaseSection(title = "Edit profile") { EditProfilePreview() }
         ShowcaseSection(title = "Language dialog") { LanguageDialogPreview() }
     }
 }
@@ -186,24 +184,11 @@ private fun UserProfilePreview() {
         onLanguageClick = {},
         appVersion = "1.0.0",
         onAppVersionClick = {},
+        onUserClick = {},
         hardware = hardware,
         onHardwareChange = { name, enabled -> hardware = hardware.map { if (it.name == name) it.copy(enabled = enabled) else it }.toImmutableList() },
         onNotificationsClick = {},
         onHelpClick = {},
-    )
-}
-
-/** Shows an edit profile form whose name and avatar URL follow what is typed. */
-@Composable
-private fun EditProfilePreview() {
-    var name by remember { mutableStateOf(value = "Vitor Ribeiro") }
-    var avatar by remember { mutableStateOf(value = "") }
-    EditProfile(
-        name = name,
-        onNameValueChange = { name = it },
-        avatar = avatar,
-        onAvatarValueChange = { avatar = it },
-        onSubmit = {}
     )
 }
 

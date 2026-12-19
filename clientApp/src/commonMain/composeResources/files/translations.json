@@ -88,7 +88,7 @@
   },
   "profile": {
     "profile_account":         { "en": "Account", "pt": "Conta" },
-    "profile_edit_profile":    { "en": "Edit Profile", "pt": "Editar Perfil" },
+    "profile_user_details":    { "en": "User Details", "pt": "Detalhes do Utilizador" },
     "profile_account_details": { "en": "Account Details", "pt": "Detalhes da Conta" },
     "profile_change_password": { "en": "Change Password", "pt": "Alterar Palavra-passe" },
     "profile_change_pin":      { "en": "Change PIN", "pt": "Alterar PIN" },
@@ -110,12 +110,6 @@
     "profile_copyright":       { "en": "Copyright", "pt": "Copyright" },
     "profile_privacy_policy":  { "en": "Privacy Policy", "pt": "Política de Privacidade" },
     "profile_app_version":     { "en": "App Version", "pt": "Versão da App" }
-  },
-  "edit_profile": {
-    "edit_profile_title":  { "en": "Edit Profile", "pt": "Editar Perfil" },
-    "edit_profile_name":   { "en": "Name", "pt": "Nome" },
-    "edit_profile_avatar": { "en": "Avatar URL", "pt": "URL do Avatar" },
-    "edit_profile_save":   { "en": "Save", "pt": "Guardar" }
   },
   "password": {
     "password_too_short":     { "en": "The password must have at least %1$s characters", "pt": "A palavra-passe deve ter pelo menos %1$s caracteres" },

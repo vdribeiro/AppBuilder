@@ -119,9 +119,9 @@ class UserProfileScreenTest: TestCase() {
         assertEquals(expected = listOf(Screen.Help), actual = router.backStack.toList())
     }
 
-    /** Verifies that edit profile opens the edit profile screen for a logged in user. */
+    /** Verifies that user details opens the user detail screen of the current user for a logged in user. */
     @Test
-    fun editProfile() = runUITest {
+    fun userDetails() = runUITest {
         val authenticationUseCases = dependency.get()
             .userGraph
             .useCases
@@ -133,8 +133,8 @@ class UserProfileScreenTest: TestCase() {
         setUI { UserProfileScreen(store = store) }
 
         waitUntil { !store.state.guest }
-        onNodeWithText(text = "profile_edit_profile").performScrollTo().performClick()
-        assertEquals(expected = listOf(Screen.EditProfile), actual = router.backStack.toList())
+        onNodeWithTag(testTag = "profile_user_details").performScrollTo().performClick()
+        assertEquals(expected = listOf<Screen>(Screen.UserDetail(uuid = FakeData.adminUser.uuid.toString())), actual = router.backStack.toList())
     }
 
     /** Verifies that change password opens the change password screen for a logged in user. */
