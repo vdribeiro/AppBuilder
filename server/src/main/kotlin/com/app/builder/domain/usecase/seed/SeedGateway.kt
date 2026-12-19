@@ -556,6 +556,7 @@ class SeedGateway(
             this[RegistryTable.entityUuid] = registry.entityUuid
             this[RegistryTable.entityType] = registry.entityType?.name
             this[RegistryTable.payload] = registry.payload
+            this[RegistryTable.change] = registry.change?.name
         }
     }
 
