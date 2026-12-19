@@ -236,7 +236,7 @@ class NavigationTest: TestCase() {
     /** Verifies that the entity, device location, translation and game routes registered by authenticated navigation render without falling back to the error screen. */
     @Test
     fun everyEntityRouteRenders() = runUITest {
-        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true, reports = true) }
+        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true, timePunchReports = true, registryReports = true) }
         val authenticatedUseCases = dependency.get()
             .getUserDependency(account = FakeData.adminAccount)
             .useCases

@@ -14655,7 +14655,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000001",
       "entityUuid": null,
       "entityType": "CLIENT_FLAG",
-      "payload": "{\"console\":true,\"http\":true,\"scheduler\":true,\"audio\":true,\"camera\":true,\"nfc\":true,\"broadcastStream\":true,\"broadcastFirebase\":true,\"pushSocket\":true,\"pushFirebase\":true,\"pushSync\":true,\"locationCapture\":true,\"scrollBar\":true,\"translations\":true,\"design\":true,\"home\":true,\"login\":true,\"notifications\":true,\"deviceFiles\":true,\"userProfile\":true,\"help\":true,\"easterEggs\":true,\"registries\":true,\"tasks\":true,\"timePunches\":true,\"reports\":true,\"deviceLocations\":true,\"equipments\":true,\"buildings\":true,\"buildingEquipments\":true,\"materials\":true,\"buildingMaterials\":true,\"buildingUsers\":true,\"equipmentUsers\":true}"
+      "payload": "{\"console\":true,\"http\":true,\"scheduler\":true,\"audio\":true,\"camera\":true,\"nfc\":true,\"broadcastStream\":true,\"broadcastFirebase\":true,\"pushSocket\":true,\"pushFirebase\":true,\"pushSync\":true,\"locationCapture\":true,\"scrollBar\":true,\"translations\":true,\"design\":true,\"home\":true,\"login\":true,\"notifications\":true,\"deviceFiles\":true,\"userProfile\":true,\"help\":true,\"easterEggs\":true,\"registries\":true,\"tasks\":true,\"timePunches\":true,\"timePunchReports\":true,\"registryReports\":true,\"deviceLocations\":true,\"equipments\":true,\"buildings\":true,\"buildingEquipments\":true,\"materials\":true,\"buildingMaterials\":true,\"buildingUsers\":true,\"equipmentUsers\":true}"
     },
     {
       "requestUuid": "5eed0000-0000-4000-8000-000600000127",

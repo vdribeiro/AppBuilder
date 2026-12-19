@@ -36,7 +36,7 @@ class WorkingHoursReportScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, scheduler = true, reports = true, timePunches = true, deviceLocations = true) }
+        ClientFlags.set { it.copy(http = true, scheduler = true, timePunchReports = true, timePunches = true, deviceLocations = true) }
     }
 
     /** The start of the reported range, half a minute into its minute. */

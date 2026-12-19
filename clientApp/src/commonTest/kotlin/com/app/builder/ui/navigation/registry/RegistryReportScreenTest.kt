@@ -29,7 +29,7 @@ class RegistryReportScreenTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(http = true, scheduler = true, reports = true, registries = true) }
+        ClientFlags.set { it.copy(http = true, scheduler = true, registryReports = true, registries = true) }
     }
 
     /** The start of the reported range. */

@@ -54,12 +54,14 @@ data class ClientFlags(
     val easterEggs: Boolean,
     /** Toggles the registry screens and whether registry entities are queued for background sync. When false, registry screens fall back to the error screen, their navigation item is hidden, and registry data is excluded from sync even if the user has permission to read it. */
     val registries: Boolean,
+    /** Toggles the registry report. When false, the report screen falls back to the error screen and the report button of the registry screens is hidden. */
+    val registryReports: Boolean,
     /** Toggles the task screens and whether task entities are queued for background sync. When false, task screens fall back to the error screen and task data is excluded from sync even if the user has permission to read it. */
     val tasks: Boolean,
     /** Toggles the time punch screens and whether time punch entities are queued for background sync. When false, time punch screens fall back to the error screen, their navigation item is hidden, and time punch data is excluded from sync. */
     val timePunches: Boolean,
-    /** Toggles the reports. When false, the report screens fall back to the error screen and the report button of the top action bar is hidden. */
-    val reports: Boolean,
+    /** Toggles the working hours report. When false, the report screen falls back to the error screen and the report button of the time punch screens is hidden. */
+    val timePunchReports: Boolean,
     /** Toggles the device location screens, whether a device location is stored with each time punch, and whether device location entities are queued for background sync. When false, device location screens fall back to the error screen, their navigation item is hidden, and device location data is excluded from sync. */
     val deviceLocations: Boolean,
     /** Toggles the registration of NFC tags on the NFC screen and whether registered code entities are queued for background sync. When false, the registration options and the registration of the last tag read are hidden, and registered code data is excluded from sync. */
@@ -106,9 +108,10 @@ data class ClientFlags(
             jobs = true,
             easterEggs = true,
             registries = true,
+            registryReports = true,
             tasks = true,
             timePunches = true,
-            reports = true,
+            timePunchReports = true,
             deviceLocations = true,
             registeredCodes = true,
             equipments = true,
@@ -151,9 +154,10 @@ data class ClientFlags(
                 jobs = false,
                 easterEggs = false,
                 registries = false,
+                registryReports = false,
                 tasks = false,
                 timePunches = false,
-                reports = false,
+                timePunchReports = false,
                 deviceLocations = false,
                 registeredCodes = false,
                 equipments = false,

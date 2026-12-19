@@ -153,7 +153,7 @@ class TimePunchListScreenTest: TestCase() {
         waitUntil { selectedUuids().isEmpty() }
     }
 
-    /** Verifies that the report action opens the working hours report while the reports flag is on, and is hidden while the flag is off. */
+    /** Verifies that the report action opens the working hours report while the time punch reports flag is on, and is hidden while the flag is off. */
     @Test
     fun reportOpensTheWorkingHoursReport() = runUITest {
         val [_, sessionStore] = setTimePunchListScreen(useCases = loggedInUseCases())
@@ -161,7 +161,7 @@ class TimePunchListScreenTest: TestCase() {
         waitUntil { sessionStore.state.account != null }
         onNodeWithTag(testTag = "action_report").assertDoesNotExist()
 
-        ClientFlags.set { it.copy(reports = true) }
+        ClientFlags.set { it.copy(timePunchReports = true) }
         waitForIdle()
         onNodeWithTag(testTag = "action_report").assertIsDisplayed().performClick()
         waitUntil { router.backStack.isNotEmpty() }
