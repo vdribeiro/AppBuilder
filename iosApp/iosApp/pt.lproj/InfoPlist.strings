@@ -1,0 +1,3 @@
+"NSLocationWhenInUseUsageDescription" = "A sua localização é usada para registar onde o trabalho é realizado enquanto usa a aplicação.";
+"NSCameraUsageDescription" = "A câmara é usada para captar fotografias e vídeo para o seu trabalho.";
+"NFCReaderUsageDescription" = "O NFC é usado para ler e escrever Tags NFC relacionadas com o seu trabalho.";

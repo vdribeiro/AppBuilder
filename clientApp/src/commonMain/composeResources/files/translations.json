@@ -158,10 +158,9 @@
     "notification_settings_types": { "en": "Show notifications for", "pt": "Mostrar notificações de" }
   },
   "navigation_order": {
-    "navigation_order_title":     { "en": "Navigation Order", "pt": "Ordem da Navegação" },
-    "navigation_order_move_up":   { "en": "Move up", "pt": "Mover para cima" },
-    "navigation_order_move_down": { "en": "Move down", "pt": "Mover para baixo" },
-    "navigation_order_reset":     { "en": "Restore Default Order", "pt": "Repor Ordem Predefinida" }
+    "navigation_order_title": { "en": "Navigation Order", "pt": "Ordem da Navegação" },
+    "navigation_order_drag":  { "en": "Drag to reorder", "pt": "Arrastar para reordenar" },
+    "navigation_order_reset": { "en": "Restore Default Order", "pt": "Repor Ordem Predefinida" }
   },
   "theme_dialog": {
     "theme_dialog_title":  { "en": "Theme", "pt": "Tema" },

@@ -82,15 +82,15 @@ class TranslationsScreenTest: TestCase() {
         waitUntil { store.state.translations.size == 2 }
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "translation_languages").assertIsDisplayed()
-        onNodeWithText(text = "en").assertIsSelected()
+        onNodeWithText(text = "translation_language_en").assertIsSelected()
         onNodeWithTag(testTag = "translation_list").assertIsDisplayed()
         onNodeWithText(text = "No").assertIsDisplayed()
         onNodeWithText(text = "Yes").assertIsDisplayed()
 
-        onNodeWithText(text = "pt").performClick()
+        onNodeWithText(text = "translation_language_pt").performClick()
 
         waitUntil { store.state.selectedLanguage == "pt" && store.state.translations.size == 1 }
-        onNodeWithText(text = "pt").assertIsSelected()
+        onNodeWithText(text = "translation_language_pt").assertIsSelected()
         onNodeWithText(text = "Sim").assertIsDisplayed()
         onNodeWithText(text = "No").assertDoesNotExist()
     }

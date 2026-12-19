@@ -87,7 +87,7 @@ class RegistryDetailScreenTest: TestCase() {
         listOf("action_add", "action_edit", "action_save", "action_delete").forEach { onNodeWithTag(testTag = it).assertDoesNotExist() }
 
         onNodeWithText(text = "registry_request_type").assertIsDisplayed()
-        onNodeWithText(text = "POST").assertIsDisplayed()
+        onNodeWithText(text = "registry_request_type_post").assertIsDisplayed()
         listOf(
             "registry_entity_type",
             "registry_item",
