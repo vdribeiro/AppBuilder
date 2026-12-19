@@ -60,7 +60,7 @@ class TimePunchGateway(
 
     override suspend fun upsertTimePunch(timePunch: TimePunch): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            TimePunchTable.upsertStamped(uuid = timePunch.uuid, modifiedAt = timePunch.modifiedAt, deletedAt = timePunch.deletedAt) {
+            TimePunchTable.upsertStamped(uuid = timePunch.uuid, createdAt = timePunch.createdAt, modifiedAt = timePunch.modifiedAt, deletedAt = timePunch.deletedAt) {
                 it[TimePunchTable.userUuid] = timePunch.userUuid
                 it[TimePunchTable.time] = timePunch.time
                 it[TimePunchTable.punchSource] = timePunch.source.name
@@ -83,6 +83,7 @@ class TimePunchGateway(
     private fun ResultRow.toTimePunch(): TimePunch? = TimePunch(
         uuid = this[TimePunchTable.uuid],
         modifiedAt = this[TimePunchTable.modifiedAt],
+        createdAt = this[TimePunchTable.createdAt],
         receivedAt = this[TimePunchTable.receivedAt],
         deletedAt = this[TimePunchTable.deletedAt],
         userUuid = this[TimePunchTable.userUuid],

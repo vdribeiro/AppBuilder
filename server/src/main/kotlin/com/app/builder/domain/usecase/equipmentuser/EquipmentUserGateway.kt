@@ -69,7 +69,7 @@ class EquipmentUserGateway(
 
     override suspend fun upsertEquipmentUser(equipmentUser: EquipmentUser): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            EquipmentUserTable.upsertStamped(uuid = equipmentUser.uuid, modifiedAt = equipmentUser.modifiedAt, deletedAt = equipmentUser.deletedAt) {
+            EquipmentUserTable.upsertStamped(uuid = equipmentUser.uuid, createdAt = equipmentUser.createdAt, modifiedAt = equipmentUser.modifiedAt, deletedAt = equipmentUser.deletedAt) {
                 it[EquipmentUserTable.equipmentUuid] = equipmentUser.equipmentUuid
                 it[EquipmentUserTable.userUuid] = equipmentUser.userUuid
             }.also {
@@ -94,6 +94,7 @@ class EquipmentUserGateway(
      */
     private fun ResultRow.toEquipmentUser(): EquipmentUser = EquipmentUser(
         modifiedAt = this[EquipmentUserTable.modifiedAt],
+        createdAt = this[EquipmentUserTable.createdAt],
         receivedAt = this[EquipmentUserTable.receivedAt],
         deletedAt = this[EquipmentUserTable.deletedAt],
         equipmentUuid = this[EquipmentUserTable.equipmentUuid],

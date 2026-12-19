@@ -27,7 +27,7 @@
   },
   "home": {
     "home_title":                            { "en": "App Builder", "pt": "App Builder" },
-    "home_intro":                            { "en": "A ready-to-go, offline-first Compose Multiplatform starter kit for building full-stack apps fast.", "pt": "Um kit inicial Compose Multiplatform offline-first, pronto a usar, para construir aplicações full-stack depressa." },
+    "home_intro":                            { "en": "A ready-to-go, offline-first Compose Multiplatform starter kit for building full-stack apps fast.", "pt": "Um kit Compose Multiplatform offline-first, pronto a usar, para construir aplicações full-stack depressa." },
     "home_areas":                            { "en": "What you get", "pt": "O que inclui" },
     "home_kotlin_multiplatform":             { "en": "Kotlin Multiplatform", "pt": "Kotlin Multiplatform" },
     "home_kotlin_multiplatform_description": { "en": "One Compose Multiplatform client for Android, iOS, Windows, macOS, Linux and Web, with native platform APIs wherever you need them.", "pt": "Um cliente Compose Multiplatform para Android, iOS, Windows, macOS, Linux e Web, com APIs nativas da plataforma onde for preciso." },
@@ -840,6 +840,7 @@
   "user": {
     "user_name":                  { "en": "Name", "pt": "Nome" },
     "user_avatar":                { "en": "Avatar", "pt": "Avatar" },
+    "user_created_at":            { "en": "Created At", "pt": "Criado em" },
     "user_modified_at":           { "en": "Modified At", "pt": "Modificado em" },
     "user_deleted_at":            { "en": "Deleted At", "pt": "Eliminado em" },
     "user_uuid":                  { "en": "UUID", "pt": "UUID" },
@@ -896,6 +897,7 @@
   "task": {
     "task_title":          { "en": "Title", "pt": "Título" },
     "task_description":    { "en": "Description", "pt": "Descrição" },
+    "task_created_at":     { "en": "Created At", "pt": "Criado em" },
     "task_modified_at":    { "en": "Modified At", "pt": "Modificado em" },
     "task_deleted_at":     { "en": "Deleted At", "pt": "Eliminado em" },
     "task_state":          { "en": "State", "pt": "Estado" },
@@ -923,6 +925,7 @@
     "time_punch_warning_location_unknown": { "en": "Device location not available for the NFC Tag", "pt": "Localização do dispositivo indisponível para a Tag NFC" },
     "time_punch_location":                 { "en": "Location", "pt": "Localização" },
     "time_punch_device_location_uuid":     { "en": "Device Location UUID", "pt": "UUID da Localização" },
+    "time_punch_created_at":               { "en": "Created At", "pt": "Criado em" },
     "time_punch_modified_at":              { "en": "Modified At", "pt": "Modificado em" },
     "time_punch_deleted_at":               { "en": "Deleted At", "pt": "Eliminado em" },
     "time_punch_uuid":                     { "en": "UUID", "pt": "UUID" }
@@ -985,6 +988,7 @@
     "device_location_bearing":           { "en": "Bearing", "pt": "Direção" },
     "device_location_speed":             { "en": "Speed", "pt": "Velocidade" },
     "device_location_provider":          { "en": "Provider", "pt": "Fornecedor" },
+    "device_location_created_at":        { "en": "Created At", "pt": "Criado em" },
     "device_location_modified_at":       { "en": "Modified At", "pt": "Modificado em" },
     "device_location_deleted_at":        { "en": "Deleted At", "pt": "Eliminado em" },
     "device_location_uuid":              { "en": "UUID", "pt": "UUID" }
@@ -1006,6 +1010,9 @@
     "registry_request_type_post":              { "en": "Saved", "pt": "Guardou" },
     "registry_request_type_delete":            { "en": "Deleted", "pt": "Eliminou" },
     "registry_request_type_get":               { "en": "Viewed", "pt": "Consultou" },
+    "registry_request_type_create":            { "en": "Created", "pt": "Criou" },
+    "registry_request_type_update":            { "en": "Updated", "pt": "Atualizou" },
+    "registry_request_type_restore":           { "en": "Restored", "pt": "Restaurou" },
     "registry_entity_type_client_flag":        { "en": "Client Flag", "pt": "Flag do cliente" },
     "registry_entity_type_client_config":      { "en": "Client Configuration", "pt": "Configuração do cliente" },
     "registry_entity_type_server_flag":        { "en": "Server Flag", "pt": "Flag do servidor" },
@@ -1032,6 +1039,7 @@
   "building": {
     "building_name":                  { "en": "Name", "pt": "Nome" },
     "building_description":           { "en": "Description", "pt": "Descrição" },
+    "building_created_at":            { "en": "Created At", "pt": "Criado em" },
     "building_modified_at":           { "en": "Modified At", "pt": "Modificado em" },
     "building_deleted_at":            { "en": "Deleted At", "pt": "Eliminado em" },
     "building_address":               { "en": "Address", "pt": "Morada" },
@@ -1054,6 +1062,7 @@
   "equipment": {
     "equipment_name":                  { "en": "Name", "pt": "Nome" },
     "equipment_description":           { "en": "Description", "pt": "Descrição" },
+    "equipment_created_at":            { "en": "Created At", "pt": "Criado em" },
     "equipment_modified_at":           { "en": "Modified At", "pt": "Modificado em" },
     "equipment_deleted_at":            { "en": "Deleted At", "pt": "Eliminado em" },
     "equipment_status":                { "en": "Status", "pt": "Estado" },
@@ -1070,6 +1079,7 @@
   "material": {
     "material_name":                 { "en": "Name", "pt": "Nome" },
     "material_description":          { "en": "Description", "pt": "Descrição" },
+    "material_created_at":           { "en": "Created At", "pt": "Criado em" },
     "material_modified_at":          { "en": "Modified At", "pt": "Modificado em" },
     "material_deleted_at":           { "en": "Deleted At", "pt": "Eliminado em" },
     "material_uuid":                 { "en": "UUID", "pt": "UUID" },

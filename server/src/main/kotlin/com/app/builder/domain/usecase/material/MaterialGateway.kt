@@ -57,7 +57,7 @@ class MaterialGateway(
 
     override suspend fun upsertMaterial(material: Material): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            MaterialTable.upsertStamped(uuid = material.uuid, modifiedAt = material.modifiedAt, deletedAt = material.deletedAt) {
+            MaterialTable.upsertStamped(uuid = material.uuid, createdAt = material.createdAt, modifiedAt = material.modifiedAt, deletedAt = material.deletedAt) {
                 it[MaterialTable.name] = material.name
                 it[MaterialTable.description] = material.description
             }
@@ -77,6 +77,7 @@ class MaterialGateway(
     private fun ResultRow.toMaterial(): Material = Material(
         uuid = this[MaterialTable.uuid],
         modifiedAt = this[MaterialTable.modifiedAt],
+        createdAt = this[MaterialTable.createdAt],
         receivedAt = this[MaterialTable.receivedAt],
         deletedAt = this[MaterialTable.deletedAt],
         name = this[MaterialTable.name],

@@ -75,12 +75,12 @@ class EquipmentGateway(
         val result = database.safeTransaction {
             if (linkedUserUuid != null) {
                 val link = EquipmentUser(equipmentUuid = equipment.uuid, userUuid = linkedUserUuid)
-                EquipmentUserTable.upsertStamped(uuid = link.uuid, modifiedAt = link.modifiedAt, deletedAt = link.deletedAt) {
+                EquipmentUserTable.upsertStamped(uuid = link.uuid, createdAt = link.createdAt, modifiedAt = link.modifiedAt, deletedAt = link.deletedAt) {
                     it[EquipmentUserTable.equipmentUuid] = link.equipmentUuid
                     it[EquipmentUserTable.userUuid] = link.userUuid
                 }
             }
-            EquipmentTable.upsertStamped(uuid = equipment.uuid, modifiedAt = equipment.modifiedAt, deletedAt = equipment.deletedAt) {
+            EquipmentTable.upsertStamped(uuid = equipment.uuid, createdAt = equipment.createdAt, modifiedAt = equipment.modifiedAt, deletedAt = equipment.deletedAt) {
                 it[EquipmentTable.name] = equipment.name
                 it[EquipmentTable.description] = equipment.description
                 it[EquipmentTable.status] = equipment.status.name
@@ -101,6 +101,7 @@ class EquipmentGateway(
     private fun ResultRow.toEquipment(): Equipment? = Equipment(
         uuid = this[EquipmentTable.uuid],
         modifiedAt = this[EquipmentTable.modifiedAt],
+        createdAt = this[EquipmentTable.createdAt],
         receivedAt = this[EquipmentTable.receivedAt],
         deletedAt = this[EquipmentTable.deletedAt],
         name = this[EquipmentTable.name],

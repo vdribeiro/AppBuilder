@@ -71,7 +71,7 @@ class BuildingUserGateway(
 
     override suspend fun upsertBuildingUser(buildingUser: BuildingUser): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            BuildingUserTable.upsertStamped(uuid = buildingUser.uuid, modifiedAt = buildingUser.modifiedAt, deletedAt = buildingUser.deletedAt) {
+            BuildingUserTable.upsertStamped(uuid = buildingUser.uuid, createdAt = buildingUser.createdAt, modifiedAt = buildingUser.modifiedAt, deletedAt = buildingUser.deletedAt) {
                 it[BuildingUserTable.buildingUuid] = buildingUser.buildingUuid
                 it[BuildingUserTable.userUuid] = buildingUser.userUuid
             }.also {
@@ -98,6 +98,7 @@ class BuildingUserGateway(
      */
     private fun ResultRow.toBuildingUser(): BuildingUser = BuildingUser(
         modifiedAt = this[BuildingUserTable.modifiedAt],
+        createdAt = this[BuildingUserTable.createdAt],
         receivedAt = this[BuildingUserTable.receivedAt],
         deletedAt = this[BuildingUserTable.deletedAt],
         buildingUuid = this[BuildingUserTable.buildingUuid],

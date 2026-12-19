@@ -60,7 +60,7 @@ class TaskGateway(
 
     override suspend fun upsertTask(task: Task): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            TaskTable.upsertStamped(uuid = task.uuid, modifiedAt = task.modifiedAt, deletedAt = task.deletedAt) {
+            TaskTable.upsertStamped(uuid = task.uuid, createdAt = task.createdAt, modifiedAt = task.modifiedAt, deletedAt = task.deletedAt) {
                 it[TaskTable.title] = task.title
                 it[TaskTable.description] = task.description
                 it[TaskTable.state] = task.state.name
@@ -82,6 +82,7 @@ class TaskGateway(
     private fun ResultRow.toTask(): Task? = Task(
         uuid = this[TaskTable.uuid],
         modifiedAt = this[TaskTable.modifiedAt],
+        createdAt = this[TaskTable.createdAt],
         receivedAt = this[TaskTable.receivedAt],
         deletedAt = this[TaskTable.deletedAt],
         title = this[TaskTable.title],

@@ -59,7 +59,7 @@ class DeviceLocationGateway(
 
     override suspend fun upsertDeviceLocation(deviceLocation: DeviceLocation): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            DeviceLocationTable.upsertStamped(uuid = deviceLocation.uuid, modifiedAt = deviceLocation.modifiedAt, deletedAt = deviceLocation.deletedAt) {
+            DeviceLocationTable.upsertStamped(uuid = deviceLocation.uuid, createdAt = deviceLocation.createdAt, modifiedAt = deviceLocation.modifiedAt, deletedAt = deviceLocation.deletedAt) {
                 it[DeviceLocationTable.userUuid] = deviceLocation.userUuid
                 it[DeviceLocationTable.provider] = deviceLocation.provider
                 it[DeviceLocationTable.fixTime] = deviceLocation.fixTime
@@ -87,6 +87,7 @@ class DeviceLocationGateway(
     private fun ResultRow.toDeviceLocation(): DeviceLocation = DeviceLocation(
         uuid = this[DeviceLocationTable.uuid],
         modifiedAt = this[DeviceLocationTable.modifiedAt],
+        createdAt = this[DeviceLocationTable.createdAt],
         receivedAt = this[DeviceLocationTable.receivedAt],
         deletedAt = this[DeviceLocationTable.deletedAt],
         userUuid = this[DeviceLocationTable.userUuid],

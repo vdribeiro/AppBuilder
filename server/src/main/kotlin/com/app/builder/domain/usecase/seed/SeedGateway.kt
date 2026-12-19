@@ -183,6 +183,7 @@ class SeedGateway(
         database.safeTransaction {
             if (RoleTable.select(RoleTable.uuid).limit(count = 1).toList().isEmpty()) RoleTable.batchInsert(data = roles.distinctBy { it.uuid }, shouldReturnGeneratedValues = false) { role ->
                 this[RoleTable.uuid] = role.uuid
+                this[RoleTable.createdAt] = role.createdAt
                 this[RoleTable.modifiedAt] = role.modifiedAt
                 this[RoleTable.receivedAt] = now()
                 this[RoleTable.deletedAt] = role.deletedAt
@@ -306,6 +307,7 @@ class SeedGateway(
     private suspend fun insertMissingUsers(users: List<User>) {
         UserTable.insertMissing(uuid = UserTable.uuid, entities = users, uuidOf = { it.uuid }) { user ->
             this[UserTable.uuid] = user.uuid
+            this[UserTable.createdAt] = user.createdAt
             this[UserTable.modifiedAt] = user.modifiedAt
             this[UserTable.receivedAt] = now()
             this[UserTable.deletedAt] = user.deletedAt
@@ -352,6 +354,7 @@ class SeedGateway(
     private suspend fun insertMissingTasks(tasks: List<Task>) {
         TaskTable.insertMissing(uuid = TaskTable.uuid, entities = tasks, uuidOf = { it.uuid }) { task ->
             this[TaskTable.uuid] = task.uuid
+            this[TaskTable.createdAt] = task.createdAt
             this[TaskTable.modifiedAt] = task.modifiedAt
             this[TaskTable.receivedAt] = now()
             this[TaskTable.deletedAt] = task.deletedAt
@@ -370,6 +373,7 @@ class SeedGateway(
     private suspend fun insertMissingTimePunches(timePunches: List<TimePunch>) {
         TimePunchTable.insertMissing(uuid = TimePunchTable.uuid, entities = timePunches, uuidOf = { it.uuid }) { timePunch ->
             this[TimePunchTable.uuid] = timePunch.uuid
+            this[TimePunchTable.createdAt] = timePunch.createdAt
             this[TimePunchTable.modifiedAt] = timePunch.modifiedAt
             this[TimePunchTable.receivedAt] = now()
             this[TimePunchTable.deletedAt] = timePunch.deletedAt
@@ -389,6 +393,7 @@ class SeedGateway(
     private suspend fun insertMissingDeviceLocations(deviceLocations: List<DeviceLocation>) {
         DeviceLocationTable.insertMissing(uuid = DeviceLocationTable.uuid, entities = deviceLocations, uuidOf = { it.uuid }) { deviceLocation ->
             this[DeviceLocationTable.uuid] = deviceLocation.uuid
+            this[DeviceLocationTable.createdAt] = deviceLocation.createdAt
             this[DeviceLocationTable.modifiedAt] = deviceLocation.modifiedAt
             this[DeviceLocationTable.receivedAt] = now()
             this[DeviceLocationTable.deletedAt] = deviceLocation.deletedAt
@@ -413,6 +418,7 @@ class SeedGateway(
     private suspend fun insertMissingEquipments(equipments: List<Equipment>) {
         EquipmentTable.insertMissing(uuid = EquipmentTable.uuid, entities = equipments, uuidOf = { it.uuid }) { equipment ->
             this[EquipmentTable.uuid] = equipment.uuid
+            this[EquipmentTable.createdAt] = equipment.createdAt
             this[EquipmentTable.modifiedAt] = equipment.modifiedAt
             this[EquipmentTable.receivedAt] = now()
             this[EquipmentTable.deletedAt] = equipment.deletedAt
@@ -430,6 +436,7 @@ class SeedGateway(
     private suspend fun insertMissingBuildings(buildings: List<Building>) {
         BuildingTable.insertMissing(uuid = BuildingTable.uuid, entities = buildings, uuidOf = { it.uuid }) { building ->
             this[BuildingTable.uuid] = building.uuid
+            this[BuildingTable.createdAt] = building.createdAt
             this[BuildingTable.modifiedAt] = building.modifiedAt
             this[BuildingTable.receivedAt] = now()
             this[BuildingTable.deletedAt] = building.deletedAt
@@ -449,6 +456,7 @@ class SeedGateway(
     private suspend fun insertMissingMaterials(materials: List<Material>) {
         MaterialTable.insertMissing(uuid = MaterialTable.uuid, entities = materials, uuidOf = { it.uuid }) { material ->
             this[MaterialTable.uuid] = material.uuid
+            this[MaterialTable.createdAt] = material.createdAt
             this[MaterialTable.modifiedAt] = material.modifiedAt
             this[MaterialTable.receivedAt] = now()
             this[MaterialTable.deletedAt] = material.deletedAt
@@ -465,6 +473,7 @@ class SeedGateway(
     private suspend fun insertMissingBuildingEquipments(buildingEquipments: List<BuildingEquipment>) {
         BuildingEquipmentTable.insertMissing(uuid = BuildingEquipmentTable.uuid, entities = buildingEquipments, uuidOf = { it.uuid }) { buildingEquipment ->
             this[BuildingEquipmentTable.uuid] = buildingEquipment.uuid
+            this[BuildingEquipmentTable.createdAt] = buildingEquipment.createdAt
             this[BuildingEquipmentTable.modifiedAt] = buildingEquipment.modifiedAt
             this[BuildingEquipmentTable.receivedAt] = now()
             this[BuildingEquipmentTable.deletedAt] = buildingEquipment.deletedAt
@@ -481,6 +490,7 @@ class SeedGateway(
     private suspend fun insertMissingBuildingMaterials(buildingMaterials: List<BuildingMaterial>) {
         BuildingMaterialTable.insertMissing(uuid = BuildingMaterialTable.uuid, entities = buildingMaterials, uuidOf = { it.uuid }) { buildingMaterial ->
             this[BuildingMaterialTable.uuid] = buildingMaterial.uuid
+            this[BuildingMaterialTable.createdAt] = buildingMaterial.createdAt
             this[BuildingMaterialTable.modifiedAt] = buildingMaterial.modifiedAt
             this[BuildingMaterialTable.receivedAt] = now()
             this[BuildingMaterialTable.deletedAt] = buildingMaterial.deletedAt
@@ -498,6 +508,7 @@ class SeedGateway(
     private suspend fun insertMissingBuildingUsers(buildingUsers: List<BuildingUser>) {
         BuildingUserTable.insertMissing(uuid = BuildingUserTable.uuid, entities = buildingUsers, uuidOf = { it.uuid }) { buildingUser ->
             this[BuildingUserTable.uuid] = buildingUser.uuid
+            this[BuildingUserTable.createdAt] = buildingUser.createdAt
             this[BuildingUserTable.modifiedAt] = buildingUser.modifiedAt
             this[BuildingUserTable.receivedAt] = now()
             this[BuildingUserTable.deletedAt] = buildingUser.deletedAt
@@ -514,6 +525,7 @@ class SeedGateway(
     private suspend fun insertMissingEquipmentUsers(equipmentUsers: List<EquipmentUser>) {
         EquipmentUserTable.insertMissing(uuid = EquipmentUserTable.uuid, entities = equipmentUsers, uuidOf = { it.uuid }) { equipmentUser ->
             this[EquipmentUserTable.uuid] = equipmentUser.uuid
+            this[EquipmentUserTable.createdAt] = equipmentUser.createdAt
             this[EquipmentUserTable.modifiedAt] = equipmentUser.modifiedAt
             this[EquipmentUserTable.receivedAt] = now()
             this[EquipmentUserTable.deletedAt] = equipmentUser.deletedAt
@@ -555,6 +567,7 @@ class SeedGateway(
     private suspend fun insertMissingRegisteredCodes(registeredCodes: List<RegisteredCode>) {
         RegisteredCodeTable.insertMissing(uuid = RegisteredCodeTable.uuid, entities = registeredCodes, uuidOf = { it.uuid }) { registeredCode ->
             this[RegisteredCodeTable.uuid] = registeredCode.uuid
+            this[RegisteredCodeTable.createdAt] = registeredCode.createdAt
             this[RegisteredCodeTable.modifiedAt] = registeredCode.modifiedAt
             this[RegisteredCodeTable.receivedAt] = now()
             this[RegisteredCodeTable.deletedAt] = registeredCode.deletedAt

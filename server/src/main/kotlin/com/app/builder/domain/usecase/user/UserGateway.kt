@@ -59,7 +59,7 @@ class UserGateway(
 
     override suspend fun upsertUser(user: User): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         database.safeTransaction {
-            UserTable.upsertStamped(uuid = user.uuid, modifiedAt = user.modifiedAt, deletedAt = user.deletedAt) {
+            UserTable.upsertStamped(uuid = user.uuid, createdAt = user.createdAt, modifiedAt = user.modifiedAt, deletedAt = user.deletedAt) {
                 it[UserTable.name] = user.name
                 it[UserTable.avatar] = user.avatar
             }
@@ -77,6 +77,7 @@ class UserGateway(
     private fun ResultRow.toUser(): User = User(
         uuid = this[UserTable.uuid],
         modifiedAt = this[UserTable.modifiedAt],
+        createdAt = this[UserTable.createdAt],
         receivedAt = this[UserTable.receivedAt],
         deletedAt = this[UserTable.deletedAt],
         name = this[UserTable.name],

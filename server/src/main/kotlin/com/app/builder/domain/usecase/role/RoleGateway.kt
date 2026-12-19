@@ -60,7 +60,7 @@ class RoleGateway(
 
     override suspend fun upsertRole(role: Role): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val result = database.safeTransaction {
-            RoleTable.upsertStamped(uuid = role.uuid, modifiedAt = role.modifiedAt, deletedAt = role.deletedAt) {
+            RoleTable.upsertStamped(uuid = role.uuid, createdAt = role.createdAt, modifiedAt = role.modifiedAt, deletedAt = role.deletedAt) {
                 it[RoleTable.name] = role.name
                 it[RoleTable.description] = role.description
                 it[RoleTable.permissions] = encode(value = role.permissions).orEmpty()
@@ -81,6 +81,7 @@ class RoleGateway(
     private fun ResultRow.toRole(): Role = Role(
         uuid = this[RoleTable.uuid],
         modifiedAt = this[RoleTable.modifiedAt],
+        createdAt = this[RoleTable.createdAt],
         receivedAt = this[RoleTable.receivedAt],
         deletedAt = this[RoleTable.deletedAt],
         name = this[RoleTable.name],

@@ -74,12 +74,12 @@ class BuildingGateway(
         val result = database.safeTransaction {
             if (linkedUserUuid != null) {
                 val link = BuildingUser(buildingUuid = building.uuid, userUuid = linkedUserUuid)
-                BuildingUserTable.upsertStamped(uuid = link.uuid, modifiedAt = link.modifiedAt, deletedAt = link.deletedAt) {
+                BuildingUserTable.upsertStamped(uuid = link.uuid, createdAt = link.createdAt, modifiedAt = link.modifiedAt, deletedAt = link.deletedAt) {
                     it[BuildingUserTable.buildingUuid] = link.buildingUuid
                     it[BuildingUserTable.userUuid] = link.userUuid
                 }
             }
-            BuildingTable.upsertStamped(uuid = building.uuid, modifiedAt = building.modifiedAt, deletedAt = building.deletedAt) {
+            BuildingTable.upsertStamped(uuid = building.uuid, createdAt = building.createdAt, modifiedAt = building.modifiedAt, deletedAt = building.deletedAt) {
                 it[BuildingTable.name] = building.name
                 it[BuildingTable.description] = building.description
                 it[BuildingTable.address] = building.address
@@ -102,6 +102,7 @@ class BuildingGateway(
     private fun ResultRow.toBuilding(): Building = Building(
         uuid = this[BuildingTable.uuid],
         modifiedAt = this[BuildingTable.modifiedAt],
+        createdAt = this[BuildingTable.createdAt],
         receivedAt = this[BuildingTable.receivedAt],
         deletedAt = this[BuildingTable.deletedAt],
         name = this[BuildingTable.name],

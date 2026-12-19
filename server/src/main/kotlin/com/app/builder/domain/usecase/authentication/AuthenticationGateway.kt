@@ -111,6 +111,7 @@ class AuthenticationGateway(
             if (!userExists) {
                 UserTable.insert {
                     it[UserTable.uuid] = user.uuid
+                    it[UserTable.createdAt] = user.createdAt
                     it[UserTable.modifiedAt] = user.modifiedAt
                     it[UserTable.receivedAt] = now()
                     it[UserTable.deletedAt] = user.deletedAt
@@ -816,6 +817,7 @@ class AuthenticationGateway(
     private fun ResultRow.toUser(): User = User(
         uuid = this[UserTable.uuid],
         modifiedAt = this[UserTable.modifiedAt],
+        createdAt = this[UserTable.createdAt],
         deletedAt = this[UserTable.deletedAt],
         name = this[UserTable.name],
         avatar = this[UserTable.avatar]
