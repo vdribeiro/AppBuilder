@@ -62,7 +62,8 @@ class DatabaseFactory(driver: SqlDriver) {
             userUuidAdapter = UuidColumnAdapter,
             deviceUuidAdapter = UuidColumnAdapter,
             entityUuidAdapter = UuidColumnAdapter,
-            entityTypeAdapter = EnumColumnAdapter()
+            entityTypeAdapter = EnumColumnAdapter(),
+            changeAdapter = EnumColumnAdapter()
         ),
         TranslationAdapter = Translation.Adapter(
             modifiedAtAdapter = InstantColumnAdapter
@@ -70,6 +71,7 @@ class DatabaseFactory(driver: SqlDriver) {
         DeviceLocationAdapter = DeviceLocation.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             userUuidAdapter = UuidColumnAdapter,
             fixTimeAdapter = InstantColumnAdapter,
@@ -78,6 +80,7 @@ class DatabaseFactory(driver: SqlDriver) {
         RegisteredCodeAdapter = RegisteredCode.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             typeAdapter = EnumColumnAdapter(),
             instructionAdapter = EnumColumnAdapter(),
@@ -92,6 +95,7 @@ class DatabaseFactory(driver: SqlDriver) {
         TaskAdapter = Task.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             stateAdapter = EnumColumnAdapter(),
             userUuidAdapter = UuidColumnAdapter
@@ -99,6 +103,7 @@ class DatabaseFactory(driver: SqlDriver) {
         TimePunchAdapter = TimePunch.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             userUuidAdapter = UuidColumnAdapter,
             timeAdapter = InstantColumnAdapter,
@@ -109,17 +114,20 @@ class DatabaseFactory(driver: SqlDriver) {
         EquipmentAdapter = Equipment.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             statusAdapter = EnumColumnAdapter()
         ),
         BuildingAdapter = Building.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
         ),
         BuildingEquipmentAdapter = BuildingEquipment.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             buildingUuidAdapter = UuidColumnAdapter,
             equipmentUuidAdapter = UuidColumnAdapter,
@@ -127,16 +135,19 @@ class DatabaseFactory(driver: SqlDriver) {
         MaterialAdapter = Material.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
         ),
         RoleAdapter = Role.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
         ),
         BuildingMaterialAdapter = BuildingMaterial.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             buildingUuidAdapter = UuidColumnAdapter,
             materialUuidAdapter = UuidColumnAdapter,
@@ -145,6 +156,7 @@ class DatabaseFactory(driver: SqlDriver) {
         BuildingUserAdapter = BuildingUser.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             buildingUuidAdapter = UuidColumnAdapter,
             userUuidAdapter = UuidColumnAdapter,
@@ -152,6 +164,7 @@ class DatabaseFactory(driver: SqlDriver) {
         EquipmentUserAdapter = EquipmentUser.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             equipmentUuidAdapter = UuidColumnAdapter,
             userUuidAdapter = UuidColumnAdapter,
@@ -159,6 +172,7 @@ class DatabaseFactory(driver: SqlDriver) {
         UserAdapter = User.Adapter(
             uuidAdapter = UuidColumnAdapter,
             modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
         )
     )
