@@ -74,22 +74,24 @@ fun DeviceLocationList(
                 selected = uuid == selectedUuid,
                 deleted = deviceLocation.deletedAt != null,
                 checked = checkedUuids?.contains(element = deviceLocation.uuid),
-                headline = deviceLocation.deviceTime.takeIf { Property.DEVICE_TIME in visibleProperties }?.let { getDateTime(utc = it.toString()) },
+                headline = listOfNotNull(
+                    deviceLocation.deviceTime.takeIf { Property.DEVICE_TIME in visibleProperties }?.let { getDateTime(utc = it.toString()) },
+                    deviceLocation.fixTime.takeIf { Property.FIX_TIME in visibleProperties }?.let { getDateTime(utc = it.toString()) },
+                ).takeIf { it.isNotEmpty() }?.joinToString(separator = " · "),
                 supporting = listOfNotNull(
                     item.userName.takeIf { Property.USER_NAME in visibleProperties },
-                    "${deviceLocation.latitude}, ${deviceLocation.longitude}".takeIf { Property.COORDINATES in visibleProperties },
                     listOfNotNull(
-                        deviceLocation.provider.takeIf { Property.PROVIDER in visibleProperties },
+                        "${deviceLocation.latitude}, ${deviceLocation.longitude}".takeIf { Property.COORDINATES in visibleProperties },
                         deviceLocation.accuracy.takeIf { Property.ACCURACY in visibleProperties }?.let { "±${it.rounded()} m" },
                         deviceLocation.altitude?.takeIf { Property.ALTITUDE in visibleProperties }?.let { "${it.rounded()} m" },
                         deviceLocation.bearing?.takeIf { Property.BEARING in visibleProperties }?.let { "${it.rounded()}°" },
                         deviceLocation.speed?.takeIf { Property.SPEED in visibleProperties }?.let { "${it.rounded()} m/s" },
+                        deviceLocation.provider.takeIf { Property.PROVIDER in visibleProperties },
                     ).takeIf { it.isNotEmpty() }?.joinToString(separator = " · "),
                 ).takeIf { it.isNotEmpty() }?.joinToString(separator = "\n"),
                 metadata = listOf(
                     uuid.takeIf { Property.UUID in visibleProperties },
                     deviceLocation.userUuid.takeIf { Property.USER_UUID in visibleProperties }?.toString(),
-                    deviceLocation.fixTime.takeIf { Property.FIX_TIME in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     deviceLocation.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     deviceLocation.deletedAt?.takeIf { Property.DELETED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 ),
@@ -121,7 +123,7 @@ private fun DeviceLocationListPreview() = Preview {
             DeviceLocationItem(deviceLocation = deviceLocation, userName = "Vitor Ribeiro"),
             DeviceLocationItem(deviceLocation = selected, userName = "Vitor Ribeiro")
         ),
-        visibleProperties = persistentSetOf(Property.DEVICE_TIME, Property.USER_NAME, Property.COORDINATES, Property.PROVIDER, Property.ACCURACY),
+        visibleProperties = persistentSetOf(Property.DEVICE_TIME, Property.FIX_TIME, Property.USER_NAME, Property.COORDINATES, Property.ACCURACY, Property.ALTITUDE),
         selectedUuid = selected.uuid.toString()
     )
 }

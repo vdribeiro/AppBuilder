@@ -19,7 +19,10 @@ internal val deviceLocationProperties = Property.entries.associate { entry -> en
 internal val deviceLocationVisibleProperties = listOf(
     Property.USER_NAME,
     Property.DEVICE_TIME,
+    Property.FIX_TIME,
     Property.COORDINATES,
+    Property.ACCURACY,
+    Property.ALTITUDE,
 ).map { it.name }
 
 /**
