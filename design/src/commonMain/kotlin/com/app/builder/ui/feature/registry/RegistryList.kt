@@ -74,8 +74,10 @@ fun RegistryList(
                     .clickable { onClick(item) },
                 selected = uuid == selectedUuid,
                 headline = listOfNotNull(
+                    item.userName.takeIf { Property.USER_NAME in visibleProperties },
                     action?.let { getTranslation(key = "registry_request_type_${it.lowercase()}", default = it) },
                     registry.entityType?.takeIf { Property.ENTITY_TYPE in visibleProperties }?.let { getTranslation(key = "registry_entity_type_${it.name.lowercase()}", default = it.name) },
+                    item.entityName.takeIf { Property.ENTITY_NAME in visibleProperties },
                 ).joinToString(separator = " "),
                 supporting = listOfNotNull(
                     listOfNotNull(
@@ -88,11 +90,9 @@ fun RegistryList(
                 metadata = listOf(
                     registry.requestUtc.takeIf { Property.REQUEST_UTC in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     registry.requestSentUtc.takeIf { Property.REQUEST_SENT_UTC in visibleProperties }?.let { getDateTime(utc = it.toString()) },
-                    item.userName.takeIf { Property.USER_NAME in visibleProperties },
                     uuid.takeIf { Property.REQUEST_UUID in visibleProperties },
                     registry.userUuid.toString().takeIf { Property.USER_UUID in visibleProperties },
                     registry.deviceUuid.toString().takeIf { Property.DEVICE_UUID in visibleProperties },
-                    item.entityName.takeIf { Property.ENTITY_NAME in visibleProperties },
                     registry.entityUuid?.toString().takeIf { Property.ENTITY_UUID in visibleProperties },
                 ),
                 leadingContent = { Icon(imageVector = requestIcon(action = action)) }
