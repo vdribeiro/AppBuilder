@@ -2,16 +2,16 @@ package com.app.builder.ui.feature.user
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -24,12 +24,12 @@ import androidx.compose.ui.unit.dp
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Button
-import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.core.list.ListItem
+import com.app.builder.ui.core.list.ReorderableColumn
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
 
@@ -58,20 +58,18 @@ data class NavigationOrderGroup(
 )
 
 /**
- * The navigation order settings: a section per route group, with buttons moving each route up or down within its group, followed by a button restoring the default order.
+ * The navigation order settings: a section per route group, each route dragged by its handle to a new place within its group, followed by a button restoring the default order.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param groups The route groups, leaving out the empty ones.
- * @param onMoveUp Callback invoked with a route's [NavigationOrderItem.name] when its move up button is clicked.
- * @param onMoveDown Callback invoked with a route's [NavigationOrderItem.name] when its move down button is clicked.
+ * @param onReorder Callback invoked with the [NavigationOrderItem.name] of every route of a group, in the new order, when a drag changes that group's order.
  * @param onResetClick Callback invoked when the reset button is clicked.
  */
 @Composable
 fun NavigationOrderSettings(
     modifier: Modifier = Modifier,
     groups: ImmutableList<NavigationOrderGroup> = persistentListOf(),
-    onMoveUp: (String) -> Unit = {},
-    onMoveDown: (String) -> Unit = {},
+    onReorder: (ImmutableList<String>) -> Unit = {},
     onResetClick: () -> Unit = {},
 ) {
     LazyColumn(
@@ -82,31 +80,30 @@ fun NavigationOrderSettings(
         groups.forEach { group ->
             item(key = group.title) {
                 NavigationOrderSection(title = group.title) {
-                    group.items.forEachIndexed { index, item ->
-                        if (index > 0) Divider()
-                        ListItem(
-                            modifier = Modifier.testTag(tag = item.name),
-                            headlineText = getTranslation(key = item.name),
-                            leadingContent = { Icon(imageVector = item.icon) },
-                            trailingContent = {
-                                Row {
-                                    Button(
-                                        modifier = Modifier.testTag(tag = "${item.name}_up"),
-                                        style = ButtonStyle.TEXT,
-                                        enabled = index > 0,
-                                        content = { Icon(imageVector = Icons.Filled.ArrowUpward, contentDescription = getTranslation(key = "navigation_order_move_up")) },
-                                        onClick = { onMoveUp(item.name) },
+                    ReorderableColumn(
+                        items = group.items,
+                        key = { it.name },
+                        onReorder = { items -> onReorder(items.map { it.name }.toImmutableList()) },
+                    ) { item, index ->
+                        Column {
+                            if (index > 0) Divider()
+                            ListItem(
+                                modifier = Modifier.testTag(tag = item.name),
+                                selected = dragging,
+                                headlineText = getTranslation(key = item.name),
+                                leadingContent = { Icon(imageVector = item.icon) },
+                                trailingContent = {
+                                    Icon(
+                                        modifier = Modifier
+                                            .testTag(tag = "${item.name}_drag")
+                                            .dragHandle()
+                                            .padding(all = 12.dp),
+                                        imageVector = Icons.Filled.DragIndicator,
+                                        contentDescription = getTranslation(key = "navigation_order_drag"),
                                     )
-                                    Button(
-                                        modifier = Modifier.testTag(tag = "${item.name}_down"),
-                                        style = ButtonStyle.TEXT,
-                                        enabled = index < group.items.lastIndex,
-                                        content = { Icon(imageVector = Icons.Filled.ArrowDownward, contentDescription = getTranslation(key = "navigation_order_move_down")) },
-                                        onClick = { onMoveDown(item.name) },
-                                    )
-                                }
-                            },
-                        )
+                                },
+                            )
+                        }
                     }
                 }
             }

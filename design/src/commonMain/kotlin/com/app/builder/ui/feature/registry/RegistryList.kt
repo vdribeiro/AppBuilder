@@ -75,8 +75,8 @@ fun RegistryList(
                 selected = uuid == selectedUuid,
                 headline = listOfNotNull(
                     item.userName.takeIf { Property.USER_NAME in visibleProperties },
-                    action?.let { getTranslation(key = "registry_request_type_${it.lowercase()}", default = it) },
-                    registry.entityType?.takeIf { Property.ENTITY_TYPE in visibleProperties }?.let { getTranslation(key = "registry_entity_type_${it.name.lowercase()}", default = it.name) },
+                    action?.let { getTranslation(key = "registry_request_type_${it.lowercase()}") },
+                    registry.entityType?.takeIf { Property.ENTITY_TYPE in visibleProperties }?.let { getTranslation(key = "registry_entity_type_${it.name.lowercase()}") },
                     (item.itemName ?: item.itemTime?.let { getDateTime(utc = it.toString()) }).takeIf { Property.ITEM in visibleProperties },
                 ).joinToString(separator = " "),
                 supporting = listOfNotNull(
