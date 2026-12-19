@@ -37,6 +37,7 @@ class MappersTest: TestCase() {
         val row = GetMaterialsInBuilding(
             uuid = material.uuid,
             modifiedAt = material.modifiedAt,
+            createdAt = material.createdAt,
             deletedAt = material.deletedAt,
             name = material.name,
             description = material.description,
@@ -53,6 +54,7 @@ class MappersTest: TestCase() {
             val row = GetBuildingsOfMaterial(
                 uuid = building.uuid,
                 modifiedAt = building.modifiedAt,
+                createdAt = building.createdAt,
                 deletedAt = building.deletedAt,
                 name = building.name,
                 description = building.description,
