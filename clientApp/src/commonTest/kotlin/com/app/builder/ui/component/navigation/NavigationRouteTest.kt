@@ -30,7 +30,7 @@ class NavigationRouteTest: TestCase() {
         val account = FakeData.adminAccount
 
         assertEquals(
-            expected = listOf(NavigationRoute.HOME, NavigationRoute.TIME_PUNCH, NavigationRoute.MATERIAL, NavigationRoute.EQUIPMENT, NavigationRoute.BUILDING, NavigationRoute.USER, NavigationRoute.TASK, NavigationRoute.REGISTRY),
+            expected = listOf(NavigationRoute.HOME, NavigationRoute.TIME_PUNCH, NavigationRoute.MATERIAL, NavigationRoute.EQUIPMENT, NavigationRoute.BUILDING, NavigationRoute.TASK, NavigationRoute.USER, NavigationRoute.REGISTRY),
             actual = NavigationRoute.entries.filter { it.section == NavigationSection.MAIN && it.permits(account = account, flags = ClientFlags.value) }
         )
         assertTrue(actual = NavigationRoute.CONFIG.permits(account = account, flags = ClientFlags.value))

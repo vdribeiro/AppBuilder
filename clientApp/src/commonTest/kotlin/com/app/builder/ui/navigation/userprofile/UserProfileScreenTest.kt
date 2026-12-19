@@ -12,10 +12,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.hardware.Hardware
@@ -92,13 +95,15 @@ class UserProfileScreenTest: TestCase() {
         setUI { UserProfileScreen(store = store) }
 
         waitUntil { !store.state.guest }
-        onNodeWithText(text = "profile_help").performScrollTo().assertIsDisplayed()
+        onNode(matcher = hasScrollToNodeAction()).performScrollToNode(matcher = hasText(text = "profile_help"))
+        onNodeWithText(text = "profile_help").assertIsDisplayed()
 
         ClientFlags.set { it.copy(help = false) }
         waitForIdle()
 
         onNodeWithText(text = "profile_help").assertDoesNotExist()
-        onNodeWithText(text = "profile_send_feedback").performScrollTo().assertIsDisplayed()
+        onNode(matcher = hasScrollToNodeAction()).performScrollToNode(matcher = hasText(text = "profile_send_feedback"))
+        onNodeWithText(text = "profile_send_feedback").assertIsDisplayed()
     }
 
     /** Verifies that help opens the help screen for a logged in user. */
@@ -115,7 +120,8 @@ class UserProfileScreenTest: TestCase() {
         setUI { UserProfileScreen(store = store) }
 
         waitUntil { !store.state.guest }
-        onNodeWithText(text = "profile_help").performScrollTo().performClick()
+        onNode(matcher = hasScrollToNodeAction()).performScrollToNode(matcher = hasText(text = "profile_help"))
+        onNodeWithText(text = "profile_help").performClick()
         assertEquals(expected = listOf(Screen.Help), actual = router.backStack.toList())
     }
 
