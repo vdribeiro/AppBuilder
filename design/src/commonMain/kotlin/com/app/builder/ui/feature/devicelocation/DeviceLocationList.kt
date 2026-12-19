@@ -77,10 +77,7 @@ fun DeviceLocationList(
                 headline = deviceLocation.deviceTime.takeIf { Property.DEVICE_TIME in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 supporting = listOfNotNull(
                     item.userName.takeIf { Property.USER_NAME in visibleProperties },
-                    listOfNotNull(
-                        deviceLocation.latitude.takeIf { Property.LATITUDE in visibleProperties }?.toString(),
-                        deviceLocation.longitude.takeIf { Property.LONGITUDE in visibleProperties }?.toString(),
-                    ).takeIf { it.isNotEmpty() }?.joinToString(separator = ", "),
+                    "${deviceLocation.latitude}, ${deviceLocation.longitude}".takeIf { Property.COORDINATES in visibleProperties },
                     listOfNotNull(
                         deviceLocation.provider.takeIf { Property.PROVIDER in visibleProperties },
                         deviceLocation.accuracy.takeIf { Property.ACCURACY in visibleProperties }?.let { "±${it.rounded()} m" },
@@ -124,7 +121,7 @@ private fun DeviceLocationListPreview() = Preview {
             DeviceLocationItem(deviceLocation = deviceLocation, userName = "Vitor Ribeiro"),
             DeviceLocationItem(deviceLocation = selected, userName = "Vitor Ribeiro")
         ),
-        visibleProperties = persistentSetOf(Property.DEVICE_TIME, Property.USER_NAME, Property.LATITUDE, Property.LONGITUDE, Property.PROVIDER, Property.ACCURACY),
+        visibleProperties = persistentSetOf(Property.DEVICE_TIME, Property.USER_NAME, Property.COORDINATES, Property.PROVIDER, Property.ACCURACY),
         selectedUuid = selected.uuid.toString()
     )
 }

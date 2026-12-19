@@ -45,7 +45,6 @@ data class Building(
         NAME(translationKey = "building_name"),
         DESCRIPTION(translationKey = "building_description"),
         ADDRESS(translationKey = "building_address"),
-        LATITUDE(translationKey = "building_latitude"),
-        LONGITUDE(translationKey = "building_longitude")
+        COORDINATES(translationKey = "building_coordinates")
     }
 }

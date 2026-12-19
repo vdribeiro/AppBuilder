@@ -19,8 +19,7 @@ internal val deviceLocationProperties = Property.entries.associate { entry -> en
 internal val deviceLocationVisibleProperties = listOf(
     Property.USER_NAME,
     Property.DEVICE_TIME,
-    Property.LATITUDE,
-    Property.LONGITUDE,
+    Property.COORDINATES,
 ).map { it.name }
 
 /**
@@ -100,8 +99,7 @@ private fun NamedDeviceLocation.matchesSearch(search: String, searchableProperti
             Property.PROVIDER.name -> deviceLocation.provider
             Property.FIX_TIME.name -> deviceLocation.fixTime.toString()
             Property.DEVICE_TIME.name -> deviceLocation.deviceTime.toString()
-            Property.LATITUDE.name -> deviceLocation.latitude.toString()
-            Property.LONGITUDE.name -> deviceLocation.longitude.toString()
+            Property.COORDINATES.name -> "${deviceLocation.latitude}, ${deviceLocation.longitude}"
             Property.ALTITUDE.name -> deviceLocation.altitude?.toString()
             Property.ACCURACY.name -> deviceLocation.accuracy.toString()
             Property.BEARING.name -> deviceLocation.bearing?.toString()
@@ -128,8 +126,7 @@ private fun deviceLocationComparator(sortProperty: String, sortAscending: Boolea
         Property.PROVIDER.name -> compareBy { it.deviceLocation.provider }
         Property.FIX_TIME.name -> compareBy { it.deviceLocation.fixTime }
         Property.DEVICE_TIME.name -> compareBy { it.deviceLocation.deviceTime }
-        Property.LATITUDE.name -> compareBy { it.deviceLocation.latitude }
-        Property.LONGITUDE.name -> compareBy { it.deviceLocation.longitude }
+        Property.COORDINATES.name -> compareBy({ it.deviceLocation.latitude }, { it.deviceLocation.longitude })
         Property.ALTITUDE.name -> compareBy { it.deviceLocation.altitude }
         Property.ACCURACY.name -> compareBy { it.deviceLocation.accuracy }
         Property.BEARING.name -> compareBy { it.deviceLocation.bearing }

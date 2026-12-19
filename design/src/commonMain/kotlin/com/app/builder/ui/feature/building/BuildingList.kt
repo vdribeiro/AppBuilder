@@ -67,9 +67,14 @@ fun BuildingList(
                 checked = checkedUuids?.contains(element = building.uuid),
                 headline = building.name.takeIf { Property.NAME in visibleProperties },
                 supporting = listOfNotNull(
-                    building.address.takeIf { Property.ADDRESS in visibleProperties },
-                    building.description.takeIf { Property.DESCRIPTION in visibleProperties },
-                ).filter { it.isNotBlank() }.joinToString(separator = " · "),
+                    listOfNotNull(
+                        building.address.takeIf { Property.ADDRESS in visibleProperties },
+                        building.description.takeIf { Property.DESCRIPTION in visibleProperties },
+                    ).filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.joinToString(separator = " · "),
+                    listOfNotNull(building.latitude, building.longitude)
+                        .takeIf { Property.COORDINATES in visibleProperties && it.isNotEmpty() }
+                        ?.joinToString(separator = ", "),
+                ).joinToString(separator = "\n"),
                 metadata = listOf(
                     uuid.takeIf { Property.UUID in visibleProperties },
                     building.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
@@ -83,14 +88,14 @@ fun BuildingList(
 @PreviewLightDark
 @Composable
 private fun BuildingListPreview() = Preview {
-    val selected = Building(name = "More things", description = "Shiny", address = "Avenida dos Aliados, Porto")
+    val selected = Building(name = "More things", description = "Shiny", address = "Avenida dos Aliados, Porto", latitude = 41.1579, longitude = -8.6291)
     BuildingList(
         items = persistentListOf(
             BuildingItem(building = Building(name = "Things")),
             BuildingItem(building = selected),
             BuildingItem(building = Building(name = "Gone", deletedAt = Instant.parse(input = "2026-11-09T10:00:00Z")))
         ),
-        visibleProperties = persistentSetOf(Property.NAME, Property.DESCRIPTION, Property.ADDRESS),
+        visibleProperties = persistentSetOf(Property.NAME, Property.DESCRIPTION, Property.ADDRESS, Property.COORDINATES),
         selectedUuid = selected.uuid.toString()
     )
 }

@@ -96,8 +96,7 @@ private fun buildingComparator(sortProperty: String, sortAscending: Boolean): Co
         Property.NAME.name -> compareBy { it.name }
         Property.DESCRIPTION.name -> compareBy { it.description }
         Property.ADDRESS.name -> compareBy { it.address }
-        Property.LATITUDE.name -> compareBy { it.latitude }
-        Property.LONGITUDE.name -> compareBy { it.longitude }
+        Property.COORDINATES.name -> compareBy({ it.latitude }, { it.longitude })
         else -> return null
     }
     return if (sortAscending) comparator else comparator.reversed()

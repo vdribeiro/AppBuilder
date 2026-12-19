@@ -137,7 +137,7 @@ class BuildingListScreenStoreTest: TestCase() {
     /** Verifies that a property the search does not support never matches, leaving the supported ones to decide. */
     @Test
     fun searchIgnoresUnsupportedProperties() = runUnitTest {
-        assertEquals(expected = listOf("Beta"), actual = search(search = "Beta", Property.LATITUDE, Property.NAME))
+        assertEquals(expected = listOf("Beta"), actual = search(search = "Beta", Property.COORDINATES, Property.NAME))
     }
 
     /** Verifies that buildings are sorted by modification time in both directions. */
