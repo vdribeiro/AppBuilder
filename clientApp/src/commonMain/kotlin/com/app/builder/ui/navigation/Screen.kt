@@ -96,6 +96,10 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_notification_preferences")
     data object NotificationPreferences: Screen
+    /** The screen where the current user chooses the order of the navigation routes on this device. */
+    @Serializable
+    @SerialName(value = "screen_navigation_order")
+    data object NavigationOrder: Screen
     /** The help screen, explaining the status icons and the buttons of the top action bar. */
     @Serializable
     @SerialName(value = "screen_help")

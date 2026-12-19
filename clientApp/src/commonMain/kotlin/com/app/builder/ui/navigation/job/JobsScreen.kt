@@ -54,7 +54,7 @@ private fun JobsScreenPreview() = Preview {
             "jobs_title" to "Jobs",
             "jobs_waiting" to "Waiting to sync",
             "jobs_failed" to "Failed",
-            "jobs_state_waiting" to "Waiting",
+            "jobs_state_pending" to "Waiting",
             "jobs_state_failed" to "Failed",
             "registry_request_type_post" to "Saved",
             "registry_entity_type_task" to "Task",

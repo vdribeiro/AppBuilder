@@ -93,6 +93,7 @@
     "profile_change_password": { "en": "Change Password", "pt": "Alterar Palavra-passe" },
     "profile_change_pin":      { "en": "Change PIN", "pt": "Alterar PIN" },
     "profile_notifications":   { "en": "Notifications", "pt": "Notificações" },
+    "profile_navigation_order": { "en": "Navigation Order", "pt": "Ordem da Navegação" },
     "profile_jobs":            { "en": "Sync Status", "pt": "Estado da Sincronização" },
     "profile_logout":          { "en": "Logout", "pt": "Terminar Sessão" },
     "profile_device":          { "en": "Device", "pt": "Dispositivo" },
@@ -146,7 +147,7 @@
     "jobs_waiting":       { "en": "Waiting to sync", "pt": "A aguardar sincronização" },
     "jobs_failed":        { "en": "Failed", "pt": "Falhadas" },
     "jobs_empty":         { "en": "Everything is synced.", "pt": "Está tudo sincronizado." },
-    "jobs_state_waiting": { "en": "Waiting", "pt": "A aguardar" },
+    "jobs_state_pending": { "en": "Waiting", "pt": "A aguardar" },
     "jobs_state_running": { "en": "Sending", "pt": "A enviar" },
     "jobs_state_failed":  { "en": "Failed", "pt": "Falhou" },
     "jobs_attempts":      { "en": "Failed attempts: %1$s", "pt": "Tentativas falhadas: %1$s" },
@@ -155,6 +156,12 @@
   "notification_settings": {
     "notification_settings_title": { "en": "Notifications", "pt": "Notificações" },
     "notification_settings_types": { "en": "Show notifications for", "pt": "Mostrar notificações de" }
+  },
+  "navigation_order": {
+    "navigation_order_title":     { "en": "Navigation Order", "pt": "Ordem da Navegação" },
+    "navigation_order_move_up":   { "en": "Move up", "pt": "Mover para cima" },
+    "navigation_order_move_down": { "en": "Move down", "pt": "Mover para baixo" },
+    "navigation_order_reset":     { "en": "Restore Default Order", "pt": "Repor Ordem Predefinida" }
   },
   "theme_dialog": {
     "theme_dialog_title":  { "en": "Theme", "pt": "Tema" },

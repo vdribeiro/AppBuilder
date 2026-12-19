@@ -165,7 +165,7 @@ private val previewTranslations = mapOf(
     "jobs_waiting" to "Waiting to sync",
     "jobs_failed" to "Failed",
     "jobs_empty" to "Everything is synced.",
-    "jobs_state_waiting" to "Waiting",
+    "jobs_state_pending" to "Waiting",
     "jobs_state_running" to "Sending",
     "jobs_state_failed" to "Failed",
     "jobs_attempts" to "Failed attempts: %1\$s",

@@ -31,7 +31,7 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * Renders the app's navigation bar from the routes the current account can open, or nothing while there is no account.
+ * Renders the app's navigation bar from the routes the current account can open, in the [NavigationOrder] of the current user, or nothing while there is no account.
  * The bar shows the [NavigationSection] of the [selected] route. The main section holds the app's domain features plus an item entering each other section,
  * and every other section holds its own routes plus an app item returning to the main section.
  *
@@ -46,8 +46,9 @@ fun Navigation(
     val session by sessionStore.stateFlow.collectAsStateWithLifecycle()
     val router = LocalRouter.current
     val flags by ClientFlags.flow.collectAsStateWithLifecycle()
-    val routes = remember(key1 = session.account, key2 = flags) {
-        NavigationRoute.entries.filter { it.permits(account = session.account, flags = flags) }.toPersistentList()
+    val order by NavigationOrder.flow.collectAsStateWithLifecycle()
+    val routes = remember(key1 = session.account, key2 = flags, key3 = order) {
+        NavigationRoute.entries.filter { it.permits(account = session.account, flags = flags) }.ordered(order = order).toPersistentList()
     }
     val items = remember(key1 = router, key2 = routes, key3 = selected) {
         navigationItems(router = router, routes = routes, selected = selected)

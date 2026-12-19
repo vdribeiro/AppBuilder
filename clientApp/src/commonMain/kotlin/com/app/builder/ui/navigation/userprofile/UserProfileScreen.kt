@@ -102,6 +102,9 @@ fun UserProfileScreen(
                 }
                 hardware?.let { store.send(action = UserProfileScreenAction.SetHardwareEnabled(hardware = it, enabled = enabled)) }
             },
+            onNavigationOrderClick = if (!state.guest) {
+                { router.navigate(screen = Screen.NavigationOrder) }
+            } else null,
             onNotificationsClick = if (flags.notifications && !state.guest) {
                 { router.navigate(screen = Screen.NotificationPreferences) }
             } else null,

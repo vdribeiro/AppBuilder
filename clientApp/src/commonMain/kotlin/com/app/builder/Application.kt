@@ -66,6 +66,7 @@ import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.push.PushProvider
 import com.app.builder.domain.push.show
+import com.app.builder.ui.component.navigation.NavigationOrder
 import com.app.builder.ui.core.image.clearImageCache
 import com.app.builder.ui.push.RegisterBroadcastLifecycle
 import com.app.builder.ui.push.RegisterPushLifecycle
@@ -182,6 +183,7 @@ object Application {
         ThemeCache.reset()
         Language.reset()
         DisabledHardware.reset()
+        NavigationOrder.reset()
     }
 
     /** Stops the application, and stops following the database ownership, suspending until its services have fully canceled. */
@@ -290,6 +292,10 @@ object Application {
             Telemetry.info(tag = TAG, message = "Setting disabled hardware")
             AppFile.hardwarePreferences.disabled()
                 .onEach { disabled -> DisabledHardware.set { disabled } }
+                .stateIn(scope = this)
+            Telemetry.info(tag = TAG, message = "Setting navigation order")
+            AppFile.navigationOrder.order()
+                .onEach { order -> NavigationOrder.set { order } }
                 .stateIn(scope = this)
 
             Telemetry.info(tag = TAG, message = "Initializing dependencies")

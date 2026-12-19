@@ -166,4 +166,16 @@ class NavigationRouteTest: TestCase() {
         assertTrue(actual = NavigationRoute.NOTIFICATION.permits(account = send, flags = ClientFlags.value))
         assertTrue(actual = NavigationRoute.NOTIFICATION.permits(account = broadcast, flags = ClientFlags.value))
     }
+
+    /** Verifies that routes follow the saved order, with the routes missing from it after the others in their current order, and that unknown names are ignored. */
+    @Test
+    fun orderedFollowsTheSavedOrder() = runUnitTest {
+        val routes = listOf(NavigationRoute.HOME, NavigationRoute.TIME_PUNCH, NavigationRoute.MATERIAL, NavigationRoute.TASK)
+
+        assertEquals(expected = routes, actual = routes.ordered(order = emptyList()))
+        assertEquals(
+            expected = listOf(NavigationRoute.TASK, NavigationRoute.HOME, NavigationRoute.TIME_PUNCH, NavigationRoute.MATERIAL),
+            actual = routes.ordered(order = listOf("TASK", "UNKNOWN", "HOME")),
+        )
+    }
 }

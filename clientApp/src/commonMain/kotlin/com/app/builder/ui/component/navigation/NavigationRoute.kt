@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.flow.StateHolder
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.shows
@@ -40,7 +41,7 @@ enum class NavigationSection {
 }
 
 /**
- * Navigation routes, in display order.
+ * Navigation routes, in their default display order.
  *
  * @property text The translation key of the label shown for the route.
  * @property icon The icon shown for the route.
@@ -91,3 +92,15 @@ enum class NavigationRoute(
     fun permits(account: Account?, flags: ClientFlags): Boolean =
         !(account == null || !enabled(flags)) && (permissionType == null || account.permissions.shows(permissionType = permissionType))
 }
+
+/** Holds the route names the current user put the navigation routes in on this device, empty for the default order. */
+object NavigationOrder: StateHolder<List<String>>(initialValue = emptyList())
+
+/**
+ * Puts the routes named in [order] first, in that order, followed by the other routes in the order they are in this list.
+ *
+ * @param order The route names, in display order.
+ * @return The sorted routes.
+ */
+internal fun List<NavigationRoute>.ordered(order: List<String>): List<NavigationRoute> =
+    sortedBy { route -> order.indexOf(element = route.name).takeIf { it >= 0 } ?: order.size }

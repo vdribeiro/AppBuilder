@@ -4,6 +4,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.app.builder.domain.gateway.UseCases
+import com.app.builder.ui.feature.account.SessionStore
+import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
 
@@ -21,6 +23,12 @@ fun EntryProviderScope<NavKey>.userProfileProvider(useCases: UseCases) {
     entry<Screen.NotificationPreferences> {
         NotificationPreferencesScreen(
             store = viewModel { NotificationPreferencesScreenStore(state = NotificationPreferencesScreenState(), pushUseCases = useCases.pushUseCases) },
+        )
+    }
+    entry<Screen.NavigationOrder> {
+        NavigationOrderScreen(
+            sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
+            store = viewModel { NavigationOrderScreenStore(state = NavigationOrderScreenState()) },
         )
     }
     entry<Screen.ChangePassword> {

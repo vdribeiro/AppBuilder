@@ -2,6 +2,7 @@ package com.app.builder.data.storage
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -43,11 +44,12 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "translation_preferences", actual = AppFile.translationPreferences.path)
         assertEquals(expected = "theme", actual = AppFile.theme.path)
         assertEquals(expected = "hardware_preferences", actual = AppFile.hardwarePreferences.path)
+        assertEquals(expected = "navigation_order", actual = AppFile.navigationOrder.path)
         assertEquals(expected = "notification_preferences", actual = AppFile.notificationPreferences.path)
         assertEquals(expected = "game_scores", actual = AppFile.gameScores.path)
         assertEquals(expected = "game_mutes", actual = AppFile.gameMutes.path)
 
-        assertEquals(expected = 20, actual = AppFile.all.size)
+        assertEquals(expected = 21, actual = AppFile.all.size)
         assertEquals(expected = AppFile.all.size, actual = AppFile.all.map { it.path }.distinct().size)
         assertEquals(expected = 9, actual = AppFile.actionBarFiles.size)
     }
@@ -156,6 +158,29 @@ class AppFileTest: TestCase() {
         login(userUuid = FakeData.user.uuid.toString())
         file.set(hardware = Hardware.NFC, enabled = true)
         assertEquals(expected = setOf(Hardware.LOCATION), actual = file.disabled().first())
+    }
+
+    /** Verifies that the navigation order is saved per user, and that an empty order removes the saved one. */
+    @Test
+    fun navigationOrderOfCurrentUser() = runUnitTest {
+        suspend fun login(userUuid: String?) = AppFile.preferences.save { preferences ->
+            if (userUuid == null) preferences.orEmpty() - PreferencesFile.Key.CURRENT_USER
+            else preferences.orEmpty() + (PreferencesFile.Key.CURRENT_USER to userUuid)
+        }
+
+        val file = AppFile.navigationOrder
+
+        login(userUuid = FakeData.user.uuid.toString())
+        assertTrue(actual = file.set(order = listOf("TASK", "HOME")))
+        assertEquals(expected = listOf("TASK", "HOME"), actual = file.order().first())
+
+        login(userUuid = FakeData.adminUser.uuid.toString())
+        assertEquals(expected = emptyList(), actual = file.order().first())
+
+        login(userUuid = FakeData.user.uuid.toString())
+        assertTrue(actual = file.set(order = emptyList()))
+        assertEquals(expected = emptyList(), actual = file.order().first())
+        assertFalse(actual = file.cacheFlow.value.orEmpty().containsKey(key = FakeData.user.uuid.toString()))
     }
 
     /** Verifies that the notification preferences are saved per user, keeping for each entity type the preference made last. */

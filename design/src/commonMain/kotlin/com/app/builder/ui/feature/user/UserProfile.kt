@@ -60,6 +60,7 @@ data class UserProfileHardware(
  * @param onChangePinClick Callback invoked when PIN is clicked, or `null` to hide PIN.
  * @param hardware The hardware rows, each with a switch, drawn disabled while the hardware is unavailable.
  * @param onHardwareChange Callback invoked with a hardware's [UserProfileHardware.name] and the new value when its switch is clicked.
+ * @param onNavigationOrderClick Callback invoked when navigation order is clicked, or `null` to hide navigation order.
  * @param onNotificationsClick Callback invoked when notifications is clicked, or `null` to hide notifications.
  * @param onJobsClick Callback invoked when jobs is clicked, or `null` to hide jobs.
  * @param onLogoutClick Callback invoked when logout is clicked.
@@ -87,6 +88,7 @@ fun UserProfile(
     onChangePinClick: (() -> Unit)? = null,
     hardware: ImmutableList<UserProfileHardware> = persistentListOf(),
     onHardwareChange: (String, Boolean) -> Unit = { _, _ -> },
+    onNavigationOrderClick: (() -> Unit)? = null,
     onNotificationsClick: (() -> Unit)? = null,
     onJobsClick: (() -> Unit)? = null,
     onLogoutClick: () -> Unit = {},
@@ -171,6 +173,15 @@ fun UserProfile(
                     headlineText = getTranslation(key = "profile_theme"),
                     trailingContent = { Text(text = getTranslation(key = "profile_theme_${themeMode.name.lowercase()}"), style = typography.bodyMedium) },
                 )
+                if (onNavigationOrderClick != null) {
+                    Divider()
+                    ListItem(
+                        modifier = Modifier
+                            .testTag(tag = "profile_navigation_order")
+                            .clickable { onNavigationOrderClick() },
+                        headlineText = getTranslation(key = "profile_navigation_order"),
+                    )
+                }
                 if (onNotificationsClick != null) {
                     Divider()
                     ListItem(
@@ -290,6 +301,7 @@ private fun UserProfilePreview() = Preview {
             UserProfileHardware(name = "NFC", available = true),
             UserProfileHardware(name = "Location"),
         ),
+        onNavigationOrderClick = {},
         onNotificationsClick = {},
         onJobsClick = {},
         onHelpClick = {},

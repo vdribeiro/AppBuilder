@@ -6,6 +6,7 @@ import com.app.builder.data.storage.file.ClientFlagsFile
 import com.app.builder.data.storage.file.GameMutesFile
 import com.app.builder.data.storage.file.GameScoresFile
 import com.app.builder.data.storage.file.HardwarePreferencesFile
+import com.app.builder.data.storage.file.NavigationOrderFile
 import com.app.builder.data.storage.file.NotificationPreferencesFile
 import com.app.builder.data.storage.file.PreferencesFile
 import com.app.builder.data.storage.file.ServerConfigsFile
@@ -40,6 +41,8 @@ object AppFile {
     val serverConfigs: ServerConfigsFile = register(file = ServerConfigsFile())
     /** The hardware each user switched off on this device. */
     val hardwarePreferences: HardwarePreferencesFile = register(file = HardwarePreferencesFile(currentUserKey = preferences))
+    /** The order each user put the navigation routes in on this device. */
+    val navigationOrder: NavigationOrderFile = register(file = NavigationOrderFile(currentUserKey = preferences))
     /** The notification preferences of each user. */
     val notificationPreferences: NotificationPreferencesFile = register(file = NotificationPreferencesFile())
     /** The best score of each mini-game. */
