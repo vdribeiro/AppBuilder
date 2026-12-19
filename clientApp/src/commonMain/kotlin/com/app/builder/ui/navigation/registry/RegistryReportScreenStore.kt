@@ -176,7 +176,7 @@ class RegistryReportScreenStore(
             title = event?.let { "report_registry_event_${it.name.lowercase()}" } ?: "registry_request_type_${item.action.lowercase()}",
             subject = registry.entityType?.takeIf { event == null }?.let { "registry_entity_type_${it.name.lowercase()}" },
             time = registry.requestUtc.toString(),
-            text = listOfNotNull(item.entityName.takeIf { event == null }, registry.device).joinToString(separator = " · "),
+            text = listOfNotNull(item.itemName.takeIf { event == null }, registry.device).joinToString(separator = " · "),
             note = "report_registry_new_device".takeIf { newDevice },
             warning = "report_registry_tag_warning".takeIf { event?.tagWarning == true },
             registryUuid = registry.requestUuid.toString()

@@ -43,7 +43,7 @@ private fun RegistryListPreview() {
     val registry = rememberRegistry()
     val items = remember {
         persistentListOf(
-            RegistryItem(registry = registry, userName = "Jane Doe", entityName = "Fix the door", device = "Google Pixel Android 16"),
+            RegistryItem(registry = registry, userName = "Jane Doe", itemName = "Fix the door", device = "Google Pixel Android 16"),
             RegistryItem(
                 registry = registry.copy(
                     requestUuid = uuid(),
@@ -57,7 +57,7 @@ private fun RegistryListPreview() {
                     payload = "{\"title\":\"Fix the front door\"}"
                 ),
                 userName = "Jane Doe",
-                entityName = "Fix the front door",
+                itemName = "Fix the front door",
                 device = "Apple iPhone Ios 26.1"
             ),
             RegistryItem(
@@ -69,7 +69,7 @@ private fun RegistryListPreview() {
                     payload = null
                 ),
                 userName = "Vitor Ribeiro",
-                entityName = "John Smith",
+                itemName = "John Smith",
                 action = "DELETE",
                 device = "Google Pixel Android 16"
             ),
@@ -92,7 +92,7 @@ private fun RegistryCardPreview() {
         item = RegistryItem(
             registry = registry,
             userName = "Jane Doe",
-            entityName = "Fix the door",
+            itemName = "Fix the door",
             payload = "{\n    \"title\": \"Fix the door\",\n    \"done\": false\n}",
             device = "Google Pixel Android 16"
         )

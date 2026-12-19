@@ -993,7 +993,7 @@
     "registry_device_uuid":                    { "en": "Device UUID", "pt": "UUID do Dispositivo" },
     "registry_entity_uuid":                    { "en": "Entity UUID", "pt": "UUID da Entidade" },
     "registry_entity_type":                    { "en": "Entity Type", "pt": "Tipo de Entidade" },
-    "registry_entity_name":                    { "en": "Entity Name", "pt": "Nome da Entidade" },
+    "registry_item":                           { "en": "Item", "pt": "Item" },
     "registry_device":                         { "en": "Device", "pt": "Dispositivo" },
     "registry_payload":                        { "en": "Data", "pt": "Dados" },
     "registry_request_type_post":              { "en": "Saved", "pt": "Guardou" },

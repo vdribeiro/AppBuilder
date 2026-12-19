@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.file.ActionBarFile
@@ -55,35 +56,50 @@ class RegistryFiltersTest: TestCase() {
         assertEquals(expected = "GET", actual = item(requestType = "GET", payload = null).action)
     }
 
-    /** Verifies that the entity name is read from the field that names each entity type. */
+    /** Verifies that the item name is read from the field that names each entity type. */
     @Test
-    fun entityNameFollowsTheEntityType() = runUnitTest {
-        val payload = "{\"title\":\"Fix the door\",\"username\":\"jane\",\"name\":\"Boiler\"}"
+    fun itemNameFollowsTheEntityType() = runUnitTest {
+        val payload = "{\"title\":\"Fix the door\",\"username\":\"jane\",\"key\":\"app_name\",\"identifier\":\"04A1B2\",\"name\":\"Boiler\"}"
 
-        assertEquals(expected = "Fix the door", actual = item(entityType = EntityType.TASK, payload = payload).entityName)
-        assertEquals(expected = "jane", actual = item(entityType = EntityType.ACCOUNT, payload = payload).entityName)
-        listOf(EntityType.USER, EntityType.BUILDING, EntityType.EQUIPMENT, EntityType.MATERIAL, EntityType.FILE).forEach { entityType ->
-            assertEquals(expected = "Boiler", actual = item(entityType = entityType, payload = payload).entityName, message = entityType.name)
+        listOf(EntityType.TASK, EntityType.NOTIFICATION).forEach { entityType ->
+            assertEquals(expected = "Fix the door", actual = item(entityType = entityType, payload = payload).itemName, message = entityType.name)
+        }
+        assertEquals(expected = "jane", actual = item(entityType = EntityType.ACCOUNT, payload = payload).itemName)
+        assertEquals(expected = "app_name", actual = item(entityType = EntityType.TRANSLATION, payload = payload).itemName)
+        assertEquals(expected = "04A1B2", actual = item(entityType = EntityType.REGISTERED_CODE, payload = payload).itemName)
+        listOf(EntityType.USER, EntityType.ROLE, EntityType.BUILDING, EntityType.EQUIPMENT, EntityType.MATERIAL, EntityType.FILE).forEach { entityType ->
+            assertEquals(expected = "Boiler", actual = item(entityType = entityType, payload = payload).itemName, message = entityType.name)
         }
     }
 
-    /** Verifies that there is no entity name for an entity type without one, a blank name, a missing field or no entity type. */
+    /** Verifies that the item time is the time of a time punch or the fix time of a device location, and is missing for other entity types or an unreadable time. */
     @Test
-    fun entityNameIsMissingWhenThePayloadHasNone() = runUnitTest {
-        assertNull(actual = item(entityType = EntityType.TIME_PUNCH, payload = "{\"name\":\"Boiler\"}").entityName)
-        assertNull(actual = item(entityType = EntityType.TASK, payload = "{\"title\":\" \"}").entityName)
-        assertNull(actual = item(entityType = EntityType.TASK, payload = "{\"title\":null}").entityName)
-        assertNull(actual = item(entityType = EntityType.TASK, payload = "{\"name\":\"Boiler\"}").entityName)
-        assertNull(actual = item(entityType = null, payload = "{\"name\":\"Boiler\"}").entityName)
+    fun itemTimeFollowsTheEntityType() = runUnitTest {
+        val payload = "{\"time\":\"2026-11-09T10:00:00Z\",\"fixTime\":\"2026-11-09T11:00:00Z\"}"
+
+        assertEquals(expected = Instant.parse(input = "2026-11-09T10:00:00Z"), actual = item(entityType = EntityType.TIME_PUNCH, payload = payload).itemTime)
+        assertEquals(expected = Instant.parse(input = "2026-11-09T11:00:00Z"), actual = item(entityType = EntityType.DEVICE_LOCATION, payload = payload).itemTime)
+        assertNull(actual = item(entityType = EntityType.TASK, payload = payload).itemTime)
+        assertNull(actual = item(entityType = EntityType.TIME_PUNCH, payload = "{\"time\":\"yesterday\"}").itemTime)
     }
 
-    /** Verifies that a payload that is missing, is not JSON or is not a JSON object gives no entity name, keeps the request type and is shown as it is. */
+    /** Verifies that there is no item name for an entity type without one, a blank name, a missing field or no entity type. */
+    @Test
+    fun itemNameIsMissingWhenThePayloadHasNone() = runUnitTest {
+        assertNull(actual = item(entityType = EntityType.TIME_PUNCH, payload = "{\"name\":\"Boiler\"}").itemName)
+        assertNull(actual = item(entityType = EntityType.TASK, payload = "{\"title\":\" \"}").itemName)
+        assertNull(actual = item(entityType = EntityType.TASK, payload = "{\"title\":null}").itemName)
+        assertNull(actual = item(entityType = EntityType.TASK, payload = "{\"name\":\"Boiler\"}").itemName)
+        assertNull(actual = item(entityType = null, payload = "{\"name\":\"Boiler\"}").itemName)
+    }
+
+    /** Verifies that a payload that is missing, is not JSON or is not a JSON object gives no item name, keeps the request type and is shown as it is. */
     @Test
     fun payloadThatIsNotAnObjectIsShownAsItIs() = runUnitTest {
         listOf(null, "plain text {", "[{\"title\":\"Fix the door\",\"deletedAt\":\"2026-11-09T10:00:00Z\"}]").forEach { payload ->
             val item = item(payload = payload)
 
-            assertNull(actual = item.entityName, message = payload)
+            assertNull(actual = item.itemName, message = payload)
             assertEquals(expected = "POST", actual = item.action, message = payload)
             assertEquals(expected = payload, actual = item.payload, message = payload)
         }
@@ -119,7 +135,7 @@ class RegistryFiltersTest: TestCase() {
             Property.DEVICE_UUID to registry.deviceUuid.toString(),
             Property.ENTITY_UUID to registry.entityUuid.toString(),
             Property.ENTITY_TYPE to "task",
-            Property.ENTITY_NAME to "fix the door",
+            Property.ITEM to "fix the door",
             Property.PAYLOAD to "TITLE"
         )
 

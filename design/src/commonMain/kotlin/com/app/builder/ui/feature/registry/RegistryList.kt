@@ -77,7 +77,7 @@ fun RegistryList(
                     item.userName.takeIf { Property.USER_NAME in visibleProperties },
                     action?.let { getTranslation(key = "registry_request_type_${it.lowercase()}", default = it) },
                     registry.entityType?.takeIf { Property.ENTITY_TYPE in visibleProperties }?.let { getTranslation(key = "registry_entity_type_${it.name.lowercase()}", default = it.name) },
-                    item.entityName.takeIf { Property.ENTITY_NAME in visibleProperties },
+                    (item.itemName ?: item.itemTime?.let { getDateTime(utc = it.toString()) }).takeIf { Property.ITEM in visibleProperties },
                 ).joinToString(separator = " "),
                 supporting = listOfNotNull(
                     listOfNotNull(
@@ -143,10 +143,10 @@ private fun RegistryListPreview() = Preview {
     val selected = registry.copy(requestUuid = Uuid.random(), entityType = EntityType.USER, payload = "{\"name\":\"Jane\"}")
     RegistryList(
         items = persistentListOf(
-            RegistryItem(registry = registry, userName = "Jane", entityName = "Fix the door", device = "Google Pixel Android 16"),
-            RegistryItem(registry = selected, userName = "Jane", entityName = "Jane", action = "DELETE", device = "Google Pixel Android 16"),
+            RegistryItem(registry = registry, userName = "Jane", itemName = "Fix the door", device = "Google Pixel Android 16"),
+            RegistryItem(registry = selected, userName = "Jane", itemName = "Jane", action = "DELETE", device = "Google Pixel Android 16"),
         ),
-        visibleProperties = persistentSetOf(Property.REQUEST_TYPE, Property.ENTITY_TYPE, Property.ENTITY_NAME, Property.REQUEST_UTC, Property.USER_NAME, Property.DEVICE, Property.PAYLOAD),
+        visibleProperties = persistentSetOf(Property.REQUEST_TYPE, Property.ENTITY_TYPE, Property.ITEM, Property.REQUEST_UTC, Property.USER_NAME, Property.DEVICE, Property.PAYLOAD),
         selectedUuid = selected.requestUuid.toString()
     )
 }

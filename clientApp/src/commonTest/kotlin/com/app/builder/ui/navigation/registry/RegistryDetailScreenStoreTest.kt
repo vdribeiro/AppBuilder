@@ -77,7 +77,7 @@ class RegistryDetailScreenStoreTest: TestCase() {
 
         assertEquals(expected = FakeData.registry, actual = state.item?.registry)
         assertEquals(expected = FakeData.adminUser.name, actual = state.item?.userName)
-        assertEquals(expected = FakeData.user.name, actual = state.item?.entityName)
+        assertEquals(expected = FakeData.user.name, actual = state.item?.itemName)
         assertEquals(expected = "POST", actual = state.item?.action)
     }
 
@@ -117,7 +117,7 @@ class RegistryDetailScreenStoreTest: TestCase() {
         val state = store(useCases = storedRegistryUseCases(registry = registry), registryUuid = registry.requestUuid.toString()).stateFlow.first { it.item != null }
 
         assertNull(actual = state.item?.payload)
-        assertNull(actual = state.item?.entityName)
+        assertNull(actual = state.item?.itemName)
         assertEquals(expected = "POST", actual = state.item?.action)
     }
 
@@ -130,6 +130,6 @@ class RegistryDetailScreenStoreTest: TestCase() {
 
         assertEquals(expected = "DELETE", actual = state.item?.action)
         assertEquals(expected = "POST", actual = state.item?.registry?.requestType)
-        assertEquals(expected = "Boiler", actual = state.item?.entityName)
+        assertEquals(expected = "Boiler", actual = state.item?.itemName)
     }
 }

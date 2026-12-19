@@ -25,7 +25,7 @@ import com.app.builder.ui.getTranslation
 
 /**
  * A read-only registry card, or an empty card while [item] is `null`.
- * It shows the action, the entity type, the entity name, the user name, the times the request was made and sent, the device, and the application version, those with a value,
+ * It shows the action, the entity type, the item, the user name, the times the request was made and sent, the device, and the application version, those with a value,
  * followed by a "Data" section with the payload, which starts collapsed and is left out without a payload, and the metadata with the request, entity, user and device UUIDs.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
@@ -52,7 +52,7 @@ fun RegistryCard(
             listOf(
                 "registry_request_type" to getTranslation(key = "registry_request_type_${item.action.lowercase()}", default = item.action),
                 "registry_entity_type" to registry.entityType?.let { getTranslation(key = "registry_entity_type_${it.name.lowercase()}", default = it.name) },
-                "registry_entity_name" to item.entityName,
+                "registry_item" to (item.itemName ?: item.itemTime?.let { getDateTime(utc = it.toString()) }),
                 "registry_user_name" to item.userName,
                 "registry_request_utc" to getDateTime(utc = registry.requestUtc.toString()),
                 "registry_request_sent_utc" to getDateTime(utc = registry.requestSentUtc.toString()),
@@ -87,7 +87,7 @@ private fun RegistryCardPreview() = Preview {
             "registry_entity_type" to "Entity Type",
             "registry_entity_type_task" to "Task",
             "registry_entity_type_user" to "User",
-            "registry_entity_name" to "Entity Name",
+            "registry_item" to "Item",
             "registry_request_utc" to "Made At",
             "registry_device" to "Device",
             "registry_app_version" to "App Version",
@@ -112,7 +112,7 @@ private fun RegistryCardPreview() = Preview {
         payload = "{\"title\":\"Fix the door\"}"
     )
     Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-        RegistryCard(item = RegistryItem(registry = registry, userName = "Jane", entityName = "Fix the door", payload = "{\n    \"title\": \"Fix the door\"\n}", device = "Google Pixel Android 16"))
+        RegistryCard(item = RegistryItem(registry = registry, userName = "Jane", itemName = "Fix the door", payload = "{\n    \"title\": \"Fix the door\"\n}", device = "Google Pixel Android 16"))
         RegistryCard(item = RegistryItem(registry = registry.copy(requestType = "GET", entityType = EntityType.USER, entityUuid = null, payload = null), device = "Google Pixel Android 16"))
     }
 }

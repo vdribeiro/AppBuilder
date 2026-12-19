@@ -1,5 +1,6 @@
 package com.app.builder.ui.feature.registry
 
+import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -29,7 +30,7 @@ internal val registryVisibleProperties = listOf(
     Property.REQUEST_UTC,
     Property.USER_NAME,
     Property.ENTITY_TYPE,
-    Property.ENTITY_NAME,
+    Property.ITEM,
 ).map { it.name }
 
 /**
@@ -57,9 +58,11 @@ internal fun registryFiltersStore(): FiltersStore = hostViewModel(key = FiltersS
 internal fun List<String>.toRegistryProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
 
 /**
- * Converts this registry entry into a [RegistryItem], reading the shown request type and the entity name from the payload.
+ * Converts this registry entry into a [RegistryItem], reading the shown request type, the item name and the item time from the payload.
  * The shown request type is `DELETE` when a `POST` carries a payload with a `deletedAt` value.
- * The entity name is the title of a task, the username of an account or the name of a user, building, equipment, material or file.
+ * The item name is the title of a task or notification, the username of an account, the key of a translation, the identifier of a registered code,
+ * or the name of a user, role, building, equipment, material or file.
+ * The item time is the time of a time punch or the fix time of a device location.
  * The device is the brand, model, operating system and operating system version that have a value, joined by spaces.
  *
  * @param indented Whether a JSON payload is shown over several indented lines.
@@ -70,15 +73,29 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
     val body = element as? JsonObject
     val deletedAt = body?.get(key = "deletedAt")
     val nameKey = when (registry.entityType) {
-        EntityType.TASK -> "title"
+        EntityType.TASK, EntityType.NOTIFICATION -> "title"
         EntityType.ACCOUNT -> "username"
-        EntityType.USER, EntityType.BUILDING, EntityType.EQUIPMENT, EntityType.MATERIAL, EntityType.FILE -> "name"
+        EntityType.TRANSLATION -> "key"
+        EntityType.REGISTERED_CODE -> "identifier"
+        EntityType.USER,
+        EntityType.ROLE,
+        EntityType.BUILDING,
+        EntityType.EQUIPMENT,
+        EntityType.MATERIAL,
+        EntityType.FILE -> "name"
+
+        else -> null
+    }
+    val timeKey = when (registry.entityType) {
+        EntityType.TIME_PUNCH -> "time"
+        EntityType.DEVICE_LOCATION -> "fixTime"
         else -> null
     }
     return RegistryItem(
         registry = registry,
         userName = userName,
-        entityName = nameKey?.let { (body?.get(key = it) as? JsonPrimitive)?.contentOrNull }?.takeIf { it.isNotBlank() },
+        itemName = nameKey?.let { (body?.get(key = it) as? JsonPrimitive)?.contentOrNull }?.takeIf { it.isNotBlank() },
+        itemTime = timeKey?.let { (body?.get(key = it) as? JsonPrimitive)?.contentOrNull }?.let { runCatching { Instant.parse(input = it) }.getOrNull() },
         action = if (registry.requestType.equals(other = "POST", ignoreCase = true) && deletedAt != null && deletedAt !is JsonNull) "DELETE" else registry.requestType,
         payload = if (indented && element != null) encode(jsonSerializer = prettyJson, value = element) ?: registry.payload else registry.payload,
         device = listOf(registry.brand, registry.model, registry.os.toString(), registry.osVersion)
@@ -118,7 +135,7 @@ private fun RegistryItem.text(property: String): String? = when (property) {
     Property.DEVICE_UUID.name -> registry.deviceUuid.toString()
     Property.ENTITY_UUID.name -> registry.entityUuid?.toString()
     Property.ENTITY_TYPE.name -> registry.entityType?.name
-    Property.ENTITY_NAME.name -> entityName
+    Property.ITEM.name -> itemName ?: itemTime?.toString()
     Property.PAYLOAD.name -> registry.payload
     else -> null
 }

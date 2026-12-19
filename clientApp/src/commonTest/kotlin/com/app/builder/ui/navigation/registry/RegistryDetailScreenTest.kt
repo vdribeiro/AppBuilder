@@ -90,7 +90,7 @@ class RegistryDetailScreenTest: TestCase() {
         onNodeWithText(text = "POST").assertIsDisplayed()
         listOf(
             "registry_entity_type",
-            "registry_entity_name",
+            "registry_item",
             "registry_user_name",
             "registry_request_utc",
             "registry_request_sent_utc",
@@ -122,7 +122,7 @@ class RegistryDetailScreenTest: TestCase() {
         waitUntil { store.state.item?.userName != null && sessionStore.state.account != null }
 
         onNodeWithText(text = "registry_request_type").assertIsDisplayed()
-        listOf("registry_entity_type", "registry_entity_name").forEach { onNodeWithText(text = it).assertDoesNotExist() }
+        listOf("registry_entity_type", "registry_item").forEach { onNodeWithText(text = it).assertDoesNotExist() }
         onNodeWithTag(testTag = "registry_payload").assertDoesNotExist()
         onNodeWithTag(testTag = "section_metadata_expand").performScrollTo().performClick()
         onNodeWithText(text = registry.requestUuid.toString()).assertExists()
