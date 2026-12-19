@@ -780,7 +780,7 @@ Adding something is a compile-time change in one known place, and removing it br
 | Push payload type | `shared/domain/push/PushPayload`, then handle it in `clientApp/domain/push/PayloadManager`                           |
 | Feature toggle    | `ClientFlags` and `ServerFlags`                                                                                      |
 | Tunable value     | `ClientConfigs` and `ServerConfigs`                                                                                  |
-| Translation       | A new key in `main/resources/static/translations.json`, mirrored in `composeResources/files/translations.json`       |
+| Translation       | A new key in `server/src/main/resources/static/translations.json`                                                    |
 | Persisted file    | A `StorageFile` in `CoreFile` (`appCore`) or `AppFile` (`clientApp`), plus that index's `all` list                   |
 | Screen            | `ui/navigation/Screen` with a stable `@SerialName`, an entry in `ui/navigation/{feature}` and the `Navigation` graph |
 | Background job    | `domain/scheduler/JobProvider`                                                                                       |
@@ -875,9 +875,9 @@ The colors and shapes showcases edit it in place, `DesignScreenStore` saves each
 
 * **Source of truth**: the server's `translation` table, served by `GET /api/translations`, fetched at runtime by `TranslationService` and cached in `TranslationCache`.
 * **Seed**: the server's `main/resources/static/translations.json`. On every startup the server inserts the entries whose language and key are not stored yet and leaves the stored ones untouched, so a new key reaches an existing database without overwriting an edited value.
-* **Offline fallback**: a mirror of the seed bundled in the client at `commonMain/composeResources/files/translations.json`, so a cold start with no network still renders text. Keeping it in sync is recommended.
+* **Offline fallback**: the same seed file, bundled in the client as `files/translations.json` by the `generateComposeResources` Gradle task, so a cold start with no network still renders text. It is the only translations file: the client has no copy of its own.
 
-Both files group their keys by the screen or component that shows them, one key per line, and each key maps an ISO 639-1 code to its value, so a new language is a new code on each line, not a new file:
+The file groups its keys by the screen or component that shows them, one key per line, and each key maps an ISO 639-1 code to its value, so a new language is a new code on each line, not a new file:
 
 ```json
 {

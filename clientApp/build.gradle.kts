@@ -57,13 +57,16 @@ val generateFirebaseMessagingServiceWorker = tasks.register<Copy>(name = "genera
     }
     into(layout.buildDirectory.dir("generated/resources/gradle-web"))
 }
-val syncTranslations = tasks.register<Copy>(name = "syncTranslations") {
-    description = "Copies the server's translations.json into the client's bundled resources, so translations only need to be added in one place."
-    from(rootProject.file("server/src/main/resources/static/translations.json"))
-    into(rootProject.file("clientApp/src/commonMain/composeResources/files"))
+val generateComposeResources = tasks.register<Sync>(name = "generateComposeResources") {
+    description = "Merges the commonMain composeResources with the server's translations.json into the directory the commonMain Compose resources are read from."
+    from("src/commonMain/composeResources")
+    from(rootProject.file("server/src/main/resources/static/translations.json")) {
+        into("files")
+    }
+    into(layout.buildDirectory.dir("generated/composeResources/commonMain"))
 }
-tasks.named<Task>(name = "copyNonXmlValueResourcesForCommonMain") {
-    dependsOn(syncTranslations)
+compose.resources {
+    customDirectory(sourceSetName = "commonMain", directoryProvider = layout.dir(generateComposeResources.map { it.destinationDir }))
 }
 //endregion
 
