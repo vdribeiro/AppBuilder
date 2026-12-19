@@ -95,6 +95,7 @@ private fun NamedDeviceLocation.matchesSearch(search: String, searchableProperti
     return search.isBlank() || searchableProperties.any { property ->
         when (property) {
             Property.UUID.name -> deviceLocation.uuid.toString()
+            Property.CREATED_AT.name -> deviceLocation.createdAt.toString()
             Property.MODIFIED_AT.name -> deviceLocation.modifiedAt.toString()
             Property.DELETED_AT.name -> deviceLocation.deletedAt?.toString()
             Property.USER_UUID.name -> deviceLocation.userUuid.toString()
@@ -122,6 +123,7 @@ private fun NamedDeviceLocation.matchesSearch(search: String, searchableProperti
 private fun deviceLocationComparator(sortProperty: String, sortAscending: Boolean): Comparator<NamedDeviceLocation>? {
     val comparator = when (sortProperty) {
         Property.UUID.name -> compareBy<NamedDeviceLocation> { it.deviceLocation.uuid.toString() }
+        Property.CREATED_AT.name -> compareBy { it.deviceLocation.createdAt }
         Property.MODIFIED_AT.name -> compareBy { it.deviceLocation.modifiedAt }
         Property.DELETED_AT.name -> compareBy { it.deviceLocation.deletedAt }
         Property.USER_UUID.name -> compareBy { it.deviceLocation.userUuid.toString() }

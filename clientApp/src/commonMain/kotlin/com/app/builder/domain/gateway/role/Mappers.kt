@@ -14,6 +14,7 @@ import com.app.builder.domain.role.Role
 fun RoleSchema.toRole(): Role = Role(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     description = description,
@@ -28,6 +29,7 @@ fun RoleSchema.toRole(): Role = Role(
 fun Role.toRoleSchema(): RoleSchema = RoleSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     description = description,

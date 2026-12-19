@@ -78,6 +78,7 @@ private fun User.matchesSearch(search: String, searchableProperties: List<String
             Property.UUID.name -> uuid.toString()
             Property.NAME.name -> name
             Property.ACCOUNT.name -> account?.username
+            Property.CREATED_AT.name -> createdAt.toString()
             Property.MODIFIED_AT.name -> modifiedAt.toString()
             Property.DELETED_AT.name -> deletedAt?.toString()
             else -> null
@@ -96,6 +97,7 @@ private fun User.matchesSearch(search: String, searchableProperties: List<String
 private fun userComparator(sortProperty: String, sortAscending: Boolean, accounts: Map<Uuid, Account>): Comparator<User>? {
     val comparator = when (sortProperty) {
         Property.UUID.name -> compareBy<User> { it.uuid.toString() }
+        Property.CREATED_AT.name -> compareBy { it.createdAt }
         Property.MODIFIED_AT.name -> compareBy { it.modifiedAt }
         Property.DELETED_AT.name -> compareBy { it.deletedAt }
         Property.NAME.name -> compareBy { it.name }

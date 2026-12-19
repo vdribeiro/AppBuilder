@@ -11,6 +11,7 @@ import com.app.builder.domain.buildingequipment.BuildingEquipment
 fun BuildingEquipment.toBuildingEquipmentSchema(): BuildingEquipmentSchema = BuildingEquipmentSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     buildingUuid = buildingUuid,
     equipmentUuid = equipmentUuid

@@ -14,6 +14,7 @@ import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
 fun DeviceLocationSchema.toDeviceLocation(): DeviceLocation = DeviceLocation(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     userUuid = userUuid,
     provider = provider,
@@ -35,6 +36,7 @@ fun DeviceLocationSchema.toDeviceLocation(): DeviceLocation = DeviceLocation(
 fun DeviceLocation.toDeviceLocationSchema(): DeviceLocationSchema = DeviceLocationSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     userUuid = userUuid,
     provider = provider,

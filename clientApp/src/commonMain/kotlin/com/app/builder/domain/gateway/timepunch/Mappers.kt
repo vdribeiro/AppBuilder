@@ -11,6 +11,7 @@ import com.app.builder.domain.timepunch.TimePunch
 fun TimePunchSchema.toTimePunch(): TimePunch = TimePunch(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     userUuid = userUuid,
     time = time,
@@ -27,6 +28,7 @@ fun TimePunchSchema.toTimePunch(): TimePunch = TimePunch(
 fun TimePunch.toTimePunchSchema(): TimePunchSchema = TimePunchSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     userUuid = userUuid,
     time = time,

@@ -11,6 +11,7 @@ import com.app.builder.domain.equipment.Equipment
 fun EquipmentSchema.toEquipment(): Equipment = Equipment(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     description = description,
@@ -25,6 +26,7 @@ fun EquipmentSchema.toEquipment(): Equipment = Equipment(
 fun Equipment.toEquipmentSchema(): EquipmentSchema = EquipmentSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     description = description,

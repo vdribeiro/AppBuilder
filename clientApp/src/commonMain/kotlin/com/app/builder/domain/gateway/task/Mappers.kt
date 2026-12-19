@@ -11,6 +11,7 @@ import com.app.builder.domain.task.Task
 fun TaskSchema.toTask(): Task = Task(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     title = title,
     description = description,
@@ -26,6 +27,7 @@ fun TaskSchema.toTask(): Task = Task(
 fun Task.toTaskSchema(): TaskSchema = TaskSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     title = title,
     description = description,

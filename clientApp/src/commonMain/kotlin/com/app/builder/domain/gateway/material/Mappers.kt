@@ -11,6 +11,7 @@ import com.app.builder.domain.material.Material
 fun MaterialSchema.toMaterial(): Material = Material(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     description = description
@@ -24,6 +25,7 @@ fun MaterialSchema.toMaterial(): Material = Material(
 fun Material.toMaterialSchema(): MaterialSchema = MaterialSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     description = description

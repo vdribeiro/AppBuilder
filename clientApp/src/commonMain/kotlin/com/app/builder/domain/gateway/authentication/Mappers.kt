@@ -24,6 +24,7 @@ import com.app.builder.domain.user.User
 fun UserSchema.toUser(): User = User(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     avatar = avatar,
@@ -37,6 +38,7 @@ fun UserSchema.toUser(): User = User(
 fun User.toUserSchema(): UserSchema = UserSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     avatar = avatar,

@@ -73,6 +73,7 @@ private fun Equipment.matchesSearch(search: String, searchableProperties: List<S
             Property.UUID.name -> uuid.toString()
             Property.NAME.name -> name
             Property.DESCRIPTION.name -> description
+            Property.CREATED_AT.name -> createdAt.toString()
             Property.MODIFIED_AT.name -> modifiedAt.toString()
             Property.DELETED_AT.name -> deletedAt?.toString()
             else -> null
@@ -90,6 +91,7 @@ private fun Equipment.matchesSearch(search: String, searchableProperties: List<S
 private fun equipmentComparator(sortProperty: String, sortAscending: Boolean): Comparator<Equipment>? {
     val comparator = when (sortProperty) {
         Property.UUID.name -> compareBy<Equipment> { it.uuid.toString() }
+        Property.CREATED_AT.name -> compareBy { it.createdAt }
         Property.MODIFIED_AT.name -> compareBy { it.modifiedAt }
         Property.DELETED_AT.name -> compareBy { it.deletedAt }
         Property.NAME.name -> compareBy { it.name }

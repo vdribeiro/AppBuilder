@@ -11,6 +11,7 @@ import com.app.builder.domain.equipmentuser.EquipmentUser
 fun EquipmentUser.toEquipmentUserSchema(): EquipmentUserSchema = EquipmentUserSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     equipmentUuid = equipmentUuid,
     userUuid = userUuid

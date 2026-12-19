@@ -90,6 +90,7 @@ private fun TaskItem.matchesSearch(search: String, searchableProperties: List<St
             Property.DESCRIPTION.name -> task.description
             Property.USER_UUID.name -> task.userUuid.toString()
             Property.USER_NAME.name -> userName
+            Property.CREATED_AT.name -> task.createdAt.toString()
             Property.MODIFIED_AT.name -> task.modifiedAt.toString()
             Property.DELETED_AT.name -> task.deletedAt?.toString()
             else -> null
@@ -107,6 +108,7 @@ private fun TaskItem.matchesSearch(search: String, searchableProperties: List<St
 private fun taskComparator(sortProperty: String, sortAscending: Boolean): Comparator<TaskItem>? {
     val comparator = when (sortProperty) {
         Property.UUID.name -> compareBy<TaskItem> { it.task.uuid.toString() }
+        Property.CREATED_AT.name -> compareBy { it.task.createdAt }
         Property.MODIFIED_AT.name -> compareBy { it.task.modifiedAt }
         Property.DELETED_AT.name -> compareBy { it.task.deletedAt }
         Property.TITLE.name -> compareBy { it.task.title }

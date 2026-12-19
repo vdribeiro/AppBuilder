@@ -11,6 +11,7 @@ import com.app.builder.domain.building.Building
 fun BuildingSchema.toBuilding(): Building = Building(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     description = description,
@@ -27,6 +28,7 @@ fun BuildingSchema.toBuilding(): Building = Building(
 fun Building.toBuildingSchema(): BuildingSchema = BuildingSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     name = name,
     description = description,

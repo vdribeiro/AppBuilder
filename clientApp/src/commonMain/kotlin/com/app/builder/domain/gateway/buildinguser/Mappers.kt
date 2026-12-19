@@ -11,6 +11,7 @@ import com.app.builder.domain.buildinguser.BuildingUser
 fun BuildingUser.toBuildingUserSchema(): BuildingUserSchema = BuildingUserSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     buildingUuid = buildingUuid,
     userUuid = userUuid

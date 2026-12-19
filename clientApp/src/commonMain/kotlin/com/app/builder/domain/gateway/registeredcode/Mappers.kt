@@ -11,6 +11,7 @@ import com.app.builder.domain.registeredcode.RegisteredCode
 fun RegisteredCodeSchema.toRegisteredCode(): RegisteredCode = RegisteredCode(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     type = type,
     identifier = identifier,
@@ -29,6 +30,7 @@ fun RegisteredCodeSchema.toRegisteredCode(): RegisteredCode = RegisteredCode(
 fun RegisteredCode.toRegisteredCodeSchema(): RegisteredCodeSchema = RegisteredCodeSchema(
     uuid = uuid,
     modifiedAt = modifiedAt,
+    createdAt = createdAt,
     deletedAt = deletedAt,
     type = type,
     identifier = identifier,
