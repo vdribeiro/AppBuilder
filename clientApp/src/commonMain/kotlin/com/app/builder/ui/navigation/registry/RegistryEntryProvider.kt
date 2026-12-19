@@ -18,8 +18,9 @@ import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.lis
  * The registry routes, which have no add or edit actions since registries are read-only, and the registry report.
  *
  * @param useCases The use cases.
+ * @param reports Whether the registry report is registered.
  */
-fun EntryProviderScope<NavKey>.registryProvider(useCases: UseCases) {
+fun EntryProviderScope<NavKey>.registryProvider(useCases: UseCases, reports: Boolean) {
     entry<Screen.RegistryList>(metadata = list(group = "registry")) {
         val router = LocalRouter.current
         RegistryListScreen(
@@ -35,7 +36,7 @@ fun EntryProviderScope<NavKey>.registryProvider(useCases: UseCases) {
             store = viewModel { RegistryDetailScreenStore(state = RegistryDetailScreenState(), registryUseCases = useCases.registryUseCases, registryUuid = it.uuid) }
         )
     }
-    entry<Screen.RegistryReport>(metadata = detail(group = "registry")) {
+    if (reports) entry<Screen.RegistryReport>(metadata = detail(group = "registry")) {
         val router = LocalRouter.current
         RegistryReportScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },

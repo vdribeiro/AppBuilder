@@ -18,8 +18,9 @@ import com.app.builder.ui.navigation.scene.ListDetailSceneStrategy.Companion.lis
  * The time punch routes.
  *
  * @param useCases The use cases.
+ * @param reports Whether the working hours report is registered.
  */
-fun EntryProviderScope<NavKey>.timePunchProvider(useCases: UseCases) {
+fun EntryProviderScope<NavKey>.timePunchProvider(useCases: UseCases, reports: Boolean) {
     entry<Screen.TimePunchList>(metadata = list(group = "time_punch")) {
         val router = LocalRouter.current
         TimePunchListScreen(
@@ -58,7 +59,7 @@ fun EntryProviderScope<NavKey>.timePunchProvider(useCases: UseCases) {
             }
         )
     }
-    entry<Screen.TimePunchReport>(metadata = detail(group = "time_punch")) {
+    if (reports) entry<Screen.TimePunchReport>(metadata = detail(group = "time_punch")) {
         WorkingHoursReportScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = timePunchFiltersStore(),

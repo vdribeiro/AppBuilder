@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.resource.ImageResource
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
@@ -41,7 +40,6 @@ import com.app.builder.ui.store.previewStore
 /**
  * Renders a [TopActionBar] showing the current session, the screen's entity buttons and, when given, the list filters.
  * The status icons are shown only while a user is signed in.
- * The report button needs the reports client feature flag.
  * The add button needs [PermissionAction.CREATE] on the [entityType], in any scope. The edit button needs [PermissionAction.EDIT]. The delete toggle needs [PermissionAction.DELETE] to delete and the [PermissionType.restoreAction] of the entity to restore. The save button needs [PermissionAction.CREATE] or [PermissionAction.EDIT].
  * Edit, delete and restore are checked in [PermissionScope.MINE] when the current row is [mine], and in [PermissionScope.ALL] otherwise. The edit and save buttons also show when [linksEditable].
  *
@@ -77,7 +75,6 @@ fun ActionBar(
 ) {
     val router = LocalRouter.current
     val session by sessionStore.stateFlow.collectAsStateWithLifecycle()
-    val flags by ClientFlags.flow.collectAsStateWithLifecycle()
     val filters = filtersStore?.stateFlow?.collectAsStateWithLifecycle()?.value ?: FiltersState()
 
     val account = session.account
@@ -106,7 +103,7 @@ fun ActionBar(
         },
         actions = {
             EntityActions(
-                onReportClick = onReportClick?.takeIf { flags.reports },
+                onReportClick = onReportClick,
                 onAddClick = onAddClick?.takeIf { creatable },
                 onEditClick = onEditClick?.takeIf { editable || linksEditable },
                 onSaveClick = onSaveClick?.takeIf { editable || creatable || linksEditable },
