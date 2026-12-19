@@ -991,8 +991,6 @@
     "registry_device":                         { "en": "Device", "pt": "Dispositivo" },
     "registry_payload":                        { "en": "Data", "pt": "Dados" },
     "registry_request_type_post":              { "en": "Saved", "pt": "Guardou" },
-    "registry_request_type_put":               { "en": "Edited", "pt": "Editou" },
-    "registry_request_type_patch":             { "en": "Edited", "pt": "Editou" },
     "registry_request_type_delete":            { "en": "Deleted", "pt": "Eliminou" },
     "registry_request_type_get":               { "en": "Viewed", "pt": "Consultou" },
     "registry_entity_type_client_flag":        { "en": "Client Flag", "pt": "Flag do cliente" },

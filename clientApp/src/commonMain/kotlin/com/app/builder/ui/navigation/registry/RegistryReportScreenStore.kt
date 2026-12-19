@@ -167,7 +167,7 @@ class RegistryReportScreenStore(
                 AccountEvent.PIN_SET, AccountEvent.PIN_REMOVED, AccountEvent.PIN_RESET -> RegistryReportKind.PIN
                 AccountEvent.TAG_CREATED, AccountEvent.TAG_REMOVED -> RegistryReportKind.TAG
                 null -> when (item.action.uppercase()) {
-                    "POST", "PUT", "PATCH" -> RegistryReportKind.SAVED
+                    "POST" -> RegistryReportKind.SAVED
                     "DELETE" -> RegistryReportKind.DELETED
                     "GET" -> RegistryReportKind.VIEWED
                     else -> RegistryReportKind.OTHER

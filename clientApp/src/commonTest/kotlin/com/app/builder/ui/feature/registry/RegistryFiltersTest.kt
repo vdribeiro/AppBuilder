@@ -105,11 +105,11 @@ class RegistryFiltersTest: TestCase() {
     /** Verifies that a search keeps a registry whose searched property contains it, ignoring case, for every property, and leaves it out when the property doesn't. */
     @Test
     fun searchesEveryProperty() = runUnitTest {
-        val registry = FakeData.registry.copy(requestType = "PATCH", appVersion = "9.8.7", osVersion = "44", brand = "Acme", model = "Roadrunner", entityType = EntityType.TASK, payload = "{\"title\":\"Fix the door\"}")
+        val registry = FakeData.registry.copy(requestType = "GET", appVersion = "9.8.7", osVersion = "44", brand = "Acme", model = "Roadrunner", entityType = EntityType.TASK, payload = "{\"title\":\"Fix the door\"}")
         val item = RegistryEntry(registry = registry, userName = "Jane").toRegistryItem(indented = false)
         val texts = mapOf(
             Property.REQUEST_UUID to registry.requestUuid.toString(),
-            Property.REQUEST_TYPE to "patch",
+            Property.REQUEST_TYPE to "get",
             Property.REQUEST_UTC to registry.requestUtc.toString(),
             Property.REQUEST_SENT_UTC to registry.requestSentUtc.toString(),
             Property.USER_UUID to registry.userUuid.toString(),

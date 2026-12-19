@@ -47,7 +47,7 @@ private fun RegistryListPreview() {
             RegistryItem(
                 registry = registry.copy(
                     requestUuid = uuid(),
-                    requestType = "PUT",
+                    requestType = "GET",
                     requestUtc = Instant.parse(input = "2026-11-09T11:00:00Z"),
                     requestSentUtc = Instant.parse(input = "2026-11-09T11:00:02Z"),
                     os = OS.Ios,

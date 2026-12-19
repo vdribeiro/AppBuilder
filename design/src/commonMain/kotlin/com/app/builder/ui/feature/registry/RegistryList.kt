@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.runtime.Composable
@@ -113,7 +112,6 @@ fun RegistryList(
  */
 private fun requestIcon(action: String?): ImageVector = when (action?.uppercase()) {
     "POST" -> Icons.Outlined.Save
-    "PUT", "PATCH" -> Icons.Outlined.Edit
     "DELETE" -> Icons.Outlined.Delete
     else -> Icons.Outlined.SwapVert
 }
