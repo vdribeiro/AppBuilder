@@ -99,17 +99,19 @@ class BuildingMaterialGateway(
         account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.LINK, scope = if (buildingMine) PermissionScope.MINE else PermissionScope.ALL)?.let { return@withContext }
         account.validatePermission(tag = TAG, permissionType = PermissionType.MATERIAL, action = PermissionAction.READ)?.let { return@withContext }
 
-        database.safeTransaction {
-            upsertBuildingMaterialInDatabase(buildingMaterial = buildingMaterial)
+        val link = database.safeTransaction {
+            val storedCreatedAt = buildingMaterialDao.getBuildingMaterialsByUuids(buildingMaterialUuids = listOf(buildingMaterial.uuid)).awaitAsList().firstOrNull()?.createdAt
+            buildingMaterial.copy(createdAt = storedCreatedAt ?: buildingMaterial.createdAt)
+                .also { upsertBuildingMaterialInDatabase(buildingMaterial = it) }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert building material", throwable = it)
-        }
+        }.getOrDefault(defaultValue = buildingMaterial)
         val job = Job(
             userUuid = account.userUuid,
-            entityUuid = buildingMaterial.uuid,
+            entityUuid = link.uuid,
             entityType = EntityType.BUILDING_MATERIAL,
             type = Job.Type.POST,
-            payload = encode(value = buildingMaterial)
+            payload = encode(value = link)
         )
         scheduler.queue(job = job)
     }

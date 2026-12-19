@@ -103,17 +103,19 @@ class EquipmentUserGateway(
     override suspend fun upsertEquipmentUser(equipmentUser: EquipmentUser) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.LINK_USER)?.let { return@withContext }
 
-        database.safeTransaction {
-            upsertEquipmentUserInDatabase(equipmentUser = equipmentUser)
+        val link = database.safeTransaction {
+            val storedCreatedAt = equipmentUserDao.getEquipmentUsersByUuids(equipmentUserUuids = listOf(equipmentUser.uuid)).awaitAsList().firstOrNull()?.createdAt
+            equipmentUser.copy(createdAt = storedCreatedAt ?: equipmentUser.createdAt)
+                .also { upsertEquipmentUserInDatabase(equipmentUser = it) }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert equipment user", throwable = it)
-        }
+        }.getOrDefault(defaultValue = equipmentUser)
         val job = Job(
             userUuid = account.userUuid,
-            entityUuid = equipmentUser.uuid,
+            entityUuid = link.uuid,
             entityType = EntityType.EQUIPMENT_USER,
             type = Job.Type.POST,
-            payload = encode(value = equipmentUser)
+            payload = encode(value = link)
         )
         scheduler.queue(job = job)
     }

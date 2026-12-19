@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.Flow
 /** Defines the business workflows for registries. */
 interface RegistryUseCases {
 
+    /** Enqueues registries synchronization. */
+    suspend fun syncRegistries()
+
     /**
      * Observes the complete list of registries, each with the name of its user when the account can read users.
      *

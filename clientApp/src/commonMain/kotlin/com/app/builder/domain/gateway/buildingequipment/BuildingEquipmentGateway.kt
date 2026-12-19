@@ -115,17 +115,19 @@ class BuildingEquipmentGateway(
         account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.LINK, scope = if (buildingMine) PermissionScope.MINE else PermissionScope.ALL)?.let { return@withContext }
         account.validatePermission(tag = TAG, permissionType = PermissionType.EQUIPMENT, action = PermissionAction.READ, scope = if (equipmentMine) PermissionScope.MINE else PermissionScope.ALL)?.let { return@withContext }
 
-        database.safeTransaction {
-            upsertBuildingEquipmentInDatabase(buildingEquipment = buildingEquipment)
+        val link = database.safeTransaction {
+            val storedCreatedAt = buildingEquipmentDao.getBuildingEquipmentsByUuids(buildingEquipmentUuids = listOf(buildingEquipment.uuid)).awaitAsList().firstOrNull()?.createdAt
+            buildingEquipment.copy(createdAt = storedCreatedAt ?: buildingEquipment.createdAt)
+                .also { upsertBuildingEquipmentInDatabase(buildingEquipment = it) }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert building equipment", throwable = it)
-        }
+        }.getOrDefault(defaultValue = buildingEquipment)
         val job = Job(
             userUuid = account.userUuid,
-            entityUuid = buildingEquipment.uuid,
+            entityUuid = link.uuid,
             entityType = EntityType.BUILDING_EQUIPMENT,
             type = Job.Type.POST,
-            payload = encode(value = buildingEquipment)
+            payload = encode(value = link)
         )
         scheduler.queue(job = job)
     }

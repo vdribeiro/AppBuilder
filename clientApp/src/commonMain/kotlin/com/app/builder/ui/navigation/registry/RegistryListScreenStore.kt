@@ -24,7 +24,7 @@ import com.app.builder.ui.store.Store
  *
  * @param state Initial registry list state.
  * @property router The router used for navigation.
- * @property registryUseCases Use cases used to observe registries.
+ * @property registryUseCases Use cases used to observe and sync registries.
  */
 class RegistryListScreenStore(
     state: RegistryListScreenState,
@@ -43,13 +43,14 @@ class RegistryListScreenStore(
     }
 
     /**
-     * Observes the registries and keeps the displayed list in sync.
+     * Requests a registries sync, then observes the registries and keeps the displayed list in sync.
      *
      * @return The [Job] representing this execution.
      */
     private fun setup(): Job = launch(id = "setup") {
         Telemetry.info(tag = TAG, message = "Setup")
 
+        registryUseCases.syncRegistries()
         val registriesFlow = registryUseCases.observeRegistries().toStateFlow(initialValue = emptyList())
         val actionBarDataFlow = AppFile.registryPreferences.cache()
             .mapNotNull { it }

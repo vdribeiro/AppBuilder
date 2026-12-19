@@ -103,17 +103,19 @@ class BuildingUserGateway(
     override suspend fun upsertBuildingUser(buildingUser: BuildingUser) = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, permissionType = PermissionType.BUILDING, action = PermissionAction.LINK_USER)?.let { return@withContext }
 
-        database.safeTransaction {
-            upsertBuildingUserInDatabase(buildingUser = buildingUser)
+        val link = database.safeTransaction {
+            val storedCreatedAt = buildingUserDao.getBuildingUsersByUuids(buildingUserUuids = listOf(buildingUser.uuid)).awaitAsList().firstOrNull()?.createdAt
+            buildingUser.copy(createdAt = storedCreatedAt ?: buildingUser.createdAt)
+                .also { upsertBuildingUserInDatabase(buildingUser = it) }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to upsert building user", throwable = it)
-        }
+        }.getOrDefault(defaultValue = buildingUser)
         val job = Job(
             userUuid = account.userUuid,
-            entityUuid = buildingUser.uuid,
+            entityUuid = link.uuid,
             entityType = EntityType.BUILDING_USER,
             type = Job.Type.POST,
-            payload = encode(value = buildingUser)
+            payload = encode(value = link)
         )
         scheduler.queue(job = job)
     }
