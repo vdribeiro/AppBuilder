@@ -15,7 +15,7 @@ actual object NotificationProvider {
     actual suspend fun showNotification(notification: PushPayload): Boolean = runCatching {
         val systemTray = getSystemTray() ?: return false
         val image = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB)
-        val trayIcon = TrayIcon(image, "Notification").apply {
+        val trayIcon = TrayIcon(image, notification.title).apply {
             isImageAutoSize = true
         }.apply {
             addActionListener { PushProvider.handleNotificationClick(pushPayload = notification) }

@@ -305,6 +305,7 @@
   },
   "feedback": {
     "feedback_title":   { "en": "Feedback", "pt": "Feedback" },
+    "feedback_icon":    { "en": "Feedback icon", "pt": "Ícone de feedback" },
     "feedback_message": { "en": "Your feedback is important and extremely appreciated!\nThank you!", "pt": "O seu feedback é importante e muito apreciado!\nObrigado!" },
     "feedback_error":   { "en": "An unexpected error occurred.\nPlease contact your system administrator.", "pt": "Ocorreu um erro inesperado.\nContacte o administrador do sistema." },
     "feedback_send":    { "en": "Send", "pt": "Enviar" },

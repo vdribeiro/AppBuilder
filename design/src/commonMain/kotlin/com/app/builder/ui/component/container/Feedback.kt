@@ -55,7 +55,7 @@ fun Feedback(
             modifier = Modifier
                 .size(size = 64.dp),
             imageVector = Icons.Outlined.BugReport,
-            contentDescription = "Feedback Icon",
+            contentDescription = getTranslation(key = "feedback_icon", default = "Feedback icon"),
         )
 
         val text = if (error) getTranslation(key = "feedback_error", default = "An unexpected error occurred.\nPlease contact your system administrator.") else {
