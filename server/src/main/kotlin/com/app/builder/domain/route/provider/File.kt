@@ -23,6 +23,7 @@ import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getUserUuid
@@ -136,7 +137,8 @@ fun Route.fileRoutes(
                 call.toRegistry(
                     entityType = EntityType.FILE,
                     entityUuid = file.uuid,
-                    payload = encode(value = file)
+                    payload = encode(value = file),
+                    change = Registry.Change.CREATED
                 )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }

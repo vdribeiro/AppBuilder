@@ -20,6 +20,7 @@ import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.granted
 import com.app.builder.domain.registeredcode.RegisteredCodeCheck
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
@@ -91,7 +92,8 @@ fun Route.authenticationRoutes(
             call.toRegistry(
                 entityType = EntityType.ACCOUNT,
                 entityUuid = account.userUuid,
-                payload = encode(value = account)
+                payload = encode(value = account),
+                change = Registry.Change.CREATED
             )?.let { registryUseCases.upsertRegistry(registry = it) }
         }
 
