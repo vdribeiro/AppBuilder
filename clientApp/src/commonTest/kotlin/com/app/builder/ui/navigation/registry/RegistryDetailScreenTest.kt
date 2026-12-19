@@ -97,7 +97,7 @@ class RegistryDetailScreenTest: TestCase() {
             "registry_device",
             "registry_app_version",
         ).forEach { onNodeWithText(text = it).assertExists() }
-        listOf("USER", FakeData.user.name, FakeData.adminUser.name).forEach { onNodeWithText(text = it).assertExists() }
+        listOf("registry_entity_type_user", FakeData.user.name, FakeData.adminUser.name).forEach { onNodeWithText(text = it).assertExists() }
         listOf("registry_payload", "section_metadata").forEach { onNodeWithTag(testTag = it).assertExists() }
 
         val payload = requireNotNull(value = store.state.item?.payload)

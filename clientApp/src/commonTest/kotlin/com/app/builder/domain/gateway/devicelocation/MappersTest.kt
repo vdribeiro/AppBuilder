@@ -41,6 +41,7 @@ class MappersTest: TestCase() {
             expected = FakeData.deviceLocation.copy(
                 uuid = fix.uuid,
                 modifiedAt = deviceLocation.modifiedAt,
+                createdAt = deviceLocation.modifiedAt,
                 userUuid = FakeData.user.uuid,
                 fixTime = Instant.fromEpochMilliseconds(epochMilliseconds = fix.fixTime),
                 deviceTime = Instant.fromEpochMilliseconds(epochMilliseconds = fix.deviceTime),
