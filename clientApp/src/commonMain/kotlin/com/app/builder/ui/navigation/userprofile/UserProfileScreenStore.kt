@@ -16,9 +16,6 @@ import com.app.builder.data.theme.ThemeCache
 import com.app.builder.domain.account.LoginMethod
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.translation.TranslationUseCases
-import com.app.builder.domain.permission.PermissionAction
-import com.app.builder.domain.permission.PermissionScope
-import com.app.builder.domain.permission.PermissionType
 import com.app.builder.ui.component.image.toImage
 import com.app.builder.ui.core.image.Image
 import com.app.builder.ui.store.Store
@@ -84,8 +81,7 @@ class UserProfileScreenStore(
         }
 
         authenticationUseCases.observeCurrentAccount().observe(id = "current_account") { account ->
-            val profileEditable = account?.hasPermission(permissionType = PermissionType.USER, action = PermissionAction.EDIT, scope = PermissionScope.MINE) ?: false
-            updateState { it.copy(profileEditable = profileEditable, passwordAllowed = account == null || LoginMethod.PASSWORD in account.loginMethods, tagSet = account?.tagCreatedAt != null) }
+            updateState { it.copy(passwordAllowed = account == null || LoginMethod.PASSWORD in account.loginMethods, tagSet = account?.tagCreatedAt != null) }
         }
 
         observeLanguage().observe(id = "language") { language ->
