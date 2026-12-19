@@ -67,7 +67,7 @@ internal fun accountLinkPickerStore(userUseCases: UserUseCases, accountUseCases:
  * @param single Whether at most one user is ticked.
  * @return The user picker store.
  */
-private fun userLinkPickerStore(candidates: Flow<List<User>>, single: Boolean): LinkPickerStore<User, UserItem> = LinkPickerStore(
+internal fun userLinkPickerStore(candidates: Flow<List<User>>, single: Boolean): LinkPickerStore<User, UserItem> = LinkPickerStore(
     state = LinkPickerState(filters = userFilterDefaults),
     candidates = candidates,
     filters = flow { emitAll(flow = AppFile.userPreferences.cache().map { it ?: userFilterDefaults }) },

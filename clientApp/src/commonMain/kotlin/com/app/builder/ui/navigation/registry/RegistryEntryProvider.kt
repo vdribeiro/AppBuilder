@@ -6,8 +6,8 @@ import androidx.navigation3.runtime.NavKey
 import com.app.builder.domain.gateway.UseCases
 import com.app.builder.ui.feature.account.SessionStore
 import com.app.builder.ui.feature.registry.registryFiltersStore
+import com.app.builder.ui.feature.registry.registryUserLinkPickerStore
 import com.app.builder.ui.feature.user.userFiltersStore
-import com.app.builder.ui.feature.user.userLinkPickerStore
 import com.app.builder.ui.lifecycle.hostViewModel
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.Screen
@@ -42,7 +42,7 @@ fun EntryProviderScope<NavKey>.registryProvider(useCases: UseCases, reports: Boo
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = registryFiltersStore(),
             userFiltersStore = userFiltersStore(),
-            userPickerStore = viewModel(key = "user_picker") { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) },
+            userPickerStore = viewModel(key = "user_picker") { registryUserLinkPickerStore(userUseCases = useCases.userUseCases, registryUseCases = useCases.registryUseCases, single = true) },
             store = viewModel {
                 RegistryReportScreenStore(
                     state = RegistryReportScreenState(),

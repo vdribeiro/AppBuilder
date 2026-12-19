@@ -18,6 +18,7 @@ class MappersTest: TestCase() {
         val expected = BuildingMaterialSchema(
             uuid = buildingMaterial.uuid,
             modifiedAt = buildingMaterial.modifiedAt,
+            createdAt = buildingMaterial.createdAt,
             deletedAt = null,
             buildingUuid = buildingMaterial.buildingUuid,
             materialUuid = buildingMaterial.materialUuid,
