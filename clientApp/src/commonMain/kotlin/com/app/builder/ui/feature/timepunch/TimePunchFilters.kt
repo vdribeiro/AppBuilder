@@ -20,6 +20,7 @@ internal val timePunchVisibleProperties = listOf(
     Property.USER_NAME,
     Property.TIME,
     Property.SOURCE,
+    Property.WARNING,
 ).map { it.name }
 
 /**
