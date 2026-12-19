@@ -18,19 +18,6 @@ fun EntryProviderScope<NavKey>.userProfileProvider(useCases: UseCases) {
             store = viewModel { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) },
         )
     }
-    entry<Screen.EditProfile> {
-        val router = LocalRouter.current
-        EditProfileScreen(
-            store = viewModel {
-                EditProfileScreenStore(
-                    state = EditProfileScreenState(),
-                    router = router,
-                    authenticationUseCases = useCases.authenticationUseCases,
-                    userUseCases = useCases.userUseCases
-                )
-            },
-        )
-    }
     entry<Screen.NotificationPreferences> {
         NotificationPreferencesScreen(
             store = viewModel { NotificationPreferencesScreenStore(state = NotificationPreferencesScreenState(), pushUseCases = useCases.pushUseCases) },
