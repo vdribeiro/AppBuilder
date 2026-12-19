@@ -7,12 +7,11 @@ import com.app.builder.ui.component.navigation.NavigationRoute
 /** Actions supported by the Navigation Order Screen. */
 sealed interface NavigationOrderScreenAction {
     /**
-     * Swaps the positions of two routes.
+     * Puts routes in a new order among the positions they hold, leaving every other route in place.
      *
-     * @param route The route moved.
-     * @param target The route taking the place of [route].
+     * @param routes The routes, in their new order.
      */
-    data class Move(val route: NavigationRoute, val target: NavigationRoute): NavigationOrderScreenAction
+    data class Reorder(val routes: List<NavigationRoute>): NavigationOrderScreenAction
     /** Restores the default order of the routes. */
     object Reset: NavigationOrderScreenAction
 }

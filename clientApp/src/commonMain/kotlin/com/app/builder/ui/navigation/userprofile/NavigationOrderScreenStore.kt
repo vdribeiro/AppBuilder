@@ -24,7 +24,7 @@ class NavigationOrderScreenStore(
     override fun reducer(state: NavigationOrderScreenState, action: NavigationOrderScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is NavigationOrderScreenAction.Move -> move(state = state, action = action)
+            is NavigationOrderScreenAction.Reorder -> reorder(state = state, action = action)
             NavigationOrderScreenAction.Reset -> save(order = emptyList())
         }
     }
@@ -45,20 +45,15 @@ class NavigationOrderScreenStore(
     }
 
     /**
-     * Swaps the positions of the action's routes in the [state]'s order and saves it.
+     * Puts the action's routes in their new order among the positions they hold in the [state]'s order, and saves it.
      *
      * @param state The state the action was sent in.
-     * @param action The action holding the routes.
+     * @param action The action holding the routes in their new order.
      */
-    private fun move(state: NavigationOrderScreenState, action: NavigationOrderScreenAction.Move) {
-        val from = state.order.indexOf(element = action.route)
-        val to = state.order.indexOf(element = action.target)
-        if (from < 0 || to < 0) return
-        val order = state.order.toMutableList().apply {
-            set(index = from, element = action.target)
-            set(index = to, element = action.route)
-        }
-        save(order = order.map { it.name })
+    private fun reorder(state: NavigationOrderScreenState, action: NavigationOrderScreenAction.Reorder) {
+        val moved = action.routes.iterator()
+        val order = state.order.map { route -> if (route in action.routes && moved.hasNext()) moved.next() else route }
+        if (order != state.order) save(order = order.map { it.name })
     }
 
     /**

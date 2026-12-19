@@ -23,7 +23,7 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The user-facing Navigation Order Screen: the routes the current account can open, grouped by [NavigationSection], each movable up or down within its group.
+ * The user-facing Navigation Order Screen: the routes the current account can open, grouped by [NavigationSection], each dragged to a new place within its group.
  *
  * @param sessionStore The store holding the current user's account, whose permissions decide the routes.
  * @param store Provides the navigation order screen state and receives its actions.
@@ -44,14 +44,6 @@ fun NavigationOrderScreen(
         }.filterValues { it.isNotEmpty() }
     }
 
-    /** Swaps the route named [name] with the route [offset] places away in its section, if there is one. */
-    fun move(name: String, offset: Int) {
-        val routes = sections.values.firstOrNull { routes -> routes.any { it.text == name } } ?: return
-        val index = routes.indexOfFirst { it.text == name }
-        val target = routes.getOrNull(index = index + offset) ?: return
-        store.send(action = NavigationOrderScreenAction.Move(route = routes[index], target = target))
-    }
-
     Screen(
         onBackClick = { router.back() },
         topBar = {
@@ -68,8 +60,10 @@ fun NavigationOrderScreen(
                     items = routes.map { NavigationOrderItem(name = it.text, icon = it.icon) }.toImmutableList(),
                 )
             }.toImmutableList(),
-            onMoveUp = { move(name = it, offset = -1) },
-            onMoveDown = { move(name = it, offset = 1) },
+            onReorder = { names ->
+                val routes = names.mapNotNull { name -> state.order.firstOrNull { it.text == name } }
+                store.send(action = NavigationOrderScreenAction.Reorder(routes = routes))
+            },
             onResetClick = { store.send(action = NavigationOrderScreenAction.Reset) },
         )
     }
