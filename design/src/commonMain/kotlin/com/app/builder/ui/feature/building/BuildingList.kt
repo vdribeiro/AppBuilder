@@ -77,6 +77,7 @@ fun BuildingList(
                 ).joinToString(separator = "\n"),
                 metadata = listOf(
                     uuid.takeIf { Property.UUID in visibleProperties },
+                    building.createdAt.takeIf { Property.CREATED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     building.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     building.deletedAt?.takeIf { Property.DELETED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 )

@@ -80,6 +80,7 @@ fun UserList(
                 headline = name,
                 metadata = listOf(
                     uuid.takeIf { Property.UUID in visibleProperties },
+                    user.createdAt.takeIf { Property.CREATED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     user.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     user.deletedAt?.takeIf { Property.DELETED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 ),

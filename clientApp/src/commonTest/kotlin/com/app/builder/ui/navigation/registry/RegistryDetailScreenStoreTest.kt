@@ -78,7 +78,7 @@ class RegistryDetailScreenStoreTest: TestCase() {
         assertEquals(expected = FakeData.registry, actual = state.item?.registry)
         assertEquals(expected = FakeData.adminUser.name, actual = state.item?.userName)
         assertEquals(expected = FakeData.user.name, actual = state.item?.itemName)
-        assertEquals(expected = "POST", actual = state.item?.action)
+        assertEquals(expected = "registry_request_type_post", actual = state.item?.actionKey)
     }
 
     /** Verifies that the item has no user name when the account cannot read the user of the registry, even when that user is stored. */
@@ -118,7 +118,7 @@ class RegistryDetailScreenStoreTest: TestCase() {
 
         assertNull(actual = state.item?.payload)
         assertNull(actual = state.item?.itemName)
-        assertEquals(expected = "POST", actual = state.item?.action)
+        assertEquals(expected = "registry_request_type_post", actual = state.item?.actionKey)
     }
 
     /** Verifies that a `POST` whose payload has a `deletedAt` value is shown as a `DELETE`, while the registry keeps its request type. */
@@ -128,7 +128,7 @@ class RegistryDetailScreenStoreTest: TestCase() {
 
         val state = store(useCases = storedRegistryUseCases(registry = registry), registryUuid = registry.requestUuid.toString()).stateFlow.first { it.item != null }
 
-        assertEquals(expected = "DELETE", actual = state.item?.action)
+        assertEquals(expected = "registry_request_type_delete", actual = state.item?.actionKey)
         assertEquals(expected = "POST", actual = state.item?.registry?.requestType)
         assertEquals(expected = "Boiler", actual = state.item?.itemName)
     }

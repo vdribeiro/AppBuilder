@@ -83,6 +83,7 @@ fun TimePunchList(
                     uuid.takeIf { Property.UUID in visibleProperties },
                     timePunch.userUuid.takeIf { Property.USER_UUID in visibleProperties }?.toString(),
                     timePunch.deviceLocationUuid?.takeIf { Property.DEVICE_LOCATION_UUID in visibleProperties }?.toString(),
+                    timePunch.createdAt.takeIf { Property.CREATED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     timePunch.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     timePunch.deletedAt?.takeIf { Property.DELETED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 ),

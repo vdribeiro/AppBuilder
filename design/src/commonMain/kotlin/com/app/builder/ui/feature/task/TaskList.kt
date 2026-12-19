@@ -76,6 +76,7 @@ fun TaskList(
                     item.userName?.takeIf { Property.USER_NAME in visibleProperties },
                     uuid.takeIf { Property.UUID in visibleProperties },
                     task.userUuid.takeIf { Property.USER_UUID in visibleProperties }?.toString(),
+                    task.createdAt.takeIf { Property.CREATED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     task.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     task.deletedAt?.takeIf { Property.DELETED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 ),

@@ -132,6 +132,7 @@ fun TimePunchCard(
                 entries = persistentListOf(
                     "time_punch_uuid" to timePunch?.uuid?.toString(),
                     "time_punch_user_uuid" to timePunch?.userUuid?.toString(),
+                    "time_punch_created_at" to timePunch?.createdAt?.let { getDateTime(utc = it.toString()) },
                     "time_punch_modified_at" to timePunch?.modifiedAt?.let { getDateTime(utc = it.toString()) },
                     "time_punch_deleted_at" to timePunch?.deletedAt?.let { getDateTime(utc = it.toString()) },
                 )

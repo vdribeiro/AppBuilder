@@ -69,6 +69,7 @@ fun MaterialList(
                 supporting = material.description.takeIf { Property.DESCRIPTION in visibleProperties },
                 metadata = listOf(
                     uuid.takeIf { Property.UUID in visibleProperties },
+                    material.createdAt.takeIf { Property.CREATED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     material.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     material.deletedAt?.takeIf { Property.DELETED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 )

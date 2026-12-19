@@ -44,16 +44,54 @@ class RegistryFiltersTest: TestCase() {
     /** Verifies that a `POST` whose payload has a `deletedAt` value is shown as a `DELETE`, and one without it as a `POST`. */
     @Test
     fun postWithDeletedAtIsShownAsDelete() = runUnitTest {
-        assertEquals(expected = "DELETE", actual = item(payload = "{\"title\":\"Fix the door\",\"deletedAt\":\"2026-11-09T10:00:00Z\"}").action)
-        assertEquals(expected = "POST", actual = item(payload = "{\"title\":\"Fix the door\",\"deletedAt\":null}").action)
-        assertEquals(expected = "POST", actual = item(payload = "{\"title\":\"Fix the door\"}").action)
+        assertEquals(expected = "registry_request_type_delete", actual = item(payload = "{\"title\":\"Fix the door\",\"deletedAt\":\"2026-11-09T10:00:00Z\"}").actionKey)
+        assertEquals(expected = "registry_request_type_post", actual = item(payload = "{\"title\":\"Fix the door\",\"deletedAt\":null}").actionKey)
+        assertEquals(expected = "registry_request_type_post", actual = item(payload = "{\"title\":\"Fix the door\"}").actionKey)
+    }
+
+    /** Verifies that a write whose change the server recorded is shown as that change, whatever its request type and payload. */
+    @Test
+    fun recordedChangeIsShown() = runUnitTest {
+        val expected = mapOf(
+            Registry.Change.CREATED to ("registry_request_type_create" to RegistryReportKind.CREATED),
+            Registry.Change.UPDATED to ("registry_request_type_update" to RegistryReportKind.UPDATED),
+            Registry.Change.DELETED to ("registry_request_type_delete" to RegistryReportKind.DELETED),
+            Registry.Change.RESTORED to ("registry_request_type_restore" to RegistryReportKind.RESTORED),
+        )
+        expected.forEach { [change, shown] ->
+            val registry = FakeData.registry.copy(requestType = "POST", entityType = EntityType.TASK, payload = "{\"title\":\"Fix the door\"}", change = change)
+            val item = RegistryEntry(registry = registry, userName = "Jane").toRegistryItem()
+
+            assertEquals(expected = shown.first, actual = item.actionKey, message = change.name)
+            assertEquals(expected = shown.second, actual = item.kind, message = change.name)
+        }
+    }
+
+    /** Verifies that an account registry whose payload is an event is shown as that event. */
+    @Test
+    fun accountEventIsShown() = runUnitTest {
+        val login = item(entityType = EntityType.ACCOUNT, payload = "login")
+        val logout = item(entityType = EntityType.ACCOUNT, payload = "logout")
+
+        assertEquals(expected = "report_registry_event_password_login", actual = login.actionKey)
+        assertEquals(expected = RegistryReportKind.LOGIN, actual = login.kind)
+        assertEquals(expected = "report_registry_event_logout", actual = logout.actionKey)
+        assertEquals(expected = RegistryReportKind.LOGOUT, actual = logout.kind)
+    }
+
+    /** Verifies the kind of a request without a recorded change or event: saved for a `POST`, deleted for a `POST` with a `deletedAt` value, viewed for a `GET`. */
+    @Test
+    fun requestTypeGivesTheKind() = runUnitTest {
+        assertEquals(expected = RegistryReportKind.SAVED, actual = item(payload = "{\"title\":\"Fix the door\"}").kind)
+        assertEquals(expected = RegistryReportKind.DELETED, actual = item(payload = "{\"deletedAt\":\"2026-11-09T10:00:00Z\"}").kind)
+        assertEquals(expected = RegistryReportKind.VIEWED, actual = item(requestType = "GET", payload = null).kind)
     }
 
     /** Verifies that a request that is not a `POST` keeps its request type, even when its payload has a `deletedAt` value. */
     @Test
     fun otherRequestTypesAreKept() = runUnitTest {
-        assertEquals(expected = "GET", actual = item(requestType = "GET", payload = "{\"deletedAt\":\"2026-11-09T10:00:00Z\"}").action)
-        assertEquals(expected = "GET", actual = item(requestType = "GET", payload = null).action)
+        assertEquals(expected = "registry_request_type_get", actual = item(requestType = "GET", payload = "{\"deletedAt\":\"2026-11-09T10:00:00Z\"}").actionKey)
+        assertEquals(expected = "registry_request_type_get", actual = item(requestType = "GET", payload = null).actionKey)
     }
 
     /** Verifies that the item name is read from the field that names each entity type. */
@@ -100,7 +138,7 @@ class RegistryFiltersTest: TestCase() {
             val item = item(payload = payload)
 
             assertNull(actual = item.itemName, message = payload)
-            assertEquals(expected = "POST", actual = item.action, message = payload)
+            assertEquals(expected = "registry_request_type_post", actual = item.actionKey, message = payload)
             assertEquals(expected = payload, actual = item.payload, message = payload)
         }
     }

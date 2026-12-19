@@ -69,6 +69,7 @@ fun MaterialCard(
             MetadataSection(
                 entries = persistentListOf(
                     "material_uuid" to material?.uuid?.toString(),
+                    "material_created_at" to material?.createdAt?.let { getDateTime(utc = it.toString()) },
                     "material_modified_at" to material?.modifiedAt?.let { getDateTime(utc = it.toString()) },
                     "material_deleted_at" to material?.deletedAt?.let { getDateTime(utc = it.toString()) },
                 )

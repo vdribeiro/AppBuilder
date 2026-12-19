@@ -71,6 +71,7 @@ fun UserCard(
             MetadataSection(
                 entries = persistentListOf(
                     "user_uuid" to user?.uuid?.toString(),
+                    "user_created_at" to user?.createdAt?.let { getDateTime(utc = it.toString()) },
                     "user_modified_at" to user?.modifiedAt?.let { getDateTime(utc = it.toString()) },
                     "user_deleted_at" to user?.deletedAt?.let { getDateTime(utc = it.toString()) },
                 )

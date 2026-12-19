@@ -90,6 +90,7 @@ fun DeviceLocationList(
                 metadata = listOf(
                     uuid.takeIf { Property.UUID in visibleProperties },
                     deviceLocation.userUuid.takeIf { Property.USER_UUID in visibleProperties }?.toString(),
+                    deviceLocation.createdAt.takeIf { Property.CREATED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     deviceLocation.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     deviceLocation.deletedAt?.takeIf { Property.DELETED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 ),

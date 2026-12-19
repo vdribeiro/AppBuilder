@@ -87,6 +87,7 @@ fun EquipmentCard(
             MetadataSection(
                 entries = persistentListOf(
                     "equipment_uuid" to equipment?.uuid?.toString(),
+                    "equipment_created_at" to equipment?.createdAt?.let { getDateTime(utc = it.toString()) },
                     "equipment_modified_at" to equipment?.modifiedAt?.let { getDateTime(utc = it.toString()) },
                     "equipment_deleted_at" to equipment?.deletedAt?.let { getDateTime(utc = it.toString()) },
                 )

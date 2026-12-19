@@ -98,6 +98,7 @@ fun BuildingCard(
             MetadataSection(
                 entries = persistentListOf(
                     "building_uuid" to building?.uuid?.toString(),
+                    "building_created_at" to building?.createdAt?.let { getDateTime(utc = it.toString()) },
                     "building_modified_at" to building?.modifiedAt?.let { getDateTime(utc = it.toString()) },
                     "building_deleted_at" to building?.deletedAt?.let { getDateTime(utc = it.toString()) },
                 )

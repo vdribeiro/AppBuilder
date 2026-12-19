@@ -117,6 +117,7 @@ fun TaskCard(
                 entries = persistentListOf(
                     "task_uuid" to task?.uuid?.toString(),
                     "task_user_uuid" to task?.userUuid?.toString(),
+                    "task_created_at" to task?.createdAt?.let { getDateTime(utc = it.toString()) },
                     "task_modified_at" to task?.modifiedAt?.let { getDateTime(utc = it.toString()) },
                     "task_deleted_at" to task?.deletedAt?.let { getDateTime(utc = it.toString()) },
                 )

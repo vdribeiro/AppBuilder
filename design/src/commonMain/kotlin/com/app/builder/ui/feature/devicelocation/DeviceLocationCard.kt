@@ -85,6 +85,7 @@ fun DeviceLocationCard(
                 entries = persistentListOf(
                     "device_location_uuid" to deviceLocation?.uuid?.toString(),
                     "device_location_user_uuid" to deviceLocation?.userUuid?.toString(),
+                    "device_location_created_at" to deviceLocation?.createdAt?.let { getDateTime(utc = it.toString()) },
                     "device_location_modified_at" to deviceLocation?.modifiedAt?.let { getDateTime(utc = it.toString()) },
                     "device_location_deleted_at" to deviceLocation?.deletedAt?.let { getDateTime(utc = it.toString()) },
                 )

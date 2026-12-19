@@ -26,6 +26,7 @@ class MappersTest: TestCase() {
             entityUuid = schema.entityUuid,
             entityType = schema.entityType,
             payload = schema.payload,
+            change = schema.change,
             userName = FakeData.adminUser.name
         )
 
