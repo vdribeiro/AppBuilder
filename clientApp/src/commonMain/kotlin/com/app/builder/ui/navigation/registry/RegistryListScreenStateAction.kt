@@ -15,6 +15,9 @@ sealed interface RegistryListScreenAction {
      * @param registryUuid Request UUID of the registry that was selected.
      */
     data class SelectRegistry(val registryUuid: String): RegistryListScreenAction
+
+    /** Requests a registries sync. */
+    data object SyncRegistries: RegistryListScreenAction
 }
 
 /**

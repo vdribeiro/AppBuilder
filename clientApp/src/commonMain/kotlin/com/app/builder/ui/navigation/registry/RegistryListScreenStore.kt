@@ -39,18 +39,18 @@ class RegistryListScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is RegistryListScreenAction.SelectRegistry -> selectRegistry(action = action)
+            RegistryListScreenAction.SyncRegistries -> syncRegistries()
         }
     }
 
     /**
-     * Requests a registries sync, then observes the registries and keeps the displayed list in sync.
+     * Observes the registries and keeps the displayed list in sync.
      *
      * @return The [Job] representing this execution.
      */
     private fun setup(): Job = launch(id = "setup") {
         Telemetry.info(tag = TAG, message = "Setup")
 
-        registryUseCases.syncRegistries()
         val registriesFlow = registryUseCases.observeRegistries().toStateFlow(initialValue = emptyList())
         val actionBarDataFlow = AppFile.registryPreferences.cache()
             .mapNotNull { it }
@@ -86,6 +86,15 @@ class RegistryListScreenStore(
      */
     private fun selectRegistry(action: RegistryListScreenAction.SelectRegistry): Job = launch(id = "selectRegistry") {
         router.navigate(screen = Screen.RegistryDetail(uuid = action.registryUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Requests a registries sync.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun syncRegistries(): Job = launch(id = "syncRegistries") {
+        registryUseCases.syncRegistries()
     }
 
     companion object {

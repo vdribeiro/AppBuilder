@@ -1,6 +1,7 @@
 package com.app.builder.ui.navigation.registry
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,7 +23,7 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The user-facing Registry List Screen, showing the list of registries.
+ * The user-facing Registry List Screen, showing the list of registries and requesting a registries sync each time it is shown.
  *
  * @param sessionStore The session store shared by every screen.
  * @param filtersStore The registry filters shared by every registry screen.
@@ -37,6 +38,8 @@ fun RegistryListScreen(
     val state by store.stateFlow.collectAsStateWithLifecycle()
 
     val router = LocalRouter.current
+
+    LaunchedEffect(Unit) { store.send(action = RegistryListScreenAction.SyncRegistries) }
 
     Screen(
         onBackClick = { router.back(fallback = authenticatedScreen) },
