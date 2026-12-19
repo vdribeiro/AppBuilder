@@ -248,6 +248,17 @@ object Application {
         }
     }
 
+    /** Starts all application services. */
+    private fun startServices() {
+        if (!mutex.tryLock()) return
+        try {
+            app; telemetry
+            startAppJob()
+        } finally {
+            mutex.unlock()
+        }
+    }
+
     /**
      * Fills the [TranslationCache] with the bundled translations in the language saved in the device file, else the device language, or in [DEFAULT_LANGUAGE] when the bundle has none in it.
      * A cache already holding translations is kept.
@@ -265,17 +276,6 @@ object Application {
 
     /** Takes the database from the other running instance, so the app runs in this one. */
     fun takeOwnership() = DatabaseOwnership.take()
-
-    /** Starts all application services. */
-    private fun startServices() {
-        if (!mutex.tryLock()) return
-        try {
-            app; telemetry
-            startAppJob()
-        } finally {
-            mutex.unlock()
-        }
-    }
 
     /**
      * Suspends until the dependencies are fully initialized and [state] left [State.LOADING], or reaches the timeout.
