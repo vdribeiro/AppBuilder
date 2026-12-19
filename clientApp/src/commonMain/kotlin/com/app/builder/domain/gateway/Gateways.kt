@@ -34,6 +34,8 @@ import com.app.builder.domain.gateway.equipment.EquipmentUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserGateway
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserRepository
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
+import com.app.builder.domain.gateway.job.JobGateway
+import com.app.builder.domain.gateway.job.JobUseCases
 import com.app.builder.domain.gateway.material.MaterialGateway
 import com.app.builder.domain.gateway.material.MaterialRepository
 import com.app.builder.domain.gateway.material.MaterialUseCases
@@ -152,6 +154,12 @@ class Gateways(
         clockService = clockService
     )
     override val statusUseCases: StatusUseCases = statusGateway
+
+    private val jobGateway: JobGateway = JobGateway(
+        currentAccount = currentAccount,
+        scheduler = scheduler
+    )
+    override val jobUseCases: JobUseCases = jobGateway
 
     private val userGateway: UserGateway = UserGateway(
         currentAccount = currentAccount,

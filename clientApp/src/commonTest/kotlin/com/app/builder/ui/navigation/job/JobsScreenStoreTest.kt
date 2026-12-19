@@ -45,10 +45,13 @@ class JobsScreenStoreTest: TestCase() {
     /** Verifies that a saved payload with a deletion time shows as a deletion named from the payload. */
     @Test
     fun deletionPayloadShowsAsDelete() = runUnitTest {
-        val job = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST, payload = """{"title":"Old","deletedAt":"2026-12-19T09:00:00Z"}""")
+        val jobStore = JobSchedulerStore(database = dependency.get().database)
+        jobStore.upsertJob(job = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST, payload = """{"title":"Old","deletedAt":"2026-12-19T09:00:00Z"}"""))
+        val jobUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.jobUseCases
 
-        val item = job.toJobItem()
+        val store = store { JobsScreenStore(state = JobsScreenState(), jobUseCases = jobUseCases) }
 
+        val item = store.stateFlow.first { it.waiting.isNotEmpty() }.waiting.single()
         assertEquals(expected = "DELETE", actual = item.action)
         assertEquals(expected = "Old", actual = item.entityName)
     }
