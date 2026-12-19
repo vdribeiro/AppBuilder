@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.toInstant
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
@@ -54,6 +55,7 @@ fun TimePunchDetailScreen(
     store: Store<TimePunchDetailScreenState, TimePunchDetailScreenAction>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
+    val flags by ClientFlags.flow.collectAsStateWithLifecycle()
     val timePunch = state.item?.timePunch
     val deleted = timePunch?.deletedAt != null
 
@@ -69,7 +71,7 @@ fun TimePunchDetailScreen(
                 entityType = EntityType.TIME_PUNCH,
                 ownerUuid = state.item?.timePunch?.userUuid,
                 deleted = deleted,
-                onReportClick = if (splitScreen && !state.editing) {
+                onReportClick = if (splitScreen && !state.editing && flags.timePunchReports) {
                     { router.navigate(screen = Screen.TimePunchReport, option = Router.NavOption.REPLACE_LAST) }
                 } else null,
                 onAddClick = if (splitScreen && !state.editing) {

@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.actionbar.ActionBar
@@ -36,6 +37,7 @@ fun RegistryListScreen(
     store: Store<RegistryListScreenState, RegistryListScreenAction>
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
+    val flags by ClientFlags.flow.collectAsStateWithLifecycle()
 
     val router = LocalRouter.current
 
@@ -47,7 +49,9 @@ fun RegistryListScreen(
             ActionBar(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore,
-                onReportClick = { router.navigate(screen = Screen.RegistryReport, option = Router.NavOption.REPLACE_LAST) },
+                onReportClick = if (flags.registryReports) {
+                    { router.navigate(screen = Screen.RegistryReport, option = Router.NavOption.REPLACE_LAST) }
+                } else null,
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.REGISTRY) },

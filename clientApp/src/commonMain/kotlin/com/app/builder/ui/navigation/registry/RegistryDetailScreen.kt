@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
@@ -46,6 +47,7 @@ fun RegistryDetailScreen(
     store: Store<RegistryDetailScreenState, Unit>,
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
+    val flags by ClientFlags.flow.collectAsStateWithLifecycle()
     val router = LocalRouter.current
     val splitScreen = LocalSplitScreen.current
 
@@ -55,7 +57,7 @@ fun RegistryDetailScreen(
             ActionBar(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore.takeIf { splitScreen },
-                onReportClick = if (splitScreen) {
+                onReportClick = if (splitScreen && flags.registryReports) {
                     { router.navigate(screen = Screen.RegistryReport, option = Router.NavOption.REPLACE_LAST) }
                 } else null,
             )

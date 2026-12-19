@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.timepunch.TimePunch
@@ -52,6 +53,7 @@ fun TimePunchListScreen(
     store: Store<TimePunchListScreenState, TimePunchListScreenAction>
 ) {
     val state by store.stateFlow.collectAsStateWithLifecycle()
+    val flags by ClientFlags.flow.collectAsStateWithLifecycle()
 
     val router = LocalRouter.current
 
@@ -62,7 +64,9 @@ fun TimePunchListScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore,
                 entityType = EntityType.TIME_PUNCH,
-                onReportClick = { router.navigate(screen = Screen.TimePunchReport, option = Router.NavOption.REPLACE_LAST) },
+                onReportClick = if (flags.timePunchReports) {
+                    { router.navigate(screen = Screen.TimePunchReport, option = Router.NavOption.REPLACE_LAST) }
+                } else null,
                 onAddClick = { router.navigate(screen = Screen.TimePunchDetail(uuid = uuid().toString(), new = true), option = Router.NavOption.REPLACE_LAST) },
             )
         },
