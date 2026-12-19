@@ -94,7 +94,7 @@ private fun UserListPickerPreview() {
     UserList(
         modifier = Modifier.height(height = 240.dp),
         items = items,
-        visibleProperties = persistentSetOf(User.Property.NAME),
+        visibleProperties = persistentSetOf(User.Property.NAME, User.Property.AVATAR),
         checkedUuids = checkedUuids,
         onClick = {
             val uuid = it.user.uuid

@@ -38,6 +38,7 @@ data class User(
         MODIFIED_AT(translationKey = "user_modified_at"),
         DELETED_AT(translationKey = "user_deleted_at"),
         NAME(translationKey = "user_name"),
+        AVATAR(translationKey = "user_avatar"),
         ACCOUNT(translationKey = "user_account")
     }
 }

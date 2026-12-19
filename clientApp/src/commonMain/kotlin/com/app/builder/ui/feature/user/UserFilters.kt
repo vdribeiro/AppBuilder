@@ -20,6 +20,7 @@ internal val userProperties = Property.entries.associate { entry -> entry.name t
 /** The user properties shown by default. */
 internal val userVisibleProperties = listOf(
     Property.NAME,
+    Property.AVATAR,
     Property.ACCOUNT,
 ).map { it.name }
 
@@ -98,6 +99,7 @@ private fun userComparator(sortProperty: String, sortAscending: Boolean, account
         Property.MODIFIED_AT.name -> compareBy { it.modifiedAt }
         Property.DELETED_AT.name -> compareBy { it.deletedAt }
         Property.NAME.name -> compareBy { it.name }
+        Property.AVATAR.name -> compareBy { it.avatar != null }
         Property.ACCOUNT.name -> compareBy { accounts[it.uuid]?.username }
         else -> return null
     }

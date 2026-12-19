@@ -87,7 +87,7 @@ private fun UserListScreenPreview() = Preview {
                     UserItem(user = User(name = "Jane Doe"), account = false),
                     UserItem(user = User(name = "John Roe")),
                 ),
-                visibleProperties = persistentSetOf(User.Property.NAME, User.Property.ACCOUNT)
+                visibleProperties = persistentSetOf(User.Property.NAME, User.Property.AVATAR, User.Property.ACCOUNT)
             )
         )
     )

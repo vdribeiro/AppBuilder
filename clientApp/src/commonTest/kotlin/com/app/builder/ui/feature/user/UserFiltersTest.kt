@@ -18,6 +18,7 @@ class UserFiltersTest: TestCase() {
         modifiedAt = Instant.parse(input = "2020-01-01T00:00:00Z"),
         deletedAt = Instant.parse(input = "2020-01-02T00:00:00Z"),
         name = "Alice",
+        avatar = "https://example.com/alice.png",
     )
 
     /** A deleted user whose properties all differ from [first]. */

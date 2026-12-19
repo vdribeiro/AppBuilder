@@ -832,6 +832,7 @@
   },
   "user": {
     "user_name":                  { "en": "Name", "pt": "Nome" },
+    "user_avatar":                { "en": "Avatar", "pt": "Avatar" },
     "user_modified_at":           { "en": "Modified At", "pt": "Modificado em" },
     "user_deleted_at":            { "en": "Deleted At", "pt": "Eliminado em" },
     "user_uuid":                  { "en": "UUID", "pt": "UUID" },

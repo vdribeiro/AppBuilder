@@ -83,7 +83,9 @@ fun UserList(
                     user.modifiedAt.takeIf { Property.MODIFIED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                     user.deletedAt?.takeIf { Property.DELETED_AT in visibleProperties }?.let { getDateTime(utc = it.toString()) },
                 ),
-                leadingContent = { Avatar(name = name, image = item.avatar, contentDescription = name) },
+                leadingContent = if (Property.AVATAR in visibleProperties) {
+                    { Avatar(name = user.name, image = item.avatar, contentDescription = user.name) }
+                } else null,
                 trailingContent = item.account?.takeIf { Property.ACCOUNT in visibleProperties }?.let { active ->
                     {
                         val icon = @Composable { modifier: Modifier ->
@@ -123,7 +125,7 @@ private fun UserListPreview() = Preview {
             UserItem(user = User(name = "John Roe")),
             UserItem(user = User(name = "Gone", deletedAt = Instant.parse(input = "2026-11-09T10:00:00Z")))
         ),
-        visibleProperties = persistentSetOf(Property.NAME, Property.ACCOUNT),
+        visibleProperties = persistentSetOf(Property.NAME, Property.AVATAR, Property.ACCOUNT),
         selectedUuid = selected.uuid.toString(),
         onAccountClick = {}
     )
@@ -138,7 +140,7 @@ private fun UserListPickerPreview() = Preview {
             UserItem(user = checked),
             UserItem(user = User(name = "Jane Doe"))
         ),
-        visibleProperties = persistentSetOf(Property.NAME),
+        visibleProperties = persistentSetOf(Property.NAME, Property.AVATAR),
         checkedUuids = persistentSetOf(checked.uuid)
     )
 }
