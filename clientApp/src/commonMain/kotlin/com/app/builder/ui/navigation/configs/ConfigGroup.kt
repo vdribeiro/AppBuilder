@@ -57,7 +57,7 @@ enum class ConfigGroup(val translationKey: String) {
             NETWORK to listOf("http", "scheduler", "pushSync"),
             PUSH to listOf("broadcastStream", "broadcastFirebase", "pushSocket", "pushFirebase", "notifications"),
             HARDWARE to listOf("audio", "camera", "nfc", "locationCapture"),
-            SCREENS to listOf("home", "login", "userProfile", "help", "easterEggs", "design", "translations", "deviceFiles", "console", "scrollBar", "reports"),
+            SCREENS to listOf("home", "login", "userProfile", "help", "jobs", "easterEggs", "design", "translations", "deviceFiles", "console", "scrollBar", "reports"),
             DATA to listOf("registries", "tasks", "timePunches", "deviceLocations", "registeredCodes", "equipments", "buildings", "materials"),
             LINKS to listOf("buildingEquipments", "buildingMaterials", "buildingUsers", "equipmentUsers"),
         )

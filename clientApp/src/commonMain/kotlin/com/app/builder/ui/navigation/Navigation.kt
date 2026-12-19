@@ -27,6 +27,7 @@ import com.app.builder.ui.navigation.easteregg.easterEggProvider
 import com.app.builder.ui.navigation.equipment.equipmentProvider
 import com.app.builder.ui.navigation.error.errorProvider
 import com.app.builder.ui.navigation.help.helpProvider
+import com.app.builder.ui.navigation.job.jobsProvider
 import com.app.builder.ui.navigation.home.homeProvider
 import com.app.builder.ui.navigation.login.authenticationProvider
 import com.app.builder.ui.navigation.material.materialProvider
@@ -133,6 +134,7 @@ fun AuthenticatedNavigation(
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
                 if (flags.easterEggs) easterEggProvider()
                 if (flags.help) helpProvider()
+                if (flags.jobs) jobsProvider(useCases = useCases)
                 if (NavigationRoute.DESIGN_COLORS.enabled(flags)) designProvider(useCases = useCases)
                 userProvider(useCases = useCases)
                 if (NavigationRoute.CONFIG.enabled(flags)) configsProvider(useCases = useCases)

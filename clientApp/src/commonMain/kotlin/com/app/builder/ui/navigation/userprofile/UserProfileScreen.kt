@@ -107,6 +107,9 @@ fun UserProfileScreen(
             onNotificationsClick = if (flags.notifications && !state.guest) {
                 { router.navigate(screen = Screen.NotificationPreferences) }
             } else null,
+            onJobsClick = if (flags.jobs && !state.guest) {
+                { router.navigate(screen = Screen.Jobs) }
+            } else null,
             onLogoutClick = { store.send(action = UserProfileScreenAction.OpenLogoutDialog) },
             onResetClick = { store.send(action = UserProfileScreenAction.OpenResetDialog) },
             onHelpClick = if (flags.help && !state.guest) {

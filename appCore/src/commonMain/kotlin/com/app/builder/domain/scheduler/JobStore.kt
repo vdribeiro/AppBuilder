@@ -22,6 +22,15 @@ interface JobStore {
     fun observeActiveJobs(): Flow<List<Job>>
 
     /**
+     * Observes the jobs of a user in any of the given states, oldest first.
+     *
+     * @param userUuid The unique identifier of the user that originated the jobs.
+     * @param states The states of the jobs.
+     * @return A flow of the user's jobs in [states].
+     */
+    fun observeJobsOfUser(userUuid: Uuid, states: Set<Job.State>): Flow<List<Job>>
+
+    /**
      * Inserts or updates a job in storage.
      *
      * @param job The [Job] to save.

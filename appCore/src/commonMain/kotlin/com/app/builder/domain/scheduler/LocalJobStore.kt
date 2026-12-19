@@ -19,6 +19,9 @@ class LocalJobStore: JobStore {
 
     override fun observeActiveJobs(): Flow<List<Job>> = _jobs.map { jobs -> jobs.filter { it.state == Job.State.PENDING || it.state == Job.State.RUNNING } }
 
+    override fun observeJobsOfUser(userUuid: Uuid, states: Set<Job.State>): Flow<List<Job>> =
+        _jobs.map { jobs -> jobs.filter { it.userUuid == userUuid && it.state in states }.sortedBy { it.utc } }
+
     override suspend fun upsertJob(job: Job): Boolean {
         _jobs.value = _jobs.value.filterNot { it.uuid == job.uuid } + job
         return true

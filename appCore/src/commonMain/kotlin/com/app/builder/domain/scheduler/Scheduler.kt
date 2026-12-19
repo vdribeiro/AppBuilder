@@ -45,6 +45,15 @@ interface Scheduler {
     fun observeActiveJobs(): Flow<List<Job>>
 
     /**
+     * Observes the jobs of a user in any of the given states, oldest first.
+     *
+     * @param userUuid The unique identifier of the user that originated the jobs.
+     * @param states The states of the jobs.
+     * @return A flow emitting the user's jobs in [states], or an empty list when the job store fails.
+     */
+    fun observeJobsOfUser(userUuid: Uuid, states: Set<Job.State>): Flow<List<Job>>
+
+    /**
      * Gets the UUIDs of the entities of [entityType] with a pending or running job.
      *
      * @param entityType The entity type of the jobs.

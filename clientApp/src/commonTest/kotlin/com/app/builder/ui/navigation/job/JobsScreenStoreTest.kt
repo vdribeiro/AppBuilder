@@ -36,7 +36,7 @@ class JobsScreenStoreTest: TestCase() {
 
         val state = store.stateFlow.first { it.waiting.size == 2 && it.failed.size == 1 }
         assertEquals(expected = listOf(pending.uuid, running.uuid), actual = state.waiting.map { it.uuid })
-        assertEquals(expected = listOf(JobItemState.WAITING, JobItemState.RUNNING), actual = state.waiting.map { it.state })
+        assertEquals(expected = listOf(JobItemState.PENDING, JobItemState.RUNNING), actual = state.waiting.map { it.state })
         assertEquals(expected = FakeData.task.title, actual = state.waiting.first().entityName)
         assertEquals(expected = "DELETE", actual = state.failed.single().action)
         assertEquals(expected = 3, actual = state.failed.single().attempt)

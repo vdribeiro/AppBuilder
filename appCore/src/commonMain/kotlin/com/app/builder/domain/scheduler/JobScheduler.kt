@@ -163,6 +163,14 @@ class JobScheduler(
                 emit(value = emptyList())
             }
 
+    override fun observeJobsOfUser(userUuid: Uuid, states: Set<Job.State>): Flow<List<Job>> =
+        jobStore.observeJobsOfUser(userUuid = userUuid, states = states)
+            .flowOn(context = Dispatcher.IO)
+            .catch {
+                Telemetry.error(tag = TAG, message = "Unable to observe the jobs of a user", throwable = it)
+                emit(value = emptyList())
+            }
+
     override suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid> = withContext(context = Dispatcher.IO) {
         jobStore.getActiveEntityUuids(entityType = entityType)
     }
