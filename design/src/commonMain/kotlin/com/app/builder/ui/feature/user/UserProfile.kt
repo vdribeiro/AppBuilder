@@ -61,6 +61,7 @@ data class UserProfileHardware(
  * @param hardware The hardware rows, each with a switch, drawn disabled while the hardware is unavailable.
  * @param onHardwareChange Callback invoked with a hardware's [UserProfileHardware.name] and the new value when its switch is clicked.
  * @param onNotificationsClick Callback invoked when notifications is clicked, or `null` to hide notifications.
+ * @param onJobsClick Callback invoked when jobs is clicked, or `null` to hide jobs.
  * @param onLogoutClick Callback invoked when logout is clicked.
  * @param onResetClick Callback invoked when reset is clicked.
  * @param onHelpClick Callback invoked when help is clicked, or `null` to hide help.
@@ -87,6 +88,7 @@ fun UserProfile(
     hardware: ImmutableList<UserProfileHardware> = persistentListOf(),
     onHardwareChange: (String, Boolean) -> Unit = { _, _ -> },
     onNotificationsClick: (() -> Unit)? = null,
+    onJobsClick: (() -> Unit)? = null,
     onLogoutClick: () -> Unit = {},
     onResetClick: () -> Unit = {},
     onHelpClick: (() -> Unit)? = null,
@@ -174,6 +176,15 @@ fun UserProfile(
                             .testTag(tag = "profile_notifications")
                             .clickable { onNotificationsClick() },
                         headlineText = getTranslation(key = "profile_notifications"),
+                    )
+                }
+                if (onJobsClick != null) {
+                    Divider()
+                    ListItem(
+                        modifier = Modifier
+                            .testTag(tag = "profile_jobs")
+                            .clickable { onJobsClick() },
+                        headlineText = getTranslation(key = "profile_jobs"),
                     )
                 }
                 hardware.forEach { item ->
@@ -277,6 +288,7 @@ private fun UserProfilePreview() = Preview {
             UserProfileHardware(name = "Location"),
         ),
         onNotificationsClick = {},
+        onJobsClick = {},
         onHelpClick = {},
     )
 }

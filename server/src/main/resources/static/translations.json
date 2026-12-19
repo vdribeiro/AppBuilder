@@ -93,6 +93,7 @@
     "profile_change_password": { "en": "Change Password", "pt": "Alterar Palavra-passe" },
     "profile_change_pin":      { "en": "Change PIN", "pt": "Alterar PIN" },
     "profile_notifications":   { "en": "Notifications", "pt": "Notificações" },
+    "profile_jobs":            { "en": "Pending changes", "pt": "Alterações pendentes" },
     "profile_logout":          { "en": "Logout", "pt": "Terminar sessão" },
     "profile_device":          { "en": "Device", "pt": "Dispositivo" },
     "profile_language":        { "en": "Language", "pt": "Idioma" },
@@ -145,6 +146,17 @@
     "change_pin_no_tag":   { "en": "Your account has no NFC Tag, so a PIN can't be set", "pt": "A sua conta não tem Tag NFC, por isso não pode ser definido um PIN" },
     "change_pin_current":  { "en": "Current PIN", "pt": "PIN atual" },
     "change_pin_locked":   { "en": "Too many wrong PINs. Log in again with your password, or ask an administrator to reset your PIN.", "pt": "Demasiados PINs errados. Inicie sessão novamente com a palavra-passe, ou peça a um administrador para repor o seu PIN." }
+  },
+  "jobs": {
+    "jobs_title":         { "en": "Pending changes", "pt": "Alterações pendentes" },
+    "jobs_waiting":       { "en": "Waiting to sync", "pt": "A aguardar sincronização" },
+    "jobs_failed":        { "en": "Failed", "pt": "Falhadas" },
+    "jobs_empty":         { "en": "Everything is synced.", "pt": "Está tudo sincronizado." },
+    "jobs_state_waiting": { "en": "Waiting", "pt": "A aguardar" },
+    "jobs_state_running": { "en": "Sending", "pt": "A enviar" },
+    "jobs_state_failed":  { "en": "Failed", "pt": "Falhou" },
+    "jobs_attempts":      { "en": "Failed attempts: %1$s", "pt": "Tentativas falhadas: %1$s" },
+    "jobs_next_attempt":  { "en": "Next try: %1$s", "pt": "Próxima tentativa: %1$s" }
   },
   "notification_settings": {
     "notification_settings_title": { "en": "Notifications", "pt": "Notificações" },
@@ -445,6 +457,8 @@
     "config_client_flag_user_profile_description":                           { "en": "Shows the user's profile page, with their personal settings and account options. When off, the profile and its screens can't be opened.", "pt": "Mostra a página de perfil do utilizador, com as suas definições pessoais e opções da conta. Quando desligado, o perfil e os seus ecrãs não podem ser abertos." },
     "config_client_flag_help":                                               { "en": "Help screen", "pt": "Ecrã de ajuda" },
     "config_client_flag_help_description":                                   { "en": "Shows the help page. When off, the help page is hidden and can't be opened.", "pt": "Mostra a página de ajuda. Quando desligado, a página de ajuda fica escondida e não pode ser aberta." },
+    "config_client_flag_jobs":                                               { "en": "Pending changes screen", "pt": "Ecrã de alterações pendentes" },
+    "config_client_flag_jobs_description":                                   { "en": "Shows the page listing the changes on this device that are not synced yet or failed. When off, the page is hidden and can't be opened.", "pt": "Mostra a página com as alterações neste dispositivo que ainda não foram sincronizadas ou falharam. Quando desligado, a página fica escondida e não pode ser aberta." },
     "config_client_flag_easter_eggs":                                        { "en": "Hidden games", "pt": "Jogos escondidos" },
     "config_client_flag_easter_eggs_description":                            { "en": "Enables the hidden games and credits. When off, they're hidden and can't be opened.", "pt": "Ativa os jogos e créditos escondidos. Quando desligado, ficam escondidos e não podem ser abertos." },
     "config_client_flag_reports":                                            { "en": "Reports", "pt": "Relatórios" },

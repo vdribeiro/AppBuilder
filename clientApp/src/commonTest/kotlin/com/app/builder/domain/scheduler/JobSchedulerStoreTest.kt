@@ -39,6 +39,23 @@ class JobSchedulerStoreTest: TestCase() {
         assertEquals(expected = listOf(first, second), actual = jobStore.observePendingJobs().firstOrNull())
     }
 
+    /** Verifies that only the given user's jobs in the given states are observed, oldest first. */
+    @Test
+    fun observeJobsOfUser() = runUnitTest {
+        val jobStore = jobStore()
+        val failed = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.FAILED)
+        val pending = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.USER, type = Job.Type.POST, utc = failed.utc + 1.seconds)
+        val complete = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.COMPLETE)
+        val otherUser = Job(userUuid = FakeData.user.uuid, entityType = EntityType.TASK, type = Job.Type.POST)
+
+        listOf(pending, complete, otherUser, failed).forEach { assertTrue(actual = jobStore.upsertJob(job = it)) }
+
+        assertEquals(
+            expected = listOf(failed, pending),
+            actual = jobStore.observeJobsOfUser(userUuid = FakeData.adminUser.uuid, states = setOf(Job.State.PENDING, Job.State.FAILED)).firstOrNull()
+        )
+    }
+
     /** Verifies that upserting a job with an existing UUID replaces it. */
     @Test
     fun upsertJob() = runUnitTest {

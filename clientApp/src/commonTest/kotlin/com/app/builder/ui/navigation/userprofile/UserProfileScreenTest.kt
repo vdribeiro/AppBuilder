@@ -438,6 +438,28 @@ class UserProfileScreenTest: TestCase() {
         assertEquals(expected = listOf<Screen>(Screen.NotificationPreferences), actual = router.backStack.toList())
     }
 
+    /** Verifies that the jobs row of a logged in user shows while the jobs client flag is on, and opens the jobs screen. */
+    @Test
+    fun jobsOpensJobs() = runUITest {
+        val useCases = dependency.get()
+            .userGraph
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+
+        val store = store { UserProfileScreenStore(state = UserProfileScreenState(), authenticationUseCases = useCases.authenticationUseCases, translationUseCases = useCases.translationUseCases) }
+
+        setUI { UserProfileScreen(store = store) }
+
+        waitUntil { !store.state.guest }
+        onNodeWithTag(testTag = "profile_jobs").assertDoesNotExist()
+
+        ClientFlags.set { it.copy(jobs = true) }
+        waitForIdle()
+
+        onNodeWithTag(testTag = "profile_jobs").performScrollTo().performClick()
+        assertEquals(expected = listOf<Screen>(Screen.Jobs), actual = router.backStack.toList())
+    }
+
     /** Verifies that the account details row is hidden for a guest, and opens the account of the logged in user. */
     @Test
     fun accountDetailsOpensTheOwnAccount() = runUITest {

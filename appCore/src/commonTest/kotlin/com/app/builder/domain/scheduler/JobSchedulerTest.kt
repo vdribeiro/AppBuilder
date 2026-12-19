@@ -89,6 +89,7 @@ class JobSchedulerTest: TestCase() {
     private class ThrowingJobStore: JobStore {
         override fun observePendingJobs(): Flow<List<Job>> = flow { throw IllegalStateException("boom") }
         override fun observeActiveJobs(): Flow<List<Job>> = flow { throw IllegalStateException("boom") }
+        override fun observeJobsOfUser(userUuid: Uuid, states: Set<Job.State>): Flow<List<Job>> = flow { throw IllegalStateException("boom") }
         override suspend fun upsertJob(job: Job): Boolean = throw IllegalStateException("boom")
         override suspend fun cancelPendingJobs(job: Job): Boolean = throw IllegalStateException("boom")
         override suspend fun getDuplicateJobsCount(job: Job): Long = throw IllegalStateException("boom")

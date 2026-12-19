@@ -1,0 +1,55 @@
+package com.app.builder.ui.navigation.job
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
+import com.app.builder.Dependency.getUserDependency
+import com.app.builder.data.serializer.encode
+import com.app.builder.domain.EntityType
+import com.app.builder.domain.scheduler.Job
+import com.app.builder.domain.scheduler.JobSchedulerStore
+import com.app.builder.test.FakeData
+import com.app.builder.test.TestCase
+import com.app.builder.ui.feature.job.JobItemState
+
+class JobsScreenStoreTest: TestCase() {
+
+    /** Verifies that the user's pending and running jobs are waiting and the failed ones are failed, leaving out sync jobs, finished jobs and other users' jobs. */
+    @Test
+    fun splitsWaitingAndFailed() = runUnitTest {
+        val jobStore = JobSchedulerStore(database = dependency.get().database)
+        val pending = Job(userUuid = FakeData.adminUser.uuid, entityUuid = FakeData.task.uuid, entityType = EntityType.TASK, type = Job.Type.POST, payload = encode(value = FakeData.task))
+        val running = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.USER, type = Job.Type.POST, state = Job.State.RUNNING, utc = pending.utc + 1.seconds)
+        val failed = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.BUILDING, type = Job.Type.DELETE, state = Job.State.FAILED, attempt = 3)
+        listOf(
+            pending,
+            running,
+            failed,
+            Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.GET),
+            Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.COMPLETE),
+            Job(userUuid = FakeData.user.uuid, entityType = EntityType.TASK, type = Job.Type.POST),
+        ).forEach { jobStore.upsertJob(job = it) }
+        val jobUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.jobUseCases
+
+        val store = store { JobsScreenStore(state = JobsScreenState(), jobUseCases = jobUseCases) }
+
+        val state = store.stateFlow.first { it.waiting.size == 2 && it.failed.size == 1 }
+        assertEquals(expected = listOf(pending.uuid, running.uuid), actual = state.waiting.map { it.uuid })
+        assertEquals(expected = listOf(JobItemState.WAITING, JobItemState.RUNNING), actual = state.waiting.map { it.state })
+        assertEquals(expected = FakeData.task.title, actual = state.waiting.first().entityName)
+        assertEquals(expected = "DELETE", actual = state.failed.single().action)
+        assertEquals(expected = 3, actual = state.failed.single().attempt)
+    }
+
+    /** Verifies that a saved payload with a deletion time shows as a deletion named from the payload. */
+    @Test
+    fun deletionPayloadShowsAsDelete() = runUnitTest {
+        val job = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST, payload = """{"title":"Old","deletedAt":"2026-12-19T09:00:00Z"}""")
+
+        val item = job.toJobItem()
+
+        assertEquals(expected = "DELETE", actual = item.action)
+        assertEquals(expected = "Old", actual = item.entityName)
+    }
+}

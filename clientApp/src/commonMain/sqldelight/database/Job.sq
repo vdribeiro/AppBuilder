@@ -50,6 +50,13 @@ FROM Job
 WHERE state IN :states
 ORDER BY utc ASC;
 
+getJobsOfUserByState:
+SELECT Job.*
+FROM Job
+WHERE userUuid = :userUuid
+    AND state IN :states
+ORDER BY utc ASC;
+
 getDuplicateJobsCount:
 SELECT count(uuid)
 FROM Job
