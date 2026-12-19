@@ -33,10 +33,7 @@ class LoginScreenStore(
             is LoginScreenAction.UpdateNewPassword -> updateState { it.copy(newPassword = action.newPassword) }
             is LoginScreenAction.UpdateConfirmPassword -> updateState { it.copy(confirmPassword = action.confirmPassword) }
             is LoginScreenAction.LoginWithTag -> loginWithTag(tagLogin = action.tagLogin)
-            is LoginScreenAction.UpdatePin -> {
-                val pin = action.pin.filter { char -> char in '0'..'9' }.take(n = TagLogin.PIN_LENGTH)
-                updateState { it.copy(pin = pin) }
-            }
+            is LoginScreenAction.UpdatePin -> updatePin(pin = action.pin)
             LoginScreenAction.CancelTagLogin -> updateState { it.copy(tag = null, pinRequired = false, pin = "") }
             LoginScreenAction.Submit -> when {
                 state.tag != null && state.pinRequired -> if (state.pin.length == TagLogin.PIN_LENGTH) submitTagLogin(tagLogin = state.tag.copy(pin = state.pin))
@@ -61,6 +58,16 @@ class LoginScreenStore(
         }
         updateState { it.copy(tag = tagLogin, pinRequired = false, pin = "") }
         submitTagLogin(tagLogin = tagLogin)
+    }
+
+    /**
+     * Sets the PIN to the digits of [pin], cut to [TagLogin.PIN_LENGTH].
+     *
+     * @param pin The PIN as typed.
+     */
+    private fun updatePin(pin: String) {
+        val digits = pin.filter { char -> char in '0'..'9' }.take(n = TagLogin.PIN_LENGTH)
+        updateState { it.copy(pin = digits) }
     }
 
     /**
