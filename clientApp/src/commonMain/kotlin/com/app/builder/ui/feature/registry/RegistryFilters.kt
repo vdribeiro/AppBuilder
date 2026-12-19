@@ -16,7 +16,10 @@ import com.app.builder.data.serializer.prettyJson
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.EntityType
+import com.app.builder.domain.gateway.registry.AccountEvent
 import com.app.builder.domain.gateway.registry.RegistryEntry
+import com.app.builder.domain.gateway.registry.accountEvent
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.registry.Registry.Property
 import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
@@ -58,8 +61,9 @@ internal fun registryFiltersStore(): FiltersStore = hostViewModel(key = FiltersS
 internal fun List<String>.toRegistryProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
 
 /**
- * Converts this registry entry into a [RegistryItem], reading the shown request type, the item name and the item time from the payload.
- * The shown request type is `DELETE` when a `POST` carries a payload with a `deletedAt` value.
+ * Converts this registry entry into a [RegistryItem], reading the action, the item name and the item time from the payload.
+ * The action is the [AccountEvent] of an account registry, or else the [Registry.Change] of the write, or else the request type,
+ * which is shown as a delete when a `POST` carries a payload with a `deletedAt` value.
  * The item name is the title of a task or notification, the username of an account, the key of a translation, the identifier of a registered code,
  * or the name of a user, role, building, equipment, material or file.
  * The item time is the time of a time punch or the fix time of a device location.
@@ -72,6 +76,33 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
     val element: JsonElement? = registry.payload?.let { runCatching { json.parseToJsonElement(string = it) }.getOrNull() }
     val body = element as? JsonObject
     val deletedAt = body?.get(key = "deletedAt")
+    val event = registry.accountEvent
+    val method = registry.requestType.uppercase().let { if (it == "POST" && deletedAt != null && deletedAt !is JsonNull) "DELETE" else it }
+    val kind = when {
+        event != null -> event.kind
+        else -> when (registry.change) {
+            Registry.Change.CREATED -> RegistryReportKind.CREATED
+            Registry.Change.UPDATED -> RegistryReportKind.UPDATED
+            Registry.Change.DELETED -> RegistryReportKind.DELETED
+            Registry.Change.RESTORED -> RegistryReportKind.RESTORED
+            null -> when (method) {
+                "POST" -> RegistryReportKind.SAVED
+                "DELETE" -> RegistryReportKind.DELETED
+                "GET" -> RegistryReportKind.VIEWED
+                else -> RegistryReportKind.OTHER
+            }
+        }
+    }
+    val actionKey = when {
+        event != null -> "report_registry_event_${event.name.lowercase()}"
+        else -> when (registry.change) {
+            Registry.Change.CREATED -> "registry_request_type_create"
+            Registry.Change.UPDATED -> "registry_request_type_update"
+            Registry.Change.DELETED -> "registry_request_type_delete"
+            Registry.Change.RESTORED -> "registry_request_type_restore"
+            null -> "registry_request_type_${method.lowercase()}"
+        }
+    }
     val nameKey = when (registry.entityType) {
         EntityType.TASK, EntityType.NOTIFICATION -> "title"
         EntityType.ACCOUNT -> "username"
@@ -96,7 +127,8 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
         userName = userName,
         itemName = nameKey?.let { (body?.get(key = it) as? JsonPrimitive)?.contentOrNull }?.takeIf { it.isNotBlank() },
         itemTime = timeKey?.let { (body?.get(key = it) as? JsonPrimitive)?.contentOrNull }?.let { runCatching { Instant.parse(input = it) }.getOrNull() },
-        action = if (registry.requestType.equals(other = "POST", ignoreCase = true) && deletedAt != null && deletedAt !is JsonNull) "DELETE" else registry.requestType,
+        actionKey = actionKey,
+        kind = kind,
         payload = if (indented && element != null) encode(jsonSerializer = prettyJson, value = element) ?: registry.payload else registry.payload,
         device = listOf(registry.brand, registry.model, registry.os.toString(), registry.osVersion)
             .filter { it.isNotEmpty() }
@@ -104,6 +136,16 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
             .takeIf { it.isNotEmpty() },
     )
 }
+
+/** The kind of the registry of this event. */
+private val AccountEvent.kind: RegistryReportKind
+    get() = when (this) {
+        AccountEvent.PASSWORD_LOGIN, AccountEvent.TAG_LOGIN, AccountEvent.TAG_LOGIN_OUT_OF_PLACE, AccountEvent.TAG_LOGIN_LOCATION_UNKNOWN -> RegistryReportKind.LOGIN
+        AccountEvent.LOGOUT -> RegistryReportKind.LOGOUT
+        AccountEvent.PASSWORD_CHANGED, AccountEvent.PASSWORD_SET, AccountEvent.PASSWORD_RESET -> RegistryReportKind.PASSWORD
+        AccountEvent.PIN_SET, AccountEvent.PIN_REMOVED, AccountEvent.PIN_RESET -> RegistryReportKind.PIN
+        AccountEvent.TAG_CREATED, AccountEvent.TAG_REMOVED -> RegistryReportKind.TAG
+    }
 
 /**
  * Keeps the registries matching [actionBarData]: those matching the search, sorted.

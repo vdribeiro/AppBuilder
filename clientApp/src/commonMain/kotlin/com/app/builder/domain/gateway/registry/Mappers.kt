@@ -24,6 +24,7 @@ import com.app.builder.domain.registry.Registry
  * @param entityUuid The unique identifier of the entity targeted by the request, if any.
  * @param entityType The type of the entity targeted by the request, if any.
  * @param payload The request body, if captured.
+ * @param change What the request did to the entity it targets, if it writes one.
  * @param userName The name of the joined user, if any.
  * @return The corresponding [RegistryEntry] instance.
  */
@@ -42,6 +43,7 @@ fun toRegistryEntry(
     entityUuid: Uuid?,
     entityType: EntityType?,
     payload: String?,
+    change: Registry.Change?,
     userName: String?,
 ): RegistryEntry = RegistryEntry(
     registry = Registry(
@@ -58,7 +60,8 @@ fun toRegistryEntry(
         deviceUuid = deviceUuid,
         entityUuid = entityUuid,
         entityType = entityType,
-        payload = payload
+        payload = payload,
+        change = change
     ),
     userName = userName
 )
@@ -82,5 +85,6 @@ fun Registry.toRegistrySchema(): RegistrySchema = RegistrySchema(
     deviceUuid = deviceUuid,
     entityUuid = entityUuid,
     entityType = entityType,
-    payload = payload
+    payload = payload,
+    change = change
 )

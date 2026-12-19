@@ -14,7 +14,6 @@ import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.registry.RegistryUseCases
-import com.app.builder.domain.gateway.registry.AccountEvent
 import com.app.builder.domain.gateway.registry.RegistryEntry
 import com.app.builder.domain.gateway.registry.accountEvent
 import com.app.builder.domain.gateway.registry.toActivity
@@ -22,7 +21,6 @@ import com.app.builder.domain.gateway.registry.toNewDeviceRequests
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.domain.registry.Registry
 import com.app.builder.ui.feature.registry.RegistryReportItem
-import com.app.builder.ui.feature.registry.RegistryReportKind
 import com.app.builder.ui.feature.registry.toRegistryItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -160,20 +158,8 @@ class RegistryReportScreenStore(
         val event = registry.accountEvent
         return RegistryReportItem(
             key = registry.requestUuid.toString(),
-            kind = when (event) {
-                AccountEvent.PASSWORD_LOGIN, AccountEvent.TAG_LOGIN, AccountEvent.TAG_LOGIN_OUT_OF_PLACE, AccountEvent.TAG_LOGIN_LOCATION_UNKNOWN -> RegistryReportKind.LOGIN
-                AccountEvent.LOGOUT -> RegistryReportKind.LOGOUT
-                AccountEvent.PASSWORD_CHANGED, AccountEvent.PASSWORD_SET, AccountEvent.PASSWORD_RESET -> RegistryReportKind.PASSWORD
-                AccountEvent.PIN_SET, AccountEvent.PIN_REMOVED, AccountEvent.PIN_RESET -> RegistryReportKind.PIN
-                AccountEvent.TAG_CREATED, AccountEvent.TAG_REMOVED -> RegistryReportKind.TAG
-                null -> when (item.action.uppercase()) {
-                    "POST" -> RegistryReportKind.SAVED
-                    "DELETE" -> RegistryReportKind.DELETED
-                    "GET" -> RegistryReportKind.VIEWED
-                    else -> RegistryReportKind.OTHER
-                }
-            },
-            title = event?.let { "report_registry_event_${it.name.lowercase()}" } ?: "registry_request_type_${item.action.lowercase()}",
+            kind = item.kind,
+            title = item.actionKey,
             subject = registry.entityType?.takeIf { event == null }?.let { "registry_entity_type_${it.name.lowercase()}" },
             time = registry.requestUtc.toString(),
             text = listOfNotNull(item.itemName.takeIf { event == null }, registry.device).joinToString(separator = " · "),
