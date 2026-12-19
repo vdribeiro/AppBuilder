@@ -79,10 +79,7 @@ fun RegistryList(
                 ).joinToString(separator = " "),
                 supporting = listOfNotNull(
                     listOfNotNull(
-                        registry.brand.takeIf { Property.BRAND in visibleProperties },
-                        registry.model.takeIf { Property.MODEL in visibleProperties },
-                        registry.os.toString().takeIf { Property.OS in visibleProperties },
-                        registry.osVersion.takeIf { Property.OS_VERSION in visibleProperties },
+                        item.device.takeIf { Property.DEVICE in visibleProperties },
                         registry.appVersion.takeIf { Property.APP_VERSION in visibleProperties },
                     ).joinToString(separator = " · ").takeIf { it.isNotEmpty() },
                     item.payload.takeIf { Property.PAYLOAD in visibleProperties }
@@ -146,10 +143,10 @@ private fun RegistryListPreview() = Preview {
     val selected = registry.copy(requestUuid = Uuid.random(), entityType = EntityType.USER, payload = "{\"name\":\"Jane\"}")
     RegistryList(
         items = persistentListOf(
-            RegistryItem(registry = registry, userName = "Jane", entityName = "Fix the door"),
-            RegistryItem(registry = selected, userName = "Jane", entityName = "Jane", action = "DELETE"),
+            RegistryItem(registry = registry, userName = "Jane", entityName = "Fix the door", device = "Google Pixel Android 16"),
+            RegistryItem(registry = selected, userName = "Jane", entityName = "Jane", action = "DELETE", device = "Google Pixel Android 16"),
         ),
-        visibleProperties = persistentSetOf(Property.REQUEST_TYPE, Property.ENTITY_TYPE, Property.ENTITY_NAME, Property.REQUEST_UTC, Property.USER_NAME, Property.OS, Property.PAYLOAD),
+        visibleProperties = persistentSetOf(Property.REQUEST_TYPE, Property.ENTITY_TYPE, Property.ENTITY_NAME, Property.REQUEST_UTC, Property.USER_NAME, Property.DEVICE, Property.PAYLOAD),
         selectedUuid = selected.requestUuid.toString()
     )
 }

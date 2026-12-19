@@ -60,6 +60,7 @@ internal fun List<String>.toRegistryProperties(): ImmutableSet<Property> = Prope
  * Converts this registry entry into a [RegistryItem], reading the shown request type and the entity name from the payload.
  * The shown request type is `DELETE` when a `POST` carries a payload with a `deletedAt` value.
  * The entity name is the title of a task, the username of an account or the name of a user, building, equipment, material or file.
+ * The device is the brand, model, operating system and operating system version that have a value, joined by spaces.
  *
  * @param indented Whether a JSON payload is shown over several indented lines.
  * @return The registry item.
@@ -80,6 +81,10 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
         entityName = nameKey?.let { (body?.get(key = it) as? JsonPrimitive)?.contentOrNull }?.takeIf { it.isNotBlank() },
         action = if (registry.requestType.equals(other = "POST", ignoreCase = true) && deletedAt != null && deletedAt !is JsonNull) "DELETE" else registry.requestType,
         payload = if (indented && element != null) encode(jsonSerializer = prettyJson, value = element) ?: registry.payload else registry.payload,
+        device = listOf(registry.brand, registry.model, registry.os.toString(), registry.osVersion)
+            .filter { it.isNotEmpty() }
+            .joinToString(separator = " ")
+            .takeIf { it.isNotEmpty() },
     )
 }
 
@@ -109,10 +114,7 @@ private fun RegistryItem.text(property: String): String? = when (property) {
     Property.USER_UUID.name -> registry.userUuid.toString()
     Property.USER_NAME.name -> userName
     Property.APP_VERSION.name -> registry.appVersion
-    Property.OS.name -> registry.os.toString()
-    Property.OS_VERSION.name -> registry.osVersion
-    Property.BRAND.name -> registry.brand
-    Property.MODEL.name -> registry.model
+    Property.DEVICE.name -> device
     Property.DEVICE_UUID.name -> registry.deviceUuid.toString()
     Property.ENTITY_UUID.name -> registry.entityUuid?.toString()
     Property.ENTITY_TYPE.name -> registry.entityType?.name

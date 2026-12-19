@@ -11,6 +11,7 @@ import com.app.builder.domain.registry.Registry
  * @property entityName The name of the entity targeted by the request, or `null` when unknown.
  * @property action The request type shown for the registry, as an HTTP method.
  * @property payload The request body as shown, or `null` when the registry has none.
+ * @property device The device that made the request as its brand, model, operating system and operating system version, or `null` when none is known.
  */
 @Immutable
 data class RegistryItem(
@@ -19,4 +20,5 @@ data class RegistryItem(
     val entityName: String? = null,
     val action: String = registry.requestType,
     val payload: String? = registry.payload,
+    val device: String? = null,
 )
