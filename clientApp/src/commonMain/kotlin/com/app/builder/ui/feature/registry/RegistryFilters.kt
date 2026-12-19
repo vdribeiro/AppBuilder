@@ -62,8 +62,8 @@ internal fun List<String>.toRegistryProperties(): ImmutableSet<Property> = Prope
 
 /**
  * Converts this registry entry into a [RegistryItem], reading the action, the item name and the item time from the payload.
- * The action is the [AccountEvent] of an account registry, or else the [Registry.Change] of the write, or else the request type,
- * which is shown as a delete when a `POST` carries a payload with a `deletedAt` value.
+ * The action is the [AccountEvent] of an account registry, or else the [Registry.Change] of the write,
+ * or else a delete when a `POST` carries a payload with a `deletedAt` value, or else the request type.
  * The item name is the title of a task or notification, the username of an account, the key of a translation, the identifier of a registered code,
  * or the name of a user, role, building, equipment, material or file.
  * The item time is the time of a time punch or the fix time of a device location.
@@ -77,7 +77,7 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
     val body = element as? JsonObject
     val deletedAt = body?.get(key = "deletedAt")
     val event = registry.accountEvent
-    val method = registry.requestType.uppercase().let { if (it == "POST" && deletedAt != null && deletedAt !is JsonNull) "DELETE" else it }
+    val deleted = registry.requestType.equals(other = "POST", ignoreCase = true) && deletedAt != null && deletedAt !is JsonNull
     val kind = when {
         event != null -> event.kind
         else -> when (registry.change) {
@@ -85,10 +85,10 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
             Registry.Change.UPDATED -> RegistryReportKind.UPDATED
             Registry.Change.DELETED -> RegistryReportKind.DELETED
             Registry.Change.RESTORED -> RegistryReportKind.RESTORED
-            null -> when (method) {
-                "POST" -> RegistryReportKind.SAVED
-                "DELETE" -> RegistryReportKind.DELETED
-                "GET" -> RegistryReportKind.VIEWED
+            null -> when {
+                deleted -> RegistryReportKind.DELETED
+                registry.requestType.equals(other = "POST", ignoreCase = true) -> RegistryReportKind.SAVED
+                registry.requestType.equals(other = "GET", ignoreCase = true) -> RegistryReportKind.VIEWED
                 else -> RegistryReportKind.OTHER
             }
         }
@@ -100,7 +100,7 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
             Registry.Change.UPDATED -> "registry_request_type_update"
             Registry.Change.DELETED -> "registry_request_type_delete"
             Registry.Change.RESTORED -> "registry_request_type_restore"
-            null -> "registry_request_type_${method.lowercase()}"
+            null -> if (deleted) "registry_request_type_delete" else "registry_request_type_${registry.requestType.lowercase()}"
         }
     }
     val nameKey = when (registry.entityType) {
