@@ -70,7 +70,7 @@ fun LanguageDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = candidate == selectedLanguage)
-                    Text(text = getTranslation(key = "language_dialog_${candidate ?: "system"}", default = candidate ?: "system"), maxLines = 1, style = typography.bodyLarge)
+                    Text(text = getTranslation(key = "language_dialog_${candidate ?: "system"}"), maxLines = 1, style = typography.bodyLarge)
                 }
             }
         }

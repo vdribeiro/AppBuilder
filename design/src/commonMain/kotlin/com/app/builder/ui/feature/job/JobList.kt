@@ -121,8 +121,8 @@ fun JobList(
 @Composable
 private fun JobRow(item: JobItem) {
     val typography = LocalTypography.current
-    val entityType = getTranslation(key = "registry_entity_type_${item.entityType.name.lowercase()}", default = item.entityType.name)
-    val action = getTranslation(key = "registry_request_type_${item.action.lowercase()}", default = item.action)
+    val entityType = getTranslation(key = "registry_entity_type_${item.entityType.name.lowercase()}")
+    val action = getTranslation(key = "registry_request_type_${item.action.lowercase()}")
     val created = getDateTime(utc = item.utc.toString())
     val retry = item.nextAttemptAt?.takeIf { item.state == JobItemState.PENDING }?.let { getTranslation(key = "jobs_next_attempt", args = arrayOf(getDateTime(utc = it.toString()))) }
     val attempts = item.attempt.takeIf { it > 0 }?.let { getTranslation(key = "jobs_attempts", args = arrayOf(it.toString())) }

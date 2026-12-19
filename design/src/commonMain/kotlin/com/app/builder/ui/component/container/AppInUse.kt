@@ -41,19 +41,19 @@ fun AppInUse(
     ) {
         Icon(modifier = Modifier.size(size = 48.dp), imageVector = Icons.Default.Devices)
         Text(
-            text = getTranslation(key = "app_in_use_title", default = "The app is already open on this device"),
+            text = getTranslation(key = "app_in_use_title"),
             style = typography.titleLarge,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = getTranslation(key = "app_in_use_description", default = "It can only be used in one place at a time. Using it here closes it in the other one."),
+            text = getTranslation(key = "app_in_use_description"),
             style = typography.bodyMedium,
             textAlign = TextAlign.Center,
         )
         Button(
             modifier = Modifier.testTag(tag = "app_in_use_use_here"),
             style = ButtonStyle.FILLED,
-            text = getTranslation(key = "app_in_use_use_here", default = "Use here"),
+            text = getTranslation(key = "app_in_use_use_here"),
             onClick = { onClick() },
         )
     }

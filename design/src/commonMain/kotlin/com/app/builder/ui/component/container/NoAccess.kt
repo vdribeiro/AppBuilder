@@ -42,12 +42,12 @@ fun NoAccess(
     ) {
         Icon(modifier = Modifier.size(size = 48.dp), imageVector = Icons.Default.Lock)
         Text(
-            text = getTranslation(key = "no_access_title", default = "No access"),
+            text = getTranslation(key = "no_access_title"),
             style = typography.titleLarge,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = getTranslation(key = "no_access_description", default = "You don't have access to %1\$s.", getTranslation(key = name)),
+            text = getTranslation(key = "no_access_description", args = arrayOf(getTranslation(key = name))),
             style = typography.bodyMedium,
             textAlign = TextAlign.Center,
         )

@@ -90,9 +90,9 @@ fun ConfigList(
             ListItem(
                 modifier = Modifier.testTag(tag = "config_row_${item.name}"),
                 selected = item.pending,
-                headlineText = item.translationKey.takeIf { it.isNotEmpty() }?.let { getTranslation(key = it, default = item.name.toLabel()) } ?: item.name.toLabel(),
+                headlineText = item.translationKey.takeIf { it.isNotEmpty() }?.let { getTranslation(key = it) } ?: item.name.toLabel(),
                 headlineMarquee = true,
-                supportingText = (item.translationKey.takeIf { it.isNotEmpty() }?.let { getTranslation(key = "${it}_description", default = item.description) } ?: item.description).takeIf { it.isNotBlank() },
+                supportingText = (item.translationKey.takeIf { it.isNotEmpty() }?.let { getTranslation(key = "${it}_description") } ?: item.description).takeIf { it.isNotBlank() },
                 trailingContent = {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(space = 12.dp),

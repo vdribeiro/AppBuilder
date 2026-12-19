@@ -60,7 +60,7 @@ fun TranslationsScreen(
                     selectedTabIndex = state.languages.indexOf(element = state.selectedLanguage).coerceAtLeast(minimumValue = 0),
                     items = state.languages.map { languageIso ->
                         Tab(
-                            text = getTranslation(key = "translation_language_$languageIso", default = languageIso),
+                            text = getTranslation(key = "translation_language_$languageIso"),
                             onClick = { store.send(action = TranslationsScreenAction.SelectLanguage(languageIso = languageIso)) }
                         )
                     }.toPersistentList()
