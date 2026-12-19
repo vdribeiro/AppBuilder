@@ -29,14 +29,13 @@ fun getTranslationState(): Map<String, String> {
  * Resolves and remembers a localized string matching the specified key.
  *
  * @param key The key mapping to a localized string.
- * @param default The value to return if no matching [key] is found.
  * @param args Arguments used to populate positional placeholders.
  * @return The formatted localized string.
  */
 @Composable
-fun getTranslation(key: String, default: String = key, vararg args: String): String {
+fun getTranslation(key: String, vararg args: String): String {
     val cacheState = LocalTranslationState.current
-    return remember(cacheState, key, default, *args) { TranslationCache.get(key = key, default = default, args = args) }
+    return remember(cacheState, key, *args) { TranslationCache.get(key = key, args = args) }
 }
 
 /**
