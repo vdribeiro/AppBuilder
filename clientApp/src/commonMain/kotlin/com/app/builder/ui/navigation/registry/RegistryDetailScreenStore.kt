@@ -37,7 +37,8 @@ class RegistryDetailScreenStore(
         }
 
         registryUseCases.observeRegistry(uuid = uuid).observe(id = "registry") { entry ->
-            updateState { it.copy(item = entry?.toRegistryItem(indented = true)) }
+            val item = entry?.toRegistryItem(indented = true)
+            updateState { it.copy(item = item) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

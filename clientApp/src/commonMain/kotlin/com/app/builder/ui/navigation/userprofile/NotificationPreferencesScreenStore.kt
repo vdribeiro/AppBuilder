@@ -36,7 +36,8 @@ class NotificationPreferencesScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         pushUseCases.observeNotificationPreferences().observe(id = "preferences") { preferences ->
-            updateState { it.copy(shown = preferences.associate { preference -> preference.entityType to preference.shown }.toPersistentMap()) }
+            val shown = preferences.associate { preference -> preference.entityType to preference.shown }.toPersistentMap()
+            updateState { it.copy(shown = shown) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")

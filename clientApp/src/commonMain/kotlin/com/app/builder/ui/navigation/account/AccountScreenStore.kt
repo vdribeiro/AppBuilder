@@ -67,7 +67,8 @@ class AccountScreenStore(
         }
 
         userUseCases.observeUser(uuid = uuid).observe(id = "user") { user ->
-            updateState { it.copy(user = user?.toUserItem()) }
+            val item = user?.toUserItem()
+            updateState { it.copy(user = item) }
         }
 
         accountUseCases.observeAccount(userUuid = uuid).observe(id = "account") { account ->

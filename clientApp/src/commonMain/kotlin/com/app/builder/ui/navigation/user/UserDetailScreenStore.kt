@@ -111,7 +111,8 @@ class UserDetailScreenStore(
         }
 
         userUseCases.observeUser(uuid = uuid).observe(id = "user") { user ->
-            updateState { if (it.editing) it.copy(savedUser = user) else it.copy(item = user?.toUserItem(), savedUser = user) }
+            val item = user?.toUserItem()
+            updateState { if (it.editing) it.copy(savedUser = user) else it.copy(item = item, savedUser = user) }
         }
 
         accountUseCases.observeAccount(userUuid = uuid).observe(id = "account") { account ->
@@ -201,7 +202,8 @@ class UserDetailScreenStore(
         saveBuildings(state = state, modifiedAt = modifiedAt)
         saveEquipments(state = state, modifiedAt = modifiedAt)
 
-        updateState { it.copy(item = user.toUserItem(), savedUser = user, editing = false, new = false, accountForm = null) }
+        val item = user.toUserItem()
+        updateState { it.copy(item = item, savedUser = user, editing = false, new = false, accountForm = null) }
     }
 
     /**
@@ -257,7 +259,8 @@ class UserDetailScreenStore(
             router.back()
             return@launch
         }
-        updateState { it.copy(item = state.savedUser?.toUserItem(), editing = false, buildings = it.savedBuildings, equipments = it.savedEquipments, accountForm = null, accountDialog = null) }
+        val item = state.savedUser?.toUserItem()
+        updateState { it.copy(item = item, editing = false, buildings = it.savedBuildings, equipments = it.savedEquipments, accountForm = null, accountDialog = null) }
     }
 
     /**
@@ -282,7 +285,8 @@ class UserDetailScreenStore(
     private fun restore(state: UserDetailScreenState): Job = launch(id = "restore") {
         val user = state.item?.user?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
         userUseCases.upsertUser(user = user)
-        updateState { it.copy(item = user.toUserItem()) }
+        val item = user.toUserItem()
+        updateState { it.copy(item = item) }
     }
 
     /**
