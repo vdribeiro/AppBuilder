@@ -36,7 +36,9 @@ import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.LazyData
 import com.app.builder.core.flow.runSuspendCatching
 import com.app.builder.core.hardware.DisabledHardware
+import com.app.builder.core.locale.DEFAULT_LANGUAGE
 import com.app.builder.core.locale.Language
+import com.app.builder.core.locale.getDeviceLanguage
 import com.app.builder.core.nfc.TagProvider
 import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.platform.developmentMode
@@ -52,6 +54,8 @@ import com.app.builder.data.database.createSqlDriver
 import com.app.builder.data.database.reset
 import com.app.builder.data.http.NoOpHttpClientEngine
 import com.app.builder.data.http.createHttpEngine
+import com.app.builder.data.resource.JsonResource
+import com.app.builder.data.resource.loadResource
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.CoreFile
 import com.app.builder.data.storage.clearCache
@@ -66,6 +70,7 @@ import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.push.PushProvider
 import com.app.builder.domain.push.show
+import com.app.builder.domain.translation.decodeTranslations
 import com.app.builder.ui.component.navigation.NavigationOrder
 import com.app.builder.ui.core.image.clearImageCache
 import com.app.builder.ui.push.RegisterBroadcastLifecycle
@@ -225,12 +230,13 @@ object Application {
     }
 
     /**
-     * Starts the application whenever this running instance owns the database, and releases it whenever another instance does.
+     * Fills the [TranslationCache] with the bundled translations, and starts the application whenever this running instance owns the database, and releases it whenever another instance does.
      * If the application was already started, this is a no-op.
      */
     fun start() {
         if (ownershipJob?.isActive == true) return
         ownershipJob = scope.launch(context = Dispatcher.Default) {
+            launch(context = Dispatcher.IO) { prepopulateTranslations() }
             DatabaseOwnership.owned.collect { owned ->
                 updateState()
                 when (owned) {
@@ -240,6 +246,21 @@ object Application {
                 }
             }
         }
+    }
+
+    /**
+     * Fills the [TranslationCache] with the bundled translations in the language saved in the device file, else the device language, or in [DEFAULT_LANGUAGE] when the bundle has none in it.
+     * A cache already holding translations is kept.
+     */
+    private suspend fun prepopulateTranslations() {
+        val translations = loadResource(json = JsonResource.Translations)
+            ?.let { decodeTranslations(value = it) }
+            .orEmpty()
+        val languageIso = CoreFile.device.cache().value.orEmpty()[DeviceFile.Key.LANGUAGE] ?: getDeviceLanguage()
+        val translationMap = translations.filter { it.languageIso == languageIso }
+            .ifEmpty { translations.filter { it.languageIso == DEFAULT_LANGUAGE } }
+            .associate { it.key to it.value }
+        TranslationCache.set { cache -> cache.ifEmpty { translationMap } }
     }
 
     /** Takes the database from the other running instance, so the app runs in this one. */
