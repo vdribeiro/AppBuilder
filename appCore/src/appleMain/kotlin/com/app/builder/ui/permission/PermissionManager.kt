@@ -2,6 +2,7 @@ package com.app.builder.ui.permission
 
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import platform.AVFoundation.AVAuthorizationStatusAuthorized
 import platform.AVFoundation.AVAuthorizationStatusNotDetermined
 import platform.AVFoundation.AVCaptureDevice
@@ -21,6 +22,7 @@ import platform.UserNotifications.UNAuthorizationStatusAuthorized
 import platform.darwin.NSObject
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.domain.push.NotificationProvider
 import com.app.builder.test.ExcludeFromTesting
 
@@ -33,11 +35,11 @@ private class ApplePermissionManager: PermissionManager() {
     /** The active [LocationPermissionDelegate] instance while a location permission request is in flight. */
     private var locationDelegate: LocationPermissionDelegate? = null
 
-    override suspend fun hasPermission(permission: Permission): Boolean {
+    override suspend fun hasPermission(permission: Permission): Boolean = withContext(context = Dispatcher.Default) {
         super.hasPermission(permission = permission)
-        return when (permission) {
+        when (permission) {
             Permission.NOTIFICATIONS -> {
-                val notificationCenter = NotificationProvider.getNotificationCenter() ?: return false
+                val notificationCenter = NotificationProvider.getNotificationCenter() ?: return@withContext false
                 suspendCancellableCoroutine { continuation ->
                     notificationCenter.getNotificationSettingsWithCompletionHandler { settings ->
                         continuation.resume(value = settings?.authorizationStatus == UNAuthorizationStatusAuthorized)
@@ -57,11 +59,11 @@ private class ApplePermissionManager: PermissionManager() {
         }
     }
 
-    override suspend fun requestPermission(permission: Permission): Boolean {
+    override suspend fun requestPermission(permission: Permission): Boolean = withContext(context = Dispatcher.Default) {
         super.requestPermission(permission = permission)
-        return when (permission) {
+        when (permission) {
             Permission.NOTIFICATIONS -> {
-                val notificationCenter = NotificationProvider.getNotificationCenter() ?: return false
+                val notificationCenter = NotificationProvider.getNotificationCenter() ?: return@withContext false
                 suspendCancellableCoroutine { continuation ->
                     notificationCenter.requestAuthorizationWithOptions(
                         options = UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge

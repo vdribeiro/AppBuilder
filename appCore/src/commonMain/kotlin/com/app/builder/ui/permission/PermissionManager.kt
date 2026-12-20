@@ -6,6 +6,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.DeviceLocationProvider
@@ -43,13 +44,13 @@ open class PermissionManager {
      * @param permission The [Permission] to grant.
      * @return true if granted, false otherwise.
      */
-    suspend fun grantPermission(permission: Permission): Boolean {
+    suspend fun grantPermission(permission: Permission): Boolean = withContext(context = Dispatcher.Default) {
         when (permission) {
-            Permission.NOTIFICATIONS -> if (!ClientFlags.value.notifications) return false
-            Permission.CAMERA -> if (!ClientFlags.value.camera) return false
-            Permission.LOCATION -> if (!DeviceLocationProvider.enabled) return false
+            Permission.NOTIFICATIONS -> if (!ClientFlags.value.notifications) return@withContext false
+            Permission.CAMERA -> if (!ClientFlags.value.camera) return@withContext false
+            Permission.LOCATION -> if (!DeviceLocationProvider.enabled) return@withContext false
         }
-        return hasPermission(permission = permission) || mutex.withLock {
+        hasPermission(permission = permission) || mutex.withLock {
             inFlightRequests.getOrPut(key = permission) {
                 scope.async(context = Dispatcher.Default) {
                     try {

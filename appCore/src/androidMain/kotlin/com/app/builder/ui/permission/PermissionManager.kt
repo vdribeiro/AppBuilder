@@ -2,6 +2,7 @@ package com.app.builder.ui.permission
 
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import com.app.builder.applicationContext
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.test.ExcludeFromTesting
 
 /** Android [PermissionManager] implementation backed by [ContextCompat] permission checks and an activity result launcher for runtime permission requests. */
@@ -21,15 +23,15 @@ private class AndroidPermissionManager: PermissionManager() {
     /** Awaits the result of the in-flight permission request, if any. */
     var pendingResult: CancellableContinuation<Boolean>? = null
 
-    override suspend fun hasPermission(permission: Permission): Boolean {
+    override suspend fun hasPermission(permission: Permission): Boolean = withContext(context = Dispatcher.Default) {
         super.hasPermission(permission = permission)
-        return ContextCompat.checkSelfPermission(applicationContext, permission.toManifestPermission()) == PackageManager.PERMISSION_GRANTED
+        ContextCompat.checkSelfPermission(applicationContext, permission.toManifestPermission()) == PackageManager.PERMISSION_GRANTED
     }
 
-    override suspend fun requestPermission(permission: Permission): Boolean {
+    override suspend fun requestPermission(permission: Permission): Boolean = withContext(context = Dispatcher.Default) {
         super.requestPermission(permission = permission)
-        val launch = launch ?: return false
-        return suspendCancellableCoroutine { continuation ->
+        val launch = launch ?: return@withContext false
+        suspendCancellableCoroutine { continuation ->
             pendingResult = continuation
             launch(permission.toManifestPermission())
         }
