@@ -94,6 +94,7 @@ class JobSchedulerTest: TestCase() {
         override suspend fun cancelPendingJobs(job: Job): Boolean = throw IllegalStateException("boom")
         override suspend fun getDuplicateJobsCount(job: Job): Long = throw IllegalStateException("boom")
         override suspend fun resetZombieJobs(): Long = throw IllegalStateException("boom")
+        override suspend fun purgeFinishedJobs(): Long = throw IllegalStateException("boom")
         override suspend fun updateJobStateAndAttempt(job: Job): Boolean = throw IllegalStateException("boom")
         override suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid> = throw IllegalStateException("boom")
     }
@@ -397,6 +398,23 @@ class JobSchedulerTest: TestCase() {
         scheduler.stop()
 
         assertEquals(expected = Job.State.COMPLETE, actual = jobStore.jobs.value.first { it.uuid == zombieJob.uuid }.state)
+    }
+
+    /** Verifies that starting the scheduler deletes the complete and canceled jobs and keeps the failed ones. */
+    @Test
+    fun startPurgesFinishedJobs() = runUnitTest {
+        val jobStore = LocalJobStore()
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.POST)
+        val complete = job.copy(uuid = uuid(), state = Job.State.COMPLETE)
+        val canceled = job.copy(uuid = uuid(), state = Job.State.CANCELED)
+        val failed = job.copy(uuid = uuid(), state = Job.State.FAILED)
+        listOf(complete, canceled, failed).forEach { jobStore.upsertJob(job = it) }
+        val scheduler = JobScheduler(jobStore = jobStore, jobFactory = FakeJobFactory(), clockService = FakeClockService())
+
+        scheduler.start()
+        scheduler.stop()
+
+        assertEquals(expected = listOf(failed), actual = jobStore.jobs.value)
     }
 
     /** Verifies that calling start() a second time while already running is a safe no-op. */

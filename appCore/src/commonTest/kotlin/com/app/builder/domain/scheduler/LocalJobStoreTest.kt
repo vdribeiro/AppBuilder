@@ -77,6 +77,20 @@ class LocalJobStoreTest: TestCase() {
         assertEquals(expected = 2L, actual = jobStore.getDuplicateJobsCount(job = blueprint))
     }
 
+    /** Verifies that purging deletes the complete and canceled jobs, keeps every other job and reports how many were deleted. */
+    @Test
+    fun purgeFinishedJobsDeletesCompleteAndCanceledJobs() = runUnitTest {
+        val jobStore = LocalJobStore()
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.POST)
+        val kept = listOf(Job.State.PENDING, Job.State.RUNNING, Job.State.FAILED).map { job.copy(uuid = uuid(), state = it) }
+        val finished = listOf(Job.State.COMPLETE, Job.State.CANCELED).map { job.copy(uuid = uuid(), state = it) }
+        (kept + finished).forEach { jobStore.upsertJob(job = it) }
+
+        assertEquals(expected = 2L, actual = jobStore.purgeFinishedJobs())
+        assertEquals(expected = kept, actual = jobStore.jobs.value)
+        assertEquals(expected = 0L, actual = jobStore.purgeFinishedJobs())
+    }
+
     /** Verifies that resetting zombie jobs moves every running job back to pending and reports how many were reset. */
     @Test
     fun resetZombieJobsRequeuesRunningJobs() = runUnitTest {

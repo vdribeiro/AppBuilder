@@ -62,6 +62,13 @@ interface JobStore {
     suspend fun resetZombieJobs(): Long
 
     /**
+     * Deletes the [Job.State.COMPLETE] and [Job.State.CANCELED] jobs.
+     *
+     * @return The number of rows deleted.
+     */
+    suspend fun purgeFinishedJobs(): Long
+
+    /**
      * Updates a job's state and attempt count in storage.
      *
      * @param job The job to update.

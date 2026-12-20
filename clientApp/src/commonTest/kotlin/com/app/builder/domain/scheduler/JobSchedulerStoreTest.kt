@@ -121,6 +121,21 @@ class JobSchedulerStoreTest: TestCase() {
         assertEquals(expected = 0L, actual = jobStore.resetZombieJobs())
     }
 
+    /** Verifies that purging deletes the complete and canceled jobs, keeps every other job and reports how many were deleted. */
+    @Test
+    fun purgeFinishedJobs() = runUnitTest {
+        val jobStore = jobStore()
+        val jobDao = dependency.get().database.jobQueries
+        val job = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST)
+        val kept = listOf(Job.State.PENDING, Job.State.RUNNING, Job.State.FAILED).map { job.copy(uuid = uuid(), state = it) }
+        val finished = listOf(Job.State.COMPLETE, Job.State.CANCELED).map { job.copy(uuid = uuid(), state = it) }
+        (kept + finished).forEach { jobStore.upsertJob(job = it) }
+
+        assertEquals(expected = 2L, actual = jobStore.purgeFinishedJobs())
+        assertEquals(expected = kept.map { it.uuid }.toSet(), actual = jobDao.getJobsByState(states = Job.State.entries).awaitAsList().map { it.toJob().uuid }.toSet())
+        assertEquals(expected = 0L, actual = jobStore.purgeFinishedJobs())
+    }
+
     /** Verifies that a job's state, attempt and next attempt are updated by UUID, and that an unknown job reports no update. */
     @Test
     fun updateJobStateAndAttempt() = runUnitTest {

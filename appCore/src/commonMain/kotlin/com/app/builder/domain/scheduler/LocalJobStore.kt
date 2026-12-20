@@ -46,6 +46,12 @@ class LocalJobStore: JobStore {
         return runningJobs.size.toLong()
     }
 
+    override suspend fun purgeFinishedJobs(): Long {
+        val finished = _jobs.value.filter { it.state == Job.State.COMPLETE || it.state == Job.State.CANCELED }
+        _jobs.value -= finished.toSet()
+        return finished.size.toLong()
+    }
+
     override suspend fun updateJobStateAndAttempt(job: Job): Boolean {
         _jobs.value = _jobs.value.map { if (it.uuid == job.uuid) it.copy(state = job.state, attempt = job.attempt, nextAttemptAt = job.nextAttemptAt) else it }
         return true

@@ -182,6 +182,7 @@ class JobScheduler(
     private fun startLoop() {
         if (job?.isActive != true) job = scope.launch(context = Dispatcher.IO) {
             resetZombieJobs()
+            purgeFinishedJobs()
             combine(
                 flow = observePendingJobs(),
                 flow2 = getInternetAvailabilityFlow(),
@@ -403,6 +404,17 @@ class JobScheduler(
         jobStore.resetZombieJobs()
     }.onFailure {
         Telemetry.error(tag = TAG, message = "Unable to reset zombie jobs", throwable = it)
+    }.getOrDefault(defaultValue = 0L)
+
+    /**
+     * Deletes the [Job.State.COMPLETE] and [Job.State.CANCELED] jobs.
+     *
+     * @return The number of rows deleted.
+     */
+    private suspend fun purgeFinishedJobs() = runSuspendCatching {
+        jobStore.purgeFinishedJobs()
+    }.onFailure {
+        Telemetry.error(tag = TAG, message = "Unable to purge finished jobs", throwable = it)
     }.getOrDefault(defaultValue = 0L)
 
     /**
