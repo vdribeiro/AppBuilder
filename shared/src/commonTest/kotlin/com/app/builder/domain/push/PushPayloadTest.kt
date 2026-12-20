@@ -52,8 +52,6 @@ class PushPayloadTest: TestCase() {
         val reset = assertIs<PushPayload.Reset>(value = decode<PushPayload>(value = """{"type":"reset","uuid":"$uuid"}"""))
         assertEquals(expected = uuid, actual = reset.uuid.toString())
         assertNull(actual = reset.userUuid)
-        assertEquals(expected = "reset", actual = reset.title)
-        assertEquals(expected = "", actual = reset.description)
     }
 
     /** Verifies decoding an unknown discriminator fails gracefully with null. */
@@ -62,15 +60,10 @@ class PushPayloadTest: TestCase() {
         assertNull(actual = decode<PushPayload>(value = """{"type":"unknown","title":"t","description":"d"}"""))
     }
 
-    /** Verifies the signal payloads default their titles to their own type names and their descriptions to empty. */
+    /** Verifies the signal payloads default to no user. */
     @Test
     fun signalPayloadDefaults() = runUnitTest {
-        assertEquals(expected = "translations", actual = PushPayload.Translations().title)
-        assertEquals(expected = "configs", actual = PushPayload.Configs().title)
-        assertEquals(expected = "sync", actual = PushPayload.Sync().title)
-        assertEquals(expected = "reset", actual = PushPayload.Reset().title)
         listOf(PushPayload.Translations(), PushPayload.Configs(), PushPayload.Sync(), PushPayload.Reset()).forEach { payload ->
-            assertEquals(expected = "", actual = payload.description)
             assertNull(actual = payload.userUuid)
         }
     }

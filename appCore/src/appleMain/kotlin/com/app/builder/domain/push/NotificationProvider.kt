@@ -20,6 +20,11 @@ actual object NotificationProvider {
     private const val TAG = "NotificationProvider"
 
     actual suspend fun showNotification(notification: PushPayload): Boolean = runSuspendCatching {
+        val [title, description] = when (notification) {
+            is PushPayload.Notification -> notification.title to notification.description
+            is PushPayload.EntityNotification -> notification.title to notification.description
+            is PushPayload.Translations, is PushPayload.Configs, is PushPayload.Sync, is PushPayload.Reset -> return false
+        }
         val notificationCenter = getNotificationCenter() ?: return false
         suspendCancellableCoroutine { continuation ->
             notificationCenter.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound) { granted, _ ->
@@ -34,8 +39,8 @@ actual object NotificationProvider {
                     return@requestAuthorizationWithOptions
                 }
                 val content = UNMutableNotificationContent().apply {
-                    setTitle(title = notification.title)
-                    setBody(body = notification.description)
+                    setTitle(title = title)
+                    setBody(body = description)
                     setSound(sound = UNNotificationSound.defaultSound)
                     setUserInfo(userInfo = mapOf(PushPayload.DATA_KEY to payload))
                 }

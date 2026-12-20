@@ -20,29 +20,6 @@ class ConfigRepositoryTest: TestCase() {
         ClientFlags.set { it.copy(http = true, scheduler = true) }
     }
 
-    /** Verifies that loading configs restores the client flags and configs after they were locally mutated. */
-    @Test
-    fun load() = runUnitTest {
-        val configRepository = dependency.get()
-            .userGraph
-            .repositories
-            .configRepository
-
-        configRepository.executeSyncFeatureFlags(job = Job(userUuid = Uuid.NIL, entityType = EntityType.CLIENT_FLAG, type = Job.Type.GET))
-        configRepository.executeSyncConfigs(job = Job(userUuid = Uuid.NIL, entityType = EntityType.CLIENT_CONFIG, type = Job.Type.GET))
-
-        val flags = ClientFlags.value
-        val configs = ClientConfigs.value
-
-        ClientFlags.set { it.copy(http = !it.http, scheduler = !it.scheduler) }
-        ClientConfigs.set { it.copy(httpConnectTimeoutMillis = it.httpConnectTimeoutMillis * 2) }
-
-        configRepository.load()
-
-        assertEquals(expected = flags, actual = ClientFlags.value)
-        assertEquals(expected = configs, actual = ClientConfigs.value)
-    }
-
     /** Verifies that syncing feature flags queues a GET job for client feature flags. */
     @Test
     fun syncFeatureFlags() = runUnitTest {

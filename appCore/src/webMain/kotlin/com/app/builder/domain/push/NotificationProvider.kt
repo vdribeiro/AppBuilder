@@ -34,8 +34,13 @@ actual object NotificationProvider {
      * @return True if the notification was shown, false otherwise.
      */
     private fun show(notification: PushPayload): Boolean = runCatching {
-        val options = NotificationOptions(body = notification.description)
-        OSNotification(title = notification.title, options = options).onclick = {
+        val [title, description] = when (notification) {
+            is PushPayload.Notification -> notification.title to notification.description
+            is PushPayload.EntityNotification -> notification.title to notification.description
+            is PushPayload.Translations, is PushPayload.Configs, is PushPayload.Sync, is PushPayload.Reset -> return false
+        }
+        val options = NotificationOptions(body = description)
+        OSNotification(title = title, options = options).onclick = {
             PushProvider.handleNotificationClick(pushPayload = notification)
             window.focus()
         }

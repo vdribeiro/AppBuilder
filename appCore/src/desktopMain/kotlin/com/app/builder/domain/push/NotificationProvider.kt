@@ -13,17 +13,22 @@ actual object NotificationProvider {
     private const val TAG = "DesktopPushProvider"
 
     actual suspend fun showNotification(notification: PushPayload): Boolean = runCatching {
+        val [title, description] = when (notification) {
+            is PushPayload.Notification -> notification.title to notification.description
+            is PushPayload.EntityNotification -> notification.title to notification.description
+            is PushPayload.Translations, is PushPayload.Configs, is PushPayload.Sync, is PushPayload.Reset -> return false
+        }
         val systemTray = getSystemTray() ?: return false
         val image = BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB)
-        val trayIcon = TrayIcon(image, notification.title).apply {
+        val trayIcon = TrayIcon(image, title).apply {
             isImageAutoSize = true
         }.apply {
             addActionListener { PushProvider.handleNotificationClick(pushPayload = notification) }
         }
         systemTray.add(trayIcon)
         trayIcon.displayMessage(
-            notification.title,
-            notification.description,
+            title,
+            description,
             TrayIcon.MessageType.INFO
         )
 
