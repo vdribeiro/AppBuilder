@@ -12,12 +12,8 @@ import com.app.builder.data.storage.file.ServerFlagsFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.data.storage.file.ThemeFile
 
-/** The index of every file in this module. Each file is registered as it is created, so [all] and [actionBarFiles] hold every one of them. */
-object AppFile {
-
-    /** Every file in this module. */
-    val all: List<StorageFile<*>>
-        field = mutableListOf<StorageFile<*>>()
+/** The index of every file in this module. */
+object AppFile: FileIndex() {
 
     /** Every screen preferences file in this module. */
     val actionBarFiles: List<ActionBarFile>
@@ -63,14 +59,6 @@ object AppFile {
     val materialPreferences: ActionBarFile = register(file = ActionBarFile(path = "material_preferences", currentUserKey = currentUser))
 
     /**
-     * Registers a file in [all].
-     *
-     * @param file The file to register.
-     * @return The [file].
-     */
-    private fun <F: StorageFile<*>> register(file: F): F = file.also { all += it }
-
-    /**
      * Registers a list preferences file in [actionBarFiles], and its file in [all].
      *
      * @param file The list preferences file to register.
@@ -78,6 +66,6 @@ object AppFile {
      */
     private fun register(file: ActionBarFile): ActionBarFile = file.also {
         actionBarFiles += it
-        all += it.file
+        register(file = it.file)
     }
 }
