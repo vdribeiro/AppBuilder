@@ -15,6 +15,12 @@ interface ConfigRepository {
     /** Enqueues a remote configs synchronization. */
     suspend fun syncConfigs()
 
+    /** Enqueues a server feature flags synchronization. */
+    suspend fun syncServerFeatureFlags()
+
+    /** Enqueues a server configs synchronization. */
+    suspend fun syncServerConfigs()
+
     /**
      * Synchronizes the feature flags from the remote config server.
      *
@@ -30,4 +36,20 @@ interface ConfigRepository {
      * @return The [JobResult].
      */
     suspend fun executeSyncConfigs(job: Job): JobResult
+
+    /**
+     * Synchronizes the server feature flags from the remote config server, when the account can read configs.
+     *
+     * @param job The job configuration blueprint.
+     * @return The [JobResult].
+     */
+    suspend fun executeSyncServerFeatureFlags(job: Job): JobResult
+
+    /**
+     * Synchronizes the server configs from the remote config server, when the account can read configs.
+     *
+     * @param job The job configuration blueprint.
+     * @return The [JobResult].
+     */
+    suspend fun executeSyncServerConfigs(job: Job): JobResult
 }

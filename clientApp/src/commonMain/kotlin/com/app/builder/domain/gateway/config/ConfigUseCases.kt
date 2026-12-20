@@ -9,20 +9,6 @@ import com.app.builder.core.config.ServerFlags
 interface ConfigUseCases {
 
     /**
-     * Fetches the current server feature flags.
-     *
-     * @return The server feature flags, or `null` if the request fails.
-     */
-    suspend fun getServerFeatureFlags(): ServerFlags?
-
-    /**
-     * Fetches the current server configs.
-     *
-     * @return The server configs, or `null` if the request fails.
-     */
-    suspend fun getServerConfigs(): ServerConfigs?
-
-    /**
      * Updates feature flags.
      *
      * @param flags The new feature flags.

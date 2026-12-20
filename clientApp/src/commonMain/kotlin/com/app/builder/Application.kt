@@ -32,6 +32,8 @@ import app.cash.sqldelight.db.SqlDriver
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.LazyData
 import com.app.builder.core.flow.runSuspendCatching
@@ -179,6 +181,8 @@ object Application {
         files.forEach { it.reset() }
         ClientFlags.reset()
         ClientConfigs.reset()
+        ServerFlags.reset()
+        ServerConfigs.reset()
         PushProvider.reset()
         TagProvider.reset()
         DeepLink.reset()
@@ -423,8 +427,12 @@ object Application {
         userGraph.repositories.configRepository.load()
         userGraph.repositories.configRepository.syncFeatureFlags()
         userGraph.repositories.configRepository.syncConfigs()
+        userGraph.repositories.configRepository.syncServerFeatureFlags()
+        userGraph.repositories.configRepository.syncServerConfigs()
         Telemetry.info(tag = TAG, message = "Feature Flags: ${ClientFlags.value}")
         Telemetry.info(tag = TAG, message = "Configs: ${ClientConfigs.value}")
+        Telemetry.info(tag = TAG, message = "Server Feature Flags: ${ServerFlags.value}")
+        Telemetry.info(tag = TAG, message = "Server Configs: ${ServerConfigs.value}")
     }
 
     /** Stops [Dependency.UserGraph] services. */

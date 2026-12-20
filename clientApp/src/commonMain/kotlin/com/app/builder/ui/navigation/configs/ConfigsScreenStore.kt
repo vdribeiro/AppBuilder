@@ -115,12 +115,12 @@ class ConfigsScreenStore(
      * @param configType The config type to load.
      * @return The entries of that config type, empty when they could not be read.
      */
-    private suspend fun load(configType: ConfigType): ImmutableList<ConfigItem> = when (configType) {
+    private fun load(configType: ConfigType): ImmutableList<ConfigItem> = when (configType) {
         ConfigType.CLIENT_FLAG -> ClientFlags.value.toConfigItems(configType = ConfigType.CLIENT_FLAG, map = Configs.clientFlags) { ConfigValue.Toggle(value = it.boolean) }
         ConfigType.CLIENT_CONFIG -> ClientConfigs.value.toConfigItems(configType = ConfigType.CLIENT_CONFIG, map = Configs.clientConfigs) { ConfigValue.Form(value = it.content) }
-        ConfigType.SERVER_FLAG -> configUseCases.getServerFeatureFlags()?.toConfigItems(configType = ConfigType.SERVER_FLAG, map = Configs.serverFlags) { ConfigValue.Toggle(value = it.boolean) }
-        ConfigType.SERVER_CONFIG -> configUseCases.getServerConfigs()?.toConfigItems(configType = ConfigType.SERVER_CONFIG, map = Configs.serverConfigs) { ConfigValue.Form(value = it.content) }
-    }.orEmpty().toPersistentList()
+        ConfigType.SERVER_FLAG -> ServerFlags.value.toConfigItems(configType = ConfigType.SERVER_FLAG, map = Configs.serverFlags) { ConfigValue.Toggle(value = it.boolean) }
+        ConfigType.SERVER_CONFIG -> ServerConfigs.value.toConfigItems(configType = ConfigType.SERVER_CONFIG, map = Configs.serverConfigs) { ConfigValue.Form(value = it.content) }
+    }.toPersistentList()
 
     /**
      * Applies the new value to its entry and marks it pending, then, once no further change to its section arrives, persists the whole section with every value it holds.

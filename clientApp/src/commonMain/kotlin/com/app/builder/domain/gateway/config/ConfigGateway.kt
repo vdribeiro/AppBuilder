@@ -42,28 +42,6 @@ class ConfigGateway(
     /** The account of the current user, as it is now. */
     private val account: Account get() = currentAccount.value
 
-    override suspend fun getServerFeatureFlags(): ServerFlags? = withContext(context = Dispatcher.IO) {
-        when (val result = httpClient.get<ServerFlags>(request = HttpRequest(url = URL.ServerFlags))) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get server feature flags", throwable = result.error)
-                null
-            }
-
-            is HttpResult.Success -> result.data.also { Telemetry.info(tag = TAG, message = "Successfully fetched server feature flags: $it") }
-        }
-    }
-
-    override suspend fun getServerConfigs(): ServerConfigs? = withContext(context = Dispatcher.IO) {
-        when (val result = httpClient.get<ServerConfigs>(request = HttpRequest(url = URL.ServerConfigs))) {
-            is HttpResult.Error -> {
-                Telemetry.error(tag = TAG, message = "Unable to get server configs", throwable = result.error)
-                null
-            }
-
-            is HttpResult.Success -> result.data.also { Telemetry.info(tag = TAG, message = "Successfully fetched server configs: $it") }
-        }
-    }
-
     override suspend fun updateFeatureFlags(flags: ClientFlags): ClientFlags? = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.EDIT)?.let { return@withContext null }
 
@@ -162,7 +140,27 @@ class ConfigGateway(
         scheduler.queue(job = job)
     }
 
+    override suspend fun syncServerFeatureFlags() = withContext(context = Dispatcher.IO) {
+        val job = Job(
+            userUuid = account.userUuid,
+            entityType = EntityType.SERVER_FLAG,
+            type = Job.Type.GET,
+        )
+        scheduler.queue(job = job)
+    }
+
+    override suspend fun syncServerConfigs() = withContext(context = Dispatcher.IO) {
+        val job = Job(
+            userUuid = account.userUuid,
+            entityType = EntityType.SERVER_CONFIG,
+            type = Job.Type.GET,
+        )
+        scheduler.queue(job = job)
+    }
+
     override suspend fun executeSyncFeatureFlags(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
+
         when (val result = httpClient.get<ClientFlags>(
             request = HttpRequest(
                 url = URL.ClientFlags,
@@ -184,6 +182,8 @@ class ConfigGateway(
     }
 
     override suspend fun executeSyncConfigs(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
+
         when (val result = httpClient.get<ClientConfigs>(
             request = HttpRequest(
                 url = URL.ClientConfigs,
@@ -199,6 +199,52 @@ class ConfigGateway(
                 AppFile.clientConfigs.save { result.data }
                 ClientConfigs.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully fetched client configs: ${result.data}")
+                JobResult.Success
+            }
+        }
+    }
+
+    override suspend fun executeSyncServerFeatureFlags(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
+
+        when (val result = httpClient.get<ServerFlags>(
+            request = HttpRequest(
+                url = URL.ServerFlags,
+                headerMap = job.toHeaderMap(),
+            )
+        )) {
+            is HttpResult.Error -> {
+                Telemetry.error(tag = TAG, message = "Unable to get server feature flags", throwable = result.error)
+                result.error.toJobResult()
+            }
+
+            is HttpResult.Success -> {
+                AppFile.serverFlags.save { result.data }
+                ServerFlags.set { result.data }
+                Telemetry.info(tag = TAG, message = "Successfully fetched server feature flags: ${result.data}")
+                JobResult.Success
+            }
+        }
+    }
+
+    override suspend fun executeSyncServerConfigs(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
+
+        when (val result = httpClient.get<ServerConfigs>(
+            request = HttpRequest(
+                url = URL.ServerConfigs,
+                headerMap = job.toHeaderMap(),
+            )
+        )) {
+            is HttpResult.Error -> {
+                Telemetry.error(tag = TAG, message = "Unable to get server configs", throwable = result.error)
+                result.error.toJobResult()
+            }
+
+            is HttpResult.Success -> {
+                AppFile.serverConfigs.save { result.data }
+                ServerConfigs.set { result.data }
+                Telemetry.info(tag = TAG, message = "Successfully fetched server configs: ${result.data}")
                 JobResult.Success
             }
         }

@@ -63,6 +63,8 @@ class JobProvider(
         when (job.entityType) {
             EntityType.CLIENT_FLAG -> configRepository.executeSyncFeatureFlags(job = job)
             EntityType.CLIENT_CONFIG -> configRepository.executeSyncConfigs(job = job)
+            EntityType.SERVER_FLAG -> configRepository.executeSyncServerFeatureFlags(job = job)
+            EntityType.SERVER_CONFIG -> configRepository.executeSyncServerConfigs(job = job)
             EntityType.NOTIFICATION -> pushRepository.executeSyncNotificationPreferences(job = job)
             EntityType.REGISTRY -> registryRepository.executeSyncRegistries(job = job)
             EntityType.TRANSLATION -> translationRepository.executeSyncTranslations(job = job)
