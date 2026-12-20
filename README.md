@@ -254,7 +254,7 @@ stateDiagram-v2
 3. **Gating**: nothing dispatches while the device is offline or its [clock is untrusted](#clock-trust). No work is lost.
 4. **Dispatch**: once both gates open, the oldest job in its [chain](#chains) is marked `RUNNING` and resolved by `JobProvider` into the feature's `Repository` call.
 5. **Execution**: the repository `POST`s the entity. The server's copy is merged back only if `remote.modifiedAt >= local.modifiedAt`, and the job becomes `COMPLETE`.
-6. **Release**: the chain is freed and the terminal state written inside a `NonCancellable` block, so a shutdown mid-flight cannot strand the chain.
+6. **Release**: the chain is freed and the terminal state written inside a `NonCancellable` block, so a shutdown mid-flight cannot strand the chain. Once that state is saved the loop is woken, so a job the chain held back is dispatched even when the pending jobs are unchanged.
 7. **Read-back**: the UI recomposes from the database. Any background `GET` sync for that entity type waits until every pending mutation has been pushed.
 
 ## Job
@@ -325,7 +325,7 @@ flowchart LR
     J[Pending jobs] --> G{Online and<br/>clock trusted?}
     N[Network] --> G
     C[Clock trust] --> G
-    T[Retry timer] --> G
+    T[Retry timer or<br/>released chain] --> G
     G -- no --> E[Dispatch nothing]
     G -- yes --> D[Oldest due job<br/>per chain] --> R[JobProvider → Repository]
 ```
