@@ -423,7 +423,7 @@ object Application {
 
     /** Load feature flags and configs. */
     private suspend fun Dependency.AppGraph.loadRemoteConfigs() {
-        Telemetry.info(tag = TAG, message = "Loading remote configs")
+        Telemetry.info(tag = TAG, message = "Syncing remote configs")
         userGraph.repositories.configRepository.load()
         userGraph.repositories.configRepository.syncFeatureFlags()
         userGraph.repositories.configRepository.syncConfigs()
