@@ -9,7 +9,6 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import com.app.builder.core.hardware.Hardware
 import com.app.builder.data.storage.CurrentUserKey
 import com.app.builder.data.storage.StorageFile
 
@@ -26,12 +25,14 @@ class DevicePreferencesFile(
     /**
      * The preferences of one user on this device.
      *
-     * @property disabledHardware The hardware the user switched off.
+     * @property nfc Whether the user left NFC on.
+     * @property location Whether the user left the device location on.
      * @property navigationOrder The order the user put the navigation routes in, as route names, empty for the default order.
      */
     @Serializable
     data class Data(
-        val disabledHardware: Set<Hardware> = emptySet(),
+        val nfc: Boolean = true,
+        val location: Boolean = true,
         val navigationOrder: List<String> = emptyList(),
     )
 
@@ -39,22 +40,34 @@ class DevicePreferencesFile(
         MapSerializer(keySerializer = String.serializer(), valueSerializer = Data.serializer())
 
     /**
-     * Switches a hardware on or off for the current user and saves the choice.
+     * Switches NFC on or off for the current user and saves the choice.
      *
-     * @param hardware The hardware to switch.
      * @param enabled `true` to switch it on, `false` to switch it off.
      * @return `true` if the file was saved, `false` otherwise.
      */
-    suspend fun setHardware(hardware: Hardware, enabled: Boolean): Boolean = update { data ->
-        data.copy(disabledHardware = if (enabled) data.disabledHardware - hardware else data.disabledHardware + hardware)
-    }
+    suspend fun setNfc(enabled: Boolean): Boolean = update { it.copy(nfc = enabled) }
 
     /**
-     * Follows the hardware the current user switched off, switching when the current user changes.
+     * Follows whether the current user left NFC on, switching when the current user changes.
      *
-     * @return A flow of the hardware switched off, empty while none is.
+     * @return A flow of whether NFC is on, `true` while nothing is saved.
      */
-    suspend fun disabledHardware(): Flow<Set<Hardware>> = current().map { it.disabledHardware }.distinctUntilChanged()
+    suspend fun nfc(): Flow<Boolean> = current().map { it.nfc }.distinctUntilChanged()
+
+    /**
+     * Switches the device location on or off for the current user and saves the choice.
+     *
+     * @param enabled `true` to switch it on, `false` to switch it off.
+     * @return `true` if the file was saved, `false` otherwise.
+     */
+    suspend fun setLocation(enabled: Boolean): Boolean = update { it.copy(location = enabled) }
+
+    /**
+     * Follows whether the current user left the device location on, switching when the current user changes.
+     *
+     * @return A flow of whether the device location is on, `true` while nothing is saved.
+     */
+    suspend fun location(): Flow<Boolean> = current().map { it.location }.distinctUntilChanged()
 
     /**
      * Saves the route order of the current user, an empty [order] restoring the default order.

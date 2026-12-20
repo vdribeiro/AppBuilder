@@ -1,13 +1,13 @@
 package com.app.builder.ui.navigation.userprofile
 
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.firstOrNull
 import com.app.builder.Application
-import com.app.builder.core.hardware.DisabledHardware
+import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.locale.Language
 import com.app.builder.core.locale.observeLanguage
+import com.app.builder.core.nfc.NfcController
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.resource.ImageResource
 import com.app.builder.data.storage.AppFile
@@ -39,7 +39,8 @@ class UserProfileScreenStore(
     override fun reducer(state: UserProfileScreenState, action: UserProfileScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is UserProfileScreenAction.SetHardwareEnabled -> setHardwareEnabled(action = action)
+            is UserProfileScreenAction.SetNfcEnabled -> setNfcEnabled(action = action)
+            is UserProfileScreenAction.SetLocationEnabled -> setLocationEnabled(action = action)
             UserProfileScreenAction.OpenLogoutDialog -> updateState { it.copy(logoutDialogOpen = true) }
             UserProfileScreenAction.Logout -> logout()
             UserProfileScreenAction.DismissLogoutDialog -> updateState { it.copy(logoutDialogOpen = false) }
@@ -100,8 +101,12 @@ class UserProfileScreenStore(
             updateState { it.copy(languages = languages.toPersistentList()) }
         }
 
-        DisabledHardware.flow.observe(id = "disabled_hardware") { disabledHardware ->
-            updateState { it.copy(disabledHardware = disabledHardware.toPersistentSet()) }
+        NfcController.Switch.flow.observe(id = "nfc_enabled") { enabled ->
+            updateState { it.copy(nfcEnabled = enabled) }
+        }
+
+        DeviceLocationProvider.Switch.flow.observe(id = "location_enabled") { enabled ->
+            updateState { it.copy(locationEnabled = enabled) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -149,18 +154,33 @@ class UserProfileScreenStore(
     }
 
     /**
-     * Switches a hardware on or off for the current user on this device and saves the choice.
+     * Switches NFC on or off for the current user on this device and saves the choice.
      *
-     * @param action Action holding the hardware and its new value.
+     * @param action Action holding the new value.
      * @return The [Job] representing this execution.
      */
-    private fun setHardwareEnabled(action: UserProfileScreenAction.SetHardwareEnabled): Job = launch(id = "setHardwareEnabled_${action.hardware}") {
-        Telemetry.info(tag = TAG, message = "Set ${action.hardware} enabled as ${action.enabled}")
+    private fun setNfcEnabled(action: UserProfileScreenAction.SetNfcEnabled): Job = launch(id = "setNfcEnabled") {
+        Telemetry.info(tag = TAG, message = "Set NFC enabled as ${action.enabled}")
 
-        if (!AppFile.devicePreferences.setHardware(hardware = action.hardware, enabled = action.enabled)) {
-            return@launch Telemetry.error(tag = TAG, message = "Unable to save ${action.hardware} enabled as ${action.enabled}")
+        if (!AppFile.devicePreferences.setNfc(enabled = action.enabled)) {
+            return@launch Telemetry.error(tag = TAG, message = "Unable to save NFC enabled as ${action.enabled}")
         }
-        DisabledHardware.set { if (action.enabled) it - action.hardware else it + action.hardware }
+        NfcController.Switch.set { action.enabled }
+    }
+
+    /**
+     * Switches the device location on or off for the current user on this device and saves the choice.
+     *
+     * @param action Action holding the new value.
+     * @return The [Job] representing this execution.
+     */
+    private fun setLocationEnabled(action: UserProfileScreenAction.SetLocationEnabled): Job = launch(id = "setLocationEnabled") {
+        Telemetry.info(tag = TAG, message = "Set location enabled as ${action.enabled}")
+
+        if (!AppFile.devicePreferences.setLocation(enabled = action.enabled)) {
+            return@launch Telemetry.error(tag = TAG, message = "Unable to save location enabled as ${action.enabled}")
+        }
+        DeviceLocationProvider.Switch.set { action.enabled }
     }
 
     /**

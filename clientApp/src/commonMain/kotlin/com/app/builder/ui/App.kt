@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.app.builder.Application
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.hardware.Hardware
+import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.media.Camera
 import com.app.builder.core.media.MusicPlayer
 import com.app.builder.core.media.SoundEffects
@@ -109,7 +109,7 @@ fun App(
             Application.RegisterLifecycles()
 
             val flags by ClientFlags.flow.collectAsState()
-            val locationEnabled by Hardware.LOCATION.enabledFlow.collectAsState(initial = Hardware.LOCATION.enabled)
+            val locationEnabled by DeviceLocationProvider.enabledFlow.collectAsState(initial = DeviceLocationProvider.enabled)
 
             LaunchedEffect(key1 = flags.notifications) {
                 permissionManager.grantPermission(permission = Permission.NOTIFICATIONS)

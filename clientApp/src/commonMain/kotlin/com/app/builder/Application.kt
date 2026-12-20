@@ -34,13 +34,14 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.LazyData
 import com.app.builder.core.flow.runSuspendCatching
-import com.app.builder.core.hardware.DisabledHardware
 import com.app.builder.core.locale.DEFAULT_LANGUAGE
 import com.app.builder.core.locale.Language
 import com.app.builder.core.locale.getDeviceLanguage
+import com.app.builder.core.nfc.NfcController
 import com.app.builder.core.nfc.TagProvider
 import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.platform.developmentMode
@@ -191,7 +192,8 @@ object Application {
         TranslationCache.reset()
         ThemeCache.reset()
         Language.reset()
-        DisabledHardware.reset()
+        NfcController.Switch.reset()
+        DeviceLocationProvider.Switch.reset()
         NavigationOrder.reset()
     }
 
@@ -314,9 +316,13 @@ object Application {
             Telemetry.info(tag = TAG, message = "Setting language")
             val language = CoreFile.device.cacheFlow.value.orEmpty()[DeviceFile.Key.LANGUAGE]
             Language.set { language }
-            Telemetry.info(tag = TAG, message = "Setting disabled hardware")
-            AppFile.devicePreferences.disabledHardware()
-                .onEach { disabled -> DisabledHardware.set { disabled } }
+            Telemetry.info(tag = TAG, message = "Setting NFC switch")
+            AppFile.devicePreferences.nfc()
+                .onEach { enabled -> NfcController.Switch.set { enabled } }
+                .stateIn(scope = this)
+            Telemetry.info(tag = TAG, message = "Setting device location switch")
+            AppFile.devicePreferences.location()
+                .onEach { enabled -> DeviceLocationProvider.Switch.set { enabled } }
                 .stateIn(scope = this)
             Telemetry.info(tag = TAG, message = "Setting navigation order")
             AppFile.devicePreferences.navigationOrder()

@@ -10,7 +10,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.AppInfo
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.hardware.Hardware
 import com.app.builder.ui.LocalNfcController
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
@@ -47,16 +46,16 @@ fun UserProfileScreen(
     val hardware = buildList {
         if (flags.locationCapture && !state.guest) add(
             element = UserProfileHardware(
-                name = Hardware.LOCATION.translationKey,
+                name = LOCATION_KEY,
                 available = deviceLocationProvider.available,
-                enabled = Hardware.LOCATION !in state.disabledHardware,
+                enabled = state.locationEnabled,
             )
         )
         if (flags.nfc) add(
             element = UserProfileHardware(
-                name = Hardware.NFC.translationKey,
+                name = NFC_KEY,
                 available = nfc.available,
-                enabled = Hardware.NFC !in state.disabledHardware,
+                enabled = state.nfcEnabled,
             )
         )
     }.toImmutableList()
@@ -95,8 +94,10 @@ fun UserProfileScreen(
             } else null,
             hardware = hardware,
             onHardwareChange = { name, enabled ->
-                val hardware = Hardware.entries.firstOrNull { it.translationKey == name }
-                hardware?.let { store.send(action = UserProfileScreenAction.SetHardwareEnabled(hardware = it, enabled = enabled)) }
+                when (name) {
+                    LOCATION_KEY -> store.send(action = UserProfileScreenAction.SetLocationEnabled(enabled = enabled))
+                    NFC_KEY -> store.send(action = UserProfileScreenAction.SetNfcEnabled(enabled = enabled))
+                }
             },
             onNavigationOrderClick = if (!state.guest) {
                 { router.navigate(screen = Screen.NavigationOrder) }
@@ -154,12 +155,11 @@ fun UserProfileScreen(
     )
 }
 
-/** The translation key of the hardware's label. */
-private val Hardware.translationKey: String
-    get() = when (this) {
-        Hardware.LOCATION -> "hardware_location"
-        Hardware.NFC -> "hardware_nfc"
-    }
+/** The translation key of the device location switch's label. */
+private const val LOCATION_KEY = "hardware_location"
+
+/** The translation key of the NFC switch's label. */
+private const val NFC_KEY = "hardware_nfc"
 
 @PreviewLightDark
 @Composable
