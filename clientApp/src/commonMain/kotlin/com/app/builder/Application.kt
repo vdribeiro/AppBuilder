@@ -429,16 +429,13 @@ object Application {
 
     /** Load feature flags and configs. */
     private suspend fun Dependency.AppGraph.loadRemoteConfigs() {
-        Telemetry.info(tag = TAG, message = "Syncing remote configs")
-        userGraph.repositories.configRepository.load()
+        Telemetry.info(tag = TAG, message = "Load remote configs")
+        AppFile.clientFlags.load()?.run { ClientFlags.set { this } }
+        AppFile.clientConfigs.load()?.run { ClientConfigs.set { this } }
         userGraph.repositories.configRepository.syncFeatureFlags()
         userGraph.repositories.configRepository.syncConfigs()
-        userGraph.repositories.configRepository.syncServerFeatureFlags()
-        userGraph.repositories.configRepository.syncServerConfigs()
         Telemetry.info(tag = TAG, message = "Feature Flags: ${ClientFlags.value}")
         Telemetry.info(tag = TAG, message = "Configs: ${ClientConfigs.value}")
-        Telemetry.info(tag = TAG, message = "Server Feature Flags: ${ServerFlags.value}")
-        Telemetry.info(tag = TAG, message = "Server Configs: ${ServerConfigs.value}")
     }
 
     /** Stops [Dependency.UserGraph] services. */

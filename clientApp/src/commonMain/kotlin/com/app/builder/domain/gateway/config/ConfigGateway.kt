@@ -112,12 +112,6 @@ class ConfigGateway(
         }
     }
 
-    override suspend fun load() = withContext(context = Dispatcher.IO) {
-        AppFile.clientFlags.load()?.run { ClientFlags.set { this } }
-        AppFile.clientConfigs.load()?.run { ClientConfigs.set { this } }
-        Unit
-    }
-
     override suspend fun syncFeatureFlags() = withContext(context = Dispatcher.IO) {
         val job = Job(
             userUuid = account.userUuid,

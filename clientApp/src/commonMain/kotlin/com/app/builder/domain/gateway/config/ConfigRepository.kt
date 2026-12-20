@@ -6,9 +6,6 @@ import com.app.builder.domain.scheduler.JobResult
 /** Feature flags and configs repository. */
 interface ConfigRepository {
 
-    /** Restores the client feature flags and configs saved on the device. */
-    suspend fun load()
-
     /** Enqueues a feature flags synchronization. */
     suspend fun syncFeatureFlags()
 
