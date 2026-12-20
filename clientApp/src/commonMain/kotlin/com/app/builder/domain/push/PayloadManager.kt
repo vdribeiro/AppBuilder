@@ -82,6 +82,7 @@ class PayloadManager(
                 }
 
                 is PushPayload.Translations -> appGraph.getRepositories(payload = payload).translationRepository.syncTranslations()
+                is PushPayload.Configs -> sync(payload = payload)
                 is PushPayload.Sync -> sync(payload = payload)
                 is PushPayload.Reset -> Application.reset()
             }
@@ -125,6 +126,17 @@ class PayloadManager(
     }
 
     /**
+     * Requests the sync of the client feature flags and configs.
+     *
+     * @param payload The push payload to process.
+     */
+    private suspend fun sync(payload: PushPayload.Configs) {
+        val repositories = appGraph.getRepositories(payload = payload)
+        repositories.configRepository.syncFeatureFlags()
+        repositories.configRepository.syncConfigs()
+    }
+
+    /**
      * Requests a total sync.
      *
      * @param payload The push payload to process.
@@ -162,6 +174,7 @@ internal suspend fun PushPayload.show(): Boolean = when (this) {
     is PushPayload.Notification -> NotificationProvider.showNotification(notification = copy(title = TranslationCache.get(key = title), description = TranslationCache.get(key = description)))
     is PushPayload.EntityNotification -> NotificationProvider.showNotification(notification = copy(title = TranslationCache.get(key = title), description = TranslationCache.get(key = description)))
     is PushPayload.Translations,
+    is PushPayload.Configs,
     is PushPayload.Sync,
     is PushPayload.Reset -> false
 }

@@ -7,8 +7,6 @@ import com.app.builder.data.storage.file.CurrentUserFile
 import com.app.builder.data.storage.file.DevicePreferencesFile
 import com.app.builder.data.storage.file.GamesFile
 import com.app.builder.data.storage.file.NotificationPreferencesFile
-import com.app.builder.data.storage.file.ServerConfigsFile
-import com.app.builder.data.storage.file.ServerFlagsFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.data.storage.file.ThemeFile
 
@@ -29,10 +27,6 @@ object AppFile: FileIndex() {
     val clientFlags: ClientFlagsFile = register(file = ClientFlagsFile())
     /** Client configs. */
     val clientConfigs: ClientConfigsFile = register(file = ClientConfigsFile())
-    /** Server feature flags. */
-    val serverFlags: ServerFlagsFile = register(file = ServerFlagsFile())
-    /** Server configs. */
-    val serverConfigs: ServerConfigsFile = register(file = ServerConfigsFile())
     /** The preferences each user set on this device. */
     val devicePreferences: DevicePreferencesFile = register(file = DevicePreferencesFile(currentUserKey = currentUser))
     /** The notification preferences of each user. */
