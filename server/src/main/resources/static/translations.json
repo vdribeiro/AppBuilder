@@ -32,7 +32,7 @@
     "home_kotlin_multiplatform":             { "en": "Kotlin Multiplatform", "pt": "Kotlin Multiplatform" },
     "home_kotlin_multiplatform_description": { "en": "One Compose Multiplatform client for Android, iOS, Windows, macOS, Linux and Web, with native platform APIs wherever you need them.", "pt": "Um cliente Compose Multiplatform para Android, iOS, Windows, macOS, Linux e Web, com APIs nativas da plataforma onde for preciso." },
     "home_offline_first":                    { "en": "Offline-first", "pt": "Offline-first" },
-    "home_offline_first_description":        { "en": "A persistent job queue with per-entity chains, backoff and zombie recovery.", "pt": "Uma fila de trabalhos persistente com cadeias por entidade, backoff e recuperação de trabalhos zombie." },
+    "home_offline_first_description":        { "en": "A persistent job queue with per-entity chains, backoff and startup recovery.", "pt": "Uma fila de trabalhos persistente com cadeias por entidade, backoff e recuperação no arranque." },
     "home_sync":                             { "en": "Sync correctness", "pt": "Sincronização correta" },
     "home_sync_description":                 { "en": "Keyset-paginated delta sync, with push routed through the job scheduler.", "pt": "Sincronização delta paginada por keyset, com push encaminhado pelo agendador de trabalhos." },
     "home_time":                             { "en": "Distributed time", "pt": "Tempo distribuído" },
