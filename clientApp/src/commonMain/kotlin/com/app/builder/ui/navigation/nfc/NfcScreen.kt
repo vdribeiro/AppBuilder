@@ -340,10 +340,10 @@ fun NfcScreen(
                                     )
                                     ChoiceField(
                                         label = "nfc_entity_type",
-                                        selected = state.entityType.translationKey,
-                                        options = state.entityTypes.map { it.translationKey }.toImmutableList(),
+                                        selected = state.entityType.nfcTranslationKey,
+                                        options = state.entityTypes.map { it.nfcTranslationKey }.toImmutableList(),
                                         editing = idle,
-                                        onSelect = { key -> state.entityTypes.firstOrNull { it.translationKey == key }?.let { store.send(action = NfcScreenAction.ChangeEntityType(entityType = it)) } },
+                                        onSelect = { key -> state.entityTypes.firstOrNull { it.nfcTranslationKey == key }?.let { store.send(action = NfcScreenAction.ChangeEntityType(entityType = it)) } },
                                         maxSegments = 0,
                                     )
                                     if (state.entityPickable) Column(
@@ -455,22 +455,6 @@ fun NfcScreen(
     DeviceLocationLinkPicker(store = deviceLocationPickerStore, filtersStore = deviceLocationFiltersStore, title = "nfc_pick_entity", onConfirm = onPicked)
 }
 
-/** The translation key of the content's type for a text or a URI record, the type of the record otherwise. */
-private val NfcContent.translationKey: String
-    get() = when (type) {
-        "text" -> "nfc_tag_content_text"
-        "uri" -> "nfc_tag_content_uri"
-        else -> type
-    }
-
-/** The translation key of the format's label. */
-private val NfcRecord.Raw.Format.translationKey: String
-    get() = "nfc_tag_content_${name.lowercase()}"
-
-/** The translation key of the entity type's label. */
-private val EntityType.translationKey: String
-    get() = "nfc_entity_type_${name.lowercase()}"
-
 /**
  * Describes what the instruction of this registered code does.
  *
@@ -479,10 +463,10 @@ private val EntityType.translationKey: String
 @Composable
 private fun RegisteredCode.description(): String = when {
     login -> getTranslation(key = "nfc_tag_action_login")
-    instruction == RegisteredCode.Instruction.CREATE -> getTranslation(key = "nfc_tag_action_upsert", args = arrayOf(getTranslation(key = entityType.translationKey)))
+    instruction == RegisteredCode.Instruction.CREATE -> getTranslation(key = "nfc_tag_action_upsert", args = arrayOf(getTranslation(key = entityType.nfcTranslationKey)))
     else -> getTranslation(
         key = if (entityUuid == null) "nfc_tag_action_open_list" else "nfc_tag_action_open",
-        args = arrayOf(getTranslation(key = entityType.translationKey))
+        args = arrayOf(getTranslation(key = entityType.nfcTranslationKey))
     )
 }
 
@@ -497,11 +481,11 @@ private fun NfcTag.description(): String {
         when (record) {
             is NfcRecord.Open -> getTranslation(
                 key = if (record.entityUuid == null) "nfc_tag_action_open_list" else "nfc_tag_action_open",
-                args = arrayOf(getTranslation(key = record.entityType.translationKey))
+                args = arrayOf(getTranslation(key = record.entityType.nfcTranslationKey))
             )
 
             is NfcRecord.Login -> getTranslation(key = "nfc_tag_action_login")
-            is NfcRecord.Upsert -> getTranslation(key = "nfc_tag_action_upsert", args = arrayOf(getTranslation(key = record.entityType.translationKey)))
+            is NfcRecord.Upsert -> getTranslation(key = "nfc_tag_action_upsert", args = arrayOf(getTranslation(key = record.entityType.nfcTranslationKey)))
 
             is NfcRecord.Raw -> when (record.format) {
                 NfcRecord.Raw.Format.URI -> getTranslation(key = "nfc_tag_action_uri")
@@ -556,3 +540,46 @@ private fun NfcScreenPreview() = Preview {
         store = previewStore(initialState = NfcScreenState(writable = true, entityType = EntityType.BUILDING, entity = Link(uuid = uuid(), name = "Headquarters"))),
     )
 }
+
+/** The translation key of the entity type's name on the NFC screen. */
+private val EntityType.nfcTranslationKey: String
+    get() = when (this) {
+        EntityType.CLIENT_FLAG -> "nfc_entity_type_client_flag"
+        EntityType.CLIENT_CONFIG -> "nfc_entity_type_client_config"
+        EntityType.SERVER_FLAG -> "nfc_entity_type_server_flag"
+        EntityType.SERVER_CONFIG -> "nfc_entity_type_server_config"
+        EntityType.REGISTRY -> "nfc_entity_type_registry"
+        EntityType.NOTIFICATION -> "nfc_entity_type_notification"
+        EntityType.TRANSLATION -> "nfc_entity_type_translation"
+        EntityType.ACCOUNT -> "nfc_entity_type_account"
+        EntityType.ROLE -> "nfc_entity_type_role"
+        EntityType.USER -> "nfc_entity_type_user"
+        EntityType.DEVICE_LOCATION -> "nfc_entity_type_device_location"
+        EntityType.REGISTERED_CODE -> "nfc_entity_type_registered_code"
+        EntityType.TASK -> "nfc_entity_type_task"
+        EntityType.TIME_PUNCH -> "nfc_entity_type_time_punch"
+        EntityType.FILE -> "nfc_entity_type_file"
+        EntityType.EQUIPMENT -> "nfc_entity_type_equipment"
+        EntityType.BUILDING -> "nfc_entity_type_building"
+        EntityType.BUILDING_EQUIPMENT -> "nfc_entity_type_building_equipment"
+        EntityType.MATERIAL -> "nfc_entity_type_material"
+        EntityType.BUILDING_MATERIAL -> "nfc_entity_type_building_material"
+        EntityType.BUILDING_USER -> "nfc_entity_type_building_user"
+        EntityType.EQUIPMENT_USER -> "nfc_entity_type_equipment_user"
+    }
+
+/** The translation key of the content's type for a text or a URI record, the type of the record otherwise. */
+private val NfcContent.translationKey: String
+    get() = when (type) {
+        "text" -> "nfc_tag_content_text"
+        "uri" -> "nfc_tag_content_uri"
+        else -> type
+    }
+
+/** The translation key of the format's label. */
+private val NfcRecord.Raw.Format.translationKey: String
+    get() = when (this) {
+        NfcRecord.Raw.Format.URI -> "nfc_tag_content_uri"
+        NfcRecord.Raw.Format.TEXT -> "nfc_tag_content_text"
+        NfcRecord.Raw.Format.MIME -> "nfc_tag_content_mime"
+    }

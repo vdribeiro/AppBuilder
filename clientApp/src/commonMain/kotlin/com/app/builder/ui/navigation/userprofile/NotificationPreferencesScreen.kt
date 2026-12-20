@@ -42,9 +42,9 @@ fun NotificationPreferencesScreen(store: Store<NotificationPreferencesScreenStat
         },
     ) {
         NotificationSettings(
-            settings = entityTypes.map { NotificationSetting(name = it.notificationKey, shown = state.shown[it] ?: it.notificationShownByDefault) }.toImmutableList(),
+            settings = entityTypes.map { NotificationSetting(name = it.notificationTranslationKey, shown = state.shown[it] ?: it.notificationShownByDefault) }.toImmutableList(),
             onSettingChange = { name, shown ->
-                entityTypes.firstOrNull { it.notificationKey == name }?.let { store.send(action = NotificationPreferencesScreenAction.SetShown(entityType = it, shown = shown)) }
+                entityTypes.firstOrNull { it.notificationTranslationKey == name }?.let { store.send(action = NotificationPreferencesScreenAction.SetShown(entityType = it, shown = shown)) }
             },
         )
     }
@@ -64,3 +64,30 @@ private fun NotificationPreferencesScreenPreview() = Preview {
         store = previewStore(initialState = NotificationPreferencesScreenState(shown = persistentMapOf(EntityType.TASK to true)))
     )
 }
+
+/** The translation key of the entity type's name in the notification preferences. */
+private val EntityType.notificationTranslationKey: String
+    get() = when (this) {
+        EntityType.CLIENT_FLAG -> "notification_client_flag"
+        EntityType.CLIENT_CONFIG -> "notification_client_config"
+        EntityType.SERVER_FLAG -> "notification_server_flag"
+        EntityType.SERVER_CONFIG -> "notification_server_config"
+        EntityType.REGISTRY -> "notification_registry"
+        EntityType.NOTIFICATION -> "notification_notification"
+        EntityType.TRANSLATION -> "notification_translation"
+        EntityType.ACCOUNT -> "notification_account"
+        EntityType.ROLE -> "notification_role"
+        EntityType.USER -> "notification_user"
+        EntityType.DEVICE_LOCATION -> "notification_device_location"
+        EntityType.REGISTERED_CODE -> "notification_registered_code"
+        EntityType.TASK -> "notification_task"
+        EntityType.TIME_PUNCH -> "notification_time_punch"
+        EntityType.FILE -> "notification_file"
+        EntityType.EQUIPMENT -> "notification_equipment"
+        EntityType.BUILDING -> "notification_building"
+        EntityType.BUILDING_EQUIPMENT -> "notification_building_equipment"
+        EntityType.MATERIAL -> "notification_material"
+        EntityType.BUILDING_MATERIAL -> "notification_building_material"
+        EntityType.BUILDING_USER -> "notification_building_user"
+        EntityType.EQUIPMENT_USER -> "notification_equipment_user"
+    }

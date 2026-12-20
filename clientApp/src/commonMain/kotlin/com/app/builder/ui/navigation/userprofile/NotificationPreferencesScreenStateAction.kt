@@ -59,7 +59,3 @@ internal fun EntityType.available(flags: ClientFlags): Boolean = when (this) {
     EntityType.EQUIPMENT_USER -> flags.equipmentUsers
     else -> true
 }
-
-/** The translation key of the entity type's name in notifications, also the test tag of its row. */
-internal val EntityType.notificationKey: String
-    get() = "notification_${name.lowercase()}"

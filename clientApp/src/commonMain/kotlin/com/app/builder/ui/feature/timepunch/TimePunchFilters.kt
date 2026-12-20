@@ -129,3 +129,18 @@ private fun timePunchComparator(sortProperty: String, sortAscending: Boolean): C
  * @return The [Property] values whose names are in this list.
  */
 internal fun List<String>.toTimePunchProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
+
+/** The translation key of the time punch field's label. */
+private val Property.translationKey: String
+    get() = when (this) {
+        Property.UUID -> "time_punch_uuid"
+        Property.CREATED_AT -> "time_punch_created_at"
+        Property.MODIFIED_AT -> "time_punch_modified_at"
+        Property.DELETED_AT -> "time_punch_deleted_at"
+        Property.USER_UUID -> "time_punch_user_uuid"
+        Property.USER_NAME -> "time_punch_user_name"
+        Property.TIME -> "time_punch_time"
+        Property.SOURCE -> "time_punch_source"
+        Property.DEVICE_LOCATION_UUID -> "time_punch_device_location_uuid"
+        Property.WARNING -> "time_punch_warning"
+    }

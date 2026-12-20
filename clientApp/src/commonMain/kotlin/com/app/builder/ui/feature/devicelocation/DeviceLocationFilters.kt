@@ -147,3 +147,22 @@ private fun deviceLocationComparator(sortProperty: String, sortAscending: Boolea
  * @return The [Property] values whose names are in this list.
  */
 internal fun List<String>.toDeviceLocationProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
+
+/** The translation key of the device location field's label. */
+private val Property.translationKey: String
+    get() = when (this) {
+        Property.UUID -> "device_location_uuid"
+        Property.CREATED_AT -> "device_location_created_at"
+        Property.MODIFIED_AT -> "device_location_modified_at"
+        Property.DELETED_AT -> "device_location_deleted_at"
+        Property.USER_UUID -> "device_location_user_uuid"
+        Property.USER_NAME -> "device_location_user_name"
+        Property.PROVIDER -> "device_location_provider"
+        Property.FIX_TIME -> "device_location_fix_time"
+        Property.DEVICE_TIME -> "device_location_device_time"
+        Property.COORDINATES -> "device_location_coordinates"
+        Property.ALTITUDE -> "device_location_altitude"
+        Property.ACCURACY -> "device_location_accuracy"
+        Property.BEARING -> "device_location_bearing"
+        Property.SPEED -> "device_location_speed"
+    }

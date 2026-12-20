@@ -7,6 +7,7 @@ import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.shows
 import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.component.container.NoAccess
+import com.app.builder.ui.feature.account.translationKey
 import com.app.builder.ui.screen.Screen
 
 /** The permission type the account must be able to see to open the screen (checked with [shows]), or `null` when the screen needs none. */
@@ -41,7 +42,7 @@ internal fun PermissionGate(screen: Screen?, account: Account?, content: @Compos
     if (account == null || permissionType == null || account.permissions.shows(permissionType = permissionType)) return content()
 
     val router = LocalRouter.current
-    val name = "permission_${permissionType.name.lowercase()}"
+    val name = permissionType.translationKey
     val onBack: () -> Unit = {
         while (router.backStack.size > 1 && (router.backStack[router.backStack.size - 2] as? Screen)?.permissionType == permissionType) router.back()
         router.back(fallback = authenticatedScreen)

@@ -107,3 +107,15 @@ private fun equipmentComparator(sortProperty: String, sortAscending: Boolean): C
  * @return The [Property] values whose names are in this list.
  */
 internal fun List<String>.toEquipmentProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
+
+/** The translation key of the equipment field's label. */
+private val Property.translationKey: String
+    get() = when (this) {
+        Property.UUID -> "equipment_uuid"
+        Property.CREATED_AT -> "equipment_created_at"
+        Property.MODIFIED_AT -> "equipment_modified_at"
+        Property.DELETED_AT -> "equipment_deleted_at"
+        Property.NAME -> "equipment_name"
+        Property.DESCRIPTION -> "equipment_description"
+        Property.STATUS -> "equipment_status"
+    }

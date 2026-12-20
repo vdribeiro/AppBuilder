@@ -211,3 +211,21 @@ private fun registryComparator(sortProperty: String, sortAscending: Boolean): Co
     }
     return if (sortAscending) comparator else comparator.reversed()
 }
+
+/** The translation key of the registry field's label. */
+private val Property.translationKey: String
+    get() = when (this) {
+        Property.REQUEST_UUID -> "registry_request_uuid"
+        Property.REQUEST_TYPE -> "registry_request_type"
+        Property.REQUEST_UTC -> "registry_request_utc"
+        Property.REQUEST_SENT_UTC -> "registry_request_sent_utc"
+        Property.USER_UUID -> "registry_user_uuid"
+        Property.USER_NAME -> "registry_user_name"
+        Property.APP_VERSION -> "registry_app_version"
+        Property.DEVICE -> "registry_device"
+        Property.DEVICE_UUID -> "registry_device_uuid"
+        Property.ENTITY_UUID -> "registry_entity_uuid"
+        Property.ENTITY_TYPE -> "registry_entity_type"
+        Property.ITEM -> "registry_item"
+        Property.PAYLOAD -> "registry_payload"
+    }

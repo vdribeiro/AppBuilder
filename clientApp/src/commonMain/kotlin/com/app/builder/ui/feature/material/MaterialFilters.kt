@@ -106,3 +106,14 @@ private fun materialComparator(sortProperty: String, sortAscending: Boolean): Co
  * @return The [Property] values whose names are in this list.
  */
 internal fun List<String>.toMaterialProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
+
+/** The translation key of the material field's label. */
+private val Property.translationKey: String
+    get() = when (this) {
+        Property.UUID -> "material_uuid"
+        Property.CREATED_AT -> "material_created_at"
+        Property.MODIFIED_AT -> "material_modified_at"
+        Property.DELETED_AT -> "material_deleted_at"
+        Property.NAME -> "material_name"
+        Property.DESCRIPTION -> "material_description"
+    }

@@ -86,3 +86,10 @@ private fun translationComparator(sortProperty: String, sortAscending: Boolean):
     }
     return if (sortAscending) comparator else comparator.reversed()
 }
+
+/** The translation key of the translation field's label. */
+private val Property.translationKey: String
+    get() = when (this) {
+        Property.KEY -> "translation_key"
+        Property.VALUE -> "translation_value"
+    }

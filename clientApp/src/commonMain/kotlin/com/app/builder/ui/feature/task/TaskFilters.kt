@@ -126,3 +126,17 @@ private fun taskComparator(sortProperty: String, sortAscending: Boolean): Compar
  * @return The [Property] values whose names are in this list.
  */
 internal fun List<String>.toTaskProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
+
+/** The translation key of the task field's label. */
+private val Property.translationKey: String
+    get() = when (this) {
+        Property.UUID -> "task_uuid"
+        Property.CREATED_AT -> "task_created_at"
+        Property.MODIFIED_AT -> "task_modified_at"
+        Property.DELETED_AT -> "task_deleted_at"
+        Property.TITLE -> "task_title"
+        Property.DESCRIPTION -> "task_description"
+        Property.STATE -> "task_state"
+        Property.USER_UUID -> "task_user_uuid"
+        Property.USER_NAME -> "task_user_name"
+    }

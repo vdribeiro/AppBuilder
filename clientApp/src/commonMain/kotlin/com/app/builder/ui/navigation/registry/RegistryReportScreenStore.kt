@@ -21,6 +21,7 @@ import com.app.builder.domain.gateway.registry.toNewDeviceRequests
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.domain.registry.Registry
 import com.app.builder.ui.feature.registry.RegistryReportItem
+import com.app.builder.ui.feature.registry.registryTranslationKey
 import com.app.builder.ui.feature.registry.toRegistryItem
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
@@ -160,7 +161,7 @@ class RegistryReportScreenStore(
             key = registry.requestUuid.toString(),
             kind = item.kind,
             title = item.actionKey,
-            subject = registry.entityType?.takeIf { event == null }?.let { "registry_entity_type_${it.name.lowercase()}" },
+            subject = registry.entityType?.takeIf { event == null }?.registryTranslationKey,
             time = registry.requestUtc.toString(),
             text = listOfNotNull(item.itemName.takeIf { event == null }, registry.device).joinToString(separator = " · "),
             note = "report_registry_new_device".takeIf { newDevice },

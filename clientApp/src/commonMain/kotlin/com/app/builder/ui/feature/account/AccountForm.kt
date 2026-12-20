@@ -62,12 +62,12 @@ private val permissionMatrixOrder: List<PermissionType> = listOf(
 internal fun Permissions.toPermissionItems(): ImmutableList<PermissionItem> = permissionMatrixOrder.map { permissionType ->
     PermissionItem(
         id = permissionType.name,
-        name = "permission_${permissionType.name.lowercase()}",
+        name = permissionType.translationKey,
         actions = permissionType.actions.entries.sortedBy { it.key }.map { [action, scopes] ->
             val scope = this[permissionType]?.get(key = action)
             PermissionActionItem(
                 id = action.name,
-                name = "permission_action_${action.name.lowercase()}",
+                name = action.translationKey,
                 mine = (scope != null).takeIf { PermissionScope.MINE in scopes },
                 all = (scope == PermissionScope.ALL).takeIf { PermissionScope.ALL in scopes }
             )
@@ -94,3 +94,17 @@ internal fun Permissions.withPermission(permission: PermissionItem): Permissions
     }.toMap()
     return if (actions.isEmpty()) this - permissionType else this + (permissionType to actions)
 }
+
+/** The translation key of the permission action's label. */
+private val PermissionAction.translationKey: String
+    get() = when (this) {
+        PermissionAction.READ -> "permission_action_read"
+        PermissionAction.CREATE -> "permission_action_create"
+        PermissionAction.EDIT -> "permission_action_edit"
+        PermissionAction.DELETE -> "permission_action_delete"
+        PermissionAction.LINK -> "permission_action_link"
+        PermissionAction.LINK_USER -> "permission_action_link_user"
+        PermissionAction.SEND -> "permission_action_send"
+        PermissionAction.BROADCAST -> "permission_action_broadcast"
+        PermissionAction.USE -> "permission_action_use"
+    }

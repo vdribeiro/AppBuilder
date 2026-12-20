@@ -110,3 +110,16 @@ private fun buildingComparator(sortProperty: String, sortAscending: Boolean): Co
  * @return The [Property] values whose names are in this list.
  */
 internal fun List<String>.toBuildingProperties(): ImmutableSet<Property> = Property.entries.filter { it.name in this }.toImmutableSet()
+
+/** The translation key of the building field's label. */
+private val Property.translationKey: String
+    get() = when (this) {
+        Property.UUID -> "building_uuid"
+        Property.CREATED_AT -> "building_created_at"
+        Property.MODIFIED_AT -> "building_modified_at"
+        Property.DELETED_AT -> "building_deleted_at"
+        Property.NAME -> "building_name"
+        Property.DESCRIPTION -> "building_description"
+        Property.ADDRESS -> "building_address"
+        Property.COORDINATES -> "building_coordinates"
+    }

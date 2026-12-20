@@ -126,3 +126,15 @@ internal fun User.toUserItem(account: Account? = null): UserItem = UserItem(
     account = account?.let { it.deletedAt == null },
     avatar = avatar?.let { Image(url = it) }
 )
+
+/** The translation key of the user field's label. */
+private val Property.translationKey: String
+    get() = when (this) {
+        Property.UUID -> "user_uuid"
+        Property.CREATED_AT -> "user_created_at"
+        Property.MODIFIED_AT -> "user_modified_at"
+        Property.DELETED_AT -> "user_deleted_at"
+        Property.NAME -> "user_name"
+        Property.AVATAR -> "user_avatar"
+        Property.ACCOUNT -> "user_account"
+    }
