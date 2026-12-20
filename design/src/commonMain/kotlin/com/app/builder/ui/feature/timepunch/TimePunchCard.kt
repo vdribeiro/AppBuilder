@@ -141,6 +141,21 @@ fun TimePunchCard(
     }
 }
 
+/** The translation key of the time punch source's label. */
+private val TimePunch.Source.translationKey: String
+    get() = when (this) {
+        TimePunch.Source.MANUAL -> "time_punch_source_manual"
+        TimePunch.Source.NFC -> "time_punch_source_nfc"
+    }
+
+/** The translation key of the time punch warning's label. */
+val TimePunch.Warning.translationKey: String
+    get() = when (this) {
+        TimePunch.Warning.UNREGISTERED -> "time_punch_warning_unregistered"
+        TimePunch.Warning.OUT_OF_PLACE -> "time_punch_warning_out_of_place"
+        TimePunch.Warning.LOCATION_UNKNOWN -> "time_punch_warning_location_unknown"
+    }
+
 @PreviewLightDark
 @Composable
 private fun TimePunchCardPreview() = Preview {
@@ -173,10 +188,3 @@ private fun TimePunchCardPreview() = Preview {
 private fun TimePunchCardLoadingPreview() = Preview {
     TimePunchCard()
 }
-
-/** The translation key of the time punch source's label. */
-private val TimePunch.Source.translationKey: String
-    get() = when (this) {
-        TimePunch.Source.MANUAL -> "time_punch_source_manual"
-        TimePunch.Source.NFC -> "time_punch_source_nfc"
-    }

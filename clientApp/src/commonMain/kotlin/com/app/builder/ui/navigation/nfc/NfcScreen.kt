@@ -498,49 +498,6 @@ private fun NfcTag.description(): String {
     return (recognized + unrecognized).joinToString(separator = "\n")
 }
 
-@PreviewLightDark
-@Composable
-private fun NfcScreenPreview() = Preview {
-    InjectTranslations(
-        translations = mapOf(
-            "nfc_scan" to "Read",
-            "nfc_scan_start" to "Start scan",
-            "nfc_stop" to "Stop",
-            "nfc_write" to "Write",
-            "nfc_write_mode" to "What to write",
-            "nfc_write_mode_instruction" to "Instruction",
-            "nfc_write_mode_custom" to "Custom",
-            "nfc_record" to "Action",
-            "nfc_record_open" to "Open",
-            "nfc_record_upsert" to "Create",
-            "nfc_entity_type" to "Type",
-            "nfc_entity" to "Item",
-            "nfc_entity_clear" to "Clear",
-            "nfc_write_tag" to "Write tag",
-            "nfc_entity_type_building" to "Buildings"
-        )
-    )
-    NfcScreen(
-        sessionStore = previewStore(initialState = SessionState()),
-        userPickerStore = previewStore(initialState = LinkPickerState()),
-        accountPickerStore = previewStore(initialState = LinkPickerState()),
-        buildingFiltersStore = previewStore(initialState = FiltersState()),
-        buildingPickerStore = previewStore(initialState = LinkPickerState()),
-        equipmentFiltersStore = previewStore(initialState = FiltersState()),
-        equipmentPickerStore = previewStore(initialState = LinkPickerState()),
-        materialFiltersStore = previewStore(initialState = FiltersState()),
-        materialPickerStore = previewStore(initialState = LinkPickerState()),
-        taskFiltersStore = previewStore(initialState = FiltersState()),
-        taskPickerStore = previewStore(initialState = LinkPickerState()),
-        timePunchFiltersStore = previewStore(initialState = FiltersState()),
-        timePunchPickerStore = previewStore(initialState = LinkPickerState()),
-        deviceLocationFiltersStore = previewStore(initialState = FiltersState()),
-        deviceLocationPickerStore = previewStore(initialState = LinkPickerState()),
-        userFiltersStore = previewStore(initialState = FiltersState()),
-        store = previewStore(initialState = NfcScreenState(writable = true, entityType = EntityType.BUILDING, entity = Link(uuid = uuid(), name = "Headquarters"))),
-    )
-}
-
 /** The translation key of the entity type's name on the NFC screen. */
 private val EntityType.nfcTranslationKey: String
     get() = when (this) {
@@ -583,3 +540,46 @@ private val NfcRecord.Raw.Format.translationKey: String
         NfcRecord.Raw.Format.TEXT -> "nfc_tag_content_text"
         NfcRecord.Raw.Format.MIME -> "nfc_tag_content_mime"
     }
+
+@PreviewLightDark
+@Composable
+private fun NfcScreenPreview() = Preview {
+    InjectTranslations(
+        translations = mapOf(
+            "nfc_scan" to "Read",
+            "nfc_scan_start" to "Start scan",
+            "nfc_stop" to "Stop",
+            "nfc_write" to "Write",
+            "nfc_write_mode" to "What to write",
+            "nfc_write_mode_instruction" to "Instruction",
+            "nfc_write_mode_custom" to "Custom",
+            "nfc_record" to "Action",
+            "nfc_record_open" to "Open",
+            "nfc_record_upsert" to "Create",
+            "nfc_entity_type" to "Type",
+            "nfc_entity" to "Item",
+            "nfc_entity_clear" to "Clear",
+            "nfc_write_tag" to "Write tag",
+            "nfc_entity_type_building" to "Buildings"
+        )
+    )
+    NfcScreen(
+        sessionStore = previewStore(initialState = SessionState()),
+        userPickerStore = previewStore(initialState = LinkPickerState()),
+        accountPickerStore = previewStore(initialState = LinkPickerState()),
+        buildingFiltersStore = previewStore(initialState = FiltersState()),
+        buildingPickerStore = previewStore(initialState = LinkPickerState()),
+        equipmentFiltersStore = previewStore(initialState = FiltersState()),
+        equipmentPickerStore = previewStore(initialState = LinkPickerState()),
+        materialFiltersStore = previewStore(initialState = FiltersState()),
+        materialPickerStore = previewStore(initialState = LinkPickerState()),
+        taskFiltersStore = previewStore(initialState = FiltersState()),
+        taskPickerStore = previewStore(initialState = LinkPickerState()),
+        timePunchFiltersStore = previewStore(initialState = FiltersState()),
+        timePunchPickerStore = previewStore(initialState = LinkPickerState()),
+        deviceLocationFiltersStore = previewStore(initialState = FiltersState()),
+        deviceLocationPickerStore = previewStore(initialState = LinkPickerState()),
+        userFiltersStore = previewStore(initialState = FiltersState()),
+        store = previewStore(initialState = NfcScreenState(writable = true, entityType = EntityType.BUILDING, entity = Link(uuid = uuid(), name = "Headquarters"))),
+    )
+}

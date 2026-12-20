@@ -7,7 +7,6 @@ import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.shows
 import com.app.builder.ui.component.bar.TopActionBar
 import com.app.builder.ui.component.container.NoAccess
-import com.app.builder.ui.feature.account.translationKey
 import com.app.builder.ui.screen.Screen
 
 /** The permission type the account must be able to see to open the screen (checked with [shows]), or `null` when the screen needs none. */
@@ -60,3 +59,23 @@ internal fun PermissionGate(screen: Screen?, account: Account?, content: @Compos
         NoAccess(name = name)
     }
 }
+
+/** The translation key of the permission type's label. */
+internal val PermissionType.translationKey: String
+    get() = when (this) {
+        PermissionType.CONFIG -> "permission_config"
+        PermissionType.DESIGN -> "permission_design"
+        PermissionType.REGISTRY -> "permission_registry"
+        PermissionType.PUSH -> "permission_push"
+        PermissionType.TRANSLATION -> "permission_translation"
+        PermissionType.ACCOUNT -> "permission_account"
+        PermissionType.USER -> "permission_user"
+        PermissionType.DEVICE_LOCATION -> "permission_device_location"
+        PermissionType.NFC -> "permission_nfc"
+        PermissionType.TASK -> "permission_task"
+        PermissionType.TIME_PUNCH -> "permission_time_punch"
+        PermissionType.FILE -> "permission_file"
+        PermissionType.EQUIPMENT -> "permission_equipment"
+        PermissionType.BUILDING -> "permission_building"
+        PermissionType.MATERIAL -> "permission_material"
+    }

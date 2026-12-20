@@ -284,7 +284,7 @@ class JobScheduler(
                     // Release the lock before writing the final terminal state to prevent deadlocks
                     activeChainsMutex.withLock { activeChains.remove(element = chain) }
                     updateJobStateAndAttempt(job = jobToSave)
-                    // The pending jobs may be unchanged after the release, so the loop is woken to dispatch a job the chain held back
+                    // Wakes the loop to dispatch the jobs the released chain held back
                     wake.value += 1
                 }
             }

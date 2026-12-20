@@ -50,21 +50,6 @@ fun NotificationPreferencesScreen(store: Store<NotificationPreferencesScreenStat
     }
 }
 
-@PreviewLightDark
-@Composable
-private fun NotificationPreferencesScreenPreview() = Preview {
-    InjectTranslations(
-        translations = mapOf(
-            "notification_settings_title" to "Notifications",
-            "notification_settings_types" to "Show notifications for",
-            "notification_account" to "Account",
-        )
-    )
-    NotificationPreferencesScreen(
-        store = previewStore(initialState = NotificationPreferencesScreenState(shown = persistentMapOf(EntityType.TASK to true)))
-    )
-}
-
 /** The translation key of the entity type's name in the notification preferences. */
 private val EntityType.notificationTranslationKey: String
     get() = when (this) {
@@ -91,3 +76,18 @@ private val EntityType.notificationTranslationKey: String
         EntityType.BUILDING_USER -> "notification_building_user"
         EntityType.EQUIPMENT_USER -> "notification_equipment_user"
     }
+
+@PreviewLightDark
+@Composable
+private fun NotificationPreferencesScreenPreview() = Preview {
+    InjectTranslations(
+        translations = mapOf(
+            "notification_settings_title" to "Notifications",
+            "notification_settings_types" to "Show notifications for",
+            "notification_account" to "Account",
+        )
+    )
+    NotificationPreferencesScreen(
+        store = previewStore(initialState = NotificationPreferencesScreenState(shown = persistentMapOf(EntityType.TASK to true)))
+    )
+}

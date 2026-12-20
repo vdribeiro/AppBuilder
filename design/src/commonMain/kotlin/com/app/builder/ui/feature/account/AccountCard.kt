@@ -168,6 +168,20 @@ fun AccountCard(
     }
 }
 
+/** The translation key of the login method's label. */
+private val LoginMethod.translationKey: String
+    get() = when (this) {
+        LoginMethod.PASSWORD -> "account_login_method_password"
+        LoginMethod.TAG -> "account_login_method_tag"
+    }
+
+/** The translation key of the tier's label. */
+private val TagLoginTier.translationKey: String
+    get() = when (this) {
+        TagLoginTier.TAG -> "account_tag_login_tier_tag"
+        TagLoginTier.PIN -> "account_tag_login_tier_pin"
+    }
+
 @PreviewLightDark
 @Composable
 private fun AccountCardPreview() = Preview {
@@ -209,17 +223,3 @@ private fun AccountCardWithoutAccountPreview() = Preview {
     InjectTranslations(translations = mapOf("user_name" to "Name"))
     AccountCard(user = UserItem(user = User(name = "Vitor Ribeiro")))
 }
-
-/** The translation key of the login method's label. */
-private val LoginMethod.translationKey: String
-    get() = when (this) {
-        LoginMethod.PASSWORD -> "account_login_method_password"
-        LoginMethod.TAG -> "account_login_method_tag"
-    }
-
-/** The translation key of the tier's label. */
-private val TagLoginTier.translationKey: String
-    get() = when (this) {
-        TagLoginTier.TAG -> "account_tag_login_tier_tag"
-        TagLoginTier.PIN -> "account_tag_login_tier_pin"
-    }

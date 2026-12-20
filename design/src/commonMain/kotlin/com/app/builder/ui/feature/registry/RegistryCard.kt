@@ -76,6 +76,33 @@ fun RegistryCard(
     }
 }
 
+/** The translation key of the entity type's name in the registry and in the jobs. */
+val EntityType.registryTranslationKey: String
+    get() = when (this) {
+        EntityType.CLIENT_FLAG -> "registry_entity_type_client_flag"
+        EntityType.CLIENT_CONFIG -> "registry_entity_type_client_config"
+        EntityType.SERVER_FLAG -> "registry_entity_type_server_flag"
+        EntityType.SERVER_CONFIG -> "registry_entity_type_server_config"
+        EntityType.REGISTRY -> "registry_entity_type_registry"
+        EntityType.NOTIFICATION -> "registry_entity_type_notification"
+        EntityType.TRANSLATION -> "registry_entity_type_translation"
+        EntityType.ACCOUNT -> "registry_entity_type_account"
+        EntityType.ROLE -> "registry_entity_type_role"
+        EntityType.USER -> "registry_entity_type_user"
+        EntityType.DEVICE_LOCATION -> "registry_entity_type_device_location"
+        EntityType.REGISTERED_CODE -> "registry_entity_type_registered_code"
+        EntityType.TASK -> "registry_entity_type_task"
+        EntityType.TIME_PUNCH -> "registry_entity_type_time_punch"
+        EntityType.FILE -> "registry_entity_type_file"
+        EntityType.EQUIPMENT -> "registry_entity_type_equipment"
+        EntityType.BUILDING -> "registry_entity_type_building"
+        EntityType.BUILDING_EQUIPMENT -> "registry_entity_type_building_equipment"
+        EntityType.MATERIAL -> "registry_entity_type_material"
+        EntityType.BUILDING_MATERIAL -> "registry_entity_type_building_material"
+        EntityType.BUILDING_USER -> "registry_entity_type_building_user"
+        EntityType.EQUIPMENT_USER -> "registry_entity_type_equipment_user"
+    }
+
 @PreviewLightDark
 @Composable
 private fun RegistryCardPreview() = Preview {
