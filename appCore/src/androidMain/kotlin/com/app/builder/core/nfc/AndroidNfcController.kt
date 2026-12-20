@@ -1,7 +1,6 @@
 package com.app.builder.core.nfc
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -42,17 +41,13 @@ internal class AndroidNfcController: NfcController() {
     /** Whether the application is in the foreground. */
     @Volatile
     private var foreground: Boolean = false
-    /** Enables reader mode again each time NFC is switched on or off, while the application is in the foreground. */
-    private val enabledJob: Job = scope.launch(context = Dispatcher.Main) {
-        Hardware.NFC.enabledFlow.collect { if (foreground) enableReaderMode() }
-    }
 
     override val available: Boolean = adapter != null && adapter.isEnabled
 
-    override fun platformDispose() {
-        super.platformDispose()
-        enabledJob.cancel()
-        activity = null
+    init {
+        scope.launch(context = Dispatcher.Main) {
+            Hardware.NFC.enabledFlow.collect { if (foreground) enableReaderMode() }
+        }
     }
 
     override fun platformStop() {

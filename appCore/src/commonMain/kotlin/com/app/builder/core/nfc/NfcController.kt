@@ -2,7 +2,6 @@ package com.app.builder.core.nfc
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,17 +64,6 @@ open class NfcController {
         }
     }
 
-    /** Stops observing whether NFC is enabled, stops any active session and releases nfc resources. */
-    fun dispose() {
-        scope.cancel()
-        stop()
-        runCatching {
-            platformDispose()
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Error disposing nfc", throwable = it)
-        }
-    }
-
     /** Stops the active scan or write session. Transitions to [State.Idle]. */
     fun stop() {
         runCatching {
@@ -121,9 +109,6 @@ open class NfcController {
             stop()
         }
     }
-
-    /** Release nfc resources. */
-    protected open fun platformDispose() {}
 
     /** Stops the platform scan or write session. */
     protected open fun platformStop() {}

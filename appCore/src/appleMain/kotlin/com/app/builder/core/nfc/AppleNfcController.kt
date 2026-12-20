@@ -41,12 +41,6 @@ internal class AppleNfcController: NfcController() {
 
     override val available: Boolean = NFCNDEFReaderSession.readingAvailable
 
-    override fun platformDispose() {
-        super.platformDispose()
-        session = null
-        delegate = null
-    }
-
     override fun platformStop() {
         super.platformStop()
         session?.invalidateSession()

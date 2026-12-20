@@ -42,10 +42,6 @@ class NfcControllerTest: TestCase() {
         override fun platformStop() {
             events.add(element = "stop")
         }
-
-        override fun platformDispose() {
-            events.add(element = "dispose")
-        }
     }
 
     /** Verifies that a new [NfcController] starts in the idle state. */
@@ -202,35 +198,6 @@ class NfcControllerTest: TestCase() {
         assertEquals(expected = NfcController.State.Idle, actual = reader.state.value)
     }
 
-    /** Verifies that disposing the controller stops the session and releases platform resources. */
-    @Test
-    fun disposeStopsSessionAndReleasesPlatformResources() = runUnitTest {
-        val reader = RecordingNfcController()
-        reader.read(dispatch = false, onResult = {})
-        reader.events.clear()
-
-        reader.dispose()
-
-        assertEquals(expected = listOf("stop", "dispose"), actual = reader.events)
-        assertEquals(expected = NfcController.State.Idle, actual = reader.state.value)
-    }
-
-    /** Verifies that an exception thrown by the platform's dispose call is caught after the session has been stopped. */
-    @Test
-    fun exceptionFromPlatformDisposeIsCaught() = runUnitTest {
-        val reader = object: NfcController() {
-            override val available: Boolean = true
-            override fun platformDispose() {
-                throw IllegalStateException("boom")
-            }
-        }
-        reader.read(dispatch = false, onResult = {})
-
-        reader.dispose()
-
-        assertEquals(expected = NfcController.State.Idle, actual = reader.state.value)
-    }
-
     /** Verifies that an exception thrown by the platform's stop call is caught and still leaves the controller idle. */
     @Test
     fun exceptionFromPlatformStopIsCaught() = runUnitTest {
@@ -285,7 +252,6 @@ class NfcControllerTest: TestCase() {
         reader.read(dispatch = false, onResult = {})
         reader.write(records = listOf(fillerRecord), onResult = {})
         reader.stop()
-        reader.dispose()
     }
 
     /** Verifies that the shared [NfcController.instance] is a valid, non-crashing default. */
