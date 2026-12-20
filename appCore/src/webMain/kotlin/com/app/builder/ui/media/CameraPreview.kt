@@ -14,10 +14,10 @@ import com.app.builder.test.ExcludeFromTesting
 actual fun CameraPreview(modifier: Modifier, camera: Camera) {
     val webCamera = camera as? WebCamera ?: return
     remember { webCamera.init() } ?: run {
-        webCamera.dispose()
+        webCamera.release()
         return
     }
     DisposableEffect(key1 = Unit) {
-        onDispose { webCamera.dispose() }
+        onDispose { webCamera.release() }
     }
 }

@@ -18,11 +18,11 @@ import com.app.builder.test.ExcludeFromTesting
 actual fun CameraPreview(modifier: Modifier, camera: Camera) {
     val appleCamera = camera as? AppleCamera ?: return
     val session = remember { appleCamera.init() } ?: run {
-        appleCamera.dispose()
+        appleCamera.release()
         return
     }
     DisposableEffect(key1 = Unit) {
-        onDispose { appleCamera.dispose() }
+        onDispose { appleCamera.release() }
     }
     // Use UIKitView to embed a native UIView whose layer hosts an AVCaptureVideoPreviewLayer connected to AppleCamera.session.
     // The preview layer uses AVLayerVideoGravityResizeAspectFill so the video fills the view bounds without letterboxing.

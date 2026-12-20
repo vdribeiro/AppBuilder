@@ -48,16 +48,6 @@ open class Camera {
      */
     open fun hasPermission(): Boolean = false
 
-    /** Release camera resources. */
-    fun dispose() {
-        stopPreview()
-        runCatching {
-            platformDispose()
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Error disposing camera", throwable = it)
-        }
-    }
-
     /** Starts the platform capture session and attaches the surface. */
     fun startPreview() {
         runCatching {
@@ -156,9 +146,6 @@ open class Camera {
             Telemetry.error(tag = TAG, message = "Error toggling facing", throwable = it)
         }
     }
-
-    /** Release camera resources. */
-    protected open fun platformDispose() {}
 
     /** Starts the platform capture session and attaches the surface. */
     protected open fun platformStartPreview() {}

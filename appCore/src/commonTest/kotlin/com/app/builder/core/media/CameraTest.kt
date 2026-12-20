@@ -4,7 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.test.TestCase
 
@@ -230,25 +229,6 @@ class CameraTest: TestCase() {
         assertEquals(expected = Camera.State.Idle, actual = camera.state.value)
     }
 
-    /** Verifies that disposing the camera stops any active session and releases platform resources. */
-    @Test
-    fun disposeStopsPreviewAndReleasesPlatformResources() = runUnitTest {
-        var platformDisposed = false
-        val camera = object: Camera() {
-            override val available: Boolean = true
-            override fun hasPermission(): Boolean = true
-            override fun platformDispose() {
-                platformDisposed = true
-            }
-        }
-        camera.startPreview()
-
-        camera.dispose()
-
-        assertEquals(expected = Camera.State.Idle, actual = camera.state.value)
-        assertTrue(actual = platformDisposed)
-    }
-
     /** Verifies that toggling the camera facing while previewing actually flips the active lens direction. */
     @Test
     fun toggleFacingFlipsTheActiveLensDirection() = runUnitTest {
@@ -356,23 +336,6 @@ class CameraTest: TestCase() {
             assertEquals(expected = Camera.State.Idle, actual = camera.state.value)
         }
         assertEquals(expected = Camera.Facing.BACK, actual = camera.facing.value)
-    }
-
-    /** Verifies that an exception thrown by the platform's dispose call is caught after the session has been stopped. */
-    @Test
-    fun exceptionFromPlatformDisposeIsCaught() = runUnitTest {
-        val camera = object: Camera() {
-            override val available: Boolean = true
-            override fun hasPermission(): Boolean = true
-            override fun platformDispose() {
-                throw IllegalStateException("boom")
-            }
-        }
-        camera.startPreview()
-
-        camera.dispose()
-
-        assertEquals(expected = Camera.State.Idle, actual = camera.state.value)
     }
 
     /** Verifies that an exception thrown by the platform's stop preview call is caught and the camera still transitions to idle. */

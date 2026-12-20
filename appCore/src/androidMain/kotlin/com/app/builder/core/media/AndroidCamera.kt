@@ -76,9 +76,9 @@ internal class AndroidCamera: Camera() {
         Telemetry.error(tag = TAG, message = "Unable to initialize CameraX", throwable = it)
     }.getOrNull()
 
-    /** Releases the CameraX framework to prevent the camera from holding a stale reference to destroyed references. */
-    override fun platformDispose() {
-        super.platformDispose()
+    /** Stops the preview and releases what [init] created, including the [LifecycleOwner], so the next [init] starts again. */
+    internal fun release() {
+        stopPreview()
         processCameraProvider = null
         lifecycleOwner = null
         surfaceProvider = null

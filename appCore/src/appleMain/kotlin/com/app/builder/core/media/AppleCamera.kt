@@ -67,8 +67,9 @@ internal class AppleCamera: Camera() {
         Telemetry.error(tag = TAG, message = "Unable to initialize AVCaptureSession", throwable = it)
     }.getOrNull()
 
-    override fun platformDispose() {
-        super.platformDispose()
+    /** Stops the preview and releases the session [init] created, so the next [init] starts again. */
+    internal fun release() {
+        stopPreview()
         session = null
     }
 

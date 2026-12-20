@@ -19,11 +19,11 @@ actual fun CameraPreview(modifier: Modifier, camera: Camera) {
     val lifecycleOwner = LocalLifecycleOwner.current
     key(lifecycleOwner) {
         val previewView = remember { androidCamera.init(lifecycleOwner = lifecycleOwner) } ?: run {
-            androidCamera.dispose()
+            androidCamera.release()
             return
         }
         DisposableEffect(key1 = Unit) {
-            onDispose { androidCamera.dispose() }
+            onDispose { androidCamera.release() }
         }
         AndroidView(modifier = modifier, factory = { previewView })
     }

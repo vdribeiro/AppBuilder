@@ -35,7 +35,7 @@ private fun RegisterCameraLifecycle(camera: Camera) {
             if (state == Camera.State.Previewing) camera.startPreview()
         },
         onDispose = {
-            camera.dispose()
+            camera.stopPreview()
         }
     )
 }

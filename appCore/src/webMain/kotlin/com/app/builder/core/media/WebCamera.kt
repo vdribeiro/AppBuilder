@@ -75,9 +75,14 @@ internal class WebCamera: Camera() {
         Telemetry.error(tag = TAG, message = "Unable to initialize HTMLVideoElement", throwable = it)
     }.getOrNull()
 
-    override fun platformDispose() {
-        super.platformDispose()
-        container?.let { document.body?.removeChild(child = it) }
+    /** Stops the preview and removes the container [init] added to the page, so the next [init] starts again. */
+    internal fun release() {
+        stopPreview()
+        runCatching {
+            container?.let { document.body?.removeChild(child = it) }
+        }.onFailure {
+            Telemetry.error(tag = TAG, message = "Unable to remove the video container", throwable = it)
+        }
         container = null
         videoElement = null
         onRecordingResult = null

@@ -611,7 +611,7 @@ WAV files is right now the only format every platform decodes. Keep them a few s
 
 `appCore/.../core/media/Camera.kt` · `ui/media/Camera.kt`
 
-An `Idle`/`Previewing`/`Recording` state machine driven by `startPreview()`, `stopPreview()`, `capturePhoto(onResult)`, `startRecording(onResult)`, `stopRecording()`, `toggleFacing()` and `dispose()`, gated by the `camera` flag and the camera permission.
+An `Idle`/`Previewing`/`Recording` state machine driven by `startPreview()`, `stopPreview()`, `capturePhoto(onResult)`, `startRecording(onResult)`, `stopRecording()` and `toggleFacing()`, gated by the `camera` flag and the camera permission.
 Captures come back through the `onResult` passed at the call site, carrying the capture's location (a file path, or a data URL on Web), or `null` for a failed photo, so each caller receives exactly the capture it asked for.
 Illegal transitions are dropped by the base class, so no platform has to re-derive what is valid from where.
 `CameraPreview` is an `expect` composable, so the preview surface is the only piece of UI that varies.
