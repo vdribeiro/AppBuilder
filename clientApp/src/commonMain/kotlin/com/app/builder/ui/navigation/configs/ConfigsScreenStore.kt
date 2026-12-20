@@ -44,7 +44,7 @@ class ConfigsScreenStore(
     override fun reducer(state: ConfigsScreenState, action: ConfigsScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            is ConfigsScreenAction.UpdateValue -> updateValue(state = state, action = action)
+            is ConfigsScreenAction.UpdateValue -> updateValue(action = action)
             is ConfigsScreenAction.SelectKind -> selectKind(state = state, action = action)
             is ConfigsScreenAction.SelectFlag -> selectFlag(state = state, action = action)
             is ConfigsScreenAction.Search -> updateState { it.copy(search = action.search) }
@@ -123,50 +123,62 @@ class ConfigsScreenStore(
     }.orEmpty().toPersistentList()
 
     /**
-     * Applies the new value to local state immediately, then debounces persistence.
+     * Applies the new value to its entry and marks it pending, then, once no further change to its section arrives, persists the whole section with every value it holds.
+     * The section is not persisted while one of its form values is not a number.
      *
-     * @param state The current state.
      * @param action The [ConfigsScreenAction.UpdateValue] action.
-     * @return The [Job] representing this execution.
+     * @return The [Job] persisting the section, or `null` when nothing is persisted.
      */
-    private fun updateValue(state: ConfigsScreenState, action: ConfigsScreenAction.UpdateValue): Job = launch(id = "persist-${action.item.uuid}", replace = true) {
+    private fun updateValue(action: ConfigsScreenAction.UpdateValue): Job? {
         Telemetry.info(tag = TAG, message = "Update Value")
 
         val persistable = action.value !is ConfigValue.Form || action.value.value.toDoubleOrNull() != null
-
-        val items = state.sections
-            .firstOrNull { it.configType == action.configType && it.editable }
-            ?.items
-            ?.map {
-                if (it.uuid == action.item.uuid) it.copy(
-                    pending = persistable,
-                    value = action.value
-                ) else it
-            }
-            ?.toPersistentList()
-            ?: return@launch Telemetry.info(tag = TAG, message = "No editable ${action.configType} section to update")
-        val pendingState = state.withItems(configType = action.configType, items = items)
-        updateState { pendingState }
-
-        if (!persistable) return@launch Telemetry.info(tag = TAG, message = "Waiting for a numeric form value before persisting")
-
-        delay(timeMillis = ClientConfigs.value.inputDebounceMillis)
-
-        when (action.configType) {
-            ConfigType.CLIENT_FLAG -> items.toConfig<ClientFlags>()?.let { configUseCases.updateFeatureFlags(flags = it) }
-            ConfigType.CLIENT_CONFIG -> items.toConfig<ClientConfigs>()?.let { configUseCases.updateConfigs(configs = it) }
-            ConfigType.SERVER_FLAG -> items.toConfig<ServerFlags>()?.let { configUseCases.updateServerFeatureFlags(flags = it) }
-            ConfigType.SERVER_CONFIG -> items.toConfig<ServerConfigs>()?.let { configUseCases.updateServerConfigs(configs = it) }
+        val updated = updateState { current ->
+            val items = current.editableItems(configType = action.configType) ?: return@updateState current
+            current.withItems(
+                configType = action.configType,
+                items = items.map { if (it.uuid == action.item.uuid) it.copy(pending = persistable, value = action.value) else it }.toPersistentList()
+            )
         }
+        val items = updated.editableItems(configType = action.configType)
+            ?: return null.also { Telemetry.info(tag = TAG, message = "No editable ${action.configType} section to update") }
+        val numeric = items.none { item ->
+            val value = item.value
+            value is ConfigValue.Form && value.value.toDoubleOrNull() == null
+        }
+        if (!numeric) return null.also { Telemetry.info(tag = TAG, message = "Waiting for numeric form values before persisting") }
 
-        val finishedItems = items.map {
-            if (it.uuid == action.item.uuid) it.copy(pending = false) else it
-        }.toPersistentList()
-        val finishedState = state.withItems(configType = action.configType, items = finishedItems)
-        updateState { finishedState }
+        return launch(id = "persist-${action.configType}", replace = true) {
+            delay(timeMillis = ClientConfigs.value.inputDebounceMillis)
 
-        Telemetry.info(tag = TAG, message = "Persisted ${action.item} with new value ${action.value}")
+            when (action.configType) {
+                ConfigType.CLIENT_FLAG -> items.toConfig<ClientFlags>()?.let { configUseCases.updateFeatureFlags(flags = it) }
+                ConfigType.CLIENT_CONFIG -> items.toConfig<ClientConfigs>()?.let { configUseCases.updateConfigs(configs = it) }
+                ConfigType.SERVER_FLAG -> items.toConfig<ServerFlags>()?.let { configUseCases.updateServerFeatureFlags(flags = it) }
+                ConfigType.SERVER_CONFIG -> items.toConfig<ServerConfigs>()?.let { configUseCases.updateServerConfigs(configs = it) }
+            }
+
+            val persisted = items.associate { it.uuid to it.value }
+            updateState { current ->
+                val currentItems = current.editableItems(configType = action.configType) ?: return@updateState current
+                current.withItems(
+                    configType = action.configType,
+                    items = currentItems.map { if (it.pending && persisted[it.uuid] == it.value) it.copy(pending = false) else it }.toPersistentList()
+                )
+            }
+
+            Telemetry.info(tag = TAG, message = "Persisted the ${action.configType} section")
+        }
     }
+
+    /**
+     * Gets the entries of the editable section of [configType].
+     *
+     * @param configType The config type whose section is read.
+     * @return The entries of that section, or `null` when it is missing or not editable.
+     */
+    private fun ConfigsScreenState.editableItems(configType: ConfigType): ImmutableList<ConfigItem>? =
+        sections.firstOrNull { it.configType == configType && it.editable }?.items
 
     /**
      * Replaces the entries of the [configType] section, leaving every other section untouched.

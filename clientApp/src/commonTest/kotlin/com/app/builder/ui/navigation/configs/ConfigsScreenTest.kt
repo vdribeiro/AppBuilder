@@ -261,6 +261,24 @@ class ConfigsScreenTest: TestCase() {
         assertEquals(expected = ConfigValue.Toggle(value = !(before as ConfigValue.Toggle).value), actual = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name).value)
     }
 
+    /** Verifies that client flags toggled one right after the other are all persisted, none undoing another. */
+    @Test
+    fun clientFlagsToggledTogetherAreAllPersisted() = runUITest { dispatcher ->
+        val configScreenStore = setUpScreen()
+        val names = listOf("jobs", "easterEggs")
+
+        names.forEach { name ->
+            val item = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = name)
+            configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.CLIENT_FLAG, item = item, value = ConfigValue.Toggle(value = true)))
+        }
+        dispatcher.scheduler.advanceTimeBy(delayTime = (ClientConfigs.value.inputDebounceMillis + 1).milliseconds)
+        waitUntil { names.none { configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = it).pending } }
+
+        names.forEach { assertEquals(expected = ConfigValue.Toggle(value = true), actual = configScreenStore.item(configType = ConfigType.CLIENT_FLAG, name = it).value) }
+        assertTrue(actual = ClientFlags.value.jobs)
+        assertTrue(actual = ClientFlags.value.easterEggs)
+    }
+
     /** Verifies that the entries of the open section are grouped by topic, in topic order, and that the search filters them by name or description until it is cleared. */
     @Test
     fun groupsAndSearch() = runUITest {
