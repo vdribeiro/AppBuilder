@@ -345,7 +345,7 @@ object Application {
      * @param scope The scope to collect on.
      */
     private fun Dependency.AppGraph.observeCurrentAccount(scope: CoroutineScope) {
-        scope.launch {
+        scope.launch(context = Dispatcher.IO) {
             Telemetry.info(tag = TAG, message = "Observing account")
             userGraph.useCases.authenticationUseCases.observeCurrentAccount().collect { account ->
                 if (account?.deletedAt != null) {
@@ -453,7 +453,7 @@ object Application {
      * @param scope The scope to collect on.
      */
     private fun Dependency.UserGraph.start(scope: CoroutineScope) {
-        syncJob = scope.launch {
+        syncJob = scope.launch(context = Dispatcher.IO) {
             var previous: ClientFlags? = null
             var previousPermissions: Map<*, *>? = null
             combine(

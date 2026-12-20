@@ -170,11 +170,13 @@ class PayloadManager(
  * @receiver The payload to show.
  * @return `true` if the notification was shown, `false` if it was not or the payload is not a notification.
  */
-internal suspend fun PushPayload.show(): Boolean = when (this) {
-    is PushPayload.Notification -> NotificationProvider.showNotification(notification = copy(title = TranslationCache.get(key = title), description = TranslationCache.get(key = description)))
-    is PushPayload.EntityNotification -> NotificationProvider.showNotification(notification = copy(title = TranslationCache.get(key = title), description = TranslationCache.get(key = description)))
-    is PushPayload.Translations,
-    is PushPayload.Configs,
-    is PushPayload.Sync,
-    is PushPayload.Reset -> false
+internal suspend fun PushPayload.show(): Boolean = withContext(context = Dispatcher.Default) {
+    when (this@show) {
+        is PushPayload.Notification -> NotificationProvider.showNotification(notification = copy(title = TranslationCache.get(key = title), description = TranslationCache.get(key = description)))
+        is PushPayload.EntityNotification -> NotificationProvider.showNotification(notification = copy(title = TranslationCache.get(key = title), description = TranslationCache.get(key = description)))
+        is PushPayload.Translations,
+        is PushPayload.Configs,
+        is PushPayload.Sync,
+        is PushPayload.Reset -> false
+    }
 }
