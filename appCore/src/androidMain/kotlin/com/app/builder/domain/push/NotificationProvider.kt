@@ -40,8 +40,22 @@ actual object NotificationProvider {
         val notificationManager = getNotificationManager()
         if (notificationManager == null || !notificationManager.areNotificationsEnabled() || !hasPermission()) return false
         val notificationBuilder = OSNotification.Builder(applicationContext, channel).apply {
-            setContentTitle(notification.title)
-            setContentText(notification.description)
+            when (notification) {
+                is PushPayload.Notification -> {
+                    setContentTitle(notification.title)
+                    setContentText(notification.description)
+                }
+
+                is PushPayload.EntityNotification -> {
+                    setContentTitle(notification.title)
+                    setContentText(notification.description)
+                }
+
+                is PushPayload.Translations,
+                is PushPayload.Configs,
+                is PushPayload.Sync,
+                is PushPayload.Reset -> Unit
+            }
             setSmallIcon(applicationContext.applicationInfo.icon)
             setAutoCancel(true)
             getIntent(notification = notification)?.let { setContentIntent(it) }

@@ -102,7 +102,7 @@ class PushProviderTest: TestCase() {
         val received = mutableListOf<DeepLink>()
         backgroundScope.launch(context = Dispatcher.Default) { DeepLink.deepLink.filterNotNull().collect { received.add(element = it) } }
 
-        listOf(FakeData.notification, PushPayload.Translations(), PushPayload.Sync(), PushPayload.Reset()).forEach {
+        listOf(FakeData.notification, PushPayload.Translations(), PushPayload.Configs(), PushPayload.Sync(), PushPayload.Reset()).forEach {
             PushProvider.handleNotificationClick(pushPayload = it)
         }
         testScheduler.advanceUntilIdle()

@@ -102,6 +102,7 @@ object PushProvider {
 
         is PushPayload.Notification,
         is PushPayload.Translations,
+        is PushPayload.Configs,
         is PushPayload.Sync,
         is PushPayload.Reset -> null
     }
