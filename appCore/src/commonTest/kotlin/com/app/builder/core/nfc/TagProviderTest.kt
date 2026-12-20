@@ -4,8 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.hardware.DisabledHardware
-import com.app.builder.core.hardware.Hardware
 import com.app.builder.domain.EntityType
 import com.app.builder.test.TestCase
 
@@ -42,10 +40,10 @@ class TagProviderTest: TestCase() {
     /** Verifies that a tag sent while NFC is switched off is discarded, so the next collected tag is one sent after it is switched on again. */
     @Test
     fun tagIsDiscardedWhileNfcIsDisabled() = runUnitTest {
-        DisabledHardware.set { it + Hardware.NFC }
+        NfcController.Switch.set { false }
         TagProvider.sendTag(tag = NfcTag(id = "discarded", records = emptyList()))
 
-        DisabledHardware.reset()
+        NfcController.Switch.reset()
         val next = NfcTag(id = "next", records = emptyList())
         TagProvider.sendTag(tag = next)
 

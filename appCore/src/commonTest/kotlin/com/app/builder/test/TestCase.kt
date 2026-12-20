@@ -5,8 +5,9 @@ import androidx.compose.runtime.ProvidedValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.navigation3.runtime.NavBackStack
 import com.app.builder.App
-import com.app.builder.core.hardware.DisabledHardware
+import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.locale.Language
+import com.app.builder.core.nfc.NfcController
 import com.app.builder.core.nfc.TagProvider
 import com.app.builder.data.storage.CoreFile
 import com.app.builder.data.storage.TestFile
@@ -41,7 +42,8 @@ abstract class TestCase: PlatformTestCase() {
         TestFile.all.forEach { it.reset() }
         TranslationCache.reset()
         Language.reset()
-        DisabledHardware.reset()
+        NfcController.Switch.reset()
+        DeviceLocationProvider.Switch.reset()
         router.backStack.clear()
     }
 

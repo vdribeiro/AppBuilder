@@ -2,13 +2,17 @@ package com.app.builder.core.nfc
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.app.builder.core.hardware.Hardware
+import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.flow.StateHolder
 import com.app.builder.core.telemetry.Telemetry
 
 /** Platform-agnostic NFC reader/writer controller intended to be extended by platform-specific implementations. */
@@ -45,6 +49,9 @@ open class NfcController {
         data object WriteFailed: Result
     }
 
+    /** Holds whether the current user left NFC on for this device. */
+    object Switch: StateHolder<Boolean>(initialValue = true)
+
     /** If the nfc adapter is available on this device. */
     open val available: Boolean = false
 
@@ -58,7 +65,7 @@ open class NfcController {
 
     init {
         scope.launch {
-            Hardware.NFC.enabledFlow
+            enabledFlow
                 .filter { !it }
                 .collect { if (state.value != State.Idle) stop() }
         }
@@ -82,7 +89,7 @@ open class NfcController {
      */
     fun read(dispatch: Boolean, onResult: (Result) -> Unit) {
         runCatching {
-            if (!Hardware.NFC.enabled || !available) return@runCatching stop()
+            if (!enabled || !available) return@runCatching stop()
             stop()
             platformRead(dispatch = dispatch, onResult = onResult)
             _state.update { State.Scanning }
@@ -100,7 +107,7 @@ open class NfcController {
      */
     fun write(records: List<NfcRecord>, onResult: (Result) -> Unit) {
         runCatching {
-            if (!Hardware.NFC.enabled || !available) return@runCatching stop()
+            if (!enabled || !available) return@runCatching stop()
             stop()
             platformWrite(records = records, onResult = onResult)
             _state.update { State.Writing }
@@ -131,6 +138,15 @@ open class NfcController {
 
     companion object {
         private const val TAG = "NfcController"
+
+        /** Whether NFC may be used: the `nfc` client feature flag is on and [Switch] is on. */
+        val enabled: Boolean
+            get() = ClientFlags.value.nfc && Switch.value
+
+        /** Emits [enabled], each time it changes. */
+        val enabledFlow: Flow<Boolean> = combine(flow = ClientFlags.flow, flow2 = Switch.flow) { flags, on ->
+            flags.nfc && on
+        }.distinctUntilChanged()
 
         /** The [NfcController] singleton. */
         internal val instance: NfcController by lazy {

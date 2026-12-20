@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.now
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.data.storage.file.SyncFile
@@ -126,7 +125,7 @@ class AppFileTest: TestCase() {
         assertEquals(expected = ActionBarFile.Data(search = "other", count = 4), actual = file.load())
     }
 
-    /** Verifies that the hardware switched off is saved and read for the current user alone, the guest included. */
+    /** Verifies that the NFC and device location switches are saved and read for the current user alone, the guest included. */
     @Test
     fun devicePreferencesHardwareOfCurrentUser() = runUnitTest {
         suspend fun login(userUuid: String?) = AppFile.currentUser.save { userUuid }
@@ -134,21 +133,26 @@ class AppFileTest: TestCase() {
         val file = AppFile.devicePreferences
 
         login(userUuid = FakeData.user.uuid.toString())
-        file.setHardware(hardware = Hardware.NFC, enabled = false)
-        file.setHardware(hardware = Hardware.LOCATION, enabled = false)
-        assertEquals(expected = setOf(Hardware.NFC, Hardware.LOCATION), actual = file.disabledHardware().first())
+        file.setNfc(enabled = false)
+        file.setLocation(enabled = false)
+        assertFalse(actual = file.nfc().first())
+        assertFalse(actual = file.location().first())
 
         login(userUuid = FakeData.adminUser.uuid.toString())
-        assertEquals(expected = emptySet(), actual = file.disabledHardware().first())
-        file.setHardware(hardware = Hardware.NFC, enabled = false)
-        assertEquals(expected = setOf(Hardware.NFC), actual = file.disabledHardware().first())
+        assertTrue(actual = file.nfc().first())
+        assertTrue(actual = file.location().first())
+        file.setNfc(enabled = false)
+        assertFalse(actual = file.nfc().first())
+        assertTrue(actual = file.location().first())
 
         login(userUuid = null)
-        assertEquals(expected = emptySet(), actual = file.disabledHardware().first())
+        assertTrue(actual = file.nfc().first())
+        assertTrue(actual = file.location().first())
 
         login(userUuid = FakeData.user.uuid.toString())
-        file.setHardware(hardware = Hardware.NFC, enabled = true)
-        assertEquals(expected = setOf(Hardware.LOCATION), actual = file.disabledHardware().first())
+        file.setNfc(enabled = true)
+        assertTrue(actual = file.nfc().first())
+        assertFalse(actual = file.location().first())
     }
 
     /** Verifies that the navigation order is saved per user, and that an empty order removes the saved one. */
@@ -171,17 +175,17 @@ class AppFileTest: TestCase() {
         assertFalse(actual = file.cacheFlow.value.orEmpty().containsKey(key = FakeData.user.uuid.toString()))
     }
 
-    /** Verifies that saving the hardware of a user keeps their navigation order, and saving the navigation order keeps their hardware. */
+    /** Verifies that saving the NFC switch of a user keeps their navigation order, and saving the navigation order keeps their NFC switch. */
     @Test
     fun devicePreferencesKeepEachOther() = runUnitTest {
         val file = AppFile.devicePreferences
 
         file.setNavigationOrder(order = listOf("TASK", "HOME"))
-        file.setHardware(hardware = Hardware.NFC, enabled = false)
+        file.setNfc(enabled = false)
         assertEquals(expected = listOf("TASK", "HOME"), actual = file.navigationOrder().first())
 
         file.setNavigationOrder(order = emptyList())
-        assertEquals(expected = setOf(Hardware.NFC), actual = file.disabledHardware().first())
+        assertFalse(actual = file.nfc().first())
     }
 
     /** Verifies that the notification preferences are saved per user, keeping for each entity type the preference made last. */

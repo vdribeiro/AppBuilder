@@ -2,6 +2,8 @@ package com.app.builder.core.nfc
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
@@ -259,5 +261,31 @@ class NfcControllerTest: TestCase() {
     fun sharedInstanceIsUsable() = runUnitTest {
         NfcController.instance.stop()
         assertEquals(expected = NfcController.State.Idle, actual = NfcController.instance.state.value)
+    }
+
+    /** Verifies that NFC is enabled only while the `nfc` flag is on and [NfcController.Switch] is on. */
+    @Test
+    fun enabledNeedsTheFlagAndTheSwitch() = runUnitTest {
+        assertTrue(actual = NfcController.enabled)
+
+        NfcController.Switch.set { false }
+        assertFalse(actual = NfcController.enabled)
+
+        NfcController.Switch.reset()
+        ClientFlags.set { it.copy(nfc = false) }
+        assertFalse(actual = NfcController.enabled)
+    }
+
+    /** Verifies that [NfcController.enabledFlow] emits the enabled value as the flag and [NfcController.Switch] change. */
+    @Test
+    fun enabledFlowFollowsTheFlagAndTheSwitch() = runUnitTest {
+        assertTrue(actual = NfcController.enabledFlow.first())
+
+        NfcController.Switch.set { false }
+        assertFalse(actual = NfcController.enabledFlow.first())
+
+        NfcController.Switch.reset()
+        ClientFlags.set { it.copy(nfc = false) }
+        assertFalse(actual = NfcController.enabledFlow.first())
     }
 }

@@ -2,6 +2,7 @@ package com.app.builder.core.devicelocation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
@@ -9,6 +10,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
@@ -389,5 +391,31 @@ class DeviceLocationProviderTest: TestCase() {
     fun sharedInstanceIsUsable() = runUnitTest {
         DeviceLocationProvider.instance.stopUpdate()
         assertEquals(expected = DeviceLocationProvider.State.Idle, actual = DeviceLocationProvider.instance.state.value)
+    }
+
+    /** Verifies that the device location is enabled only while the `locationCapture` flag is on and [DeviceLocationProvider.Switch] is on. */
+    @Test
+    fun enabledNeedsTheFlagAndTheSwitch() = runUnitTest {
+        assertTrue(actual = DeviceLocationProvider.enabled)
+
+        DeviceLocationProvider.Switch.set { false }
+        assertFalse(actual = DeviceLocationProvider.enabled)
+
+        DeviceLocationProvider.Switch.reset()
+        ClientFlags.set { it.copy(locationCapture = false) }
+        assertFalse(actual = DeviceLocationProvider.enabled)
+    }
+
+    /** Verifies that [DeviceLocationProvider.enabledFlow] emits the enabled value as the flag and [DeviceLocationProvider.Switch] change. */
+    @Test
+    fun enabledFlowFollowsTheFlagAndTheSwitch() = runUnitTest {
+        assertTrue(actual = DeviceLocationProvider.enabledFlow.first())
+
+        DeviceLocationProvider.Switch.set { false }
+        assertFalse(actual = DeviceLocationProvider.enabledFlow.first())
+
+        DeviceLocationProvider.Switch.reset()
+        ClientFlags.set { it.copy(locationCapture = false) }
+        assertFalse(actual = DeviceLocationProvider.enabledFlow.first())
     }
 }

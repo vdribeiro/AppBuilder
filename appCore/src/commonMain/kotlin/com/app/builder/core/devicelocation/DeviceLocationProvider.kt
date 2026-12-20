@@ -2,9 +2,11 @@ package com.app.builder.core.devicelocation
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -14,9 +16,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.app.builder.core.config.ClientConfigs
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.flow.StateHolder
 import com.app.builder.core.flow.runSuspendCatching
-import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.telemetry.Telemetry
 
 /** Platform-agnostic device location capture controller intended to be extended by platform-specific implementations. Its update loop exists only to keep the platform's location cache warm. */
@@ -29,6 +32,9 @@ open class DeviceLocationProvider {
         /** Actively capturing location fixes. */
         data object Active: State
     }
+
+    /** Holds whether the current user left the device location on for this device. */
+    object Switch: StateHolder<Boolean>(initialValue = true)
 
     /** If the location provider is available on this device. */
     open val available: Boolean = false
@@ -48,7 +54,7 @@ open class DeviceLocationProvider {
 
     init {
         scope.launch(context = Dispatcher.Main) {
-            Hardware.LOCATION.enabledFlow
+            enabledFlow
                 .filter { !it }
                 .collect { if (state.value != State.Idle) stopUpdate() }
         }
@@ -71,7 +77,7 @@ open class DeviceLocationProvider {
     /** Starts location updates. Transitions to [State.Active]. */
     fun startUpdate() {
         runCatching {
-            if (!Hardware.LOCATION.enabled || !available || !hasPermission()) return stopUpdate()
+            if (!enabled || !available || !hasPermission()) return stopUpdate()
             platformStopUpdate()
             platformStartUpdate()
             _state.update { State.Active }
@@ -98,7 +104,7 @@ open class DeviceLocationProvider {
      */
     suspend fun getLastKnownLocation(): DeviceLocation? = withContext(context = Dispatcher.Main) {
         runSuspendCatching {
-            if (!Hardware.LOCATION.enabled || !available || !hasPermission()) {
+            if (!enabled || !available || !hasPermission()) {
                 stopUpdate()
                 return@withContext null
             }
@@ -134,6 +140,15 @@ open class DeviceLocationProvider {
 
     companion object {
         private const val TAG = "DeviceLocation"
+
+        /** Whether the device location may be used: the `locationCapture` client feature flag is on and [Switch] is on. */
+        val enabled: Boolean
+            get() = ClientFlags.value.locationCapture && Switch.value
+
+        /** Emits [enabled], each time it changes. */
+        val enabledFlow: Flow<Boolean> = combine(flow = ClientFlags.flow, flow2 = Switch.flow) { flags, on ->
+            flags.locationCapture && on
+        }.distinctUntilChanged()
 
         /** The [DeviceLocationProvider] singleton. */
         internal val instance: DeviceLocationProvider by lazy {

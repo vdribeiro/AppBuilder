@@ -12,7 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.hardware.Hardware
+import com.app.builder.core.nfc.NfcController
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.push.AndroidPushProvider
 import com.app.builder.test.ExcludeFromTesting
@@ -33,7 +33,7 @@ class MainActivity: ComponentActivity() {
         super.onCreate(savedInstanceState)
         Application.start()
         scope.launch(context = Dispatcher.Main) {
-            Hardware.NFC.enabledFlow.collect { setNfcActivityEnabled(enabled = it) }
+            NfcController.enabledFlow.collect { setNfcActivityEnabled(enabled = it) }
         }
         handleIntent(intent = intent)
         enableEdgeToEdge()

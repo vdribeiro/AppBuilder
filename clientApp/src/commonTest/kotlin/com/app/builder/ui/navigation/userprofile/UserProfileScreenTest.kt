@@ -21,7 +21,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.DeviceLocationProvider
-import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.Language
 import com.app.builder.core.locale.now
 import com.app.builder.core.nfc.NfcController
@@ -362,16 +361,16 @@ class UserProfileScreenTest: TestCase() {
         }
 
         waitUntil { !store.state.guest }
-        assertTrue(actual = Hardware.NFC.enabled)
+        assertTrue(actual = NfcController.enabled)
 
         onNodeWithTag(testTag = "hardware_nfc_switch").performScrollTo().performClick()
-        waitUntil { Hardware.NFC in store.state.disabledHardware }
-        assertFalse(actual = Hardware.NFC.enabled)
+        waitUntil { !store.state.nfcEnabled }
+        assertFalse(actual = NfcController.enabled)
         onNodeWithTag(testTag = "hardware_nfc_switch").assertIsOff()
 
         onNodeWithTag(testTag = "hardware_nfc_switch").performClick()
-        waitUntil { Hardware.NFC !in store.state.disabledHardware }
-        assertTrue(actual = Hardware.NFC.enabled)
+        waitUntil { store.state.nfcEnabled }
+        assertTrue(actual = NfcController.enabled)
     }
 
     /** Verifies that reset asks for confirmation first, and that cancelling closes the dialog without resetting. */
@@ -570,11 +569,11 @@ class UserProfileScreenTest: TestCase() {
 
         waitUntil { !store.state.guest }
         onNodeWithTag(testTag = "hardware_location_switch").performScrollTo().assertIsEnabled().performClick()
-        waitUntil { Hardware.LOCATION in store.state.disabledHardware }
-        assertFalse(actual = Hardware.LOCATION.enabled)
+        waitUntil { !store.state.locationEnabled }
+        assertFalse(actual = DeviceLocationProvider.enabled)
 
         onNodeWithTag(testTag = "hardware_location_switch").performClick()
-        waitUntil { Hardware.LOCATION !in store.state.disabledHardware }
-        assertTrue(actual = Hardware.LOCATION.enabled)
+        waitUntil { store.state.locationEnabled }
+        assertTrue(actual = DeviceLocationProvider.enabled)
     }
 }

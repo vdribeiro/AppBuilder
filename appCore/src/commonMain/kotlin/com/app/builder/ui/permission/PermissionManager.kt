@@ -8,8 +8,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.Composable
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.hardware.Hardware
 
 /** Manager for checking and requesting system permissions. */
 open class PermissionManager {
@@ -47,7 +47,7 @@ open class PermissionManager {
         when (permission) {
             Permission.NOTIFICATIONS -> if (!ClientFlags.value.notifications) return false
             Permission.CAMERA -> if (!ClientFlags.value.camera) return false
-            Permission.LOCATION -> if (!Hardware.LOCATION.enabled) return false
+            Permission.LOCATION -> if (!DeviceLocationProvider.enabled) return false
         }
         return hasPermission(permission = permission) || mutex.withLock {
             inFlightRequests.getOrPut(key = permission) {

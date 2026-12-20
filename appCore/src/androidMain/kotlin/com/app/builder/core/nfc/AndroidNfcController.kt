@@ -16,7 +16,6 @@ import android.nfc.tech.NdefFormatable
 import com.app.builder.NfcInfo
 import com.app.builder.applicationContext
 import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
@@ -46,7 +45,7 @@ internal class AndroidNfcController: NfcController() {
 
     init {
         scope.launch(context = Dispatcher.Main) {
-            Hardware.NFC.enabledFlow.collect { if (foreground) enableReaderMode() }
+            enabledFlow.collect { if (foreground) enableReaderMode() }
         }
     }
 
@@ -92,11 +91,11 @@ internal class AndroidNfcController: NfcController() {
                 NfcAdapter.FLAG_READER_NFC_F or
                 NfcAdapter.FLAG_READER_NFC_V
         val flags = when {
-            Hardware.NFC.enabled -> technologies
+            enabled -> technologies
             else -> technologies or NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS or NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
         }
         val readerCallback = NfcAdapter.ReaderCallback { tag ->
-            if (!Hardware.NFC.enabled) return@ReaderCallback
+            if (!enabled) return@ReaderCallback
             onTag?.let { it(tag) } ?: sendTag(tag = tag)
         }
         runCatching {
