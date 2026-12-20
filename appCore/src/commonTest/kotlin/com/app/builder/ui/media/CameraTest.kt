@@ -3,6 +3,7 @@ package com.app.builder.ui.media
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.app.builder.core.media.Camera
@@ -19,6 +20,16 @@ class CameraTest: TestCase() {
         setUI { camera = rememberCamera() }
 
         assertNotNull(actual = camera)
+    }
+
+    /** Verifies that [rememberCamera] provides the shared [Camera.instance]. */
+    @Test
+    fun rememberCameraUsesTheSharedInstance() = runUITest {
+        var camera: Camera? = null
+
+        setUI { camera = rememberCamera() }
+
+        assertSame(expected = Camera.instance, actual = camera)
     }
 
     /** Verifies that [CameraPreview] renders without failing when given a camera that is not the platform's own. */

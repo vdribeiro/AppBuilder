@@ -147,16 +147,14 @@ open class NfcController {
     companion object {
         private const val TAG = "NfcController"
 
-        /**
-         * Creates a [NfcController].
-         *
-         * @return The [NfcController], or a base [NfcController] reporting NFC as unavailable if the platform one can't be created.
-         */
-        internal fun create(): NfcController = runCatching {
-            createNfcController().also { Telemetry.info(tag = TAG, message = "NFC controller created") }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to create NFC controller", throwable = it)
-        }.getOrDefault(defaultValue = NfcController())
+        /** The [NfcController] singleton. */
+        internal val instance: NfcController by lazy {
+            runCatching {
+                createNfcController().also { Telemetry.info(tag = TAG, message = "NFC controller created") }
+            }.onFailure {
+                Telemetry.error(tag = TAG, message = "Unable to create NFC controller", throwable = it)
+            }.getOrDefault(defaultValue = NfcController())
+        }
     }
 }
 

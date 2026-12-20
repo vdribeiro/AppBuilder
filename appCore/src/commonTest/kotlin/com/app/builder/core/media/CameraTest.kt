@@ -3,7 +3,6 @@ package com.app.builder.core.media
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.app.builder.core.config.ClientFlags
@@ -468,12 +467,10 @@ class CameraTest: TestCase() {
         assertEquals(expected = Camera.Facing.BACK, actual = camera.facing.value)
     }
 
-    /** Verifies that [Camera.create] produces a usable camera instance without throwing. */
+    /** Verifies that the shared [Camera.instance] is a valid, non-crashing default. */
     @Test
-    fun createProducesAUsableCamera() = runUnitTest {
-        val camera = Camera.create()
-
-        assertNotNull(actual = camera)
-        assertEquals(expected = Camera.State.Idle, actual = camera.state.value)
+    fun sharedInstanceIsUsable() = runUnitTest {
+        Camera.instance.stopPreview()
+        assertEquals(expected = Camera.State.Idle, actual = Camera.instance.state.value)
     }
 }

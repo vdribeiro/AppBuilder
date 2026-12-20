@@ -10,12 +10,12 @@ import com.app.builder.core.media.Camera
 import com.app.builder.ui.lifecycle.Register
 
 /**
- * Creates and remembers a [Camera] with a lifecycle.
+ * Remembers the [Camera] with a lifecycle.
  *
  * @return [Camera] instance.
  */
 @Composable
-fun rememberCamera(): Camera = remember { Camera.create() }.also { RegisterCameraLifecycle(camera = it) }
+fun rememberCamera(): Camera = remember { Camera.instance }.also { RegisterCameraLifecycle(camera = it) }
 
 /**
  * Registers a lifecycle callback for camera to stop when the app is in the background and resume when the app is in the foreground.

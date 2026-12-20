@@ -3,6 +3,7 @@ package com.app.builder.ui.nfc
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.app.builder.core.nfc.NfcController
@@ -19,6 +20,16 @@ class NfcControllerTest: TestCase() {
             reader = rememberNfcController()
         }
         assertNotNull(actual = reader)
+    }
+
+    /** Verifies that [rememberNfcController] provides the shared [NfcController.instance]. */
+    @Test
+    fun rememberNfcControllerUsesTheSharedInstance() = runUITest {
+        var reader: NfcController? = null
+
+        setUI { reader = rememberNfcController() }
+
+        assertSame(expected = NfcController.instance, actual = reader)
     }
 
     /** Verifies that moving the app to the background and back leaves the controller of [rememberNfcController] idle. */

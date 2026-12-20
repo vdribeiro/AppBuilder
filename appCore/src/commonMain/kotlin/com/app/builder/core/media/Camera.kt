@@ -191,16 +191,14 @@ open class Camera {
     companion object {
         private const val TAG = "Camera"
 
-        /**
-         * Creates a [Camera].
-         *
-         * @return [Camera] instance.
-         */
-        internal fun create(): Camera = runCatching {
-            createCamera().also { Telemetry.info(tag = TAG, message = "Camera created") }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to create the Camera and returning a no-op camera", throwable = it)
-        }.getOrDefault(defaultValue = Camera())
+        /** The [Camera] singleton. */
+        internal val instance: Camera by lazy {
+            runCatching {
+                createCamera().also { Telemetry.info(tag = TAG, message = "Camera created") }
+            }.onFailure {
+                Telemetry.error(tag = TAG, message = "Unable to create the Camera and returning a no-op camera", throwable = it)
+            }.getOrDefault(defaultValue = Camera())
+        }
     }
 }
 

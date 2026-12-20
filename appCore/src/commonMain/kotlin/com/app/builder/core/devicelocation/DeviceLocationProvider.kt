@@ -135,11 +135,7 @@ open class DeviceLocationProvider {
     companion object {
         private const val TAG = "DeviceLocation"
 
-        /**
-         * Creates a [DeviceLocationProvider].
-         *
-         * @return [DeviceLocationProvider] instance.
-         */
+        /** The [DeviceLocationProvider] singleton. */
         internal val instance: DeviceLocationProvider by lazy {
             runCatching {
                 createDeviceLocationProvider().also { Telemetry.info(tag = TAG, message = "Device Location Provider created") }

@@ -2,7 +2,6 @@ package com.app.builder.core.nfc
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlinx.coroutines.flow.first
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
@@ -289,12 +288,10 @@ class NfcControllerTest: TestCase() {
         reader.dispose()
     }
 
-    /** Verifies that [NfcController.create] produces a usable controller instance. */
+    /** Verifies that the shared [NfcController.instance] is a valid, non-crashing default. */
     @Test
-    fun createProducesAUsableController() = runUnitTest {
-        val reader = NfcController.create()
-
-        assertNotNull(actual = reader)
-        assertEquals(expected = NfcController.State.Idle, actual = reader.state.value)
+    fun sharedInstanceIsUsable() = runUnitTest {
+        NfcController.instance.stop()
+        assertEquals(expected = NfcController.State.Idle, actual = NfcController.instance.state.value)
     }
 }

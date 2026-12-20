@@ -20,7 +20,8 @@ internal actual fun RegisterNfcControllerLifecycle(nfcController: NfcController)
             androidNfcController.onForeground()
         },
         onDispose = {
-            androidNfcController.dispose()
+            androidNfcController.onBackground()
+            androidNfcController.set(activity = null)
         }
     )
 }
