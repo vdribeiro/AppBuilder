@@ -47,14 +47,14 @@ fun UserProfileScreen(
     val hardware = buildList {
         if (flags.locationCapture && !state.guest) add(
             element = UserProfileHardware(
-                name = "hardware_location",
+                name = Hardware.LOCATION.translationKey,
                 available = deviceLocationProvider.available,
                 enabled = Hardware.LOCATION !in state.disabledHardware,
             )
         )
         if (flags.nfc) add(
             element = UserProfileHardware(
-                name = "hardware_nfc",
+                name = Hardware.NFC.translationKey,
                 available = nfc.available,
                 enabled = Hardware.NFC !in state.disabledHardware,
             )
@@ -95,11 +95,7 @@ fun UserProfileScreen(
             } else null,
             hardware = hardware,
             onHardwareChange = { name, enabled ->
-                val hardware = when (name) {
-                    "hardware_nfc" -> Hardware.NFC
-                    "hardware_location" -> Hardware.LOCATION
-                    else -> null
-                }
+                val hardware = Hardware.entries.firstOrNull { it.translationKey == name }
                 hardware?.let { store.send(action = UserProfileScreenAction.SetHardwareEnabled(hardware = it, enabled = enabled)) }
             },
             onNavigationOrderClick = if (!state.guest) {
@@ -157,6 +153,13 @@ fun UserProfileScreen(
         onDismiss = { store.send(action = UserProfileScreenAction.DismissResetDialog) },
     )
 }
+
+/** The translation key of the hardware's label. */
+private val Hardware.translationKey: String
+    get() = when (this) {
+        Hardware.LOCATION -> "hardware_location"
+        Hardware.NFC -> "hardware_nfc"
+    }
 
 @PreviewLightDark
 @Composable
