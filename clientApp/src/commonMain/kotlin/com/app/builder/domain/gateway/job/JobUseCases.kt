@@ -1,5 +1,6 @@
 package com.app.builder.domain.gateway.job
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import com.app.builder.domain.scheduler.Job
 
@@ -12,4 +13,11 @@ interface JobUseCases {
      * @return A flow emitting the jobs, oldest first.
      */
     fun observeJobs(): Flow<List<Job>>
+
+    /**
+     * Runs again a [Job.retriable] job of the current user.
+     *
+     * @param uuid The UUID of the job.
+     */
+    suspend fun retryJob(uuid: Uuid)
 }

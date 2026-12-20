@@ -2,6 +2,7 @@ package com.app.builder.domain.scheduler
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.EntityType
@@ -58,6 +59,10 @@ data class Job(
         /** The job was aborted. */
         CANCELED;
     }
+
+    /** Whether this job is [State.FAILED] after using up [ClientConfigs.schedulerMaxAttempts] on transient errors, so running it again may succeed. */
+    val retriable: Boolean
+        get() = state == State.FAILED && attempt >= ClientConfigs.value.schedulerMaxAttempts
 
     /** Determines how the scheduler handles queuing collisions when a duplicate job type is scheduled. */
     enum class ConflictPolicy {

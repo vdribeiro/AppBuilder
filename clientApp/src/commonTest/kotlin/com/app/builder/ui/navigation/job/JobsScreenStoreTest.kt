@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
+import com.app.builder.core.config.ClientConfigs
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.Job
@@ -40,6 +41,26 @@ class JobsScreenStoreTest: TestCase() {
         assertEquals(expected = FakeData.task.title, actual = state.waiting.first().entityName)
         assertEquals(expected = "DELETE", actual = state.failed.single().action)
         assertEquals(expected = 3, actual = state.failed.single().attempt)
+    }
+
+    /** Verifies that only a failed job that used up its attempts is retriable, and that retrying it moves it back to waiting. */
+    @Test
+    fun retryMovesARetriableJobBackToWaiting() = runUnitTest {
+        val jobStore = JobSchedulerStore(database = dependency.get().database)
+        val gaveUp = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.FAILED, attempt = ClientConfigs.value.schedulerMaxAttempts)
+        val refused = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.BUILDING, type = Job.Type.POST, state = Job.State.FAILED, utc = gaveUp.utc + 1.seconds)
+        listOf(gaveUp, refused).forEach { jobStore.upsertJob(job = it) }
+        val jobUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.jobUseCases
+        val store = store { JobsScreenStore(state = JobsScreenState(), jobUseCases = jobUseCases) }
+
+        val failed = store.stateFlow.first { it.failed.size == 2 }.failed
+        assertEquals(expected = listOf(true, false), actual = failed.map { it.retriable })
+
+        store.send(action = JobsScreenAction.Retry(uuid = gaveUp.uuid))
+        val state = store.stateFlow.first { it.failed.size == 1 }
+        assertEquals(expected = listOf(gaveUp.uuid), actual = state.waiting.map { it.uuid })
+        assertEquals(expected = 0, actual = state.waiting.single().attempt)
+        assertEquals(expected = listOf(refused.uuid), actual = state.failed.map { it.uuid })
     }
 
     /** Verifies that a saved payload with a deletion time shows as a deletion named from the payload. */

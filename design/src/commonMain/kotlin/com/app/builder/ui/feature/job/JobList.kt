@@ -21,6 +21,8 @@ import com.app.builder.domain.EntityType
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalTypography
 import com.app.builder.ui.Preview
+import com.app.builder.ui.core.button.Button
+import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.card.Card
 import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.list.LazyColumn
@@ -50,6 +52,7 @@ enum class JobItemState {
  * @property state The state of the job.
  * @property attempt The number of failed attempts.
  * @property nextAttemptAt When the job is tried again, or `null` when it is not waiting for a retry.
+ * @property retriable Whether the job failed after its last allowed attempt, so it can be run again.
  */
 @Immutable
 data class JobItem(
@@ -61,6 +64,7 @@ data class JobItem(
     val state: JobItemState = JobItemState.PENDING,
     val attempt: Int = 0,
     val nextAttemptAt: Instant? = null,
+    val retriable: Boolean = false,
 )
 
 /**
@@ -70,12 +74,14 @@ data class JobItem(
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param waiting The jobs waiting or being sent, oldest first.
  * @param failed The jobs that failed, oldest first.
+ * @param onRetryClick Called with the UUID of a retriable failed job when its retry button is clicked.
  */
 @Composable
 fun JobList(
     modifier: Modifier = Modifier,
     waiting: ImmutableList<JobItem> = persistentListOf(),
     failed: ImmutableList<JobItem> = persistentListOf(),
+    onRetryClick: (Uuid) -> Unit = {},
 ) {
     val typography = LocalTypography.current
 
@@ -106,7 +112,7 @@ fun JobList(
             JobSection(modifier = Modifier.testTag(tag = "jobs_failed"), title = "jobs_failed") {
                 failed.forEachIndexed { index, item ->
                     if (index > 0) Divider()
-                    JobRow(item = item)
+                    JobRow(item = item, onRetryClick = onRetryClick)
                 }
             }
         }
@@ -114,12 +120,13 @@ fun JobList(
 }
 
 /**
- * A row of the [JobList], showing the entity, the action, when the job was created and its state.
+ * A row of the [JobList], showing the entity, the action, when the job was created and its state, or a retry button when the job is retriable.
  *
  * @param item The job to show.
+ * @param onRetryClick Called with the UUID of the job when its retry button is clicked.
  */
 @Composable
-private fun JobRow(item: JobItem) {
+private fun JobRow(item: JobItem, onRetryClick: (Uuid) -> Unit = {}) {
     val typography = LocalTypography.current
     val entityType = getTranslation(key = "registry_entity_type_${item.entityType.name.lowercase()}")
     val action = getTranslation(key = "registry_request_type_${item.action.lowercase()}")
@@ -132,7 +139,14 @@ private fun JobRow(item: JobItem) {
         overlineText = entityType,
         headlineText = item.entityName ?: entityType,
         supportingText = listOfNotNull("$action · $created", attempts, retry).joinToString(separator = "\n"),
-        trailingContent = { Text(text = getTranslation(key = "jobs_state_${item.state.name.lowercase()}"), style = typography.bodyMedium) },
+        trailingContent = {
+            if (item.retriable) Button(
+                modifier = Modifier.testTag(tag = "${item.uuid}_retry"),
+                style = ButtonStyle.TEXT,
+                text = getTranslation(key = "jobs_retry"),
+                onClick = { onRetryClick(item.uuid) }
+            ) else Text(text = getTranslation(key = "jobs_state_${item.state.name.lowercase()}"), style = typography.bodyMedium)
+        },
     )
 }
 
@@ -170,6 +184,7 @@ private val previewTranslations = mapOf(
     "jobs_state_failed" to "Failed",
     "jobs_attempts" to "Failed attempts: %1\$s",
     "jobs_next_attempt" to "Next try: %1\$s",
+    "jobs_retry" to "Retry",
     "registry_request_type_post" to "Saved",
     "registry_request_type_delete" to "Deleted",
     "registry_entity_type_task" to "Task",
@@ -187,7 +202,8 @@ private fun JobListPreview() = Preview {
             JobItem(uuid = uuid(), action = "POST", entityType = EntityType.TIME_PUNCH, utc = Instant.parse(input = "2026-12-19T09:32:00Z"), attempt = 2, nextAttemptAt = Instant.parse(input = "2026-12-19T09:40:00Z")),
         ),
         failed = persistentListOf(
-            JobItem(uuid = uuid(), action = "DELETE", entityType = EntityType.BUILDING, entityName = "North Warehouse", utc = Instant.parse(input = "2026-12-18T16:05:00Z"), state = JobItemState.FAILED, attempt = 5),
+            JobItem(uuid = uuid(), action = "DELETE", entityType = EntityType.BUILDING, entityName = "North Warehouse", utc = Instant.parse(input = "2026-12-18T16:05:00Z"), state = JobItemState.FAILED, attempt = 5, retriable = true),
+            JobItem(uuid = uuid(), action = "POST", entityType = EntityType.TASK, entityName = "Check the boiler", utc = Instant.parse(input = "2026-12-18T17:20:00Z"), state = JobItemState.FAILED),
         ),
     )
 }

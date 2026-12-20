@@ -30,6 +30,7 @@ class StatusGatewayTest: TestCase() {
         override fun start() {}
         override suspend fun queue(job: Job) {}
         override suspend fun cancel(job: Job) {}
+        override suspend fun retry(job: Job): Boolean = false
         override fun observeActiveJobs(): Flow<List<Job>> = activeJobs
         override fun observeJobsOfUser(userUuid: Uuid, states: Set<Job.State>): Flow<List<Job>> = activeJobs
         override suspend fun getActiveEntityUuids(entityType: EntityType): Set<Uuid> = emptySet()

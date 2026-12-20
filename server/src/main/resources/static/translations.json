@@ -151,7 +151,8 @@
     "jobs_state_running": { "en": "Sending", "pt": "A enviar" },
     "jobs_state_failed":  { "en": "Failed", "pt": "Falhou" },
     "jobs_attempts":      { "en": "Failed attempts: %1$s", "pt": "Tentativas falhadas: %1$s" },
-    "jobs_next_attempt":  { "en": "Next try: %1$s", "pt": "Próxima tentativa: %1$s" }
+    "jobs_next_attempt":  { "en": "Next try: %1$s", "pt": "Próxima tentativa: %1$s" },
+    "jobs_retry":         { "en": "Retry", "pt": "Tentar novamente" }
   },
   "notification_settings": {
     "notification_settings_title": { "en": "Notifications", "pt": "Notificações" },

@@ -38,6 +38,14 @@ interface Scheduler {
     suspend fun cancel(job: Job)
 
     /**
+     * Puts a [Job.retriable] job back to [Job.State.PENDING], with its attempts and retry deadline cleared.
+     *
+     * @param job The job to run again.
+     * @return `true` if the job was put back, `false` if it is not retriable or the job store failed.
+     */
+    suspend fun retry(job: Job): Boolean
+
+    /**
      * Observes the jobs that are pending or running.
      *
      * @return A flow emitting the pending and running jobs, or an empty list when the job store fails.

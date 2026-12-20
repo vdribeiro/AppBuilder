@@ -19,14 +19,21 @@ import com.app.builder.ui.store.Store
  * Store backing the Jobs Screen, splitting the current user's jobs into the ones waiting or being sent and the ones that failed.
  *
  * @param state The initial [JobsScreenState].
- * @property jobUseCases Use cases used to observe the jobs of the current user.
+ * @property jobUseCases Use cases used to observe the jobs of the current user and to run a failed job again.
  */
 class JobsScreenStore(
     state: JobsScreenState,
     private val jobUseCases: JobUseCases,
-): Store<JobsScreenState, Unit>(initialState = state) {
+): Store<JobsScreenState, JobsScreenAction>(initialState = state) {
     init {
         setup()
+    }
+
+    override fun reducer(state: JobsScreenState, action: JobsScreenAction) {
+        super.reducer(state = state, action = action)
+        when (action) {
+            is JobsScreenAction.Retry -> retry(action = action)
+        }
     }
 
     /**
@@ -45,6 +52,16 @@ class JobsScreenStore(
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
+    }
+
+    /**
+     * Runs the failed job again.
+     *
+     * @param action The [JobsScreenAction.Retry] action.
+     * @return The [CoroutinesJob] representing this execution.
+     */
+    private fun retry(action: JobsScreenAction.Retry): CoroutinesJob = launch(id = "retry-${action.uuid}") {
+        jobUseCases.retryJob(uuid = action.uuid)
     }
 
     /**
@@ -76,6 +93,7 @@ class JobsScreenStore(
             },
             attempt = attempt,
             nextAttemptAt = nextAttemptAt,
+            retriable = retriable,
         )
     }
 

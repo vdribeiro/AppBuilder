@@ -155,6 +155,11 @@ class JobScheduler(
         Unit
     }
 
+    override suspend fun retry(job: Job): Boolean = withContext(context = Dispatcher.IO) {
+        if (!job.retriable) return@withContext false
+        updateJobStateAndAttempt(job = job.copy(state = Job.State.PENDING, attempt = 0, nextAttemptAt = null))
+    }
+
     override fun observeActiveJobs(): Flow<List<Job>> =
         jobStore.observeActiveJobs()
             .flowOn(context = Dispatcher.IO)

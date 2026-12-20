@@ -1,11 +1,14 @@
 package com.app.builder.domain.gateway.job
 
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.scheduler.Job
@@ -31,4 +34,13 @@ class JobGateway(
             .flatMapLatest { userUuid -> scheduler.observeJobsOfUser(userUuid = userUuid, states = shownStates) }
             .map { jobs -> jobs.filter { it.type != Job.Type.GET } }
             .flowOn(context = Dispatcher.Default)
+
+    override suspend fun retryJob(uuid: Uuid) = withContext(context = Dispatcher.IO) {
+        val job = scheduler.observeJobsOfUser(
+            userUuid = currentAccount.value.userUuid,
+            states = setOf(Job.State.FAILED)
+        ).first().firstOrNull { it.uuid == uuid } ?: return@withContext
+        scheduler.retry(job = job)
+        Unit
+    }
 }

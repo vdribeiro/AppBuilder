@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
@@ -415,6 +416,24 @@ class JobSchedulerTest: TestCase() {
         scheduler.stop()
 
         assertEquals(expected = listOf(failed), actual = jobStore.jobs.value)
+    }
+
+    /** Verifies that retry puts a job that used up its attempts back to pending with its attempts cleared, and leaves a refused job failed. */
+    @Test
+    fun retryOnlyPutsBackRetriableJobs() = runUnitTest {
+        val jobStore = LocalJobStore()
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.FAILED)
+        val gaveUp = job.copy(uuid = uuid(), attempt = ClientConfigs.value.schedulerMaxAttempts, nextAttemptAt = now())
+        val refused = job.copy(uuid = uuid(), attempt = 1)
+        listOf(gaveUp, refused).forEach { jobStore.upsertJob(job = it) }
+        val scheduler = JobScheduler(jobStore = jobStore, jobFactory = FakeJobFactory(), clockService = FakeClockService())
+
+        assertTrue(actual = scheduler.retry(job = gaveUp))
+        assertFalse(actual = scheduler.retry(job = refused))
+
+        val jobs = jobStore.jobs.value.associateBy { it.uuid }
+        assertEquals(expected = gaveUp.copy(state = Job.State.PENDING, attempt = 0, nextAttemptAt = null), actual = jobs[gaveUp.uuid])
+        assertEquals(expected = refused, actual = jobs[refused.uuid])
     }
 
     /** Verifies that calling start() a second time while already running is a safe no-op. */
