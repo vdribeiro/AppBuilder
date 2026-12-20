@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import com.app.builder.core.config.ClientConfigs
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.push.PushProvider.handledPayloads
@@ -36,7 +38,7 @@ object PushProvider {
     private val handledPayloads = ArrayDeque<Uuid>()
 
     /** Clears the token, the payload history, and any payload buffered but not yet collected. */
-    suspend fun reset() {
+    suspend fun reset() = withContext(context = Dispatcher.Default) {
         _token.value = null
         handledPayloadsMutex.withLock { handledPayloads.clear() }
         var count = 0
@@ -59,12 +61,12 @@ object PushProvider {
      * @param pushPayload The payload to handle.
      * @return true if the [pushPayload] was handled, false otherwise.
      */
-    internal suspend fun handlePushPayload(pushPayload: PushPayload): Boolean {
+    internal suspend fun handlePushPayload(pushPayload: PushPayload): Boolean = withContext(context = Dispatcher.Default) {
         if (!mark(uuid = pushPayload.uuid)) {
             Telemetry.info(tag = TAG, message = "Ignoring duplicate push payload: ${pushPayload.uuid}")
-            return false
+            return@withContext false
         }
-        return _pushPayloads.trySend(element = pushPayload).isSuccess
+        _pushPayloads.trySend(element = pushPayload).isSuccess
     }
 
     /**
