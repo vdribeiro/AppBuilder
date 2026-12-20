@@ -244,6 +244,7 @@ stateDiagram-v2
     RUNNING --> COMPLETE: Success or NoOp
     RUNNING --> PENDING: Retry with backoff, or app killed mid-run
     RUNNING --> FAILED: Error, or attempts exhausted
+    FAILED --> PENDING: retried by the user, attempts exhausted only
 ```
 
 ## Lifecycle of an Offline Edit
@@ -360,6 +361,8 @@ Each execution returns a `JobResult`:
 `InternetDisabledException`, any `IOException` (timeouts, dropped connections), and `408`, `429` or `5xx` responses.
 Validation, permission and serialization failures would fail identically every time, so they are terminal. Retrying a request that may already have reached the server is safe because upserts are idempotent.
 
+A job that ended `FAILED` by using up `schedulerMaxAttempts` is `Job.retriable`: the user can run it again, and `Scheduler.retry` puts it back to `PENDING` with its attempts and deadline cleared. A job that ended on `Error` is not, since it would fail identically.
+
 A refused credential maps to `Unauthorized`, so the job waits for its user to log in again however long that takes. A job whose user's session is [expired](#tokens--refresh) or missing returns it without making a request. Jobs of the guest and logouts always run.
 
 **Backoff** starts at `schedulerRetryDelay` and doubles each attempt up to `schedulerMaxRetryDelay`. The loop skips jobs that aren't due yet and arms a single timer for the earliest one.
@@ -387,7 +390,7 @@ On every startup, before the dispatch loop subscribes, every `RUNNING` row is re
 The cost is that a job killed after reaching the server runs twice, which is harmless: upserts are keyed by entity uuid and guarded by the `modifiedAt` comparison.
 
 On the same startup, every `COMPLETE` and `CANCELED` row is deleted. No query reads them again, and they would otherwise pile up, with every finished `POST` keeping a copy of its entity in `payload`.
-`FAILED` rows are kept: they are lost work.
+`FAILED` rows are kept: they are lost work, and a [retriable](#retry--failure-handling) one can still be run again.
 
 ## Delta Sync
 
