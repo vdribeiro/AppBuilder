@@ -19,10 +19,6 @@ sealed interface PushPayload {
     val uuid: Uuid
     /** The unique identifier for the user associated with this notification. */
     val userUuid: Uuid?
-    /** The title of the notification */
-    val title: String
-    /** The description of the notification */
-    val description: String
 
     /**
      * Represents a general notification.
@@ -37,8 +33,8 @@ sealed interface PushPayload {
     data class Notification(
         override val uuid: Uuid = uuid(),
         override val userUuid: Uuid? = null,
-        override val title: String,
-        override val description: String,
+        val title: String,
+        val description: String,
     ): PushPayload
 
     /**
@@ -58,8 +54,8 @@ sealed interface PushPayload {
     data class EntityNotification(
         override val uuid: Uuid = uuid(),
         override val userUuid: Uuid,
-        override val title: String,
-        override val description: String,
+        val title: String,
+        val description: String,
         val entityType: EntityType,
         val entityUuid: Uuid? = null,
         val silent: Boolean = false,
@@ -71,16 +67,25 @@ sealed interface PushPayload {
      *
      * @property uuid The unique identifier for this notification.
      * @property userUuid The unique identifier for the user associated with this notification.
-     * @property title The title of the notification.
-     * @property description The description of the notification.
      */
     @Serializable
     @SerialName(value = "translations")
     data class Translations(
         override val uuid: Uuid = uuid(),
         override val userUuid: Uuid? = null,
-        override val title: String = "translations",
-        override val description: String = "",
+    ): PushPayload
+
+    /**
+     * Indicative of a feature flags or configs update.
+     *
+     * @property uuid The unique identifier for this notification.
+     * @property userUuid The unique identifier for the user associated with this notification.
+     */
+    @Serializable
+    @SerialName(value = "configs")
+    data class Configs(
+        override val uuid: Uuid = uuid(),
+        override val userUuid: Uuid? = null,
     ): PushPayload
 
     /**
@@ -88,16 +93,12 @@ sealed interface PushPayload {
      *
      * @property uuid The unique identifier for this notification.
      * @property userUuid The unique identifier for the user associated with this notification.
-     * @property title The title of the notification.
-     * @property description The description of the notification.
      */
     @Serializable
     @SerialName(value = "sync")
     data class Sync(
         override val uuid: Uuid = uuid(),
         override val userUuid: Uuid? = null,
-        override val title: String = "sync",
-        override val description: String = "",
     ): PushPayload
 
     /**
@@ -105,15 +106,11 @@ sealed interface PushPayload {
      *
      * @property uuid The unique identifier for this notification.
      * @property userUuid The unique identifier for the user associated with this notification.
-     * @property title The title of the notification.
-     * @property description The description of the notification.
      */
     @Serializable
     @SerialName(value = "reset")
     data class Reset(
         override val uuid: Uuid = uuid(),
         override val userUuid: Uuid? = null,
-        override val title: String = "reset",
-        override val description: String = "",
     ): PushPayload
 }

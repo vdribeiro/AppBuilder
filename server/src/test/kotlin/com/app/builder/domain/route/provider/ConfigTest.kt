@@ -2,6 +2,9 @@ package com.app.builder.domain.route.provider
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import io.ktor.client.call.body
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ClientConfigs
@@ -12,7 +15,10 @@ import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.get
 import com.app.builder.data.http.post
+import com.app.builder.data.http.sse
+import com.app.builder.data.serializer.decode
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.test.unstamped
@@ -122,5 +128,25 @@ class ConfigTest: TestCase() {
 
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.ClientFlags), body = ClientFlags.value).status)
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.ClientConfigs), body = ClientConfigs.value).status)
+    }
+
+    /** Verifies that updating client flags broadcasts a configs payload to the connected SSE clients. */
+    @Test
+    fun updateClientFlagsBroadcasts() = runServerTest {
+        ServerFlags.set { it.copy(broadcastStream = true) }
+        installRouting()
+        val client = createClient(token = null)
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+
+        var received: PushPayload? = null
+        client.sse(
+            request = HttpRequest(url = URL.Broadcast),
+            onConnected = { launch { adminClient.post(request = HttpRequest(url = URL.ClientFlags), body = ClientFlags.value) } }
+        ) { event ->
+            received = event.data?.let { decode<PushPayload>(value = it) } ?: return@sse
+            cancel()
+        }
+
+        assertIs<PushPayload.Configs>(value = received)
     }
 }

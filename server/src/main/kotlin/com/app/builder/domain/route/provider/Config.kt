@@ -16,6 +16,8 @@ import com.app.builder.domain.EntityType
 import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.push.BroadcastService
+import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
@@ -30,11 +32,13 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
  *
  * @param permissionService The permission service.
  * @param configUseCases The collection of use cases handling config logic.
+ * @param broadcastService The service broadcasting a [PushPayload.Configs] after each update.
  * @param registryUseCases The registry use cases used to record request telemetry.
  */
 fun Route.configRoutes(
     permissionService: PermissionService,
     configUseCases: ConfigUseCases,
+    broadcastService: BroadcastService,
     registryUseCases: RegistryUseCases
 ) {
     get(path = URL.ClientFlags.path) {
@@ -57,6 +61,8 @@ fun Route.configRoutes(
             call.respondSafely(status = HttpStatusCode.OK, message = ClientFlags.value)
             Telemetry.info(tag = TAG, message = "Updated client flags")
 
+            if (ServerFlags.value.broadcastStream || ServerFlags.value.broadcastFirebase) broadcastService.broadcast(pushPayload = PushPayload.Configs())
+
             call.toRegistry(entityType = EntityType.CLIENT_FLAG, payload = encode(value = ClientFlags.value))?.let { registryUseCases.upsertRegistry(registry = it) }
         }
 
@@ -67,6 +73,8 @@ fun Route.configRoutes(
             call.getOrRespond(outcome = configUseCases.updateClientConfigs(configs = configs), error = "Unable to update client configs") ?: return@post
             call.respondSafely(status = HttpStatusCode.OK, message = ClientConfigs.value)
             Telemetry.info(tag = TAG, message = "Updated client configs")
+
+            if (ServerFlags.value.broadcastStream || ServerFlags.value.broadcastFirebase) broadcastService.broadcast(pushPayload = PushPayload.Configs())
 
             call.toRegistry(entityType = EntityType.CLIENT_CONFIG, payload = encode(value = ClientConfigs.value))?.let { registryUseCases.upsertRegistry(registry = it) }
         }

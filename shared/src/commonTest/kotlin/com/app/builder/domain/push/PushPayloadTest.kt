@@ -20,6 +20,7 @@ class PushPayloadTest: TestCase() {
         FakeData.notification to "notification",
         FakeData.entityNotification to "entity_notification",
         PushPayload.Translations() to "translations",
+        PushPayload.Configs() to "configs",
         PushPayload.Sync() to "sync",
         PushPayload.Reset() to "reset",
     )
@@ -65,9 +66,10 @@ class PushPayloadTest: TestCase() {
     @Test
     fun signalPayloadDefaults() = runUnitTest {
         assertEquals(expected = "translations", actual = PushPayload.Translations().title)
+        assertEquals(expected = "configs", actual = PushPayload.Configs().title)
         assertEquals(expected = "sync", actual = PushPayload.Sync().title)
         assertEquals(expected = "reset", actual = PushPayload.Reset().title)
-        listOf(PushPayload.Translations(), PushPayload.Sync(), PushPayload.Reset()).forEach { payload ->
+        listOf(PushPayload.Translations(), PushPayload.Configs(), PushPayload.Sync(), PushPayload.Reset()).forEach { payload ->
             assertEquals(expected = "", actual = payload.description)
             assertNull(actual = payload.userUuid)
         }

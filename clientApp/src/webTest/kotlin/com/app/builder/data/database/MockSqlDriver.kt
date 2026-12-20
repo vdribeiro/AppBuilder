@@ -1,20 +1,16 @@
 package com.app.builder.data.database
 
-import kotlinx.coroutines.withContext
 import org.w3c.dom.Worker
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.worker.WebWorkerDriver
-import com.app.builder.core.flow.Dispatcher
 
 actual suspend fun createMockSqlDriver(
     name: String,
     schema: SqlSchema<QueryResult.AsyncValue<Unit>>
-): SqlDriver = withContext(context = Dispatcher.IO) {
-    WebWorkerDriver(worker = getWorker()).also { driver ->
-        schema.create(driver = driver).await()
-    }
+): SqlDriver = WebWorkerDriver(worker = getWorker()).also { driver ->
+    schema.create(driver = driver).await()
 }
 
 /**

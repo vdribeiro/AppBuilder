@@ -55,6 +55,7 @@ fun Application.installRouting(dependency: Dependency) {
         configRoutes(
             permissionService = permissionService,
             configUseCases = useCases.configUseCases,
+            broadcastService = dependency.broadcastService,
             registryUseCases = useCases.registryUseCases
         )
         flag(enabled = { it.translations }) {

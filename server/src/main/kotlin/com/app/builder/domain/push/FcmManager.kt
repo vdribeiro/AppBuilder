@@ -81,7 +81,16 @@ class FcmManager(
 
     /** Adds a visible notification block to [shown] payloads, or marks the others as data-only for background delivery on iOS via APNs' `content-available` flag. */
     private fun PushPayload.applyNotificationAndApns(builder: Any) {
-        val notification = if (shown) Notification.builder().setTitle(title).setBody(description).build() else null
+        val notification = if (shown) Notification.builder().apply {
+            when (this@applyNotificationAndApns) {
+                is PushPayload.Notification -> setTitle(title).setBody(description)
+                is PushPayload.EntityNotification -> setTitle(title).setBody(description)
+                is PushPayload.Translations,
+                is PushPayload.Configs,
+                is PushPayload.Sync,
+                is PushPayload.Reset -> Unit
+            }
+        }.build() else null
         val apnsConfig = ApnsConfig.builder()
             .setAps(Aps.builder().setContentAvailable(true).build())
             .build()
