@@ -1,6 +1,7 @@
 package com.app.builder.data.http.plugin
 
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.annotation.VisibleForTesting
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -74,6 +75,7 @@ private fun ApplicationCall.getRequestKey(trustedProxyHops: Int): String = resol
  * @param remoteAddress The address the request was received from, used whenever the chain cannot be trusted or is shorter than the hop count.
  * @return The address to bucket the caller under.
  */
+@VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal fun resolveRequestKey(forwardedFor: String?, trustedProxyHops: Int, remoteAddress: String): String {
     if (trustedProxyHops <= 0) return remoteAddress
     val forwarded = forwardedFor

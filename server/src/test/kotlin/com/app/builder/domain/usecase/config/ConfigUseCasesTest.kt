@@ -96,7 +96,7 @@ class ConfigUseCasesTest: TestCase() {
         coroutineScope {
             val job = launch { configUseCases.observe() }
             awaitUntil { instanceSignal.subscriptions.value > 0 }
-            instanceSignal.notify(channel = ConfigGateway.CHANNEL, payload = ConfigTable.Key.SERVER_FLAG.name)
+            instanceSignal.notify(channel = "config", payload = ConfigTable.Key.SERVER_FLAG.name)
 
             awaitUntil { ServerFlags.value == serverFlags }
             job.cancelAndJoin()

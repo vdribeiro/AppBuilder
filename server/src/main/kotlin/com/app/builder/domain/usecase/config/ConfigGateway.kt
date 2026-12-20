@@ -118,6 +118,6 @@ class ConfigGateway(
         private const val TAG = "ConfigGateway"
 
         /** The signal channel relaying the key of each updated config record. */
-        internal const val CHANNEL = "config"
+        private const val CHANNEL = "config"
     }
 }

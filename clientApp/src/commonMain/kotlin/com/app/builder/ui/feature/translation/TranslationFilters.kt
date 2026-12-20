@@ -3,6 +3,7 @@ package com.app.builder.ui.feature.translation
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
@@ -12,6 +13,7 @@ import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.lifecycle.hostViewModel
 
 /** The translation properties by key, labeled by their translation keys. */
+@VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal val translationProperties = Property.entries.associate { entry -> entry.name to entry.translationKey }.toImmutableMap()
 
 /**
