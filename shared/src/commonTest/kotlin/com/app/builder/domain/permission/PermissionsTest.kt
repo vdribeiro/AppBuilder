@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.app.builder.test.TestCase
 
-class PermissionTest: TestCase() {
+class PermissionsTest: TestCase() {
 
     /** Verifies an action granted on every row is also granted on the own rows, one granted on the own rows is not granted on every row, and an unlisted action or permission type grants nothing. */
     @Test
