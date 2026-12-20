@@ -22,7 +22,7 @@ import com.app.builder.ui.component.filters.FiltersStore
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.account.SessionStore
 import com.app.builder.ui.feature.registry.RegistryReportKind
-import com.app.builder.ui.feature.user.userLinkPickerStore
+import com.app.builder.ui.feature.registry.registryUserLinkPickerStore
 import com.app.builder.ui.navigation.Screen
 
 class RegistryReportScreenTest: TestCase() {
@@ -86,7 +86,7 @@ class RegistryReportScreenTest: TestCase() {
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
         val userFiltersStore = store { FiltersStore(state = FiltersState()) }
-        val userPickerStore = store { userLinkPickerStore(userUseCases = useCases.userUseCases, single = true) }
+        val userPickerStore = store { registryUserLinkPickerStore(userUseCases = useCases.userUseCases, registryUseCases = useCases.registryUseCases, single = true) }
 
         setUI {
             RegistryReportScreen(

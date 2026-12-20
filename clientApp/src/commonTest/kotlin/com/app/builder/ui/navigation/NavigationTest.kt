@@ -196,7 +196,7 @@ class NavigationTest: TestCase() {
             .useCases
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
         authenticatedUseCases.taskUseCases.upsertTask(task = FakeData.task)
-        ClientFlags.set { it.copy(locationCapture = true, deviceLocations = true, notifications = true) }
+        ClientFlags.set { it.copy(locationCapture = true, deviceLocations = true, notifications = true, jobs = true) }
         val screens = listOf(
             Screen.Configs,
             Screen.Home,
@@ -208,6 +208,7 @@ class NavigationTest: TestCase() {
             Screen.UserProfile,
             Screen.ChangePassword,
             Screen.ChangePin,
+            Screen.Jobs,
             Screen.Help,
             Screen.EasterEgg,
             Screen.UserList,
@@ -245,6 +246,7 @@ class NavigationTest: TestCase() {
             Screen.Translations,
             Screen.EasterEggGame(game = MiniGame.STACKER),
             Screen.RegistryList,
+            Screen.RegistryReport,
             Screen.UserDetail(uuid = uuid().toString(), new = true),
             Screen.Account(uuid = FakeData.adminUser.uuid.toString()),
             Screen.TimePunchList,
