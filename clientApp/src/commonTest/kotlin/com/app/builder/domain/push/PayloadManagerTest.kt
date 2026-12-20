@@ -41,6 +41,19 @@ class PayloadManagerTest: TestCase() {
         assertNotNull(actual = jobs.find { it.entityType == EntityType.TRANSLATION && it.type == Job.Type.GET })
     }
 
+    /** Verifies that handling a [PushPayload.Configs] payload queues a GET job for the client and server feature flags and configs. */
+    @Test
+    fun handleConfigsPayload() = runUnitTest {
+        val jobDao = dependency.get().database.jobQueries
+
+        handlePushPayload(payload = PushPayload.Configs())
+        val jobs = jobDao.getJobsByState(states = Job.State.entries).awaitAsList().filter { it.type == Job.Type.GET }
+
+        listOf(EntityType.CLIENT_FLAG, EntityType.CLIENT_CONFIG, EntityType.SERVER_FLAG, EntityType.SERVER_CONFIG).forEach { entityType ->
+            assertNotNull(actual = jobs.find { it.entityType == entityType }, message = entityType.name)
+        }
+    }
+
     /** Verifies that handling a [PushPayload.Sync] payload queues GET jobs for the flags, the configs, the translations, the users, the accounts and the entities whose flag is on, and none for an entity whose flag is off. */
     @Test
     fun handleSyncPayload() = runUnitTest {

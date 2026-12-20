@@ -68,7 +68,7 @@ class ConfigUseCasesTest: TestCase() {
         assertNull(actual = configUseCases.updateConfigs(configs = ClientConfigs.value))
     }
 
-    /** Verifies that fetching and updating server feature flags returns the expected flags. */
+    /** Verifies that updating server feature flags returns the updated flags. */
     @Test
     fun updateServerFeatureFlags() = runUnitTest {
         val configUseCases = dependency.get()
@@ -76,12 +76,11 @@ class ConfigUseCasesTest: TestCase() {
             .useCases
             .configUseCases
 
-        assertEquals(expected = ServerFlags.value, actual = configUseCases.getServerFeatureFlags())
         val flags = ServerFlags.value.copy(probe = !ServerFlags.value.probe)
         assertEquals(expected = flags, actual = configUseCases.updateServerFeatureFlags(flags = flags))
     }
 
-    /** Verifies that fetching and updating server feature flags both return null when the http client flag is disabled. */
+    /** Verifies that updating server feature flags returns null when the http client flag is disabled. */
     @Test
     fun updateServerFeatureFlagsOffline() = runUnitTest {
         ClientFlags.set { it.copy(http = false) }
@@ -90,11 +89,10 @@ class ConfigUseCasesTest: TestCase() {
             .useCases
             .configUseCases
 
-        assertNull(actual = configUseCases.getServerFeatureFlags())
         assertNull(actual = configUseCases.updateServerFeatureFlags(flags = ServerFlags.value))
     }
 
-    /** Verifies that fetching and updating server remote configs returns the expected configs. */
+    /** Verifies that updating server remote configs returns the updated configs. */
     @Test
     fun updateServerConfigs() = runUnitTest {
         val configUseCases = dependency.get()
@@ -102,12 +100,11 @@ class ConfigUseCasesTest: TestCase() {
             .useCases
             .configUseCases
 
-        assertEquals(expected = ServerConfigs.value, actual = configUseCases.getServerConfigs())
         val configs = ServerConfigs.value.copy(accessTokenValidity = 4321L)
         assertEquals(expected = configs, actual = configUseCases.updateServerConfigs(configs = configs))
     }
 
-    /** Verifies that fetching and updating server remote configs both return null when the http client flag is disabled. */
+    /** Verifies that updating server remote configs returns null when the http client flag is disabled. */
     @Test
     fun updateServerConfigsOffline() = runUnitTest {
         ClientFlags.set { it.copy(http = false) }
@@ -116,7 +113,6 @@ class ConfigUseCasesTest: TestCase() {
             .useCases
             .configUseCases
 
-        assertNull(actual = configUseCases.getServerConfigs())
         assertNull(actual = configUseCases.updateServerConfigs(configs = ServerConfigs.value))
     }
 }

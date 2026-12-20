@@ -29,8 +29,6 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "sync", actual = AppFile.sync.path)
         assertEquals(expected = "client_flags", actual = AppFile.clientFlags.path)
         assertEquals(expected = "client_configs", actual = AppFile.clientConfigs.path)
-        assertEquals(expected = "server_flags", actual = AppFile.serverFlags.path)
-        assertEquals(expected = "server_configs", actual = AppFile.serverConfigs.path)
         assertEquals(expected = "registry_preferences", actual = AppFile.registryPreferences.path)
         assertEquals(expected = "task_preferences", actual = AppFile.taskPreferences.path)
         assertEquals(expected = "time_punch_preferences", actual = AppFile.timePunchPreferences.path)
@@ -45,7 +43,7 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "notification_preferences", actual = AppFile.notificationPreferences.path)
         assertEquals(expected = "games", actual = AppFile.games.path)
 
-        assertEquals(expected = 19, actual = AppFile.all.size)
+        assertEquals(expected = 17, actual = AppFile.all.size)
         assertEquals(expected = AppFile.all.size, actual = AppFile.all.map { it.path }.distinct().size)
         assertEquals(expected = 9, actual = AppFile.actionBarFiles.size)
     }
