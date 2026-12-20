@@ -5,7 +5,6 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.translation.Translation
 
 /**
  * Time punch entity, a point in time at which a user punched the clock.
@@ -34,48 +33,36 @@ data class TimePunch(
     val deviceLocationUuid: Uuid? = null,
     val warning: Warning? = null
 ) {
-    /**
-     * Time punch source.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Time punch source. */
     @Serializable
-    enum class Source(val translationKey: String) {
-        MANUAL(translationKey = "time_punch_source_manual"),
-        NFC(translationKey = "time_punch_source_nfc")
+    enum class Source {
+        MANUAL,
+        NFC
     }
 
-    /**
-     * Why the code a user punched the clock with failed the check of the registered codes.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Why the code a user punched the clock with failed the check of the registered codes. */
     @Serializable
-    enum class Warning(val translationKey: String) {
+    enum class Warning {
         /** Codes are registered to punch the clock, and the code is none of them. */
-        UNREGISTERED(translationKey = "time_punch_warning_unregistered"),
+        UNREGISTERED,
         /** The code was read away from the place it stays in. */
-        OUT_OF_PLACE(translationKey = "time_punch_warning_out_of_place"),
+        OUT_OF_PLACE,
         /** The code stays in a place, and the place it was read in is unknown. */
-        LOCATION_UNKNOWN(translationKey = "time_punch_warning_location_unknown")
+        LOCATION_UNKNOWN
     }
 
-    /**
-     * Enumerates the [TimePunch] fields that map to a localized display label.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Enumerates the [TimePunch] fields that map to a localized display label. */
     @Serializable
-    enum class Property(val translationKey: String) {
-        UUID(translationKey = "time_punch_uuid"),
-        CREATED_AT(translationKey = "time_punch_created_at"),
-        MODIFIED_AT(translationKey = "time_punch_modified_at"),
-        DELETED_AT(translationKey = "time_punch_deleted_at"),
-        USER_UUID(translationKey = "time_punch_user_uuid"),
-        USER_NAME(translationKey = "time_punch_user_name"),
-        TIME(translationKey = "time_punch_time"),
-        SOURCE(translationKey = "time_punch_source"),
-        DEVICE_LOCATION_UUID(translationKey = "time_punch_device_location_uuid"),
-        WARNING(translationKey = "time_punch_warning")
+    enum class Property {
+        UUID,
+        CREATED_AT,
+        MODIFIED_AT,
+        DELETED_AT,
+        USER_UUID,
+        USER_NAME,
+        TIME,
+        SOURCE,
+        DEVICE_LOCATION_UUID,
+        WARNING
     }
 }

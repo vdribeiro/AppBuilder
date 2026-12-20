@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.domain.account.Account
-import com.app.builder.domain.translation.Translation
 
 /**
  * A person, who may or may not hold an [Account] to log in with.
@@ -29,19 +28,15 @@ data class User(
     val name: String = "",
     val avatar: String? = null,
 ) {
-    /**
-     * Enumerates the [User] fields that map to a localized display label.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Enumerates the [User] fields that map to a localized display label. */
     @Serializable
-    enum class Property(val translationKey: String) {
-        UUID(translationKey = "user_uuid"),
-        CREATED_AT(translationKey = "user_created_at"),
-        MODIFIED_AT(translationKey = "user_modified_at"),
-        DELETED_AT(translationKey = "user_deleted_at"),
-        NAME(translationKey = "user_name"),
-        AVATAR(translationKey = "user_avatar"),
-        ACCOUNT(translationKey = "user_account")
+    enum class Property {
+        UUID,
+        CREATED_AT,
+        MODIFIED_AT,
+        DELETED_AT,
+        NAME,
+        AVATAR,
+        ACCOUNT
     }
 }

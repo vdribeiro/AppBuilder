@@ -20,15 +20,11 @@ data class Translation(
     val modifiedAt: Instant = Instant.UNIX_EPOCH,
     val value: String
 ) {
-    /**
-     * Enumerates the [Translation] fields that map to a localized display label.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Enumerates the [Translation] fields that map to a localized display label. */
     @Serializable
-    enum class Property(val translationKey: String) {
-        KEY(translationKey = "translation_key"),
-        VALUE(translationKey = "translation_value")
+    enum class Property {
+        KEY,
+        VALUE
     }
 }
 

@@ -5,7 +5,6 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import com.app.builder.core.platform.OS
 import com.app.builder.domain.EntityType
-import com.app.builder.domain.translation.Translation
 
 /**
  * A registry entry recorded for an incoming request, capturing client and device metadata sourced from the request interceptor.
@@ -77,25 +76,21 @@ data class Registry(
     }
 
 
-    /**
-     * Enumerates the [Registry] fields, the name of its user, its item and its device, that map to a localized display label.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Enumerates the [Registry] fields, the name of its user, its item and its device, that map to a localized display label. */
     @Serializable
-    enum class Property(val translationKey: String) {
-        REQUEST_UUID(translationKey = "registry_request_uuid"),
-        REQUEST_TYPE(translationKey = "registry_request_type"),
-        REQUEST_UTC(translationKey = "registry_request_utc"),
-        REQUEST_SENT_UTC(translationKey = "registry_request_sent_utc"),
-        USER_UUID(translationKey = "registry_user_uuid"),
-        USER_NAME(translationKey = "registry_user_name"),
-        APP_VERSION(translationKey = "registry_app_version"),
-        DEVICE(translationKey = "registry_device"),
-        DEVICE_UUID(translationKey = "registry_device_uuid"),
-        ENTITY_UUID(translationKey = "registry_entity_uuid"),
-        ENTITY_TYPE(translationKey = "registry_entity_type"),
-        ITEM(translationKey = "registry_item"),
-        PAYLOAD(translationKey = "registry_payload")
+    enum class Property {
+        REQUEST_UUID,
+        REQUEST_TYPE,
+        REQUEST_UTC,
+        REQUEST_SENT_UTC,
+        USER_UUID,
+        USER_NAME,
+        APP_VERSION,
+        DEVICE,
+        DEVICE_UUID,
+        ENTITY_UUID,
+        ENTITY_TYPE,
+        ITEM,
+        PAYLOAD
     }
 }

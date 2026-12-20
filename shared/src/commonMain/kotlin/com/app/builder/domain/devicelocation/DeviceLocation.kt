@@ -4,7 +4,6 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import com.app.builder.core.locale.now
-import com.app.builder.domain.translation.Translation
 
 /**
  * A single device location fix reported by a device.
@@ -43,26 +42,22 @@ data class DeviceLocation(
     val bearing: Double?,
     val speed: Double?,
 ) {
-    /**
-     * Enumerates the [DeviceLocation] fields that map to a localized display label.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Enumerates the [DeviceLocation] fields that map to a localized display label. */
     @Serializable
-    enum class Property(val translationKey: String) {
-        UUID(translationKey = "device_location_uuid"),
-        CREATED_AT(translationKey = "device_location_created_at"),
-        MODIFIED_AT(translationKey = "device_location_modified_at"),
-        DELETED_AT(translationKey = "device_location_deleted_at"),
-        USER_UUID(translationKey = "device_location_user_uuid"),
-        USER_NAME(translationKey = "device_location_user_name"),
-        PROVIDER(translationKey = "device_location_provider"),
-        FIX_TIME(translationKey = "device_location_fix_time"),
-        DEVICE_TIME(translationKey = "device_location_device_time"),
-        COORDINATES(translationKey = "device_location_coordinates"),
-        ALTITUDE(translationKey = "device_location_altitude"),
-        ACCURACY(translationKey = "device_location_accuracy"),
-        BEARING(translationKey = "device_location_bearing"),
-        SPEED(translationKey = "device_location_speed")
+    enum class Property {
+        UUID,
+        CREATED_AT,
+        MODIFIED_AT,
+        DELETED_AT,
+        USER_UUID,
+        USER_NAME,
+        PROVIDER,
+        FIX_TIME,
+        DEVICE_TIME,
+        COORDINATES,
+        ALTITUDE,
+        ACCURACY,
+        BEARING,
+        SPEED
     }
 }

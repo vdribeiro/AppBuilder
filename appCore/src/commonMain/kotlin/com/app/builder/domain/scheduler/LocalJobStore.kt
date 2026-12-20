@@ -4,6 +4,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.app.builder.domain.EntityType
 
@@ -15,12 +16,12 @@ class LocalJobStore: JobStore {
     /** The current list of jobs held by this in-memory store. */
     val jobs = _jobs.asStateFlow()
 
-    override fun observePendingJobs(): Flow<List<Job>> = _jobs.map { jobs -> jobs.filter { it.state == Job.State.PENDING } }
+    override fun observePendingJobs(): Flow<List<Job>> = _jobs.map { jobs -> jobs.filter { it.state == Job.State.PENDING } }.distinctUntilChanged()
 
-    override fun observeActiveJobs(): Flow<List<Job>> = _jobs.map { jobs -> jobs.filter { it.state == Job.State.PENDING || it.state == Job.State.RUNNING } }
+    override fun observeActiveJobs(): Flow<List<Job>> = _jobs.map { jobs -> jobs.filter { it.state == Job.State.PENDING || it.state == Job.State.RUNNING } }.distinctUntilChanged()
 
     override fun observeJobsOfUser(userUuid: Uuid, states: Set<Job.State>): Flow<List<Job>> =
-        _jobs.map { jobs -> jobs.filter { it.userUuid == userUuid && it.state in states }.sortedBy { it.utc } }
+        _jobs.map { jobs -> jobs.filter { it.userUuid == userUuid && it.state in states }.sortedBy { it.utc } }.distinctUntilChanged()
 
     override suspend fun upsertJob(job: Job): Boolean {
         _jobs.value = _jobs.value.filterNot { it.uuid == job.uuid } + job

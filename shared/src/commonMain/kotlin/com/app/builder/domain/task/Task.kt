@@ -5,7 +5,6 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.translation.Translation
 
 /**
  * Task entity.
@@ -32,32 +31,24 @@ data class Task(
     val state: State = State.TODO,
     val userUuid: Uuid
 ) {
-    /**
-     * Task state.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Task state. */
     @Serializable
-    enum class State(val translationKey: String) {
-        TODO(translationKey = "task_state_todo"),
-        COMPLETE(translationKey = "task_state_complete")
+    enum class State {
+        TODO,
+        COMPLETE
     }
 
-    /**
-     * Enumerates the [Task] fields that map to a localized display label.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Enumerates the [Task] fields that map to a localized display label. */
     @Serializable
-    enum class Property(val translationKey: String) {
-        UUID(translationKey = "task_uuid"),
-        CREATED_AT(translationKey = "task_created_at"),
-        MODIFIED_AT(translationKey = "task_modified_at"),
-        DELETED_AT(translationKey = "task_deleted_at"),
-        TITLE(translationKey = "task_title"),
-        DESCRIPTION(translationKey = "task_description"),
-        STATE(translationKey = "task_state"),
-        USER_UUID(translationKey = "task_user_uuid"),
-        USER_NAME(translationKey = "task_user_name")
+    enum class Property {
+        UUID,
+        CREATED_AT,
+        MODIFIED_AT,
+        DELETED_AT,
+        TITLE,
+        DESCRIPTION,
+        STATE,
+        USER_UUID,
+        USER_NAME
     }
 }

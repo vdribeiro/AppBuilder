@@ -5,7 +5,6 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.translation.Translation
 
 /**
  * Equipment entity.
@@ -30,30 +29,22 @@ data class Equipment(
     val description: String = "",
     val status: Status = Status.WORKING
 ) {
-    /**
-     * Equipment operating status.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Equipment operating status. */
     @Serializable
-    enum class Status(val translationKey: String) {
-        WORKING(translationKey = "equipment_status_working"),
-        MALFUNCTIONING(translationKey = "equipment_status_malfunctioning")
+    enum class Status {
+        WORKING,
+        MALFUNCTIONING
     }
 
-    /**
-     * Enumerates the [Equipment] fields that map to a localized display label.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Enumerates the [Equipment] fields that map to a localized display label. */
     @Serializable
-    enum class Property(val translationKey: String) {
-        UUID(translationKey = "equipment_uuid"),
-        CREATED_AT(translationKey = "equipment_created_at"),
-        MODIFIED_AT(translationKey = "equipment_modified_at"),
-        DELETED_AT(translationKey = "equipment_deleted_at"),
-        NAME(translationKey = "equipment_name"),
-        DESCRIPTION(translationKey = "equipment_description"),
-        STATUS(translationKey = "equipment_status")
+    enum class Property {
+        UUID,
+        CREATED_AT,
+        MODIFIED_AT,
+        DELETED_AT,
+        NAME,
+        DESCRIPTION,
+        STATUS
     }
 }

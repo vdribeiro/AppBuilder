@@ -72,6 +72,18 @@ class JobSchedulerTest: TestCase() {
         }
     }
 
+    /** [JobFactory] fixture whose first job waits for [release] before succeeding, while every later job succeeds at once. */
+    private class GatedJobFactory: JobFactory {
+        /** Completes once the first job has begun executing. */
+        val started = CompletableDeferred<Unit>()
+        /** Lets the first job finish once completed. */
+        val release = CompletableDeferred<Unit>()
+        override fun resolve(job: Job): suspend () -> JobResult = {
+            if (started.complete(value = Unit)) release.await()
+            JobResult.Success
+        }
+    }
+
     /** [JobFactory] fixture that reports its own cancellation as a result instead of throwing, mirroring a canceled HTTP call surfacing through [JobResult.Error]. */
     private class CancellationReportingJobFactory: JobFactory {
         /** Completes once a job has begun executing. */
@@ -436,7 +448,27 @@ class JobSchedulerTest: TestCase() {
         assertEquals(expected = refused, actual = jobs[refused.uuid])
     }
 
-    /** Verifies that calling start() a second time while already running is a safe no-op. */
+    /** Verifies that a job queued while another job of its chain is running is dispatched once that chain is released. */
+    @Test
+    fun aJobQueuedWhileItsChainRunsIsDispatchedOnceTheChainIsReleased() = runUnitTest {
+        val jobStore = LocalJobStore()
+        val jobFactory = GatedJobFactory()
+        val scheduler = JobScheduler(jobStore = jobStore, jobFactory = jobFactory, clockService = FakeClockService())
+        val first = Job(userUuid = Uuid.NIL, entityType = EntityType.REGISTRY, type = Job.Type.GET)
+        val second = first.copy(uuid = uuid(), utc = first.utc + 1.milliseconds)
+
+        scheduler.queue(job = first)
+        scheduler.start()
+        jobFactory.started.await()
+        scheduler.queue(job = second)
+        jobStore.jobs.first { jobs -> jobs.any { it.uuid == second.uuid } }
+        jobFactory.release.complete(value = Unit)
+
+        jobStore.jobs.first { jobs -> jobs.size == 2 && jobs.all { it.state == Job.State.COMPLETE } }
+        scheduler.stop()
+    }
+
+
     @Test
     fun startTwiceIsSafe() = runUnitTest {
         val jobStore = LocalJobStore()

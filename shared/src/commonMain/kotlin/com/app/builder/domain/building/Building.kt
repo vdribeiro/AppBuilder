@@ -5,7 +5,6 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
-import com.app.builder.domain.translation.Translation
 
 /**
  * Building entity.
@@ -34,20 +33,16 @@ data class Building(
     val latitude: Double? = null,
     val longitude: Double? = null
 ) {
-    /**
-     * Enumerates the [Building] fields that map to a localized display label.
-     *
-     * @property translationKey The [Translation.key] used to look up the localized label for this field.
-     */
+    /** Enumerates the [Building] fields that map to a localized display label. */
     @Serializable
-    enum class Property(val translationKey: String) {
-        UUID(translationKey = "building_uuid"),
-        CREATED_AT(translationKey = "building_created_at"),
-        MODIFIED_AT(translationKey = "building_modified_at"),
-        DELETED_AT(translationKey = "building_deleted_at"),
-        NAME(translationKey = "building_name"),
-        DESCRIPTION(translationKey = "building_description"),
-        ADDRESS(translationKey = "building_address"),
-        COORDINATES(translationKey = "building_coordinates")
+    enum class Property {
+        UUID,
+        CREATED_AT,
+        MODIFIED_AT,
+        DELETED_AT,
+        NAME,
+        DESCRIPTION,
+        ADDRESS,
+        COORDINATES
     }
 }
