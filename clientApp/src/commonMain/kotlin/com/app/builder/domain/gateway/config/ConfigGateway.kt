@@ -88,7 +88,6 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.serverFlags.save { result.data }
                 ServerFlags.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully updated server feature flags: ${result.data}")
                 result.data
@@ -106,7 +105,6 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.serverConfigs.save { result.data }
                 ServerConfigs.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully updated server configs: ${result.data}")
                 result.data
@@ -115,10 +113,8 @@ class ConfigGateway(
     }
 
     override suspend fun load() = withContext(context = Dispatcher.IO) {
-        AppFile.clientFlags.cacheFlow.value?.run { ClientFlags.set { this } }
-        AppFile.clientConfigs.cacheFlow.value?.run { ClientConfigs.set { this } }
-        AppFile.serverFlags.cacheFlow.value?.run { ServerFlags.set { this } }
-        AppFile.serverConfigs.cacheFlow.value?.run { ServerConfigs.set { this } }
+        AppFile.clientFlags.load()?.run { ClientFlags.set { this } }
+        AppFile.clientConfigs.load()?.run { ClientConfigs.set { this } }
         Unit
     }
 
@@ -141,6 +137,7 @@ class ConfigGateway(
     }
 
     override suspend fun syncServerFeatureFlags() = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.READ)?.let { return@withContext }
         val job = Job(
             userUuid = account.userUuid,
             entityType = EntityType.SERVER_FLAG,
@@ -150,6 +147,7 @@ class ConfigGateway(
     }
 
     override suspend fun syncServerConfigs() = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.READ)?.let { return@withContext }
         val job = Job(
             userUuid = account.userUuid,
             entityType = EntityType.SERVER_CONFIG,
@@ -159,8 +157,6 @@ class ConfigGateway(
     }
 
     override suspend fun executeSyncFeatureFlags(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
-
         when (val result = httpClient.get<ClientFlags>(
             request = HttpRequest(
                 url = URL.ClientFlags,
@@ -182,8 +178,6 @@ class ConfigGateway(
     }
 
     override suspend fun executeSyncConfigs(job: Job): JobResult = withContext(context = Dispatcher.IO) {
-        account.validatePermission(tag = TAG, permissionType = PermissionType.CONFIG, action = PermissionAction.READ)?.let { return@withContext it.toJobResult() }
-
         when (val result = httpClient.get<ClientConfigs>(
             request = HttpRequest(
                 url = URL.ClientConfigs,
@@ -219,7 +213,6 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.serverFlags.save { result.data }
                 ServerFlags.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully fetched server feature flags: ${result.data}")
                 JobResult.Success
@@ -242,7 +235,6 @@ class ConfigGateway(
             }
 
             is HttpResult.Success -> {
-                AppFile.serverConfigs.save { result.data }
                 ServerConfigs.set { result.data }
                 Telemetry.info(tag = TAG, message = "Successfully fetched server configs: ${result.data}")
                 JobResult.Success
