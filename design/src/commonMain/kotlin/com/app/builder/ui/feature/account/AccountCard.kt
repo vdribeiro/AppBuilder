@@ -123,7 +123,7 @@ fun AccountCard(
             if (account != null && onLoginMethodChange != null) LoginMethod.entries.forEach { loginMethod ->
                 BooleanField(
                     modifier = Modifier.testTag(tag = "login_method_${loginMethod.name}"),
-                    label = "account_login_method_${loginMethod.name.lowercase()}",
+                    label = loginMethod.translationKey,
                     checked = loginMethod in account.loginMethods,
                     editing = permissionsEnabled,
                     onCheckedChange = { onLoginMethodChange(loginMethod, it) },
@@ -210,6 +210,16 @@ private fun AccountCardWithoutAccountPreview() = Preview {
     AccountCard(user = UserItem(user = User(name = "Vitor Ribeiro")))
 }
 
+/** The translation key of the login method's label. */
+private val LoginMethod.translationKey: String
+    get() = when (this) {
+        LoginMethod.PASSWORD -> "account_login_method_password"
+        LoginMethod.TAG -> "account_login_method_tag"
+    }
+
 /** The translation key of the tier's label. */
 private val TagLoginTier.translationKey: String
-    get() = "account_tag_login_tier_${name.lowercase()}"
+    get() = when (this) {
+        TagLoginTier.TAG -> "account_tag_login_tier_tag"
+        TagLoginTier.PIN -> "account_tag_login_tier_pin"
+    }

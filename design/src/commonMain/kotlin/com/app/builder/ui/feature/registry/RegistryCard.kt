@@ -51,7 +51,7 @@ fun RegistryCard(
             if (registry == null) return@Column
             listOf(
                 "registry_request_type" to getTranslation(key = item.actionKey),
-                "registry_entity_type" to registry.entityType?.let { getTranslation(key = "registry_entity_type_${it.name.lowercase()}") },
+                "registry_entity_type" to registry.entityType?.let { getTranslation(key = it.registryTranslationKey) },
                 "registry_item" to (item.itemName ?: item.itemTime?.let { getDateTime(utc = it.toString()) }),
                 "registry_user_name" to item.userName,
                 "registry_request_utc" to getDateTime(utc = registry.requestUtc.toString()),

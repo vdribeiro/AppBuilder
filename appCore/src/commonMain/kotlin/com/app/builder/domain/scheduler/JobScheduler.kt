@@ -88,7 +88,7 @@ class JobScheduler(
     /** In-memory registry of currently executing job chains across different loop emissions. */
     private val activeChains = mutableSetOf<Chain>()
 
-    /** Re-evaluates the queue once a deferred job's backoff has elapsed. */
+    /** Re-evaluates the queue once a deferred job's backoff has elapsed or a chain is released. */
     private val wake = MutableStateFlow(value = 0L)
 
     /** Tracks the timer currently waiting on the earliest deferred job. */
@@ -284,6 +284,8 @@ class JobScheduler(
                     // Release the lock before writing the final terminal state to prevent deadlocks
                     activeChainsMutex.withLock { activeChains.remove(element = chain) }
                     updateJobStateAndAttempt(job = jobToSave)
+                    // The pending jobs may be unchanged after the release, so the loop is woken to dispatch a job the chain held back
+                    wake.value += 1
                 }
             }
         }

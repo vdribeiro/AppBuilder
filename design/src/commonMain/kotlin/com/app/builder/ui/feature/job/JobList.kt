@@ -28,6 +28,7 @@ import com.app.builder.ui.core.divider.Divider
 import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.core.list.ListItem
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.feature.registry.registryTranslationKey
 import com.app.builder.ui.getDateTime
 import com.app.builder.ui.getTranslation
 
@@ -128,7 +129,7 @@ fun JobList(
 @Composable
 private fun JobRow(item: JobItem, onRetryClick: (Uuid) -> Unit = {}) {
     val typography = LocalTypography.current
-    val entityType = getTranslation(key = "registry_entity_type_${item.entityType.name.lowercase()}")
+    val entityType = getTranslation(key = item.entityType.registryTranslationKey)
     val action = getTranslation(key = "registry_request_type_${item.action.lowercase()}")
     val created = getDateTime(utc = item.utc.toString())
     val retry = item.nextAttemptAt?.takeIf { item.state == JobItemState.PENDING }?.let { getTranslation(key = "jobs_next_attempt", args = arrayOf(getDateTime(utc = it.toString()))) }

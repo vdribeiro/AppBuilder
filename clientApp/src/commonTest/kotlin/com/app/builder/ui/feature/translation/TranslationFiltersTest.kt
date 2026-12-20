@@ -27,8 +27,8 @@ class TranslationFiltersTest: TestCase() {
     @Test
     fun translationPropertiesAreLabeledByTranslationKey() = runUnitTest {
         val expected = mapOf(
-            Property.KEY.name to Property.KEY.translationKey,
-            Property.VALUE.name to Property.VALUE.translationKey
+            Property.KEY.name to "translation_key",
+            Property.VALUE.name to "translation_value"
         )
 
         assertEquals(expected = expected, actual = translationProperties.toMap())

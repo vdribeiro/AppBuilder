@@ -161,3 +161,10 @@ private fun TaskCardPreview() = Preview {
 private fun TaskCardLoadingPreview() = Preview {
     TaskCard()
 }
+
+/** The translation key of the task state's label. */
+private val Task.State.translationKey: String
+    get() = when (this) {
+        Task.State.TODO -> "task_state_todo"
+        Task.State.COMPLETE -> "task_state_complete"
+    }

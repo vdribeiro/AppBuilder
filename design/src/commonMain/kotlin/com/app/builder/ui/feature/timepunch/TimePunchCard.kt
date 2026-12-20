@@ -173,3 +173,10 @@ private fun TimePunchCardPreview() = Preview {
 private fun TimePunchCardLoadingPreview() = Preview {
     TimePunchCard()
 }
+
+/** The translation key of the time punch source's label. */
+private val TimePunch.Source.translationKey: String
+    get() = when (this) {
+        TimePunch.Source.MANUAL -> "time_punch_source_manual"
+        TimePunch.Source.NFC -> "time_punch_source_nfc"
+    }
