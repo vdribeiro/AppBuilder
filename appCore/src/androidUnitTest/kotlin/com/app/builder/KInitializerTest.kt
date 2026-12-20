@@ -1,28 +1,20 @@
 package com.app.builder
 
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.test.core.app.ApplicationProvider
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import com.app.builder.test.TestCase
 
-@RunWith(RobolectricTestRunner::class)
-class KInitializerTest {
-
-    /** Resets the application context before each test. */
-    @Before
-    fun setup() {
-        applicationContext = ContextWrapper(null)
-    }
+class KInitializerTest: TestCase() {
 
     /** Verifies that creating the initializer sets the application context. */
     @Test
-    fun initializer() {
+    fun initializer() = runUnitTest {
         val context: Context = ApplicationProvider.getApplicationContext()
+        applicationContext = ContextWrapper(null)
         val initializer = KInitializer()
         initializer.create(context = context)
         assertEquals(expected = context, actual = applicationContext)
@@ -30,7 +22,7 @@ class KInitializerTest {
 
     /** Verifies that [KInitializer] declares no dependencies. */
     @Test
-    fun dependencies() {
+    fun dependencies() = runUnitTest {
         val initializer = KInitializer()
         assertTrue(actual = initializer.dependencies().isEmpty())
     }
