@@ -309,7 +309,7 @@ object Application {
             Telemetry.info(tag = TAG, message = "Setting app path: $appDataPath")
             Telemetry.info(tag = TAG, message = logFiles())
             Telemetry.info(tag = TAG, message = "Loading files")
-            files.forEach { it.load() }
+            (files - AppFile.clientFlags - AppFile.clientConfigs).forEach { it.load() }
             Telemetry.info(tag = TAG, message = "Setting theme")
             val customTheme = AppFile.theme.cacheFlow.value ?: CustomTheme()
             ThemeCache.set { customTheme }

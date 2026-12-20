@@ -936,7 +936,7 @@ After each update the server broadcasts a `PushPayload.Translations`, and every 
 `ClientFlags`, `ServerFlags`, `ClientConfigs`, `ServerConfigs` are plain data classes whose companions extend `StateHolder`.
 
 * They are shared types: the server serves exactly what the client consumes.
-* The client persists them as encrypted files and hot-reloads them, so flipping a flag server-side takes effect without a release. A push payload can also trigger an immediate re-sync.
+* The client persists the client flags and configs as encrypted files and hot-reloads them, so flipping a flag server-side takes effect without a release. A push payload can also trigger an immediate re-sync.
 * Turning a feature off across the whole vertical slice takes its `ClientFlags` entry (navigation entry, screen, background jobs) and its `ServerFlags` entry (routes) together.
 * Tunable numbers live in the configs rather than as constants.
 
