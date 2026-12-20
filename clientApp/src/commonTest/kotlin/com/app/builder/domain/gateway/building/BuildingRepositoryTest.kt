@@ -226,8 +226,7 @@ class BuildingRepositoryTest: TestCase() {
         val removed = FakeData.building.copy(uuid = uuid())
         val purged = FakeData.building.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.building, removed, purged).forEach { buildingDao.upsertBuilding(Building = it.toBuildingSchema()) }
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.BUILDINGS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.BUILDINGS_LAST_SYNC_UTC, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         val jobResult = buildingRepository.executeSyncBuildings(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING, type = Job.Type.GET))
 
@@ -262,8 +261,7 @@ class BuildingRepositoryTest: TestCase() {
         val notLinked = FakeData.building.copy(uuid = uuid())
         listOf(ownRemoved, notLinked).forEach { buildingDao.upsertBuilding(Building = it.toBuildingSchema()) }
         dependency.get().database.buildingUserQueries.upsertBuildingUser(BuildingUser = BuildingUser(buildingUuid = ownRemoved.uuid, userUuid = FakeData.user.uuid).toBuildingUserSchema())
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.OWN_BUILDINGS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.OWN_BUILDINGS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         val jobResult = buildingRepository.executeSyncBuildings(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING, type = Job.Type.GET))
 

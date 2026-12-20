@@ -221,8 +221,7 @@ class MaterialRepositoryTest: TestCase() {
         val removed = FakeData.material.copy(uuid = uuid())
         val purged = FakeData.material.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.material, removed, purged).forEach { materialDao.upsertMaterial(Material = it.toMaterialSchema()) }
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.MATERIALS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.MATERIALS_LAST_SYNC_UTC, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         val jobResult = materialRepository.executeSyncMaterials(job = Job(userUuid = Uuid.NIL, entityType = EntityType.MATERIAL, type = Job.Type.GET))
 

@@ -117,8 +117,7 @@ class BuildingUserRepositoryTest: TestCase() {
         val removed = FakeData.buildingUser.copy(buildingUuid = uuid())
         val purged = FakeData.buildingUser.copy(buildingUuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.buildingUser, removed, purged).forEach { buildingUserDao.upsertBuildingUser(BuildingUser = it.toBuildingUserSchema()) }
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.BUILDING_USERS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.BUILDING_USERS_LAST_SYNC_UTC, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         val jobResult = buildingUserRepository.executeSyncBuildingUsers(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_USER, type = Job.Type.GET))
 

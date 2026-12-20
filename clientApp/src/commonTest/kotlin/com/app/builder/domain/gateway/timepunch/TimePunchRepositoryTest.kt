@@ -77,8 +77,7 @@ class TimePunchRepositoryTest: TestCase() {
         val otherUser = FakeData.timePunch.copy(uuid = uuid(), userUuid = FakeData.adminUser.uuid)
         timePunchDao.upsertTimePunch(TimePunch = ownRemoved.toTimePunchSchema())
         timePunchDao.upsertTimePunch(TimePunch = otherUser.toTimePunchSchema())
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC, userUuid = FakeData.account.userUuid) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.OWN_TIME_PUNCHES_LAST_SYNC_UTC, userUuid = FakeData.account.userUuid, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         assertTrue(actual = timePunchRepository.executeSyncTimePunches(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TIME_PUNCH, type = Job.Type.GET)) is JobResult.Success)
 
@@ -283,8 +282,7 @@ class TimePunchRepositoryTest: TestCase() {
         val removed = FakeData.timePunch.copy(uuid = uuid())
         val purged = FakeData.timePunch.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.timePunch, removed, purged).forEach { timePunchDao.upsertTimePunch(TimePunch = it.toTimePunchSchema()) }
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.TIME_PUNCHES_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.TIME_PUNCHES_LAST_SYNC_UTC, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         val jobResult = timePunchRepository.executeSyncTimePunches(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TIME_PUNCH, type = Job.Type.GET))
 

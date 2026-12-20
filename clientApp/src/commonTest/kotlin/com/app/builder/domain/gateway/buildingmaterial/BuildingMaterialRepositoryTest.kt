@@ -126,8 +126,7 @@ class BuildingMaterialRepositoryTest: TestCase() {
         val removed = FakeData.buildingMaterial.copy(buildingUuid = uuid())
         val purged = FakeData.buildingMaterial.copy(buildingUuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.buildingMaterial, removed, purged).forEach { buildingMaterialDao.upsertBuildingMaterial(BuildingMaterial = it.toBuildingMaterialSchema()) }
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.BUILDING_MATERIALS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.BUILDING_MATERIALS_LAST_SYNC_UTC, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         val jobResult = buildingMaterialRepository.executeSyncBuildingMaterials(job = Job(userUuid = Uuid.NIL, entityType = EntityType.BUILDING_MATERIAL, type = Job.Type.GET))
 

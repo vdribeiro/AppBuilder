@@ -81,7 +81,7 @@ class SyncFile: StorageFile<Map<String, String>>(path = "sync") {
      * @param userUuid The user whose rows the watermark covers, or `null` when it covers the rows of every user.
      * @return The name of [key], followed by [userUuid] when given.
      */
-    internal fun name(key: Key, userUuid: Uuid? = null): String = if (userUuid == null) key.name else "${key.name}:$userUuid"
+    private fun name(key: Key, userUuid: Uuid? = null): String = if (userUuid == null) key.name else "${key.name}:$userUuid"
 
     /**
      * Gets the watermark under [key].

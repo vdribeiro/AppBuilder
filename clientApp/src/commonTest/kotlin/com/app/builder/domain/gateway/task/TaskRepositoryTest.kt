@@ -95,8 +95,8 @@ class TaskRepositoryTest: TestCase() {
         database.taskQueries.upsertTask(Task = removed.toTaskSchema())
         database.taskQueries.upsertTask(Task = queued.toTaskSchema())
         database.jobQueries.upsertJob(Job = Job(userUuid = FakeData.adminAccount.userUuid, entityUuid = queued.uuid, entityType = EntityType.TASK, type = Job.Type.POST).toJobSchema())
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.TASKS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.TASKS_LAST_SYNC_UTC, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
+        val expired = AppFile.sync.watermark(key = SyncFile.Key.TASKS_LAST_SYNC_UTC)
 
         assertTrue(actual = taskRepository.executeSyncTasks(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)) is JobResult.Success)
 
@@ -293,8 +293,7 @@ class TaskRepositoryTest: TestCase() {
         val taskDao = dependency.get().database.taskQueries
         val ownRemoved = ownTask.copy(uuid = uuid())
         listOf(ownRemoved, adminTask, strangerTask).forEach { taskDao.upsertTask(Task = it.toTaskSchema()) }
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.OWN_TASKS_LAST_SYNC_UTC, userUuid = ownAccount.userUuid) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.OWN_TASKS_LAST_SYNC_UTC, userUuid = ownAccount.userUuid, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         assertTrue(actual = taskRepository.executeSyncTasks(job = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.GET)) is JobResult.Success)
 

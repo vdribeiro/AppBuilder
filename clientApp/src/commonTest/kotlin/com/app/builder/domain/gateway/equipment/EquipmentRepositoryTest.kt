@@ -226,8 +226,7 @@ class EquipmentRepositoryTest: TestCase() {
         val removed = FakeData.equipment.copy(uuid = uuid())
         val purged = FakeData.equipment.copy(uuid = uuid(), deletedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.days)
         listOf(FakeData.equipment, removed, purged).forEach { equipmentDao.upsertEquipment(Equipment = it.toEquipmentSchema()) }
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.EQUIPMENTS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.EQUIPMENTS_LAST_SYNC_UTC, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         val jobResult = equipmentRepository.executeSyncEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT, type = Job.Type.GET))
 
@@ -262,8 +261,7 @@ class EquipmentRepositoryTest: TestCase() {
         val notLinked = FakeData.equipment.copy(uuid = uuid())
         listOf(ownRemoved, notLinked).forEach { equipmentDao.upsertEquipment(Equipment = it.toEquipmentSchema()) }
         dependency.get().database.equipmentUserQueries.upsertEquipmentUser(EquipmentUser = EquipmentUser(equipmentUuid = ownRemoved.uuid, userUuid = FakeData.user.uuid).toEquipmentUserSchema())
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.OWN_EQUIPMENTS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.OWN_EQUIPMENTS_LAST_SYNC_UTC, userUuid = FakeData.user.uuid, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         val jobResult = equipmentRepository.executeSyncEquipments(job = Job(userUuid = Uuid.NIL, entityType = EntityType.EQUIPMENT, type = Job.Type.GET))
 

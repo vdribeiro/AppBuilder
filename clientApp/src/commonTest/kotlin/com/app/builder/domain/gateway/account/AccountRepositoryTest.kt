@@ -87,8 +87,7 @@ class AccountRepositoryTest: TestCase() {
         val accountDao = dependency.get().database.accountQueries
         val removed = FakeData.account.copy(userUuid = uuid(), username = "removed")
         listOf(FakeData.account, removed).forEach { accountDao.upsertAccount(Account = it.toAccountSchema()) }
-        val expired = (now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes).toString()
-        AppFile.sync.save { mapOf(AppFile.sync.name(key = SyncFile.Key.ACCOUNTS_LAST_SYNC_UTC) to expired) }
+        AppFile.sync.saveWatermark(key = SyncFile.Key.ACCOUNTS_LAST_SYNC_UTC, latestReceivedAt = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes)
 
         val jobResult = accountRepository.executeSyncAccounts(job = Job(userUuid = Uuid.NIL, entityType = EntityType.ACCOUNT, type = Job.Type.GET))
 
