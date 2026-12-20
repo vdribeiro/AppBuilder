@@ -6,7 +6,7 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
 | Area                                                 | What you get                                                                                                                        |
 |------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
 | **[Kotlin Multiplatform](#how-it-works)**            | One Compose Multiplatform client for Android, iOS, Windows, macOS, Linux and Web, with native platform APIs wherever you need them. |
-| **[Offline-first](#offline-engine)**                 | A persistent job queue with per-entity chains, backoff and zombie recovery.                                                         |
+| **[Offline-first](#offline-engine)**                 | A persistent job queue with per-entity chains, backoff and startup recovery.                                                        |
 | **[Sync correctness](#delta-sync)**                  | Keyset-paginated delta sync, with push routed through the job scheduler.                                                            |
 | **[Distributed time](#clock-trust)**                 | Detection of untrustworthy device clocks from NTP-style offset measurements and OS clock changes.                                   |
 | **[Real-time delivery](#push-notifications)**        | FCM, WebSocket and SSE push merged into one de-duplicated stream.                                                                   |
@@ -57,7 +57,7 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
     * [Chains](#chains)
     * [Dispatch Gating](#dispatch-gating)
     * [Retry & Failure Handling](#retry--failure-handling)
-    * [Zombie Recovery](#zombie-recovery)
+    * [Startup Recovery](#startup-recovery)
     * [Delta Sync](#delta-sync)
     * [Turning the Engine Off](#turning-the-engine-off)
 * [Push Notifications](#push-notifications)
@@ -377,14 +377,17 @@ A refused credential maps to `Unauthorized`, so the job waits for its user to lo
 **Safety properties**
 
 * **Failure is the default.** Before running, the job is staged as `FAILED`, and only an explicit result overwrites that. An escaped exception lands on `FAILED`, never on a stuck `RUNNING` that would block the queue forever.
-* **Terminal writes are non-cancellable.** If the scheduler is cancelled mid-execution, the chain is still released. A job still executing is deliberately left `RUNNING` so zombie recovery requeues it.
+* **Terminal writes are non-cancellable.** If the scheduler is cancelled mid-execution, the chain is still released. A job still executing is deliberately left `RUNNING` so [startup recovery](#startup-recovery) requeues it.
 
-## Zombie Recovery
+## Startup Recovery
 
 `RUNNING` is a claim held in the database, but the coroutine holding it lives only in memory. If the OS kills the app mid-run, the job would look claimed forever.
 
 On every startup, before the dispatch loop subscribes, every `RUNNING` row is reset to `PENDING` in one statement. It is safe precisely because no worker exists yet.
 The cost is that a job killed after reaching the server runs twice, which is harmless: upserts are keyed by entity uuid and guarded by the `modifiedAt` comparison.
+
+On the same startup, every `COMPLETE` and `CANCELED` row is deleted. No query reads them again, and they would otherwise pile up, with every finished `POST` keeping a copy of its entity in `payload`.
+`FAILED` rows are kept: they are lost work.
 
 ## Delta Sync
 
@@ -1379,7 +1382,7 @@ They follow the [platform convention](#platform-specific-code), which is why the
 
 | Piece                                             | Where                                                               | In one line                                                                    |
 |---------------------------------------------------|---------------------------------------------------------------------|--------------------------------------------------------------------------------|
-| [Offline job scheduler](#offline-engine)          | `appCore/.../domain/scheduler/`                                     | Persistent job queue with chains, backoff, gating and zombie recovery.         |
+| [Offline job scheduler](#offline-engine)          | `appCore/.../domain/scheduler/`                                     | Persistent job queue with chains, backoff, gating and startup recovery.        |
 | [Clock trust service](#clock-trust)               | `appCore/.../domain/clock/`                                         | Can the device clock be trusted? Needed by any last-write-wins offline system. |
 | [Push suite](#push-notifications)                 | `appCore/.../domain/push/` · `server/.../domain/push/`              | FCM, WebSocket and SSE as one de-duplicated stream.                            |
 | [Instance signaling](#multi-instance-scaling)     | `server/.../data/signal/`                                           | Cross-instance wake-ups over Postgres `LISTEN`/`NOTIFY`.                       |
