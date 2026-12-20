@@ -114,11 +114,12 @@ class ConfigGateway(
         }
     }
 
-    override suspend fun load() {
+    override suspend fun load() = withContext(context = Dispatcher.IO) {
         AppFile.clientFlags.cacheFlow.value?.run { ClientFlags.set { this } }
         AppFile.clientConfigs.cacheFlow.value?.run { ClientConfigs.set { this } }
         AppFile.serverFlags.cacheFlow.value?.run { ServerFlags.set { this } }
         AppFile.serverConfigs.cacheFlow.value?.run { ServerConfigs.set { this } }
+        Unit
     }
 
     override suspend fun syncFeatureFlags() = withContext(context = Dispatcher.IO) {
