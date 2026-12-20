@@ -40,7 +40,6 @@ import com.app.builder.data.http.plugin.UnsuccessfulStatusException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.file.PreferencesFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.account.LoginMethod
@@ -750,8 +749,7 @@ class AuthenticationGateway(
      * @return A [Flow] emitting the authenticated user's UUID, or null when no user is authenticated.
      */
     private fun observeCurrentUserUuid(): Flow<Uuid?> =
-        flow { emitAll(flow = AppFile.preferences.cache()) }
-            .map { cache -> cache.orEmpty()[PreferencesFile.Key.CURRENT_USER] }
+        flow { emitAll(flow = AppFile.currentUser.cache()) }
             .distinctUntilChanged()
             .map { it?.toUuid() }
 
@@ -762,15 +760,15 @@ class AuthenticationGateway(
      * @return The previous authenticated user UUID, or `null` if no user was previously authenticated.
      */
     private suspend fun swapUser(userUuid: String?): String? {
-        val previousUser = AppFile.preferences.cache().value.orEmpty()[PreferencesFile.Key.CURRENT_USER]
+        val previousUser = AppFile.currentUser.cache().value
         when (userUuid) {
             null -> {
-                AppFile.preferences.save { it.orEmpty().minus(key = PreferencesFile.Key.CURRENT_USER) }
+                AppFile.currentUser.save { null }
                 Telemetry.info(tag = TAG, message = "Cleared authenticated user")
             }
 
             else -> {
-                AppFile.preferences.save { it.orEmpty().plus(pair = (PreferencesFile.Key.CURRENT_USER to userUuid)) }
+                AppFile.currentUser.save { userUuid }
                 Telemetry.info(tag = TAG, message = "Set authenticated user: $userUuid")
             }
         }

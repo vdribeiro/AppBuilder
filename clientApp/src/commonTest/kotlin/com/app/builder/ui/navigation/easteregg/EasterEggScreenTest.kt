@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.file.GamesFile
 import com.app.builder.test.TestCase
 import com.app.builder.ui.navigation.Screen
 
@@ -49,7 +50,7 @@ class EasterEggScreenTest: TestCase() {
     /** Verifies that a game's cell shows its best score only once the game has one. */
     @Test
     fun gameCellsShowTheirBestScore() = runUITest {
-        AppFile.gameScores.save { mapOf(MiniGame.STACKER.name to 7) }
+        AppFile.games.save { GamesFile.Data(scores = mapOf(MiniGame.STACKER.name to 7)) }
         val store = store { EasterEggScreenStore() }
 
         setUI { EasterEggScreen(store = store) }

@@ -4,17 +4,18 @@ import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Job
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.StorageFile
+import com.app.builder.data.storage.file.GamesFile
 import com.app.builder.ui.store.Store
 
 /**
  * Store backing the Easter egg screen, following the best score of each game on the device.
  *
  * @param state The initial [EasterEggScreenState].
- * @property storageFile File holding the best score of each game, by the game's name.
+ * @property gamesFile File holding the best score of each game.
  */
 class EasterEggScreenStore(
     state: EasterEggScreenState = EasterEggScreenState(),
-    private val storageFile: StorageFile<Map<String, Int>> = AppFile.gameScores,
+    private val gamesFile: StorageFile<GamesFile.Data> = AppFile.games,
 ): Store<EasterEggScreenState, Unit>(initialState = state) {
     init {
         setup()
@@ -26,8 +27,8 @@ class EasterEggScreenStore(
      * @return The [Job] representing this execution.
      */
     private fun setup(): Job = launch(id = "setup") {
-        storageFile.cache().observe(id = "best") { scores ->
-            val best = MiniGame.entries.mapNotNull { game -> scores?.get(key = game.name)?.let { game to it } }.toMap().toImmutableMap()
+        gamesFile.cache().observe(id = "best") { games ->
+            val best = MiniGame.entries.mapNotNull { game -> games?.scores?.get(key = game.name)?.let { game to it } }.toMap().toImmutableMap()
             updateState { it.copy(best = best) }
         }
     }

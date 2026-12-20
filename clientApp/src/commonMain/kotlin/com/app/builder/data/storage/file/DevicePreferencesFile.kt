@@ -1,0 +1,97 @@
+package com.app.builder.data.storage.file
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import com.app.builder.core.hardware.Hardware
+import com.app.builder.data.storage.CurrentUserKey
+import com.app.builder.data.storage.StorageFile
+
+/**
+ * The preferences each user set on this device, kept for every user in one file and read and written for the current user, or under an empty key for the guest.
+ * A user whose preferences are all at their defaults has no entry.
+ *
+ * @property currentUserKey Supplies the key of the current user.
+ */
+class DevicePreferencesFile(
+    private val currentUserKey: CurrentUserKey
+): StorageFile<Map<String, DevicePreferencesFile.Data>>(path = "device_preferences") {
+
+    /**
+     * The preferences of one user on this device.
+     *
+     * @property disabledHardware The hardware the user switched off.
+     * @property navigationOrder The order the user put the navigation routes in, as route names, empty for the default order.
+     */
+    @Serializable
+    data class Data(
+        val disabledHardware: Set<Hardware> = emptySet(),
+        val navigationOrder: List<String> = emptyList(),
+    )
+
+    override val serializer: KSerializer<Map<String, Data>> =
+        MapSerializer(keySerializer = String.serializer(), valueSerializer = Data.serializer())
+
+    /**
+     * Switches a hardware on or off for the current user and saves the choice.
+     *
+     * @param hardware The hardware to switch.
+     * @param enabled `true` to switch it on, `false` to switch it off.
+     * @return `true` if the file was saved, `false` otherwise.
+     */
+    suspend fun setHardware(hardware: Hardware, enabled: Boolean): Boolean = update { data ->
+        data.copy(disabledHardware = if (enabled) data.disabledHardware - hardware else data.disabledHardware + hardware)
+    }
+
+    /**
+     * Follows the hardware the current user switched off, switching when the current user changes.
+     *
+     * @return A flow of the hardware switched off, empty while none is.
+     */
+    suspend fun disabledHardware(): Flow<Set<Hardware>> = current().map { it.disabledHardware }.distinctUntilChanged()
+
+    /**
+     * Saves the route order of the current user, an empty [order] restoring the default order.
+     *
+     * @param order The route names, in display order.
+     * @return `true` if the file was saved, `false` otherwise.
+     */
+    suspend fun setNavigationOrder(order: List<String>): Boolean = update { it.copy(navigationOrder = order) }
+
+    /**
+     * Follows the route order of the current user, switching when the current user changes.
+     *
+     * @return A flow of the route names, in display order, empty while none is saved.
+     */
+    suspend fun navigationOrder(): Flow<List<String>> = current().map { it.navigationOrder }.distinctUntilChanged()
+
+    /**
+     * Saves the preferences of the current user after applying [function], removing the user's entry when they are all at their defaults.
+     *
+     * @param function Gives the new preferences from the saved ones.
+     * @return `true` if the file was saved, `false` otherwise.
+     */
+    private suspend fun update(function: (Data) -> Data): Boolean {
+        val key = currentUserKey.key().first()
+        return save { preferences ->
+            val others = preferences.orEmpty() - key
+            val data = function(preferences?.get(key = key) ?: Data())
+            if (data == Data()) others else others + (key to data)
+        }
+    }
+
+    /**
+     * Follows the preferences of the current user, switching when the current user changes.
+     *
+     * @return A flow of the preferences, at their defaults while none are saved.
+     */
+    private suspend fun current(): Flow<Data> = combine(flow = currentUserKey.key(), flow2 = cache()) { key, preferences ->
+        preferences?.get(key = key) ?: Data()
+    }
+}

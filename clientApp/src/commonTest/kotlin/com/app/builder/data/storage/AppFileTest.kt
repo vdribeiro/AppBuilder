@@ -15,7 +15,6 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.hardware.Hardware
 import com.app.builder.core.locale.now
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.data.storage.file.PreferencesFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.notification.NotificationPreference
@@ -27,7 +26,7 @@ class AppFileTest: TestCase() {
     /** Verifies that each [AppFile] file resolves to its expected storage path, and that every file is registered once with a distinct path. */
     @Test
     fun appFilePaths() = runUnitTest {
-        assertEquals(expected = "preferences", actual = AppFile.preferences.path)
+        assertEquals(expected = "current_user", actual = AppFile.currentUser.path)
         assertEquals(expected = "sync", actual = AppFile.sync.path)
         assertEquals(expected = "client_flags", actual = AppFile.clientFlags.path)
         assertEquals(expected = "client_configs", actual = AppFile.clientConfigs.path)
@@ -43,13 +42,11 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "user_preferences", actual = AppFile.userPreferences.path)
         assertEquals(expected = "translation_preferences", actual = AppFile.translationPreferences.path)
         assertEquals(expected = "theme", actual = AppFile.theme.path)
-        assertEquals(expected = "hardware_preferences", actual = AppFile.hardwarePreferences.path)
-        assertEquals(expected = "navigation_order", actual = AppFile.navigationOrder.path)
+        assertEquals(expected = "device_preferences", actual = AppFile.devicePreferences.path)
         assertEquals(expected = "notification_preferences", actual = AppFile.notificationPreferences.path)
-        assertEquals(expected = "game_scores", actual = AppFile.gameScores.path)
-        assertEquals(expected = "game_mutes", actual = AppFile.gameMutes.path)
+        assertEquals(expected = "games", actual = AppFile.games.path)
 
-        assertEquals(expected = 21, actual = AppFile.all.size)
+        assertEquals(expected = 19, actual = AppFile.all.size)
         assertEquals(expected = AppFile.all.size, actual = AppFile.all.map { it.path }.distinct().size)
         assertEquals(expected = 9, actual = AppFile.actionBarFiles.size)
     }
@@ -95,10 +92,7 @@ class AppFileTest: TestCase() {
     /** Verifies that the list preferences are saved and read for the current user alone, the guest included. */
     @Test
     fun actionBarFileOfCurrentUser() = runUnitTest {
-        suspend fun login(userUuid: String?) = AppFile.preferences.save { preferences ->
-            if (userUuid == null) preferences.orEmpty() - PreferencesFile.Key.CURRENT_USER
-            else preferences.orEmpty() + (PreferencesFile.Key.CURRENT_USER to userUuid)
-        }
+        suspend fun login(userUuid: String?) = AppFile.currentUser.save { userUuid }
 
         val file = AppFile.taskPreferences
 
@@ -134,53 +128,60 @@ class AppFileTest: TestCase() {
 
     /** Verifies that the hardware switched off is saved and read for the current user alone, the guest included. */
     @Test
-    fun hardwarePreferencesOfCurrentUser() = runUnitTest {
-        suspend fun login(userUuid: String?) = AppFile.preferences.save { preferences ->
-            if (userUuid == null) preferences.orEmpty() - PreferencesFile.Key.CURRENT_USER
-            else preferences.orEmpty() + (PreferencesFile.Key.CURRENT_USER to userUuid)
-        }
+    fun devicePreferencesHardwareOfCurrentUser() = runUnitTest {
+        suspend fun login(userUuid: String?) = AppFile.currentUser.save { userUuid }
 
-        val file = AppFile.hardwarePreferences
+        val file = AppFile.devicePreferences
 
         login(userUuid = FakeData.user.uuid.toString())
-        file.set(hardware = Hardware.NFC, enabled = false)
-        file.set(hardware = Hardware.LOCATION, enabled = false)
-        assertEquals(expected = setOf(Hardware.NFC, Hardware.LOCATION), actual = file.disabled().first())
+        file.setHardware(hardware = Hardware.NFC, enabled = false)
+        file.setHardware(hardware = Hardware.LOCATION, enabled = false)
+        assertEquals(expected = setOf(Hardware.NFC, Hardware.LOCATION), actual = file.disabledHardware().first())
 
         login(userUuid = FakeData.adminUser.uuid.toString())
-        assertEquals(expected = emptySet(), actual = file.disabled().first())
-        file.set(hardware = Hardware.NFC, enabled = false)
-        assertEquals(expected = setOf(Hardware.NFC), actual = file.disabled().first())
+        assertEquals(expected = emptySet(), actual = file.disabledHardware().first())
+        file.setHardware(hardware = Hardware.NFC, enabled = false)
+        assertEquals(expected = setOf(Hardware.NFC), actual = file.disabledHardware().first())
 
         login(userUuid = null)
-        assertEquals(expected = emptySet(), actual = file.disabled().first())
+        assertEquals(expected = emptySet(), actual = file.disabledHardware().first())
 
         login(userUuid = FakeData.user.uuid.toString())
-        file.set(hardware = Hardware.NFC, enabled = true)
-        assertEquals(expected = setOf(Hardware.LOCATION), actual = file.disabled().first())
+        file.setHardware(hardware = Hardware.NFC, enabled = true)
+        assertEquals(expected = setOf(Hardware.LOCATION), actual = file.disabledHardware().first())
     }
 
     /** Verifies that the navigation order is saved per user, and that an empty order removes the saved one. */
     @Test
-    fun navigationOrderOfCurrentUser() = runUnitTest {
-        suspend fun login(userUuid: String?) = AppFile.preferences.save { preferences ->
-            if (userUuid == null) preferences.orEmpty() - PreferencesFile.Key.CURRENT_USER
-            else preferences.orEmpty() + (PreferencesFile.Key.CURRENT_USER to userUuid)
-        }
+    fun devicePreferencesNavigationOrderOfCurrentUser() = runUnitTest {
+        suspend fun login(userUuid: String?) = AppFile.currentUser.save { userUuid }
 
-        val file = AppFile.navigationOrder
+        val file = AppFile.devicePreferences
 
         login(userUuid = FakeData.user.uuid.toString())
-        assertTrue(actual = file.set(order = listOf("TASK", "HOME")))
-        assertEquals(expected = listOf("TASK", "HOME"), actual = file.order().first())
+        assertTrue(actual = file.setNavigationOrder(order = listOf("TASK", "HOME")))
+        assertEquals(expected = listOf("TASK", "HOME"), actual = file.navigationOrder().first())
 
         login(userUuid = FakeData.adminUser.uuid.toString())
-        assertEquals(expected = emptyList(), actual = file.order().first())
+        assertEquals(expected = emptyList(), actual = file.navigationOrder().first())
 
         login(userUuid = FakeData.user.uuid.toString())
-        assertTrue(actual = file.set(order = emptyList()))
-        assertEquals(expected = emptyList(), actual = file.order().first())
+        assertTrue(actual = file.setNavigationOrder(order = emptyList()))
+        assertEquals(expected = emptyList(), actual = file.navigationOrder().first())
         assertFalse(actual = file.cacheFlow.value.orEmpty().containsKey(key = FakeData.user.uuid.toString()))
+    }
+
+    /** Verifies that saving the hardware of a user keeps their navigation order, and saving the navigation order keeps their hardware. */
+    @Test
+    fun devicePreferencesKeepEachOther() = runUnitTest {
+        val file = AppFile.devicePreferences
+
+        file.setNavigationOrder(order = listOf("TASK", "HOME"))
+        file.setHardware(hardware = Hardware.NFC, enabled = false)
+        assertEquals(expected = listOf("TASK", "HOME"), actual = file.navigationOrder().first())
+
+        file.setNavigationOrder(order = emptyList())
+        assertEquals(expected = setOf(Hardware.NFC), actual = file.disabledHardware().first())
     }
 
     /** Verifies that the notification preferences are saved per user, keeping for each entity type the preference made last. */

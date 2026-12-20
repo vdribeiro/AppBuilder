@@ -65,7 +65,7 @@ class NavigationOrderScreenStore(
     private fun save(order: List<String>): Job = launch(id = "save") {
         Telemetry.info(tag = TAG, message = "Save navigation order $order")
 
-        if (!AppFile.navigationOrder.set(order = order)) {
+        if (!AppFile.devicePreferences.setNavigationOrder(order = order)) {
             return@launch Telemetry.error(tag = TAG, message = "Unable to save navigation order $order")
         }
         NavigationOrder.set { order }

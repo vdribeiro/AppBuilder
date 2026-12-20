@@ -157,7 +157,7 @@ class UserProfileScreenStore(
     private fun setHardwareEnabled(action: UserProfileScreenAction.SetHardwareEnabled): Job = launch(id = "setHardwareEnabled_${action.hardware}") {
         Telemetry.info(tag = TAG, message = "Set ${action.hardware} enabled as ${action.enabled}")
 
-        if (!AppFile.hardwarePreferences.set(hardware = action.hardware, enabled = action.enabled)) {
+        if (!AppFile.devicePreferences.setHardware(hardware = action.hardware, enabled = action.enabled)) {
             return@launch Telemetry.error(tag = TAG, message = "Unable to save ${action.hardware} enabled as ${action.enabled}")
         }
         DisabledHardware.set { if (action.enabled) it - action.hardware else it + action.hardware }

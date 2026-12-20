@@ -311,11 +311,11 @@ object Application {
             val language = CoreFile.device.cacheFlow.value.orEmpty()[DeviceFile.Key.LANGUAGE]
             Language.set { language }
             Telemetry.info(tag = TAG, message = "Setting disabled hardware")
-            AppFile.hardwarePreferences.disabled()
+            AppFile.devicePreferences.disabledHardware()
                 .onEach { disabled -> DisabledHardware.set { disabled } }
                 .stateIn(scope = this)
             Telemetry.info(tag = TAG, message = "Setting navigation order")
-            AppFile.navigationOrder.order()
+            AppFile.devicePreferences.navigationOrder()
                 .onEach { order -> NavigationOrder.set { order } }
                 .stateIn(scope = this)
 
