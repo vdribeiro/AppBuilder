@@ -8,6 +8,7 @@ import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.Permissions
 import com.app.builder.toEnumOrNull
+import com.app.builder.ui.navigation.translationKey
 
 /**
  * The account a user is given when it is saved.

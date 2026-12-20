@@ -283,9 +283,8 @@ class JobScheduler(
                 withContext(context = NonCancellable) {
                     // Release the lock before writing the final terminal state to prevent deadlocks
                     activeChainsMutex.withLock { activeChains.remove(element = chain) }
-                    updateJobStateAndAttempt(job = jobToSave)
-                    // Wakes the loop to dispatch the jobs the released chain held back
-                    wake.value += 1
+                    // Wakes the loop to dispatch the jobs the released chain held back, once the job's final state is saved
+                    if (updateJobStateAndAttempt(job = jobToSave)) wake.value += 1
                 }
             }
         }

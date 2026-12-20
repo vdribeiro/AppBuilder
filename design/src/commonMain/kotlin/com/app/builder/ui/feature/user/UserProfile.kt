@@ -171,7 +171,7 @@ fun UserProfile(
                         .testTag(tag = "theme")
                         .then(other = onThemeClick?.let { Modifier.clickable { it() } } ?: Modifier),
                     headlineText = getTranslation(key = "profile_theme"),
-                    trailingContent = { Text(text = getTranslation(key = "profile_theme_${themeMode.name.lowercase()}"), style = typography.bodyMedium) },
+                    trailingContent = { Text(text = getTranslation(key = themeMode.profileTranslationKey), style = typography.bodyMedium) },
                 )
                 if (onNavigationOrderClick != null) {
                     Divider()
@@ -287,6 +287,14 @@ private fun UserProfileSection(
         Card(content = content)
     }
 }
+
+/** The translation key of the mode's label in the profile. */
+private val ThemeMode.profileTranslationKey: String
+    get() = when (this) {
+        ThemeMode.SYSTEM -> "profile_theme_system"
+        ThemeMode.LIGHT -> "profile_theme_light"
+        ThemeMode.DARK -> "profile_theme_dark"
+    }
 
 @PreviewLightDark
 @Composable

@@ -67,12 +67,20 @@ fun ThemeDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = candidate == selectedMode)
-                    Text(text = getTranslation(key = "theme_dialog_${candidate.name.lowercase()}"), maxLines = 1, style = typography.bodyLarge)
+                    Text(text = getTranslation(key = candidate.dialogTranslationKey), maxLines = 1, style = typography.bodyLarge)
                 }
             }
         }
     }
 }
+
+/** The translation key of the mode's label in the theme dialog. */
+private val ThemeMode.dialogTranslationKey: String
+    get() = when (this) {
+        ThemeMode.SYSTEM -> "theme_dialog_system"
+        ThemeMode.LIGHT -> "theme_dialog_light"
+        ThemeMode.DARK -> "theme_dialog_dark"
+    }
 
 @PreviewLightDark
 @Composable

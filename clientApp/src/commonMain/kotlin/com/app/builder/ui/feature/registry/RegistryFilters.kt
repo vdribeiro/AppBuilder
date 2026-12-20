@@ -94,13 +94,13 @@ internal fun RegistryEntry.toRegistryItem(indented: Boolean = false): RegistryIt
         }
     }
     val actionKey = when {
-        event != null -> "report_registry_event_${event.name.lowercase()}"
+        event != null -> event.translationKey
         else -> when (registry.change) {
             Registry.Change.CREATED -> "registry_request_type_create"
             Registry.Change.UPDATED -> "registry_request_type_update"
             Registry.Change.DELETED -> "registry_request_type_delete"
             Registry.Change.RESTORED -> "registry_request_type_restore"
-            null -> if (deleted) "registry_request_type_delete" else "registry_request_type_${registry.requestType.lowercase()}"
+            null -> if (deleted) "registry_request_type_delete" else requestTypeTranslationKey(requestType = registry.requestType)
         }
     }
     val nameKey = when (registry.entityType) {
@@ -228,4 +228,22 @@ private val Property.translationKey: String
         Property.ENTITY_TYPE -> "registry_entity_type"
         Property.ITEM -> "registry_item"
         Property.PAYLOAD -> "registry_payload"
+    }
+
+/** The translation key of the event's label. */
+private val AccountEvent.translationKey: String
+    get() = when (this) {
+        AccountEvent.PASSWORD_LOGIN -> "report_registry_event_password_login"
+        AccountEvent.TAG_LOGIN -> "report_registry_event_tag_login"
+        AccountEvent.TAG_LOGIN_OUT_OF_PLACE -> "report_registry_event_tag_login_out_of_place"
+        AccountEvent.TAG_LOGIN_LOCATION_UNKNOWN -> "report_registry_event_tag_login_location_unknown"
+        AccountEvent.LOGOUT -> "report_registry_event_logout"
+        AccountEvent.PASSWORD_CHANGED -> "report_registry_event_password_changed"
+        AccountEvent.PASSWORD_SET -> "report_registry_event_password_set"
+        AccountEvent.PASSWORD_RESET -> "report_registry_event_password_reset"
+        AccountEvent.PIN_SET -> "report_registry_event_pin_set"
+        AccountEvent.PIN_REMOVED -> "report_registry_event_pin_removed"
+        AccountEvent.PIN_RESET -> "report_registry_event_pin_reset"
+        AccountEvent.TAG_CREATED -> "report_registry_event_tag_created"
+        AccountEvent.TAG_REMOVED -> "report_registry_event_tag_removed"
     }

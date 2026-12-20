@@ -56,7 +56,7 @@ fun NavigationOrderScreen(
         NavigationOrderSettings(
             groups = sections.map { [section, routes] ->
                 NavigationOrderGroup(
-                    title = section.titleKey,
+                    title = section.text,
                     items = routes.map { NavigationOrderItem(name = it.text, icon = it.icon) }.toImmutableList(),
                 )
             }.toImmutableList(),
@@ -68,14 +68,6 @@ fun NavigationOrderScreen(
         )
     }
 }
-
-/** The translation key of the section's title. */
-private val NavigationSection.titleKey: String
-    get() = when (this) {
-        NavigationSection.MAIN -> "navigation_app"
-        NavigationSection.SYSTEM -> "navigation_system"
-        NavigationSection.DESIGN -> "navigation_design"
-    }
 
 @PreviewLightDark
 @Composable

@@ -30,14 +30,18 @@ import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.shows
 import com.app.builder.ui.navigation.Screen
 
-/** The sections of the navigation bar, each showing its own routes. */
-enum class NavigationSection {
+/**
+ * The sections of the navigation bar, each showing its own routes.
+ *
+ * @property text The translation key of the section's title.
+ */
+enum class NavigationSection(val text: String) {
     /** The app's domain features. */
-    MAIN,
+    MAIN(text = "navigation_app"),
     /** The app's capabilities and configurations. */
-    SYSTEM,
+    SYSTEM(text = "navigation_system"),
     /** The design system's catalog. */
-    DESIGN
+    DESIGN(text = "navigation_design")
 }
 
 /**

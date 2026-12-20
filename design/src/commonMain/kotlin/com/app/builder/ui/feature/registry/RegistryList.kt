@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -95,6 +96,38 @@ fun RegistryList(
         }
     }
 }
+
+/**
+ * A registry item.
+ *
+ * @property registry The registry.
+ * @property userName The name of the user that made the request, or `null` when unknown.
+ * @property itemName The name of the entity targeted by the request, or `null` when unknown.
+ * @property itemTime The time of the entity targeted by the request, shown in place of a missing [itemName], or `null` when it has none.
+ * @property actionKey The translation key of the action shown for the registry.
+ * @property kind The kind of the action, which gives its icon.
+ * @property payload The request body as shown, or `null` when the registry has none.
+ * @property device The device that made the request as its brand, model, operating system and operating system version, or `null` when none is known.
+ */
+@Immutable
+data class RegistryItem(
+    val registry: Registry,
+    val userName: String? = null,
+    val itemName: String? = null,
+    val itemTime: Instant? = null,
+    val actionKey: String = requestTypeTranslationKey(requestType = registry.requestType),
+    val kind: RegistryReportKind = RegistryReportKind.OTHER,
+    val payload: String? = registry.payload,
+    val device: String? = null,
+)
+
+/**
+ * The translation key of a request type's label.
+ *
+ * @param requestType The HTTP method of the request, such as `POST`.
+ * @return The translation key of the label.
+ */
+fun requestTypeTranslationKey(requestType: String): String = "registry_request_type_${requestType.lowercase()}"
 
 @PreviewLightDark
 @Composable

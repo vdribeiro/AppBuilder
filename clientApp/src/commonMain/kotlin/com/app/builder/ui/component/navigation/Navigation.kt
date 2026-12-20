@@ -87,11 +87,11 @@ private fun navigationItems(
     )
 
     /** An item entering the given section through its first route, if the user can open any. */
-    fun MutableList<NavigationItem>.addSectionEntry(section: NavigationSection, text: String, icon: ImageVector) {
+    fun MutableList<NavigationItem>.addSectionEntry(section: NavigationSection, icon: ImageVector) {
         val first = routes.firstOrNull { it.section == section } ?: return
         add(
             NavigationItem(
-                text = text,
+                text = section.text,
                 icon = icon,
                 onClick = { router.navigate(screen = first.screen) },
             )
@@ -102,8 +102,8 @@ private fun navigationItems(
         when (section) {
             NavigationSection.MAIN -> {
                 routes.filter { it.section == NavigationSection.MAIN }.forEach { add(it.toItem()) }
-                addSectionEntry(section = NavigationSection.SYSTEM, text = "navigation_system", icon = Icons.Filled.Tune)
-                addSectionEntry(section = NavigationSection.DESIGN, text = "navigation_design", icon = Icons.Filled.Palette)
+                addSectionEntry(section = NavigationSection.SYSTEM, icon = Icons.Filled.Tune)
+                addSectionEntry(section = NavigationSection.DESIGN, icon = Icons.Filled.Palette)
             }
 
             NavigationSection.SYSTEM,

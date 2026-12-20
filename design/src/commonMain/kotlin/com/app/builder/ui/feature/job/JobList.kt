@@ -29,6 +29,7 @@ import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.core.list.ListItem
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.feature.registry.registryTranslationKey
+import com.app.builder.ui.feature.registry.requestTypeTranslationKey
 import com.app.builder.ui.getDateTime
 import com.app.builder.ui.getTranslation
 
@@ -130,7 +131,7 @@ fun JobList(
 private fun JobRow(item: JobItem, onRetryClick: (Uuid) -> Unit = {}) {
     val typography = LocalTypography.current
     val entityType = getTranslation(key = item.entityType.registryTranslationKey)
-    val action = getTranslation(key = "registry_request_type_${item.action.lowercase()}")
+    val action = getTranslation(key = requestTypeTranslationKey(requestType = item.action))
     val created = getDateTime(utc = item.utc.toString())
     val retry = item.nextAttemptAt?.takeIf { item.state == JobItemState.PENDING }?.let { getTranslation(key = "jobs_next_attempt", args = arrayOf(getDateTime(utc = it.toString()))) }
     val attempts = item.attempt.takeIf { it > 0 }?.let { getTranslation(key = "jobs_attempts", args = arrayOf(it.toString())) }
@@ -146,7 +147,7 @@ private fun JobRow(item: JobItem, onRetryClick: (Uuid) -> Unit = {}) {
                 style = ButtonStyle.TEXT,
                 text = getTranslation(key = "jobs_retry"),
                 onClick = { onRetryClick(item.uuid) }
-            ) else Text(text = getTranslation(key = "jobs_state_${item.state.name.lowercase()}"), style = typography.bodyMedium)
+            ) else Text(text = getTranslation(key = item.state.translationKey), style = typography.bodyMedium)
         },
     )
 }
@@ -174,6 +175,14 @@ private fun JobSection(
         Card(content = content)
     }
 }
+
+/** The translation key of the state's label. */
+private val JobItemState.translationKey: String
+    get() = when (this) {
+        JobItemState.PENDING -> "jobs_state_pending"
+        JobItemState.RUNNING -> "jobs_state_running"
+        JobItemState.FAILED -> "jobs_state_failed"
+    }
 
 /** Translations shown by the [JobList] previews. */
 private val previewTranslations = mapOf(
