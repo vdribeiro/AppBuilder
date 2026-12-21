@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import com.app.builder.core.config.ClientConfigs
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.DEFAULT_LANGUAGE
 import com.app.builder.core.locale.now
@@ -32,7 +33,7 @@ import com.app.builder.ui.store.Store
  * Store backing the translations screen, listing the available languages, combining the translations of the selected one with the shared action bar state to filter and sort them, and saving the edits to their values.
  *
  * @param state Initial translations state.
- * @property translationUseCases Use cases used to observe languages and translations and to update a translation.
+ * @property translationUseCases Use cases used to observe languages and translations, to update a translation and to sync them.
  * @property authenticationUseCases Use cases used to observe the current user's permissions.
  * @property languageFlow Emits the ISO 639-1 code of the app language, selected first when it holds translations.
  */
@@ -51,6 +52,7 @@ class TranslationsScreenStore(
         when (action) {
             is TranslationsScreenAction.SelectLanguage -> selectLanguage(action = action)
             is TranslationsScreenAction.UpdateValue -> updateValue(state = state, action = action)
+            TranslationsScreenAction.SyncTranslations -> syncTranslations()
         }
     }
 
@@ -156,6 +158,18 @@ class TranslationsScreenStore(
                 current.copy(translations = current.translations.map { if (it.translation.key == action.key) it.copy(pending = false) else it }.toPersistentList())
             }
             Telemetry.info(tag = TAG, message = "Updated translation $languageIso/${action.key}")
+        }
+    }
+
+    /**
+     * Requests a translations sync, while the [ClientFlags.syncOnShow] flag is on.
+     *
+     * @return The [Job] representing this execution, or `null` when the flag is off.
+     */
+    private fun syncTranslations(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncTranslations") {
+            translationUseCases.syncTranslations()
         }
     }
 

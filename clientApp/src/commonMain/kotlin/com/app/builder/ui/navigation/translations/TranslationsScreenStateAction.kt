@@ -23,6 +23,9 @@ sealed interface TranslationsScreenAction {
      * @param value The new value.
      */
     data class UpdateValue(val key: String, val value: String): TranslationsScreenAction
+
+    /** Requests a translations sync. */
+    data object SyncTranslations: TranslationsScreenAction
 }
 
 /**
