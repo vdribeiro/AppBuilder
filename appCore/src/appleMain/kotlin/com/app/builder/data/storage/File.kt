@@ -118,7 +118,7 @@ actual suspend fun listFiles(path: String): List<DeviceFile> = withContext(conte
     }.getOrDefault(defaultValue = emptyList())
 }
 
-actual suspend fun openFile(path: String): Boolean = withContext(context = Dispatcher.Main) {
+actual suspend fun openFile(path: String): Boolean = withContext(context = Dispatcher.IO) {
     runCatching {
         val fileManager = NSFileManager.defaultManager
         if (!fileManager.fileExistsAtPath(path = path)) error(message = "File does not exist")

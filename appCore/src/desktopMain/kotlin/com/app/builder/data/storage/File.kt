@@ -88,7 +88,7 @@ actual suspend fun openFile(path: String): Boolean = withContext(context = Dispa
  *
  * @param write Writes the new content to the given stream.
  */
-internal fun File.writeAtomically(write: (OutputStream) -> Unit) {
+internal suspend fun File.writeAtomically(write: (OutputStream) -> Unit) = withContext(context = Dispatcher.IO) {
     val temporary = File.createTempFile(".$name.", ".tmp", parentFile)
     try {
         temporary.outputStream().use { stream ->
@@ -108,9 +108,10 @@ internal fun File.writeAtomically(write: (OutputStream) -> Unit) {
  * @param block The work to run under the lock.
  * @return The result of [block].
  */
-internal inline fun <T> withFileLock(file: File, block: () -> T): T =
+internal suspend inline fun <T> withFileLock(file: File, crossinline block: () -> T): T = withContext(context = Dispatcher.IO) {
     FileChannel.open(file.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
         channel.lock().use { block() }
     }
+}
 
 private const val TAG = "File"

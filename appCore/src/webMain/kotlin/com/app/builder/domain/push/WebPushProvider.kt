@@ -4,6 +4,7 @@ import kotlin.js.Promise
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.await
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.app.builder.WebPushConfig
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.flow.runSuspendCatching
@@ -18,7 +19,7 @@ object WebPushProvider {
     private const val TAG = "WebPushProvider"
 
     /** Observe FCM tokens. */
-    suspend fun observeToken() {
+    suspend fun observeToken() = withContext(context = Dispatcher.Default) {
         val token = runSuspendCatching {
             ensureFirebaseInitialized().await()
             getFcmWebToken(vapidKey = WebPushConfig.VAPID_KEY).await().toString().takeIf { it.isNotEmpty() }
@@ -33,7 +34,7 @@ object WebPushProvider {
      *
      * @param scope to handle payloads.
      */
-    suspend fun observeMessages(scope: CoroutineScope) {
+    suspend fun observeMessages(scope: CoroutineScope) = withContext(context = Dispatcher.Default) {
         runSuspendCatching {
             ensureFirebaseInitialized().await()
             onFcmWebMessage { json ->
@@ -48,6 +49,7 @@ object WebPushProvider {
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to observe FCM web messages", throwable = it)
         }
+        Unit
     }
 }
 
