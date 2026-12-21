@@ -13,6 +13,9 @@ import com.app.builder.test.TestCase
 import com.app.builder.ui.navigation.building.BuildingListScreenAction
 import com.app.builder.ui.navigation.building.BuildingListScreenState
 import com.app.builder.ui.navigation.building.BuildingListScreenStore
+import com.app.builder.ui.navigation.configs.ConfigsScreenAction
+import com.app.builder.ui.navigation.configs.ConfigsScreenState
+import com.app.builder.ui.navigation.configs.ConfigsScreenStore
 import com.app.builder.ui.navigation.devicelocation.DeviceLocationListScreenAction
 import com.app.builder.ui.navigation.devicelocation.DeviceLocationListScreenState
 import com.app.builder.ui.navigation.devicelocation.DeviceLocationListScreenStore
@@ -34,6 +37,9 @@ import com.app.builder.ui.navigation.task.TaskListScreenStore
 import com.app.builder.ui.navigation.timepunch.TimePunchListScreenAction
 import com.app.builder.ui.navigation.timepunch.TimePunchListScreenState
 import com.app.builder.ui.navigation.timepunch.TimePunchListScreenStore
+import com.app.builder.ui.navigation.translations.TranslationsScreenAction
+import com.app.builder.ui.navigation.translations.TranslationsScreenState
+import com.app.builder.ui.navigation.translations.TranslationsScreenStore
 import com.app.builder.ui.navigation.user.UserListScreenAction
 import com.app.builder.ui.navigation.user.UserListScreenState
 import com.app.builder.ui.navigation.user.UserListScreenStore
@@ -95,6 +101,14 @@ class SyncOnShowTest: TestCase() {
         SyncingScreen(name = "Nfc", entityTypes = setOf(EntityType.REGISTERED_CODE)) { useCases ->
             store { NfcScreenStore(state = NfcScreenState(), authenticationUseCases = useCases.authenticationUseCases, accountUseCases = useCases.accountUseCases, registeredCodeUseCases = useCases.registeredCodeUseCases) }
                 .send(action = NfcScreenAction.SyncRegisteredCodes)
+        },
+        SyncingScreen(name = "Translations", entityTypes = setOf(EntityType.TRANSLATION)) { useCases ->
+            store { TranslationsScreenStore(state = TranslationsScreenState(), translationUseCases = useCases.translationUseCases, authenticationUseCases = useCases.authenticationUseCases) }
+                .send(action = TranslationsScreenAction.SyncTranslations)
+        },
+        SyncingScreen(name = "Configs", entityTypes = setOf(EntityType.CLIENT_FLAG, EntityType.CLIENT_CONFIG, EntityType.SERVER_FLAG, EntityType.SERVER_CONFIG)) { useCases ->
+            store { ConfigsScreenStore(state = ConfigsScreenState(), configUseCases = useCases.configUseCases, authenticationUseCases = useCases.authenticationUseCases) }
+                .send(action = ConfigsScreenAction.Sync)
         },
     )
 

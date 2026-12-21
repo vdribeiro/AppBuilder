@@ -432,10 +432,12 @@ object Application {
         Telemetry.info(tag = TAG, message = "Load remote configs")
         AppFile.clientFlags.load()?.run { ClientFlags.set { this } }
         AppFile.clientConfigs.load()?.run { ClientConfigs.set { this } }
-        userGraph.repositories.configRepository.syncFeatureFlags()
-        userGraph.repositories.configRepository.syncConfigs()
         Telemetry.info(tag = TAG, message = "Feature Flags: ${ClientFlags.value}")
         Telemetry.info(tag = TAG, message = "Configs: ${ClientConfigs.value}")
+        userGraph.repositories.configRepository.syncFeatureFlags()
+        userGraph.repositories.configRepository.syncConfigs()
+        userGraph.repositories.configRepository.syncServerFeatureFlags()
+        userGraph.repositories.configRepository.syncServerConfigs()
     }
 
     /** Stops [Dependency.UserGraph] services. */
