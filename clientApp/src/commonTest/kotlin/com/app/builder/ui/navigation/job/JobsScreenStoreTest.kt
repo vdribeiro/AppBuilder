@@ -2,6 +2,7 @@ package com.app.builder.ui.navigation.job
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
@@ -61,6 +62,29 @@ class JobsScreenStoreTest: TestCase() {
         assertEquals(expected = listOf(gaveUp.uuid), actual = state.waiting.map { it.uuid })
         assertEquals(expected = 0, actual = state.waiting.single().attempt)
         assertEquals(expected = listOf(refused.uuid), actual = state.failed.map { it.uuid })
+    }
+
+    /** Verifies that dismissing the discard dialog keeps the failed job, and that confirming it cancels the job and closes the dialog. */
+    @Test
+    fun discardCancelsTheFailedJobAfterConfirmation() = runUnitTest {
+        val jobStore = JobSchedulerStore(database = dependency.get().database)
+        val failed = Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.FAILED)
+        jobStore.upsertJob(job = failed)
+        val jobUseCases = dependency.get().getUserDependency(account = FakeData.adminAccount).useCases.jobUseCases
+        val store = store { JobsScreenStore(state = JobsScreenState(), jobUseCases = jobUseCases) }
+        store.stateFlow.first { it.failed.size == 1 }
+
+        store.send(action = JobsScreenAction.OpenDiscardDialog(uuid = failed.uuid))
+        assertEquals(expected = failed.uuid, actual = store.stateFlow.first { it.discardDialogJob != null }.discardDialogJob)
+        store.send(action = JobsScreenAction.DismissDiscardDialog)
+        assertEquals(expected = 1, actual = store.stateFlow.first { it.discardDialogJob == null }.failed.size)
+
+        store.send(action = JobsScreenAction.OpenDiscardDialog(uuid = failed.uuid))
+        store.stateFlow.first { it.discardDialogJob != null }
+        store.send(action = JobsScreenAction.Discard)
+        val state = store.stateFlow.first { it.failed.isEmpty() }
+        assertNull(actual = state.discardDialogJob)
+        assertEquals(expected = listOf(failed.uuid), actual = jobStore.observeJobsOfUser(userUuid = FakeData.adminUser.uuid, states = setOf(Job.State.CANCELED)).first().map { it.uuid })
     }
 
     /** Verifies that a saved payload with a deletion time shows as a deletion named from the payload. */

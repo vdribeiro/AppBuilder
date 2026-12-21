@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -66,7 +67,7 @@ data class DashboardSync(
 
 /**
  * The dashboard of the current user: a section with the time worked, one with the tasks to do, one with the linked equipments and one with the sync status.
- * A section is left out when its value is `null`, and each section has a button opening its full screen.
+ * A section is left out when its value is `null`, and each section has a button opening its full screen. A text says there is nothing to show when every section is left out.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param time The time worked, or `null` to leave its section out.
@@ -90,10 +91,22 @@ fun Dashboard(
     onEquipmentsClick: () -> Unit = {},
     onSyncClick: () -> Unit = {},
 ) {
+    val typography = LocalTypography.current
+
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(space = 24.dp),
     ) {
+        if (time == null && tasks == null && equipments == null && sync == null) item(key = "empty") {
+            Text(
+                modifier = Modifier
+                    .testTag(tag = "dashboard_empty")
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                text = getTranslation(key = "dashboard_empty"),
+                style = typography.bodyMedium
+            )
+        }
         if (time != null) item(key = "time") {
             DashboardSection(tag = "dashboard_time", onClick = onTimeClick) {
                 ListItem(

@@ -20,4 +20,11 @@ interface JobUseCases {
      * @param uuid The UUID of the job.
      */
     suspend fun retryJob(uuid: Uuid)
+
+    /**
+     * Cancels a failed job of the current user, so its change is never sent.
+     *
+     * @param uuid The UUID of the job.
+     */
+    suspend fun discardJob(uuid: Uuid)
 }

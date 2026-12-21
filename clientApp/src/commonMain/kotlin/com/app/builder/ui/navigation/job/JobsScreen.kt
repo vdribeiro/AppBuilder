@@ -4,6 +4,8 @@ import kotlin.time.Instant
 import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.builder.core.security.uuid
@@ -11,9 +13,11 @@ import com.app.builder.domain.EntityType
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.Preview
 import com.app.builder.ui.component.bar.TopActionBar
+import com.app.builder.ui.core.overlay.Dialog
 import com.app.builder.ui.feature.job.JobItem
 import com.app.builder.ui.feature.job.JobItemState
 import com.app.builder.ui.feature.job.JobList
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.screen.Screen
 import com.app.builder.ui.store.Store
@@ -43,8 +47,19 @@ fun JobsScreen(store: Store<JobsScreenState, JobsScreenAction>) {
             waiting = state.waiting,
             failed = state.failed,
             onRetryClick = { store.send(action = JobsScreenAction.Retry(uuid = it)) },
+            onDiscardClick = { store.send(action = JobsScreenAction.OpenDiscardDialog(uuid = it)) },
         )
     }
+
+    if (state.discardDialogJob != null) Dialog(
+        modifier = Modifier.testTag(tag = "jobs_discard_dialog"),
+        title = getTranslation(key = "jobs_discard_dialog_title"),
+        text = getTranslation(key = "jobs_discard_dialog_text"),
+        confirmText = getTranslation(key = "jobs_discard_dialog_confirm"),
+        dismissText = getTranslation(key = "jobs_discard_dialog_cancel"),
+        onConfirm = { store.send(action = JobsScreenAction.Discard) },
+        onDismiss = { store.send(action = JobsScreenAction.DismissDiscardDialog) },
+    )
 }
 
 @PreviewLightDark
@@ -58,6 +73,7 @@ private fun JobsScreenPreview() = Preview {
             "jobs_state_pending" to "Waiting",
             "jobs_state_failed" to "Failed",
             "jobs_retry" to "Retry",
+            "jobs_discard" to "Discard",
             "registry_request_type_post" to "Saved",
             "registry_entity_type_task" to "Task",
         )

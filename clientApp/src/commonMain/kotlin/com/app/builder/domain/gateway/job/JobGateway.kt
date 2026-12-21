@@ -36,11 +36,26 @@ class JobGateway(
             .flowOn(context = Dispatcher.Default)
 
     override suspend fun retryJob(uuid: Uuid) = withContext(context = Dispatcher.IO) {
-        val job = scheduler.observeJobsOfUser(
-            userUuid = currentAccount.value.userUuid,
-            states = setOf(Job.State.FAILED)
-        ).first().firstOrNull { it.uuid == uuid } ?: return@withContext
+        val job = getFailedJob(uuid = uuid) ?: return@withContext
         scheduler.retry(job = job)
         Unit
     }
+
+    override suspend fun discardJob(uuid: Uuid) = withContext(context = Dispatcher.IO) {
+        val job = getFailedJob(uuid = uuid) ?: return@withContext
+        scheduler.discard(job = job)
+        Unit
+    }
+
+    /**
+     * Gets a [Job.State.FAILED] job of the current user.
+     *
+     * @param uuid The UUID of the job.
+     * @return The job, or `null` when the current user has no failed job with this UUID.
+     */
+    private suspend fun getFailedJob(uuid: Uuid): Job? =
+        scheduler.observeJobsOfUser(
+            userUuid = currentAccount.value.userUuid,
+            states = setOf(Job.State.FAILED)
+        ).first().firstOrNull { it.uuid == uuid }
 }

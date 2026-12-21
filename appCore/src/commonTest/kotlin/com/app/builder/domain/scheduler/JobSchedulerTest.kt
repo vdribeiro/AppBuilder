@@ -448,6 +448,23 @@ class JobSchedulerTest: TestCase() {
         assertEquals(expected = refused, actual = jobs[refused.uuid])
     }
 
+    /** Verifies that discard cancels a failed job and leaves a pending job as it is. */
+    @Test
+    fun discardOnlyCancelsFailedJobs() = runUnitTest {
+        val jobStore = LocalJobStore()
+        val failed = Job(userUuid = Uuid.NIL, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.FAILED, attempt = 1)
+        val pending = failed.copy(uuid = uuid(), state = Job.State.PENDING, attempt = 0)
+        listOf(failed, pending).forEach { jobStore.upsertJob(job = it) }
+        val scheduler = JobScheduler(jobStore = jobStore, jobFactory = FakeJobFactory(), clockService = FakeClockService())
+
+        assertTrue(actual = scheduler.discard(job = failed))
+        assertFalse(actual = scheduler.discard(job = pending))
+
+        val jobs = jobStore.jobs.value.associateBy { it.uuid }
+        assertEquals(expected = failed.copy(state = Job.State.CANCELED), actual = jobs[failed.uuid])
+        assertEquals(expected = pending, actual = jobs[pending.uuid])
+    }
+
     /** Verifies that a job queued while another job of its chain is running is dispatched once that chain is released. */
     @Test
     fun aJobQueuedWhileItsChainRunsIsDispatchedOnceTheChainIsReleased() = runUnitTest {

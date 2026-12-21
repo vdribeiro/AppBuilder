@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -77,6 +78,7 @@ data class JobItem(
  * @param waiting The jobs waiting or being sent, oldest first.
  * @param failed The jobs that failed, oldest first.
  * @param onRetryClick Called with the UUID of a retriable failed job when its retry button is clicked.
+ * @param onDiscardClick Called with the UUID of a failed job when its discard button is clicked.
  */
 @Composable
 fun JobList(
@@ -84,6 +86,7 @@ fun JobList(
     waiting: ImmutableList<JobItem> = persistentListOf(),
     failed: ImmutableList<JobItem> = persistentListOf(),
     onRetryClick: (Uuid) -> Unit = {},
+    onDiscardClick: (Uuid) -> Unit = {},
 ) {
     val typography = LocalTypography.current
 
@@ -114,7 +117,7 @@ fun JobList(
             JobSection(modifier = Modifier.testTag(tag = "jobs_failed"), title = "jobs_failed") {
                 failed.forEachIndexed { index, item ->
                     if (index > 0) Divider()
-                    JobRow(item = item, onRetryClick = onRetryClick)
+                    JobRow(item = item, onRetryClick = onRetryClick, onDiscardClick = onDiscardClick)
                 }
             }
         }
@@ -122,13 +125,14 @@ fun JobList(
 }
 
 /**
- * A row of the [JobList], showing the entity, the action, when the job was created and its state, or a retry button when the job is retriable.
+ * A row of the [JobList], showing the entity, the action, when the job was created and its state, or a discard button when the job failed, beside a retry button when it is retriable.
  *
  * @param item The job to show.
  * @param onRetryClick Called with the UUID of the job when its retry button is clicked.
+ * @param onDiscardClick Called with the UUID of the job when its discard button is clicked.
  */
 @Composable
-private fun JobRow(item: JobItem, onRetryClick: (Uuid) -> Unit = {}) {
+private fun JobRow(item: JobItem, onRetryClick: (Uuid) -> Unit = {}, onDiscardClick: (Uuid) -> Unit = {}) {
     val typography = LocalTypography.current
     val entityType = getTranslation(key = item.entityType.registryTranslationKey)
     val action = getTranslation(key = requestTypeTranslationKey(requestType = item.action))
@@ -142,12 +146,20 @@ private fun JobRow(item: JobItem, onRetryClick: (Uuid) -> Unit = {}) {
         headlineText = item.entityName ?: entityType,
         supportingText = listOfNotNull("$action · $created", attempts, retry).joinToString(separator = "\n"),
         trailingContent = {
-            if (item.retriable) Button(
-                modifier = Modifier.testTag(tag = "${item.uuid}_retry"),
-                style = ButtonStyle.TEXT,
-                text = getTranslation(key = "jobs_retry"),
-                onClick = { onRetryClick(item.uuid) }
-            ) else Text(text = getTranslation(key = item.state.translationKey), style = typography.bodyMedium)
+            if (item.state == JobItemState.FAILED) Row {
+                Button(
+                    modifier = Modifier.testTag(tag = "${item.uuid}_discard"),
+                    style = ButtonStyle.TEXT,
+                    text = getTranslation(key = "jobs_discard"),
+                    onClick = { onDiscardClick(item.uuid) }
+                )
+                if (item.retriable) Button(
+                    modifier = Modifier.testTag(tag = "${item.uuid}_retry"),
+                    style = ButtonStyle.TEXT,
+                    text = getTranslation(key = "jobs_retry"),
+                    onClick = { onRetryClick(item.uuid) }
+                )
+            } else Text(text = getTranslation(key = item.state.translationKey), style = typography.bodyMedium)
         },
     )
 }
@@ -195,6 +207,7 @@ private val previewTranslations = mapOf(
     "jobs_attempts" to "Failed attempts: %1\$s",
     "jobs_next_attempt" to "Next try: %1\$s",
     "jobs_retry" to "Retry",
+    "jobs_discard" to "Discard",
     "registry_request_type_post" to "Saved",
     "registry_request_type_delete" to "Deleted",
     "registry_entity_type_task" to "Task",

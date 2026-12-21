@@ -28,6 +28,7 @@
   },
   "dashboard": {
     "dashboard_open":             { "en": "See all", "pt": "Ver tudo" },
+    "dashboard_empty":            { "en": "Nothing to show.", "pt": "Nada para mostrar." },
     "dashboard_time":             { "en": "My time", "pt": "O meu tempo" },
     "dashboard_clocked_in":       { "en": "Clocked in since %1$s", "pt": "Com entrada registada desde %1$s" },
     "dashboard_clocked_out":      { "en": "Not clocked in", "pt": "Sem entrada registada" },
@@ -157,16 +158,21 @@
     "change_pin_locked":   { "en": "Too many wrong PINs. Log in again with your password, or ask an administrator to reset your PIN.", "pt": "Demasiados PINs errados. Inicie sessão novamente com a palavra-passe, ou peça a um administrador para repor o seu PIN." }
   },
   "jobs": {
-    "jobs_title":         { "en": "Sync Status", "pt": "Estado da Sincronização" },
-    "jobs_waiting":       { "en": "Waiting to sync", "pt": "A aguardar sincronização" },
-    "jobs_failed":        { "en": "Failed", "pt": "Falhadas" },
-    "jobs_empty":         { "en": "Everything is synced.", "pt": "Está tudo sincronizado." },
-    "jobs_state_pending": { "en": "Waiting", "pt": "A aguardar" },
-    "jobs_state_running": { "en": "Sending", "pt": "A enviar" },
-    "jobs_state_failed":  { "en": "Failed", "pt": "Falhou" },
-    "jobs_attempts":      { "en": "Failed attempts: %1$s", "pt": "Tentativas falhadas: %1$s" },
-    "jobs_next_attempt":  { "en": "Next try: %1$s", "pt": "Próxima tentativa: %1$s" },
-    "jobs_retry":         { "en": "Retry", "pt": "Tentar novamente" }
+    "jobs_title":                  { "en": "Sync Status", "pt": "Estado da Sincronização" },
+    "jobs_waiting":                { "en": "Waiting to sync", "pt": "A aguardar sincronização" },
+    "jobs_failed":                 { "en": "Failed", "pt": "Falhadas" },
+    "jobs_empty":                  { "en": "Everything is synced.", "pt": "Está tudo sincronizado." },
+    "jobs_state_pending":          { "en": "Waiting", "pt": "A aguardar" },
+    "jobs_state_running":          { "en": "Sending", "pt": "A enviar" },
+    "jobs_state_failed":           { "en": "Failed", "pt": "Falhou" },
+    "jobs_attempts":               { "en": "Failed attempts: %1$s", "pt": "Tentativas falhadas: %1$s" },
+    "jobs_next_attempt":           { "en": "Next try: %1$s", "pt": "Próxima tentativa: %1$s" },
+    "jobs_retry":                  { "en": "Retry", "pt": "Tentar novamente" },
+    "jobs_discard":                { "en": "Discard", "pt": "Descartar" },
+    "jobs_discard_dialog_title":   { "en": "Discard change?", "pt": "Descartar alteração?" },
+    "jobs_discard_dialog_text":    { "en": "This change will never be sent to the server, and it cannot be undone. This device keeps showing it even though the server does not have it, until the item changes on the server or the app data is deleted.", "pt": "Esta alteração nunca será enviada para o servidor e não pode ser anulada. Este dispositivo continua a mostrá-la, embora o servidor não a tenha, até o item ser alterado no servidor ou os dados da aplicação serem apagados." },
+    "jobs_discard_dialog_confirm": { "en": "Discard", "pt": "Descartar" },
+    "jobs_discard_dialog_cancel":  { "en": "Cancel", "pt": "Cancelar" }
   },
   "notification_settings": {
     "notification_settings_title": { "en": "Notifications", "pt": "Notificações" },

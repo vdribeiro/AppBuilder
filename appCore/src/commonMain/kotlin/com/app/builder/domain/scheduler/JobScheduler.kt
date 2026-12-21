@@ -160,6 +160,11 @@ class JobScheduler(
         updateJobStateAndAttempt(job = job.copy(state = Job.State.PENDING, attempt = 0, nextAttemptAt = null))
     }
 
+    override suspend fun discard(job: Job): Boolean = withContext(context = Dispatcher.IO) {
+        if (job.state != Job.State.FAILED) return@withContext false
+        updateJobStateAndAttempt(job = job.copy(state = Job.State.CANCELED))
+    }
+
     override fun observeActiveJobs(): Flow<List<Job>> =
         jobStore.observeActiveJobs()
             .flowOn(context = Dispatcher.IO)

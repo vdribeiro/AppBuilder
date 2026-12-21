@@ -46,6 +46,14 @@ interface Scheduler {
     suspend fun retry(job: Job): Boolean
 
     /**
+     * Puts a [Job.State.FAILED] job to [Job.State.CANCELED].
+     *
+     * @param job The failed job.
+     * @return `true` if the job was canceled, `false` if it is not failed or the job store failed.
+     */
+    suspend fun discard(job: Job): Boolean
+
+    /**
      * Observes the jobs that are pending or running.
      *
      * @return A flow emitting the pending and running jobs, or an empty list when the job store fails.

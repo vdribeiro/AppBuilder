@@ -19,7 +19,7 @@ import com.app.builder.ui.store.Store
  * Store backing the Jobs Screen, splitting the current user's jobs into the ones waiting or being sent and the ones that failed.
  *
  * @param state The initial [JobsScreenState].
- * @property jobUseCases Use cases used to observe the jobs of the current user and to run a failed job again.
+ * @property jobUseCases Use cases used to observe the jobs of the current user and to run again or cancel a failed job.
  */
 class JobsScreenStore(
     state: JobsScreenState,
@@ -33,6 +33,9 @@ class JobsScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is JobsScreenAction.Retry -> retry(action = action)
+            is JobsScreenAction.OpenDiscardDialog -> updateState { it.copy(discardDialogJob = action.uuid) }
+            JobsScreenAction.DismissDiscardDialog -> updateState { it.copy(discardDialogJob = null) }
+            JobsScreenAction.Discard -> discard(state = state)
         }
     }
 
@@ -62,6 +65,18 @@ class JobsScreenStore(
      */
     private fun retry(action: JobsScreenAction.Retry): CoroutinesJob = launch(id = "retry-${action.uuid}") {
         jobUseCases.retryJob(uuid = action.uuid)
+    }
+
+    /**
+     * Closes the discard dialog and cancels the failed job it asked about.
+     *
+     * @param state The [JobsScreenState] when the action was dispatched.
+     * @return The [CoroutinesJob] representing this execution.
+     */
+    private fun discard(state: JobsScreenState): CoroutinesJob = launch(id = "discard") {
+        val uuid = state.discardDialogJob ?: return@launch
+        updateState { it.copy(discardDialogJob = null) }
+        jobUseCases.discardJob(uuid = uuid)
     }
 
     /**

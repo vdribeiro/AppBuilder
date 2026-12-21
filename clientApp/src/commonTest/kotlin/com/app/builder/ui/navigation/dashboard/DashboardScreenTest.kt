@@ -72,4 +72,22 @@ class DashboardScreenTest: TestCase() {
         waitUntil { router.backStack.lastOrNull() == Screen.TaskList }
         assertEquals(expected = true, actual = AppFile.taskPreferences.load()?.showMine)
     }
+
+    /** Verifies that the dashboard tells there is nothing to show when every section is hidden. */
+    @Test
+    fun nothingToShow() = runUITest {
+        ClientFlags.set { it.copy(timePunches = false, tasks = false, equipments = false, jobs = false) }
+        setDashboardScreen()
+
+        onNodeWithTag(testTag = "dashboard_empty").assertIsDisplayed()
+    }
+
+    /** Verifies that the dashboard does not tell there is nothing to show while a section shows. */
+    @Test
+    fun somethingToShow() = runUITest {
+        val store = setDashboardScreen(Task(title = "Replace the lobby lights", userUuid = FakeData.adminUser.uuid))
+
+        waitUntil { store.state.tasks != null }
+        onNodeWithTag(testTag = "dashboard_empty").assertDoesNotExist()
+    }
 }
