@@ -85,6 +85,7 @@ class NotificationsGateway(
                         it[UserAccountTable.deletedAt] != null -> entityType == EntityType.ACCOUNT && it[UserAccountTable.userUuid] == ownerUuid
                         it[UserAccountTable.userUuid] == ownerUuid -> true
                         entityType == EntityType.ROLE -> true
+                        entityType == EntityType.NOTIFICATION -> false
                         else -> {
                             val permissions = decode<Permissions>(value = it[UserAccountTable.permissions])
                             val scope = permissions?.scope(permissionType = entityType.permissionType, action = PermissionAction.READ)

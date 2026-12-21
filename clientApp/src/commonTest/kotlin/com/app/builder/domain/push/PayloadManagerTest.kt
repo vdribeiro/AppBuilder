@@ -124,6 +124,18 @@ class PayloadManagerTest: TestCase() {
         }
     }
 
+    /** Verifies that handling a notification preferences entity notification with push sync and notifications on queues a GET job for the notification preferences. */
+    @Test
+    fun handleNotificationPreferencesNotificationSyncsThePreferences() = runUnitTest {
+        ClientFlags.set { it.copy(pushSync = true, notifications = true) }
+        loginAdmin()
+
+        handlePushPayload(payload = FakeData.entityNotification.copy(entityType = EntityType.NOTIFICATION, entityUuid = FakeData.adminUser.uuid))
+        val jobs = dependency.get().database.jobQueries.getJobsByState(states = Job.State.entries).awaitAsList()
+
+        assertNotNull(actual = jobs.find { it.entityType == EntityType.NOTIFICATION && it.type == Job.Type.GET })
+    }
+
     /** Verifies that handling an entity notification of an entity type that is not synced queues no job for it. */
     @Test
     fun handleEntityNotificationOfAnUnsyncedType() = runUnitTest {
