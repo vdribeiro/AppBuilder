@@ -9,6 +9,9 @@ import com.app.builder.domain.gateway.authentication.PasswordResult
 /** Defines the business workflows for accounts. */
 interface AccountUseCases {
 
+    /** Enqueues accounts synchronization. */
+    suspend fun syncAccounts()
+
     /**
      * Observes the accounts the current user can read, syncing them with the server in the background: every account with the read permission, the current user's own account otherwise.
      *

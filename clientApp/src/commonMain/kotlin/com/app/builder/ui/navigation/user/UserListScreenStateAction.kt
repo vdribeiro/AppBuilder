@@ -21,6 +21,9 @@ sealed interface UserListScreenAction {
      * @param userUuid UUID of the user whose account was selected.
      */
     data class SelectAccount(val userUuid: String): UserListScreenAction
+
+    /** Requests a sync of the users and their accounts. */
+    data object SyncUsers: UserListScreenAction
 }
 
 /**

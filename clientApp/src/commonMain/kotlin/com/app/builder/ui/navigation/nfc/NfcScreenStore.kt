@@ -26,7 +26,7 @@ import com.app.builder.core.devicelocation.DeviceLocation as DeviceLocationFix
  * @param state The initial [NfcScreenState].
  * @property authenticationUseCases The use cases used to observe the current user's permissions.
  * @property accountUseCases The use cases used to create the tag secret of a login instruction.
- * @property registeredCodeUseCases The use cases used to observe, register and unregister tags.
+ * @property registeredCodeUseCases The use cases used to observe, register, unregister and sync tags.
  * @property lastKnownLocation Returns the last known location of this device, or `null` when there is none.
  */
 class NfcScreenStore(
@@ -87,6 +87,7 @@ class NfcScreenStore(
             NfcScreenAction.ClearRegistrationMessage -> updateState { it.copy(registrationMessage = null) }
             NfcScreenAction.CreateTagSecret -> createTagSecret(state = state)
             NfcScreenAction.ClearTagSecret -> updateState { it.copy(tagSecret = null, tagSecretMessage = null) }
+            NfcScreenAction.SyncRegisteredCodes -> syncRegisteredCodes()
         }
     }
 
@@ -215,6 +216,15 @@ class NfcScreenStore(
             !changed.entityPickable -> changed.copy(entity = null)
             else -> changed
         }
+    }
+
+    /**
+     * Requests a registered codes sync.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun syncRegisteredCodes(): Job = launch(id = "syncRegisteredCodes") {
+        registeredCodeUseCases.syncRegisteredCodes()
     }
 
     companion object {

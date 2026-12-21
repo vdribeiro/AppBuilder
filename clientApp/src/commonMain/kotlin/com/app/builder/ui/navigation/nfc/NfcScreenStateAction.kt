@@ -102,6 +102,8 @@ sealed interface NfcScreenAction {
     data object CreateTagSecret: NfcScreenAction
     /** Clears the tag secret and the message telling why none was created, once the screen started writing the secret or showed the message. */
     data object ClearTagSecret: NfcScreenAction
+    /** Requests a registered codes sync. */
+    data object SyncRegisteredCodes: NfcScreenAction
 }
 
 /**

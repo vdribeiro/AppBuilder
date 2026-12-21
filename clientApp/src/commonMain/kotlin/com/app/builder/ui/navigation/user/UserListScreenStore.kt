@@ -27,7 +27,7 @@ import com.app.builder.ui.store.Store
  * @param state Initial user list state.
  * @property router The router used for navigation.
  * @property userUseCases Use cases used to observe users.
- * @property accountUseCases Use cases used to observe the accounts of the users.
+ * @property accountUseCases Use cases used to observe and sync the accounts of the users.
  */
 class UserListScreenStore(
     state: UserListScreenState,
@@ -44,6 +44,7 @@ class UserListScreenStore(
         when (action) {
             is UserListScreenAction.SelectUser -> selectUser(action = action)
             is UserListScreenAction.SelectAccount -> selectAccount(action = action)
+            UserListScreenAction.SyncUsers -> syncUsers()
         }
     }
 
@@ -100,6 +101,16 @@ class UserListScreenStore(
      */
     private fun selectUser(action: UserListScreenAction.SelectUser): Job = launch(id = "selectUser") {
         router.navigate(screen = Screen.UserDetail(uuid = action.userUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Requests a sync of the users and their accounts.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun syncUsers(): Job = launch(id = "syncUsers") {
+        userUseCases.syncUsers()
+        accountUseCases.syncAccounts()
     }
 
     /**

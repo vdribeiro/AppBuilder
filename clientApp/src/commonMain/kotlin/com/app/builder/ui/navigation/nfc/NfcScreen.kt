@@ -163,6 +163,7 @@ fun NfcScreen(
     DisposableEffect(key1 = nfc) {
         onDispose { nfc.stop() }
     }
+    LaunchedEffect(Unit) { store.send(action = NfcScreenAction.SyncRegisteredCodes) }
     LaunchedEffect(key1 = state.tagSecret, key2 = state.tagSecretMessage) {
         val record = state.record.takeIf { state.tagSecret != null }
         if (record == null && state.tagSecretMessage == null) return@LaunchedEffect

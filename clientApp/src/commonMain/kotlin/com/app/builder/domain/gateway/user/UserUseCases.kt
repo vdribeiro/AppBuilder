@@ -7,6 +7,9 @@ import com.app.builder.domain.user.User
 /** Defines the business workflows for users. */
 interface UserUseCases {
 
+    /** Enqueues users synchronization. */
+    suspend fun syncUsers()
+
     /**
      * Observes the complete list of users.
      *

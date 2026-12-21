@@ -6,6 +6,9 @@ import com.app.builder.domain.registeredcode.RegisteredCode
 /** Defines the business workflows for registered codes. */
 interface RegisteredCodeUseCases {
 
+    /** Enqueues registered codes synchronization. */
+    suspend fun syncRegisteredCodes()
+
     /**
      * Observes the registered code of a physical code.
      *
