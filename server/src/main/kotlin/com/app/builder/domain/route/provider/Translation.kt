@@ -19,6 +19,7 @@ import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
+import com.app.builder.domain.route.respondRevalidated
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validatePermission
@@ -44,8 +45,10 @@ fun Route.translationRoutes(
 ) {
     get(path = URL.Translations.path) {
         val translations = call.getOrRespond(outcome = translationUseCases.getTranslations(), error = "Error getting translations") ?: return@get
-        call.respondSafely(status = HttpStatusCode.OK, message = translations)
-        Telemetry.info(tag = TAG, message = "Fetched ${translations.size} translations")
+        when (call.respondRevalidated(message = translations)) {
+            true -> Telemetry.info(tag = TAG, message = "Fetched ${translations.size} translations")
+            false -> Telemetry.info(tag = TAG, message = "Translations not modified")
+        }
     }
 
     authenticate {

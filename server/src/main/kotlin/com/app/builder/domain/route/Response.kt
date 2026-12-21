@@ -1,11 +1,16 @@
 package com.app.builder.domain.route
 
+import io.ktor.http.CacheControl
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.httpMethod
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.security.hash
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.serializer.encode
 import com.app.builder.domain.usecase.Outcome
 
 /**
@@ -20,6 +25,28 @@ suspend inline fun <reified T: Any> ApplicationCall.respondSafely(status: HttpSt
 }.onFailure {
     Telemetry.error(tag = "Route", message = "Unable to respond", throwable = it)
 }.getOrNull()
+
+/**
+ * Responds with [message] and its entity tag, to be revalidated on every use.
+ * Sets [HttpHeaders.ETag] to the hash of the encoded [message] and [HttpHeaders.CacheControl] to `no-cache`,
+ * then responds with [HttpStatusCode.NotModified] and no body when [HttpHeaders.IfNoneMatch] holds that tag, or with [HttpStatusCode.OK] and [message] otherwise.
+ *
+ * @receiver [ApplicationCall] The context of the call.
+ * @param T The type of the response body.
+ * @param message The response body to serialize.
+ * @return `true` if [message] was sent, `false` if the caller already holds it.
+ */
+suspend inline fun <reified T: Any> ApplicationCall.respondRevalidated(message: T): Boolean {
+    val eTag = "\"${hash(content = encode(value = message).orEmpty())}\""
+    response.header(name = HttpHeaders.ETag, value = eTag)
+    response.header(name = HttpHeaders.CacheControl, value = CacheControl.NoCache(visibility = null).toString())
+    if (request.headers[HttpHeaders.IfNoneMatch] == eTag) {
+        respondSafely(status = HttpStatusCode.NotModified, message = HttpStatusCode.NotModified)
+        return false
+    }
+    respondSafely(status = HttpStatusCode.OK, message = message)
+    return true
+}
 
 /**
  * Unwraps a successful [outcome], or responds to the call with the status code of its failure and the matching message.

@@ -14,7 +14,7 @@ import com.auth0.jwt.JWTVerifier
 import com.auth0.jwt.algorithms.Algorithm
 import com.auth0.jwt.interfaces.Payload
 
-/** Refresh token and tag secret hash algorithm. */
+/** Hash algorithm of [hash]. */
 private const val DIGEST_ALGORITHM = "SHA-256"
 /** JWT signing algorithm. */
 private val jwtAlgorithm: Algorithm = Algorithm.HMAC512(Env.jwtSecret)
@@ -76,15 +76,23 @@ fun createRefreshToken(): String? = runCatching {
 }.getOrNull()
 
 /**
+ * Hashes a text.
+ *
+ * @param content The text to hash.
+ * @return The hex-encoded SHA-256 hash of [content].
+ */
+fun hash(content: String): String =
+    MessageDigest.getInstance(DIGEST_ALGORITHM)
+        .digest(content.encodeToByteArray())
+        .joinToString(separator = "") { "%02x".format(it) }
+
+/**
  * Hashes a refresh token.
  *
  * @param refreshToken The refresh token handed to the client.
  * @return The hex-encoded SHA-256 hash of [refreshToken].
  */
-fun hashRefreshToken(refreshToken: String): String =
-    MessageDigest.getInstance(DIGEST_ALGORITHM)
-        .digest(refreshToken.encodeToByteArray())
-        .joinToString(separator = "") { "%02x".format(it) }
+fun hashRefreshToken(refreshToken: String): String = hash(content = refreshToken)
 
 /**
  * Generates a securely random tag secret.
@@ -106,6 +114,6 @@ fun createTagSecret(): String? = runCatching {
  * @param secret The secret stored on the tag.
  * @return The hex-encoded SHA-256 hash of [secret].
  */
-fun hashTagSecret(secret: String): String = hashRefreshToken(refreshToken = secret)
+fun hashTagSecret(secret: String): String = hash(content = secret)
 
 private const val TAG = "Authentication"
