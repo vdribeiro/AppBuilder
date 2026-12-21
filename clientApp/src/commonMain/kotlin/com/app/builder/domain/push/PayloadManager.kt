@@ -81,7 +81,7 @@ class PayloadManager(
                     sync(payload = payload)
                 }
 
-                is PushPayload.Translations -> appGraph.getRepositories(payload = payload).translationRepository.syncTranslations()
+                is PushPayload.Translations -> sync(payload = payload)
                 is PushPayload.Configs -> sync(payload = payload)
                 is PushPayload.Sync -> sync(payload = payload)
                 is PushPayload.Reset -> Application.reset()
@@ -114,15 +114,25 @@ class PayloadManager(
             EntityType.BUILDING_MATERIAL -> appGraph.getRepositories(payload = payload).buildingMaterialRepository.syncBuildingMaterial(uuid = entityUuid)
             EntityType.BUILDING_USER -> appGraph.getRepositories(payload = payload).buildingUserRepository.syncBuildingUser(uuid = entityUuid)
             EntityType.EQUIPMENT_USER -> appGraph.getRepositories(payload = payload).equipmentUserRepository.syncEquipmentUser(uuid = entityUuid)
+            EntityType.NOTIFICATION -> if (ClientFlags.value.notifications) appGraph.getRepositories(payload = payload).pushRepository.syncNotificationPreferences()
             EntityType.CLIENT_FLAG,
             EntityType.CLIENT_CONFIG,
             EntityType.SERVER_FLAG,
             EntityType.SERVER_CONFIG,
             EntityType.REGISTRY,
-            EntityType.NOTIFICATION,
             EntityType.TRANSLATION,
             EntityType.FILE -> Unit
         }
+    }
+
+    /**
+     * Requests the sync of the translations.
+     *
+     * @param payload The push payload to process.
+     */
+    private suspend fun sync(payload: PushPayload.Translations) {
+        val repositories = appGraph.getRepositories(payload = payload)
+        repositories.translationRepository.syncTranslations()
     }
 
     /**
