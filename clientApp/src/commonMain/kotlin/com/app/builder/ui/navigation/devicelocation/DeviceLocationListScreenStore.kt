@@ -57,6 +57,7 @@ class DeviceLocationListScreenStore(
             DeviceLocationListScreenAction.Punch -> punch(state = state)
             DeviceLocationListScreenAction.LocationPermissionDenied -> updateState { it.copy(message = "device_location_permission_denied") }
             DeviceLocationListScreenAction.DismissMessage -> updateState { it.copy(message = null) }
+            DeviceLocationListScreenAction.SyncDeviceLocations -> syncDeviceLocations()
         }
     }
 
@@ -123,6 +124,15 @@ class DeviceLocationListScreenStore(
      */
     private fun selectDeviceLocation(action: DeviceLocationListScreenAction.SelectDeviceLocation): Job = launch(id = "selectDeviceLocation") {
         router.navigate(screen = Screen.DeviceLocationDetail(uuid = action.deviceLocationUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Requests a device locations sync.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun syncDeviceLocations(): Job = launch(id = "syncDeviceLocations") {
+        deviceLocationUseCases.syncDeviceLocations()
     }
 
     /**

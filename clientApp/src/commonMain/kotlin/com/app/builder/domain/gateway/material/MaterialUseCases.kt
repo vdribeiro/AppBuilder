@@ -7,6 +7,9 @@ import com.app.builder.domain.material.Material
 /** Defines the business workflows for materials. */
 interface MaterialUseCases {
 
+    /** Enqueues materials synchronization. */
+    suspend fun syncMaterials()
+
     /**
      * Observes the list of materials.
      *

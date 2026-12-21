@@ -7,6 +7,9 @@ import com.app.builder.domain.building.Building
 /** Defines the business workflows for buildings. */
 interface BuildingUseCases {
 
+    /** Enqueues buildings synchronization. */
+    suspend fun syncBuildings()
+
     /**
      * Observes the list of buildings.
      *

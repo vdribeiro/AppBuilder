@@ -15,6 +15,9 @@ sealed interface MaterialListScreenAction {
      * @param materialUuid UUID of the material that was selected.
      */
     data class SelectMaterial(val materialUuid: String): MaterialListScreenAction
+
+    /** Requests a materials sync. */
+    data object SyncMaterials: MaterialListScreenAction
 }
 
 /**

@@ -22,6 +22,9 @@ sealed interface DeviceLocationListScreenAction {
     data object LocationPermissionDenied: DeviceLocationListScreenAction
     /** Dismisses the message currently shown to the user. */
     data object DismissMessage: DeviceLocationListScreenAction
+
+    /** Requests a device locations sync. */
+    data object SyncDeviceLocations: DeviceLocationListScreenAction
 }
 
 /**

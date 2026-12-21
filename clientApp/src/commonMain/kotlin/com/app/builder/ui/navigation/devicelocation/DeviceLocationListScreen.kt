@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -61,6 +62,8 @@ fun DeviceLocationListScreen(
     val deviceLocationProvider = LocalDeviceLocationProvider.current
     val coroutineScope = rememberCoroutineScope()
     val recordable = state.userUuid != null && state.recordable && deviceLocationProvider.available
+
+    LaunchedEffect(Unit) { store.send(action = DeviceLocationListScreenAction.SyncDeviceLocations) }
 
     Screen(
         onBackClick = { router.back(fallback = authenticatedScreen) },

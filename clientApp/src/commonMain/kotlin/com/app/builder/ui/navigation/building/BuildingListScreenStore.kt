@@ -39,6 +39,7 @@ class BuildingListScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is BuildingListScreenAction.SelectBuilding -> selectBuilding(action = action)
+            BuildingListScreenAction.SyncBuildings -> syncBuildings()
         }
     }
 
@@ -85,6 +86,15 @@ class BuildingListScreenStore(
      */
     private fun selectBuilding(action: BuildingListScreenAction.SelectBuilding): Job = launch(id = "selectBuilding") {
         router.navigate(screen = Screen.BuildingDetail(uuid = action.buildingUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Requests a buildings sync.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun syncBuildings(): Job = launch(id = "syncBuildings") {
+        buildingUseCases.syncBuildings()
     }
 
     companion object {

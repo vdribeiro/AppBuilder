@@ -15,6 +15,9 @@ sealed interface EquipmentListScreenAction {
      * @param equipmentUuid UUID of the equipment that was selected.
      */
     data class SelectEquipment(val equipmentUuid: String): EquipmentListScreenAction
+
+    /** Requests a equipments sync. */
+    data object SyncEquipments: EquipmentListScreenAction
 }
 
 /**

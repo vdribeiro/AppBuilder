@@ -1,6 +1,7 @@
 package com.app.builder.ui.navigation.equipment
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +40,8 @@ fun EquipmentListScreen(
     val state by store.stateFlow.collectAsStateWithLifecycle()
 
     val router = LocalRouter.current
+
+    LaunchedEffect(Unit) { store.send(action = EquipmentListScreenAction.SyncEquipments) }
 
     Screen(
         onBackClick = { router.back(fallback = authenticatedScreen) },

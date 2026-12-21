@@ -58,6 +58,7 @@ class TimePunchListScreenStore(
         when (action) {
             is TimePunchListScreenAction.SelectTimePunch -> selectTimePunch(action = action)
             TimePunchListScreenAction.Punch -> punch(state = state)
+            TimePunchListScreenAction.SyncTimePunches -> syncTimePunches()
         }
     }
 
@@ -123,6 +124,15 @@ class TimePunchListScreenStore(
      */
     private fun selectTimePunch(action: TimePunchListScreenAction.SelectTimePunch): Job = launch(id = "selectTimePunch") {
         router.navigate(screen = Screen.TimePunchDetail(uuid = action.timePunchUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Requests a time punches sync.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun syncTimePunches(): Job = launch(id = "syncTimePunches") {
+        timePunchUseCases.syncTimePunches()
     }
 
     /**

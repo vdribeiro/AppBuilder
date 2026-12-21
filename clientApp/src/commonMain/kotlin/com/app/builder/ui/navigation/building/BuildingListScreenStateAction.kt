@@ -15,6 +15,9 @@ sealed interface BuildingListScreenAction {
      * @param buildingUuid UUID of the building that was selected.
      */
     data class SelectBuilding(val buildingUuid: String): BuildingListScreenAction
+
+    /** Requests a buildings sync. */
+    data object SyncBuildings: BuildingListScreenAction
 }
 
 /**

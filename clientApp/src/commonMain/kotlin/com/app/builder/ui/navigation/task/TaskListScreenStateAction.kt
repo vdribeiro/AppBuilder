@@ -15,6 +15,9 @@ sealed interface TaskListScreenAction {
      * @param taskUuid UUID of the task that was selected.
      */
     data class SelectTask(val taskUuid: String): TaskListScreenAction
+
+    /** Requests a tasks sync. */
+    data object SyncTasks: TaskListScreenAction
 }
 
 /**

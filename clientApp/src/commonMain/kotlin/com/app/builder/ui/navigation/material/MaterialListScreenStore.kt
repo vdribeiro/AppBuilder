@@ -39,6 +39,7 @@ class MaterialListScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is MaterialListScreenAction.SelectMaterial -> selectMaterial(action = action)
+            MaterialListScreenAction.SyncMaterials -> syncMaterials()
         }
     }
 
@@ -85,6 +86,15 @@ class MaterialListScreenStore(
      */
     private fun selectMaterial(action: MaterialListScreenAction.SelectMaterial): Job = launch(id = "selectMaterial") {
         router.navigate(screen = Screen.MaterialDetail(uuid = action.materialUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Requests a materials sync.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun syncMaterials(): Job = launch(id = "syncMaterials") {
+        materialUseCases.syncMaterials()
     }
 
     companion object {

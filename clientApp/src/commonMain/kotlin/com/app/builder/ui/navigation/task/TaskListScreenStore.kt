@@ -45,6 +45,7 @@ class TaskListScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is TaskListScreenAction.SelectTask -> selectTask(action = action)
+            TaskListScreenAction.SyncTasks -> syncTasks()
         }
     }
 
@@ -101,6 +102,15 @@ class TaskListScreenStore(
      */
     private fun selectTask(action: TaskListScreenAction.SelectTask): Job = launch(id = "selectTask") {
         router.navigate(screen = Screen.TaskDetail(uuid = action.taskUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Requests a tasks sync.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun syncTasks(): Job = launch(id = "syncTasks") {
+        taskUseCases.syncTasks()
     }
 
     companion object {

@@ -7,6 +7,9 @@ import com.app.builder.domain.equipment.Equipment
 /** Defines the business workflows for equipments. */
 interface EquipmentUseCases {
 
+    /** Enqueues equipments synchronization. */
+    suspend fun syncEquipments()
+
     /**
      * Observes the list of equipments.
      *

@@ -7,6 +7,9 @@ import com.app.builder.domain.devicelocation.DeviceLocation
 /** Defines the business workflows for device locations. */
 interface DeviceLocationUseCases {
 
+    /** Enqueues device locations synchronization. */
+    suspend fun syncDeviceLocations()
+
     /**
      * Observes the list of device locations.
      *

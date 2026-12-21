@@ -39,6 +39,7 @@ class EquipmentListScreenStore(
         super.reducer(state = state, action = action)
         when (action) {
             is EquipmentListScreenAction.SelectEquipment -> selectEquipment(action = action)
+            EquipmentListScreenAction.SyncEquipments -> syncEquipments()
         }
     }
 
@@ -85,6 +86,15 @@ class EquipmentListScreenStore(
      */
     private fun selectEquipment(action: EquipmentListScreenAction.SelectEquipment): Job = launch(id = "selectEquipment") {
         router.navigate(screen = Screen.EquipmentDetail(uuid = action.equipmentUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Requests a equipments sync.
+     *
+     * @return The [Job] representing this execution.
+     */
+    private fun syncEquipments(): Job = launch(id = "syncEquipments") {
+        equipmentUseCases.syncEquipments()
     }
 
     companion object {

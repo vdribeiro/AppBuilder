@@ -7,6 +7,9 @@ import com.app.builder.domain.timepunch.TimePunch
 /** Defines the business workflows for timePunches. */
 interface TimePunchUseCases {
 
+    /** Enqueues time punches synchronization. */
+    suspend fun syncTimePunches()
+
     /**
      * Observes the list of timePunches.
      *

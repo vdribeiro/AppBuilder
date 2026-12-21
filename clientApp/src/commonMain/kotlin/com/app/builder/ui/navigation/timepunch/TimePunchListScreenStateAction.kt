@@ -18,6 +18,9 @@ sealed interface TimePunchListScreenAction {
     data class SelectTimePunch(val timePunchUuid: String): TimePunchListScreenAction
     /** Punches the clock for the current user, recording the last known location of this device with the punch. */
     data object Punch: TimePunchListScreenAction
+
+    /** Requests a time punches sync. */
+    data object SyncTimePunches: TimePunchListScreenAction
 }
 
 /**

@@ -7,6 +7,9 @@ import com.app.builder.domain.task.Task
 /** Defines the business workflows for tasks. */
 interface TaskUseCases {
 
+    /** Enqueues tasks synchronization. */
+    suspend fun syncTasks()
+
     /**
      * Observes the list of tasks.
      *
