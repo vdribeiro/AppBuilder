@@ -3,10 +3,16 @@ package com.app.builder.domain.route.provider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
@@ -43,6 +49,27 @@ class TranslationTest: TestCase() {
 
         assertEquals(expected = HttpStatusCode.OK, actual = response.status)
         assertEquals(expected = FakeData.translations.toSet(), actual = response.body<List<Translation>>().toSet())
+    }
+
+    /** Verifies that the translations carry an entity tag to revalidate on every use, that a request holding the current tag gets 304 without a body, and that an update changes the tag. */
+    @Test
+    fun getTranslationsRevalidatesByETag() = runServerTest {
+        installRouting()
+        val client = createClient(token = null)
+        assertEquals(expected = Outcome.Success(data = Unit), actual = (dependency.get().useCases.seedUseCases as SeedGateway).seedTranslations(translations = FakeData.translations))
+
+        val first = client.get(request = HttpRequest(url = URL.Translations))
+        val eTag = assertNotNull(actual = first.headers[HttpHeaders.ETag])
+        assertEquals(expected = "no-cache", actual = first.headers[HttpHeaders.CacheControl])
+
+        val unchanged = client.get(urlString = URL.Translations.path) { header(key = HttpHeaders.IfNoneMatch, value = eTag) }
+        assertEquals(expected = HttpStatusCode.NotModified, actual = unchanged.status)
+        assertEquals(expected = "", actual = unchanged.bodyAsText())
+
+        dependency.get().useCases.translationUseCases.updateTranslation(translation = FakeData.translations.first().copy(modifiedAt = now(), value = "edited"))
+        val changed = client.get(urlString = URL.Translations.path) { header(key = HttpHeaders.IfNoneMatch, value = eTag) }
+        assertEquals(expected = HttpStatusCode.OK, actual = changed.status)
+        assertNotEquals(illegal = eTag, actual = changed.headers[HttpHeaders.ETag])
     }
 
     /** Verifies that the translations endpoint responds not found when disabled by flag. */

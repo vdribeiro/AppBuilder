@@ -205,7 +205,8 @@ class TranslationGateway(
     }
 
     /**
-     * Deletes the local translations whose language and key are not among the remote ones, then stores each remote translation, unless the local translation with the same language and key is newer.
+     * Deletes the local translations whose language and key are not among the remote ones, then stores each remote translation that is not stored yet, is newer than the local one, or has the same modification time and a different value.
+     * A remote list equal to the local translations writes nothing.
      *
      * @param translations The remote [Translation] objects to store.
      */
@@ -217,7 +218,10 @@ class TranslationGateway(
             .forEach { [languageIso, key] -> translationDao.deleteTranslation(languageIso = languageIso, key = key) }
         translations.forEach { translation ->
             val localTranslation = localTranslationsMap[translation.languageIso to translation.key]
-            if (localTranslation == null || translation.modifiedAt >= localTranslation.modifiedAt) upsertTranslationInDatabase(translation = translation)
+            val isChanged = localTranslation == null ||
+                translation.modifiedAt > localTranslation.modifiedAt ||
+                (translation.modifiedAt == localTranslation.modifiedAt && translation.value != localTranslation.value_)
+            if (isChanged) upsertTranslationInDatabase(translation = translation)
         }
     }
 

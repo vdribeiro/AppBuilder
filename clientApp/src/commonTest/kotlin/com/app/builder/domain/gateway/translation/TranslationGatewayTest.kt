@@ -9,6 +9,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
+import app.cash.sqldelight.Query
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
@@ -148,6 +149,31 @@ class TranslationGatewayTest: TestCase() {
         ).forEach { translationDao.upsertTranslation(Translation = it.toTranslationSchema()) }
 
         assertEquals(expected = listOf("en", "pt"), actual = translationUseCases.observeLanguages().firstOrNull())
+    }
+
+    /** Verifies that a translations sync job whose fetched translations equal the stored ones writes nothing to the translation table. */
+    @Test
+    fun executeSyncTranslationsUnchangedWritesNothing() = runUnitTest {
+        val translationRepository = dependency.get()
+            .userGraph
+            .repositories
+            .translationRepository
+        val query = dependency.get()
+            .database
+            .translationQueries
+            .getAllTranslations()
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.TRANSLATION, type = Job.Type.GET)
+        var writes = 0
+        val listener = Query.Listener { writes++ }
+        query.addListener(listener = listener)
+
+        assertTrue(actual = translationRepository.executeSyncTranslations(job = job) is JobResult.Success)
+        assertTrue(actual = writes > 0)
+        writes = 0
+        assertTrue(actual = translationRepository.executeSyncTranslations(job = job) is JobResult.Success)
+
+        query.removeListener(listener = listener)
+        assertEquals(expected = 0, actual = writes)
     }
 
     /** Verifies that a translations sync job keeps a stored translation that is newer than the fetched one. */

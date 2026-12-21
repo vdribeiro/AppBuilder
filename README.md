@@ -883,6 +883,7 @@ The colors and shapes showcases edit it in place, `DesignScreenStore` saves each
 ## Translations
 
 * **Source of truth**: the server's `translation` table, served by `GET /api/translations`, fetched at runtime by `TranslationService` and cached in `TranslationCache`.
+* **Revalidation**: the list carries an `ETag` and `Cache-Control: no-cache`. The client's `HttpCache` sends the tag back in `If-None-Match`, and while nothing changed the server answers `304 Not Modified` with no body, so a sync only downloads the list after an edit. The cache lives in memory, so the first sync after the app starts downloads it in full.
 * **Seed**: the server's `main/resources/static/translations.json`. On every startup the server inserts the entries whose language and key are not stored yet and leaves the stored ones untouched, so a new key reaches an existing database without overwriting an edited value.
 * **Offline fallback**: the same seed file, bundled in the client as `files/translations.json` by the `generateComposeResources` Gradle task, so a cold start with no network still renders text. It is the only translations file: the client has no copy of its own.
 
