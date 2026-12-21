@@ -3,9 +3,15 @@ package com.app.builder.domain.route.provider
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
@@ -33,6 +39,31 @@ class ConfigTest: TestCase() {
 
         assertEquals(expected = ClientFlags.value, actual = client.get(request = HttpRequest(url = URL.ClientFlags)).body<ClientFlags>().unstamped())
         assertEquals(expected = ClientConfigs.value, actual = client.get(request = HttpRequest(url = URL.ClientConfigs)).body<ClientConfigs>().unstamped())
+    }
+
+    /** Verifies that client flags and configs carry an entity tag to revalidate on every use, that a request holding the current tag gets 304 without a body, and that a change of value changes the tag. */
+    @Test
+    fun getClientConfigsRevalidatesByETag() = runServerTest {
+        installRouting()
+        val client = createClient(token = null)
+
+        listOf(
+            URL.ClientFlags to { ClientFlags.set { it.copy(http = !it.http) } },
+            URL.ClientConfigs to { ClientConfigs.set { it.copy(schedulerMaxAttempts = it.schedulerMaxAttempts + 1) } }
+        ).forEach { [url, change] ->
+            val first = client.get(request = HttpRequest(url = url))
+            val eTag = assertNotNull(actual = first.headers[HttpHeaders.ETag], message = url.path)
+            assertEquals(expected = "no-cache", actual = first.headers[HttpHeaders.CacheControl], message = url.path)
+
+            val unchanged = client.get(urlString = url.path) { header(key = HttpHeaders.IfNoneMatch, value = eTag) }
+            assertEquals(expected = HttpStatusCode.NotModified, actual = unchanged.status, message = url.path)
+            assertEquals(expected = "", actual = unchanged.bodyAsText(), message = url.path)
+
+            change()
+            val changed = client.get(urlString = url.path) { header(key = HttpHeaders.IfNoneMatch, value = eTag) }
+            assertEquals(expected = HttpStatusCode.OK, actual = changed.status, message = url.path)
+            assertNotEquals(illegal = eTag, actual = changed.headers[HttpHeaders.ETag], message = url.path)
+        }
     }
 
     /** Verifies that updating client flags and configs requires admin permission and persists valid values. */

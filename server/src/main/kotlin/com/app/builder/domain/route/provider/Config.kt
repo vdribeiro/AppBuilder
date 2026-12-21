@@ -20,6 +20,7 @@ import com.app.builder.domain.push.BroadcastService
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.receive
+import com.app.builder.domain.route.respondRevalidated
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
 import com.app.builder.domain.route.validatePermission
@@ -42,14 +43,16 @@ fun Route.configRoutes(
     registryUseCases: RegistryUseCases
 ) {
     get(path = URL.ClientFlags.path) {
-        val flags = ClientFlags.value
-        call.respondSafely(status = HttpStatusCode.OK, message = flags)
-        Telemetry.info(tag = TAG, message = "Fetched client flags")
+        when (call.respondRevalidated(message = ClientFlags.value)) {
+            true -> Telemetry.info(tag = TAG, message = "Fetched client flags")
+            false -> Telemetry.info(tag = TAG, message = "Client flags not modified")
+        }
     }
     get(path = URL.ClientConfigs.path) {
-        val configs = ClientConfigs.value
-        call.respondSafely(status = HttpStatusCode.OK, message = configs)
-        Telemetry.info(tag = TAG, message = "Fetched client configs")
+        when (call.respondRevalidated(message = ClientConfigs.value)) {
+            true -> Telemetry.info(tag = TAG, message = "Fetched client configs")
+            false -> Telemetry.info(tag = TAG, message = "Client configs not modified")
+        }
     }
 
     authenticate {
