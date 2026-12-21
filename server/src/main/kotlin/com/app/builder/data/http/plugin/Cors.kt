@@ -1,5 +1,6 @@
 package com.app.builder.data.http.plugin
 
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
@@ -21,6 +22,7 @@ fun Application.installCors() {
         }
 
         allowHeaders { true }
+        exposeHeader(header = HttpHeaders.ETag)
         exposeHeader(header = Header.ServerArriveUtc.header)
         exposeHeader(header = Header.ServerSentUtc.header)
 
