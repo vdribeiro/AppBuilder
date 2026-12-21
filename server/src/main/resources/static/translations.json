@@ -34,9 +34,7 @@
     "dashboard_day":              { "en": "Last 24 hours", "pt": "Últimas 24 horas" },
     "dashboard_week":             { "en": "Last 7 days", "pt": "Últimos 7 dias" },
     "dashboard_tasks":            { "en": "My tasks to do", "pt": "As minhas tarefas por fazer" },
-    "dashboard_tasks_empty":      { "en": "No tasks to do.", "pt": "Sem tarefas por fazer." },
     "dashboard_equipments":       { "en": "My equipments", "pt": "Os meus equipamentos" },
-    "dashboard_equipments_empty": { "en": "No equipments linked to you.", "pt": "Sem equipamentos ligados a si." },
     "dashboard_sync":             { "en": "Sync", "pt": "Sincronização" },
     "dashboard_sync_waiting":     { "en": "Waiting to sync", "pt": "A aguardar sincronização" },
     "dashboard_sync_failed":      { "en": "Failed", "pt": "Falhadas" }

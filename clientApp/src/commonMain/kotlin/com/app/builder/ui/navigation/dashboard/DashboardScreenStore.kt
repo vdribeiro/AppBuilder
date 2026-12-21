@@ -1,5 +1,6 @@
 package com.app.builder.ui.navigation.dashboard
 
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -43,7 +44,7 @@ import com.app.builder.ui.store.Store
 
 /**
  * Store backing the Dashboard Screen, following the current user's time worked, tasks to do, linked equipments and sync status.
- * Each section is followed only while its client flag is on and, for the sections of an entity, while the current account can see that entity.
+ * Each section is followed only while its client flag is on and, for the sections of an entity, while the current account can see that entity, and is hidden while it has nothing to show.
  *
  * @param state Initial Dashboard Screen state.
  * @property router The router used to open the full screen of a section.
@@ -90,7 +91,10 @@ class DashboardScreenStore(
         shownFor(userUuidFlow = userUuidFlow, accountFlow = accountFlow) { flags, account -> flags.timePunches && account.permissions.shows(permissionType = PermissionType.TIME_PUNCH) }
             .flatMapLatest { userUuid ->
                 userUuid ?: return@flatMapLatest flowOf(value = null)
-                timePunchUseCases.observeTimePunches().map { it.toDashboardTime(userUuid = userUuid, now = now()) }
+                timePunchUseCases.observeTimePunches().map { timePunches ->
+                    timePunches.toDashboardTime(userUuid = userUuid, now = now())
+                        .takeIf { it.clockedInSince != null || it.week > Duration.ZERO }
+                }
             }
             .flowOn(context = Dispatcher.Default)
             .observe(id = "time") { time -> updateState { it.copy(time = time) } }
@@ -103,6 +107,7 @@ class DashboardScreenStore(
                         .sortedBy { it.createdAt }
                         .map { TaskItem(task = it) }
                         .toImmutableList()
+                        .takeIf { it.isNotEmpty() }
                 }
             }
             .flowOn(context = Dispatcher.Default)
@@ -112,7 +117,7 @@ class DashboardScreenStore(
             .flatMapLatest { userUuid ->
                 userUuid ?: return@flatMapLatest flowOf(value = null)
                 equipmentUserUseCases.observeEquipmentsOfUser(userUuid = userUuid).map { equipments ->
-                    equipments.sortedBy { it.name }.map { EquipmentItem(equipment = it) }.toImmutableList()
+                    equipments.sortedBy { it.name }.map { EquipmentItem(equipment = it) }.toImmutableList().takeIf { it.isNotEmpty() }
                 }
             }
             .flowOn(context = Dispatcher.Default)
@@ -123,7 +128,7 @@ class DashboardScreenStore(
                 userUuid ?: return@flatMapLatest flowOf(value = null)
                 jobUseCases.observeJobs().map { jobs ->
                     val failed = jobs.count { it.state == SchedulerJob.State.FAILED }
-                    DashboardSync(waiting = jobs.size - failed, failed = failed)
+                    DashboardSync(waiting = jobs.size - failed, failed = failed).takeIf { jobs.isNotEmpty() }
                 }
             }
             .flowOn(context = Dispatcher.Default)

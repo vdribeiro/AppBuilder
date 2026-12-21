@@ -19,7 +19,7 @@ sealed interface DashboardScreenAction {
 }
 
 /**
- * State of the Dashboard Screen. A value is `null` while its section is hidden.
+ * State of the Dashboard Screen. A value is `null` while its section is hidden: while it is turned off, can't be seen by the current account, or has nothing to show.
  *
  * @property time The time worked by the current user over the last day and the last week.
  * @property tasks The current user's tasks to do, oldest first.

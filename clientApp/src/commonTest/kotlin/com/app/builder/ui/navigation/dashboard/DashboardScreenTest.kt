@@ -50,15 +50,14 @@ class DashboardScreenTest: TestCase() {
         return store
     }
 
-    /** Verifies that the dashboard shows every section, with the empty texts when there is nothing to list. */
+    /** Verifies that the dashboard shows the sections with something to show and hides the others. */
     @Test
-    fun showsEverySection() = runUITest {
-        val store = setDashboardScreen()
+    fun showsOnlySectionsWithSomethingToShow() = runUITest {
+        val store = setDashboardScreen(Task(title = "Replace the lobby lights", userUuid = FakeData.adminUser.uuid))
 
-        waitUntil { store.state.time != null && store.state.tasks != null && store.state.equipments != null && store.state.sync != null }
-        listOf("dashboard_time", "dashboard_tasks", "dashboard_tasks_empty", "dashboard_equipments", "dashboard_equipments_empty", "dashboard_sync").forEach { tag ->
-            onNodeWithTag(testTag = tag).performScrollTo().assertIsDisplayed()
-        }
+        waitUntil { store.state.tasks != null }
+        onNodeWithTag(testTag = "dashboard_tasks").performScrollTo().assertIsDisplayed()
+        listOf("dashboard_time", "dashboard_equipments").forEach { onNodeWithTag(testTag = it).assertDoesNotExist() }
     }
 
     /** Verifies that the tasks section lists the current user's tasks to do and that its button opens the task list showing only them. */

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -111,7 +110,6 @@ fun Dashboard(
         }
         if (tasks != null) item(key = "tasks") {
             DashboardSection(tag = "dashboard_tasks", onClick = onTasksClick) {
-                if (tasks.isEmpty()) DashboardEmpty(tag = "dashboard_tasks_empty")
                 tasks.forEachIndexed { index, item ->
                     if (index > 0) Divider()
                     ListItem(
@@ -125,7 +123,6 @@ fun Dashboard(
         }
         if (equipments != null) item(key = "equipments") {
             DashboardSection(tag = "dashboard_equipments", onClick = onEquipmentsClick) {
-                if (equipments.isEmpty()) DashboardEmpty(tag = "dashboard_equipments_empty")
                 equipments.forEachIndexed { index, item ->
                     if (index > 0) Divider()
                     ListItem(
@@ -192,25 +189,6 @@ private fun DashboardValue(tag: String, value: String) {
         modifier = Modifier.testTag(tag = tag),
         headlineText = getTranslation(key = tag),
         trailingContent = { Text(text = value, style = typography.bodyLarge) },
-    )
-}
-
-/**
- * The row of a [Dashboard] section that has nothing to show.
- *
- * @param tag The translation key of the text, also the test tag of the row.
- */
-@Composable
-private fun DashboardEmpty(tag: String) {
-    val typography = LocalTypography.current
-
-    Text(
-        modifier = Modifier
-            .testTag(tag = tag)
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        text = getTranslation(key = tag),
-        style = typography.bodyMedium
     )
 }
 

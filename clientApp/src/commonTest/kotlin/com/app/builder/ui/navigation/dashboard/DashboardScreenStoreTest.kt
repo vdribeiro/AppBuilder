@@ -2,7 +2,6 @@ package com.app.builder.ui.navigation.dashboard
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -94,15 +93,16 @@ class DashboardScreenStoreTest: TestCase() {
 
         assertEquals(expected = listOf(mine.uuid), actual = state.tasks?.map { it.task.uuid })
         assertEquals(expected = listOf(linked.uuid), actual = state.equipments?.map { it.equipment.uuid })
-        assertNotNull(actual = state.sync)
     }
 
     /** Verifies that a section is hidden while its client flag is off, while a section whose flag is on shows. */
     @Test
     fun sectionsHiddenWhileTheirFlagsAreOff() = runUnitTest {
         ClientFlags.set { it.copy(timePunches = false, equipmentUsers = false, jobs = false) }
+        val useCases = login()
+        useCases.taskUseCases.upsertTask(task = Task(title = "Mine", userUuid = FakeData.adminUser.uuid))
 
-        val state = dashboardStore(useCases = login()).stateFlow.first { it.tasks != null }
+        val state = dashboardStore(useCases = useCases).stateFlow.first { it.tasks != null }
 
         assertNull(actual = state.time)
         assertNull(actual = state.equipments)
@@ -119,5 +119,14 @@ class DashboardScreenStoreTest: TestCase() {
 
         assertEquals(expected = true, actual = AppFile.taskPreferences.load()?.showMine)
         assertEquals(expected = Screen.TaskList, actual = router.backStack.lastOrNull())
+    }
+
+    /** Verifies that a section with nothing to show is hidden: no time worked and not clocked in, no tasks to do, no linked equipments and no changes to sync. */
+    @Test
+    fun sectionsWithNothingToShowAreHidden() = runUnitTest {
+        val store = dashboardStore(useCases = login())
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(expected = DashboardScreenState(), actual = store.state)
     }
 }
