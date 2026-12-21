@@ -1190,7 +1190,8 @@ Every key falls back to an empty default, so a missing file costs you signed rel
 | Push          | `GCP_PROJECT_ID`                                                         |
 | Rate limiting | `TRUSTED_PROXY_HOPS`                                                     |
 
-Rate limits are keyed on the caller's address: the socket address by default, or the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` hops back. Behind a proxy without it, every caller shares one bucket.
+Rate limits are keyed on the user of a bearer token that passes JWT verification, so devices sharing a public address each keep their own bucket. A forged or expired token is ignored.
+Other calls are keyed on the caller's address: the socket address by default, or the `X-Forwarded-For` entry `TRUSTED_PROXY_HOPS` hops back. Behind a proxy without it, every unauthenticated caller shares one bucket.
 
 Most have no default. What makes `./gradlew :server:run` work with none set is the `localEnv` map in `server/build.gradle.kts`, injected into both the `run` task and every `Test` task:
 
@@ -1213,18 +1214,18 @@ JWT_SECRET=jwt_secret
 
 The switch is `Env.developmentMode`, from the `DEVELOPMENT` variable.
 
-| Concern               | Development                           | Production                                         |
-|-----------------------|---------------------------------------|----------------------------------------------------|
-| Database              | In-memory H2, reset on restart        | Postgres                                           |
-| Signal                | `LocalSignal` (in-process)            | `PostgresSignal`, or `LocalSignal` if single       |
-| FCM                   | `NoOpFcmService`                      | `FcmManager`, when fully configured                |
-| JWT                   | HMAC512 with the injected secret      | HMAC512 with the real `JWT_SECRET`                 |
-| Telemetry             | Console `ServerLogger`                | Console, plus Sentry if `SENTRY_DSN` is set        |
-| CORS                  | `localhost:8080` and `localhost:8010` | HTTPS only, from `CORS_HOSTS`                      |
-| Future-dated requests | Allowed                               | Rejected                                           |
-| Rate limiting         | One shared bucket                     | Per caller address, if `TRUSTED_PROXY_HOPS` is set |
-| Seeded account        | `admin`/`admin_password`              | The `ADMIN_*` values                               |
-| Seeded entities       | `static/seed.json`                    | None                                               |
+| Concern               | Development                           | Production                                                       |
+|-----------------------|---------------------------------------|------------------------------------------------------------------|
+| Database              | In-memory H2, reset on restart        | Postgres                                                         |
+| Signal                | `LocalSignal` (in-process)            | `PostgresSignal`, or `LocalSignal` if single                     |
+| FCM                   | `NoOpFcmService`                      | `FcmManager`, when fully configured                              |
+| JWT                   | HMAC512 with the injected secret      | HMAC512 with the real `JWT_SECRET`                               |
+| Telemetry             | Console `ServerLogger`                | Console, plus Sentry if `SENTRY_DSN` is set                      |
+| CORS                  | `localhost:8080` and `localhost:8010` | HTTPS only, from `CORS_HOSTS`                                    |
+| Future-dated requests | Allowed                               | Rejected                                                         |
+| Rate limiting         | Per user, else one shared bucket      | Per user, else per caller address if `TRUSTED_PROXY_HOPS` is set |
+| Seeded account        | `admin`/`admin_password`              | The `ADMIN_*` values                                             |
+| Seeded entities       | `static/seed.json`                    | None                                                             |
 
 > [!NOTE]
 > FCM needs **all** of: production mode, Google Application Default Credentials, and `GCP_PROJECT_ID`.
