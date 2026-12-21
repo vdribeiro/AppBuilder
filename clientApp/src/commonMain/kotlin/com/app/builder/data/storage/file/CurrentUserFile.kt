@@ -2,8 +2,10 @@ package com.app.builder.data.storage.file
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.data.storage.CurrentUserKey
 import com.app.builder.data.storage.StorageFile
 
@@ -13,5 +15,7 @@ class CurrentUserFile: StorageFile<String>(path = "current_user"), CurrentUserKe
 
     override val cachedKey: String get() = cacheFlow.value.orEmpty()
 
-    override suspend fun key(): Flow<String> = cache().map { it.orEmpty() }
+    override suspend fun key(): Flow<String> = withContext(context = Dispatcher.IO) {
+        cache().map { it.orEmpty() }
+    }
 }

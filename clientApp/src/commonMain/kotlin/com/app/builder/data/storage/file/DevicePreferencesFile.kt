@@ -5,10 +5,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.data.storage.CurrentUserKey
 import com.app.builder.data.storage.StorageFile
 
@@ -45,14 +47,18 @@ class DevicePreferencesFile(
      * @param enabled `true` to switch it on, `false` to switch it off.
      * @return `true` if the file was saved, `false` otherwise.
      */
-    suspend fun setNfc(enabled: Boolean): Boolean = update { it.copy(nfc = enabled) }
+    suspend fun setNfc(enabled: Boolean): Boolean = withContext(context = Dispatcher.IO) {
+        update { it.copy(nfc = enabled) }
+    }
 
     /**
      * Follows whether the current user left NFC on, switching when the current user changes.
      *
      * @return A flow of whether NFC is on, `true` while nothing is saved.
      */
-    suspend fun nfc(): Flow<Boolean> = current().map { it.nfc }.distinctUntilChanged()
+    suspend fun nfc(): Flow<Boolean> = withContext(context = Dispatcher.IO) {
+        current().map { it.nfc }.distinctUntilChanged()
+    }
 
     /**
      * Switches the device location on or off for the current user and saves the choice.
@@ -60,14 +66,18 @@ class DevicePreferencesFile(
      * @param enabled `true` to switch it on, `false` to switch it off.
      * @return `true` if the file was saved, `false` otherwise.
      */
-    suspend fun setLocation(enabled: Boolean): Boolean = update { it.copy(location = enabled) }
+    suspend fun setLocation(enabled: Boolean): Boolean = withContext(context = Dispatcher.IO) {
+        update { it.copy(location = enabled) }
+    }
 
     /**
      * Follows whether the current user left the device location on, switching when the current user changes.
      *
      * @return A flow of whether the device location is on, `true` while nothing is saved.
      */
-    suspend fun location(): Flow<Boolean> = current().map { it.location }.distinctUntilChanged()
+    suspend fun location(): Flow<Boolean> = withContext(context = Dispatcher.IO) {
+        current().map { it.location }.distinctUntilChanged()
+    }
 
     /**
      * Saves the route order of the current user, an empty [order] restoring the default order.
@@ -75,14 +85,18 @@ class DevicePreferencesFile(
      * @param order The route names, in display order.
      * @return `true` if the file was saved, `false` otherwise.
      */
-    suspend fun setNavigationOrder(order: List<String>): Boolean = update { it.copy(navigationOrder = order) }
+    suspend fun setNavigationOrder(order: List<String>): Boolean = withContext(context = Dispatcher.IO) {
+        update { it.copy(navigationOrder = order) }
+    }
 
     /**
      * Follows the route order of the current user, switching when the current user changes.
      *
      * @return A flow of the route names, in display order, empty while none is saved.
      */
-    suspend fun navigationOrder(): Flow<List<String>> = current().map { it.navigationOrder }.distinctUntilChanged()
+    suspend fun navigationOrder(): Flow<List<String>> = withContext(context = Dispatcher.IO) {
+        current().map { it.navigationOrder }.distinctUntilChanged()
+    }
 
     /**
      * Saves the preferences of the current user after applying [function], removing the user's entry when they are all at their defaults.
