@@ -4,8 +4,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import androidx.annotation.VisibleForTesting
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopping
 import io.ktor.server.application.serverConfig
@@ -15,10 +15,12 @@ import io.ktor.server.engine.addShutdownHook
 import io.ktor.server.engine.applicationEnvironment
 import io.ktor.server.engine.connector
 import io.ktor.server.netty.Netty
+import androidx.annotation.VisibleForTesting
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.platform.Env
 import com.app.builder.core.platform.Property
 import com.app.builder.core.platform.platform
@@ -69,7 +71,7 @@ fun main() {
  * @receiver [Application] The application instance to configure.
  */
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-internal suspend fun Application.module() {
+internal suspend fun Application.module() = withContext(context = Dispatcher.IO) {
     setTelemetry()
     Telemetry.info(tag = TAG, message = "Server started")
     Telemetry.info(tag = TAG, message = "Development mode: ${Env.developmentMode}")

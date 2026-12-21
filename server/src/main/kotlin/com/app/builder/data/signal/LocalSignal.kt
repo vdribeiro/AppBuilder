@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import com.app.builder.core.flow.Dispatcher
 
 /**
  * An in-process [InstanceSignal], reaching only observers within this instance.
@@ -18,7 +20,9 @@ class LocalSignal: InstanceSignal {
     /** The number of active observers across all channels. Signals published while there are no observers are dropped. */
     val subscriptions: StateFlow<Int> = signals.subscriptionCount
 
-    override suspend fun notify(channel: String, payload: String): Boolean = signals.tryEmit(value = channel to payload)
+    override suspend fun notify(channel: String, payload: String): Boolean = withContext(context = Dispatcher.Default) {
+        signals.tryEmit(value = channel to payload)
+    }
 
     override fun observe(channel: String): Flow<String> = signals
         .filter { [signalChannel, _] -> signalChannel == channel }

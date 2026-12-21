@@ -50,30 +50,32 @@ class PostgresSignal(
     /** The lazily created publishing connection. */
     private var notifyConnection: PostgresqlConnection? = null
 
-    override suspend fun notify(channel: String, payload: String): Boolean = notifyMutex.withLock {
-        var notified = false
-        try {
-            notified = runSuspendCatching {
-                val connection = notifyConnection ?: connectionFactory.create().awaitFirst().also { notifyConnection = it }
-                connection
-                    .createStatement("SELECT pg_notify($1, $2)")
-                    .bind("$1", channel)
-                    .bind("$2", payload)
-                    .execute()
-                    .asFlow()
-                    .collect { result -> result.rowsUpdated.awaitFirstOrNull() }
-                true
-            }.onFailure {
-                Telemetry.error(tag = TAG, message = "Unable to notify channel $channel", throwable = it)
-            }.getOrDefault(defaultValue = false)
-        } finally {
-            // Non-cancellable: a connection that failed or was canceled mid-statement must be closed and dropped
-            if (!notified) withContext(context = NonCancellable) {
-                notifyConnection?.closeSafely()
-                notifyConnection = null
+    override suspend fun notify(channel: String, payload: String): Boolean = withContext(context = Dispatcher.IO) {
+        notifyMutex.withLock {
+            var notified = false
+            try {
+                notified = runSuspendCatching {
+                    val connection = notifyConnection ?: connectionFactory.create().awaitFirst().also { notifyConnection = it }
+                    connection
+                        .createStatement("SELECT pg_notify($1, $2)")
+                        .bind("$1", channel)
+                        .bind("$2", payload)
+                        .execute()
+                        .asFlow()
+                        .collect { result -> result.rowsUpdated.awaitFirstOrNull() }
+                    true
+                }.onFailure {
+                    Telemetry.error(tag = TAG, message = "Unable to notify channel $channel", throwable = it)
+                }.getOrDefault(defaultValue = false)
+            } finally {
+                // Non-cancellable: a connection that failed or was canceled mid-statement must be closed and dropped
+                if (!notified) withContext(context = NonCancellable) {
+                    notifyConnection?.closeSafely()
+                    notifyConnection = null
+                }
             }
+            notified
         }
-        notified
     }
 
     override fun observe(channel: String): Flow<String> = channels.getOrPut(key = channel) {
