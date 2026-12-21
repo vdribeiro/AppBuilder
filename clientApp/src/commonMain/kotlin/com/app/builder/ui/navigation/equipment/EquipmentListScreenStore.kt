@@ -4,7 +4,10 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
@@ -12,6 +15,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.buildingequipment.BuildingEquipmentUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
@@ -29,14 +33,16 @@ import com.app.builder.ui.store.Store
  * @property router The router used for navigation.
  * @property equipmentUseCases Use cases used to observe and delete equipments.
  * @property buildingEquipmentUseCases Use cases used to sync the links between buildings and equipments.
- * @property equipmentUserUseCases Use cases used to sync the links between equipments and users.
+ * @property equipmentUserUseCases Use cases used to sync the links between equipments and users, and to observe the equipments of the current user.
+ * @property authenticationUseCases Use cases used to observe the current user.
  */
 class EquipmentListScreenStore(
     state: EquipmentListScreenState,
     private val router: Router,
     private val equipmentUseCases: EquipmentUseCases,
     private val buildingEquipmentUseCases: BuildingEquipmentUseCases,
-    private val equipmentUserUseCases: EquipmentUserUseCases
+    private val equipmentUserUseCases: EquipmentUserUseCases,
+    private val authenticationUseCases: AuthenticationUseCases
 ): Store<EquipmentListScreenState, EquipmentListScreenAction>(initialState = state) {
     init {
         setup()
@@ -59,6 +65,9 @@ class EquipmentListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val equipmentsFlow = equipmentUseCases.observeEquipments().toStateFlow(initialValue = emptyList())
+        val mineUuidsFlow = authenticationUseCases.observeCurrentUser()
+            .flatMapLatest { user -> user?.let { equipmentUserUseCases.observeEquipmentsOfUser(userUuid = it.uuid) } ?: flowOf(value = emptyList()) }
+            .map { equipments -> equipments.map { it.uuid }.toSet() }
         val actionBarDataFlow = AppFile.equipmentPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
@@ -71,10 +80,11 @@ class EquipmentListScreenStore(
         combine(
             flow = equipmentsFlow,
             flow2 = actionBarDataFlow,
-        ) { equipments, actionBarData ->
-            equipments to actionBarData
-        }.mapLatest { [equipments, actionBarData] ->
-            equipments.filtered(actionBarData = actionBarData).map { EquipmentItem(equipment = it) }.toPersistentList() to actionBarData.visibleProperties.toEquipmentProperties()
+            flow3 = mineUuidsFlow,
+        ) { equipments, actionBarData, mineUuids ->
+            Triple(first = equipments, second = actionBarData, third = mineUuids)
+        }.mapLatest { [equipments, actionBarData, mineUuids] ->
+            equipments.filtered(actionBarData = actionBarData, mineUuids = mineUuids).map { EquipmentItem(equipment = it) }.toPersistentList() to actionBarData.visibleProperties.toEquipmentProperties()
         }
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterEquipments") { [equipments, visibleProperties] ->

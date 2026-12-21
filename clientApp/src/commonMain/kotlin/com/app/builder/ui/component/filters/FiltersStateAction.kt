@@ -50,6 +50,12 @@ sealed interface FiltersAction {
      */
     data class ToggleVisibleProperty(val property: String): FiltersAction
     /**
+     * Shows only the items of the current user, or every item.
+     *
+     * @param showMine true to show only the items of the current user, false to show every item.
+     */
+    data class ShowMine(val showMine: Boolean): FiltersAction
+    /**
      * Shows or hides the deleted items.
      *
      * @param showDeleted true to show deleted items, false to hide them.
@@ -68,6 +74,8 @@ sealed interface FiltersAction {
  * @property sortAscending Whether the list is currently sorted in ascending order.
  * @property sortProperty Key of the property currently used to sort the list.
  * @property visibleProperties Property keys currently shown as visible columns.
+ * @property showMineToggle Whether the toggle showing only the items of the current user should be shown among the filters.
+ * @property showMine Whether only the items of the current user are currently shown.
  * @property showDeletedToggle Whether the deleted items toggle should be shown among the filters.
  * @property showDeleted Whether deleted items are currently shown.
  * @property count Number of items the list showed last, as the list saved it, or `null` until it saves one.
@@ -81,6 +89,8 @@ data class FiltersState(
     val sortAscending: Boolean = true,
     val sortProperty: String = "",
     val visibleProperties: ImmutableList<String> = persistentListOf(),
+    val showMineToggle: Boolean = false,
+    val showMine: Boolean = false,
     val showDeletedToggle: Boolean = true,
     val showDeleted: Boolean = false,
     val count: Int? = null,

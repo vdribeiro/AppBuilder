@@ -30,7 +30,7 @@ fun EntryProviderScope<NavKey>.userProvider(useCases: UseCases) {
         UserListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = userFiltersStore(),
-            store = viewModel { UserListScreenStore(router = router, state = UserListScreenState(), userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases) }
+            store = viewModel { UserListScreenStore(router = router, state = UserListScreenState(), userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases, authenticationUseCases = useCases.authenticationUseCases) }
         )
     }
     entry<Screen.UserDetail>(metadata = detail(group = "user")) {

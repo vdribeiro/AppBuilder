@@ -33,6 +33,7 @@ class ActionBarFile(
      * @property sortAscending Whether the list is sorted in ascending order.
      * @property sortProperty Name of the property used to sort the list.
      * @property visibleProperties Names of the property values shown as visible columns.
+     * @property showMine Whether the list shows only the items of the current user.
      * @property showDeleted Whether deleted items are shown in the list.
      * @property count Number of items the list showed last, or `null` until the list saves one.
      */
@@ -45,6 +46,7 @@ class ActionBarFile(
         val sortAscending: Boolean = false,
         val sortProperty: String = "",
         val visibleProperties: List<String> = emptyList(),
+        val showMine: Boolean = false,
         val showDeleted: Boolean = false,
         val count: Int? = null,
     )

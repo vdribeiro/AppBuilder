@@ -1,5 +1,6 @@
 package com.app.builder.ui.feature.task
 
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -36,6 +37,7 @@ internal fun taskFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore
         storageFile = AppFile.taskPreferences,
         sortProperty = Property.MODIFIED_AT.name,
         sortAscending = false,
+        showMineToggle = true,
         visibleProperties = taskVisibleProperties
     )
 }
@@ -63,14 +65,16 @@ internal fun List<Task>.named(users: List<User>, currentUser: User?): List<TaskI
 }
 
 /**
- * Keeps the tasks matching [actionBarData]: leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
+ * Keeps the tasks matching [actionBarData]: only those of [userUuid] while they are the only ones shown, leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
  *
  * @param actionBarData The task filters.
+ * @param userUuid The UUID of the current user, or `null` when there is none.
  * @return The matching tasks, sorted.
  */
-internal fun List<TaskItem>.filtered(actionBarData: ActionBarFile.Data): List<TaskItem> {
+internal fun List<TaskItem>.filtered(actionBarData: ActionBarFile.Data, userUuid: Uuid? = null): List<TaskItem> {
     val comparator = taskComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
-    return filter { actionBarData.showDeleted || it.task.deletedAt == null }
+    return filter { !actionBarData.showMine || it.task.userUuid == userUuid }
+        .filter { actionBarData.showDeleted || it.task.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
 }

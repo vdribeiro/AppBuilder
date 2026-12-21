@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.Delete
@@ -79,6 +80,8 @@ fun FiltersButton(expanded: Boolean, onClick: (Boolean) -> Unit) {
  * @param onSelectSortProperty Shows a sort properties selection button when not null and is called with the selected property key.
  * @param visibleProperties Property keys currently shown as visible columns.
  * @param onVisiblePropertiesChange Shows a visible properties selection button when not null and is called with the key of the property toggled.
+ * @param showMine Whether only the items of the current user are currently shown.
+ * @param onShowMineClick Shows a toggle button for the items of the current user when not null and is called with the new value when clicked.
  * @param showDeleted Whether deleted items are currently shown.
  * @param onShowDeletedClick Shows a deleted items toggle button when not null and is called with the new value when clicked.
  */
@@ -98,6 +101,8 @@ fun RowScope.Filters(
     onSelectSortProperty: ((String) -> Unit)? = null,
     visibleProperties: ImmutableList<String> = properties.keys.toPersistentList(),
     onVisiblePropertiesChange: ((String) -> Unit)? = null,
+    showMine: Boolean = false,
+    onShowMineClick: ((Boolean) -> Unit)? = null,
     showDeleted: Boolean = false,
     onShowDeletedClick: ((Boolean) -> Unit)? = null,
 ) {
@@ -167,6 +172,12 @@ fun RowScope.Filters(
                 items = properties.toCheckedItems(checked = { it in visibleProperties }, onClick = onVisiblePropertiesChange)
             )
         }
+        if (onShowMineClick != null) Button(
+            modifier = Modifier.testTag(tag = "action_show_mine"),
+            checked = showMine,
+            onClick = { onShowMineClick(it) },
+            content = { Icon(imageVector = Icons.Default.Person, contentDescription = getTranslation(key = "filters_show_mine")) }
+        )
         if (onShowDeletedClick != null) Button(
             modifier = Modifier.testTag(tag = "action_show_deleted"),
             checked = showDeleted,
@@ -253,6 +264,8 @@ private fun FiltersPreview() = Preview {
             sortProperty = "name",
             onSelectSortProperty = {},
             onVisiblePropertiesChange = {},
+            showMine = true,
+            onShowMineClick = {},
             showDeleted = true
         ) {}
     }

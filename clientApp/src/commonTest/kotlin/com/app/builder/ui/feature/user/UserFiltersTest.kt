@@ -85,4 +85,14 @@ class UserFiltersTest: TestCase() {
 
         assertEquals(expected = listOf(second), actual = filtered)
     }
+
+    /** Verifies that showing only the items of the current user keeps that user alone, and that every user is kept otherwise. */
+    @Test
+    fun showMineKeepsTheCurrentUser() = runUnitTest {
+        val mine = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(showMine = true, showDeleted = true), userUuid = first.uuid)
+        val all = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(showDeleted = true), userUuid = first.uuid)
+
+        assertEquals(expected = listOf(element = first), actual = mine)
+        assertEquals(expected = setOf(first, second), actual = all.toSet())
+    }
 }

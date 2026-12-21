@@ -226,4 +226,14 @@ class RegistryFiltersTest: TestCase() {
         }
         assertEquals(expected = listOf(second, first), actual = listOf(second, first).filtered(actionBarData = ActionBarFile.Data(sortProperty = "UNKNOWN")))
     }
+
+    /** Verifies that showing only the items of the current user keeps the registries of the changes that user made, and that every registry is kept otherwise. */
+    @Test
+    fun showMineKeepsTheCurrentUsers() = runUnitTest {
+        val mine = RegistryEntry(registry = FakeData.registry, userName = null).toRegistryItem(indented = false)
+        val other = RegistryEntry(registry = FakeData.registry.copy(requestUuid = uuid(), userUuid = uuid()), userName = null).toRegistryItem(indented = false)
+
+        assertEquals(expected = listOf(element = mine), actual = listOf(mine, other).filtered(actionBarData = ActionBarFile.Data(showMine = true), userUuid = FakeData.registry.userUuid))
+        assertEquals(expected = setOf(mine, other), actual = listOf(mine, other).filtered(actionBarData = ActionBarFile.Data(), userUuid = FakeData.registry.userUuid).toSet())
+    }
 }

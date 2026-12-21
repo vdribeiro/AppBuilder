@@ -1,5 +1,6 @@
 package com.app.builder.ui.feature.equipment
 
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -33,6 +34,7 @@ internal fun equipmentFiltersStore(): FiltersStore = hostViewModel(key = Filters
         storageFile = AppFile.equipmentPreferences,
         sortProperty = Property.MODIFIED_AT.name,
         sortAscending = false,
+        showMineToggle = true,
         visibleProperties = equipmentVisibleProperties
     )
 }
@@ -48,14 +50,16 @@ internal val equipmentFilterDefaults: ActionBarFile.Data = ActionBarFile.Data(
 )
 
 /**
- * Keeps the equipments matching [actionBarData]: leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
+ * Keeps the equipments matching [actionBarData]: only those in [mineUuids] while they are the only ones shown, leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
  *
  * @param actionBarData The equipment filters.
+ * @param mineUuids The UUIDs of the equipments linked to the current user.
  * @return The matching equipments, sorted.
  */
-internal fun List<Equipment>.filtered(actionBarData: ActionBarFile.Data): List<Equipment> {
+internal fun List<Equipment>.filtered(actionBarData: ActionBarFile.Data, mineUuids: Set<Uuid> = emptySet()): List<Equipment> {
     val comparator = equipmentComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
-    return filter { actionBarData.showDeleted || it.deletedAt == null }
+    return filter { !actionBarData.showMine || it.uuid in mineUuids }
+        .filter { actionBarData.showDeleted || it.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
 }

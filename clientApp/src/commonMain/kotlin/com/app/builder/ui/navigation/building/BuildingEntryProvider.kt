@@ -36,7 +36,8 @@ fun EntryProviderScope<NavKey>.buildingProvider(useCases: UseCases) {
                     buildingUseCases = useCases.buildingUseCases,
                     buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
                     buildingMaterialUseCases = useCases.buildingMaterialUseCases,
-                    buildingUserUseCases = useCases.buildingUserUseCases
+                    buildingUserUseCases = useCases.buildingUserUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases
                 )
             }
         )

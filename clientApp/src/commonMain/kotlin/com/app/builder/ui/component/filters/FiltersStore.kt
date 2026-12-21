@@ -38,6 +38,7 @@ class FiltersStore(
             is FiltersAction.SelectSortOrder -> selectSortOrder(action = action)
             is FiltersAction.SelectSortProperty -> selectSortProperty(action = action)
             is FiltersAction.ToggleVisibleProperty -> toggleVisibleProperty(state = state, action = action)
+            is FiltersAction.ShowMine -> showMine(action = action)
             is FiltersAction.ShowDeleted -> showDeleted(action = action)
         }
     }
@@ -91,6 +92,7 @@ class FiltersStore(
         sortAscending = data.sortAscending,
         sortProperty = data.sortProperty,
         visibleProperties = data.visibleProperties.toPersistentList(),
+        showMine = data.showMine,
         showDeleted = data.showDeleted,
         filtersExpanded = data.filtersExpanded,
         count = data.count,
@@ -178,6 +180,17 @@ class FiltersStore(
     }
 
     /**
+     * Applies and persists whether only the items of the current user are shown.
+     *
+     * @param action Action carrying whether only the items of the current user are shown.
+     * @return The [Job] representing this execution.
+     */
+    private fun showMine(action: FiltersAction.ShowMine): Job = launch(id = "showMine") {
+        updateState { it.copy(showMine = action.showMine) }
+        storageFile?.save { (it ?: defaults).copy(showMine = action.showMine) }
+    }
+
+    /**
      * Applies and persists whether deleted items are shown.
      *
      * @param action Action carrying whether deleted items are shown.
@@ -206,6 +219,7 @@ class FiltersStore(
          * @param storageFile File the filters are persisted to.
          * @param sortProperty Key of the property the list is sorted by default.
          * @param sortAscending Whether the list is sorted in ascending order by default.
+         * @param showMineToggle Whether the filters offer the toggle showing only the items of the current user.
          * @param showDeletedToggle Whether the filters offer the show deleted toggle.
          * @param visibleProperties Keys of the properties shown by default. Defaults to all of [properties].
          * @return The filters store.
@@ -215,6 +229,7 @@ class FiltersStore(
             storageFile: ActionBarFile,
             sortProperty: String,
             sortAscending: Boolean,
+            showMineToggle: Boolean = false,
             showDeletedToggle: Boolean = true,
             visibleProperties: List<String> = properties.keys.toList(),
         ): FiltersStore {
@@ -227,6 +242,7 @@ class FiltersStore(
                     sortAscending = sortAscending,
                     sortProperty = sortProperty,
                     visibleProperties = visible,
+                    showMineToggle = showMineToggle,
                     showDeletedToggle = showDeletedToggle,
                 ),
                 storageFile = storageFile,

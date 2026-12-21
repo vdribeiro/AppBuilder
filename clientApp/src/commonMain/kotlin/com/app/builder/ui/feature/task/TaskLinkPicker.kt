@@ -60,7 +60,7 @@ internal fun taskLinkPickerStore(
     uuid = { it.task.uuid },
     single = single,
     toItems = { candidates, filters, _ ->
-        candidates.filtered(actionBarData = filters.copy(showDeleted = false))
+        candidates.filtered(actionBarData = filters.copy(showMine = false, showDeleted = false))
     }
 )
 

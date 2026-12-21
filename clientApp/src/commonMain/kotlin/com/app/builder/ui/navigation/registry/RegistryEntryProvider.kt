@@ -26,7 +26,7 @@ fun EntryProviderScope<NavKey>.registryProvider(useCases: UseCases, reports: Boo
         RegistryListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = registryFiltersStore(),
-            store = viewModel { RegistryListScreenStore(router = router, state = RegistryListScreenState(), registryUseCases = useCases.registryUseCases) }
+            store = viewModel { RegistryListScreenStore(router = router, state = RegistryListScreenState(), registryUseCases = useCases.registryUseCases, authenticationUseCases = useCases.authenticationUseCases) }
         )
     }
     entry<Screen.RegistryDetail>(metadata = detail(group = "registry")) {

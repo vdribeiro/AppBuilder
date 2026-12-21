@@ -12,6 +12,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.registry.RegistryUseCases
 import com.app.builder.ui.feature.registry.filtered
 import com.app.builder.ui.feature.registry.toRegistryItem
@@ -26,11 +27,13 @@ import com.app.builder.ui.store.Store
  * @param state Initial registry list state.
  * @property router The router used for navigation.
  * @property registryUseCases Use cases used to observe and sync registries.
+ * @property authenticationUseCases Use cases used to observe the current user.
  */
 class RegistryListScreenStore(
     state: RegistryListScreenState,
     private val router: Router,
-    private val registryUseCases: RegistryUseCases
+    private val registryUseCases: RegistryUseCases,
+    private val authenticationUseCases: AuthenticationUseCases
 ): Store<RegistryListScreenState, RegistryListScreenAction>(initialState = state) {
     init {
         setup()
@@ -53,6 +56,7 @@ class RegistryListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val registriesFlow = registryUseCases.observeRegistries().toStateFlow(initialValue = emptyList())
+        val currentUserFlow = authenticationUseCases.observeCurrentUser().toStateFlow(initialValue = null)
         val actionBarDataFlow = AppFile.registryPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
@@ -65,10 +69,11 @@ class RegistryListScreenStore(
         combine(
             flow = registriesFlow,
             flow2 = actionBarDataFlow,
-        ) { registries, actionBarData ->
-            registries to actionBarData
-        }.mapLatest { [registries, actionBarData] ->
-            registries.map { it.toRegistryItem() }.filtered(actionBarData = actionBarData).toPersistentList() to actionBarData.visibleProperties.toRegistryProperties()
+            flow3 = currentUserFlow,
+        ) { registries, actionBarData, currentUser ->
+            Triple(first = registries, second = actionBarData, third = currentUser)
+        }.mapLatest { [registries, actionBarData, currentUser] ->
+            registries.map { it.toRegistryItem() }.filtered(actionBarData = actionBarData, userUuid = currentUser?.uuid).toPersistentList() to actionBarData.visibleProperties.toRegistryProperties()
         }
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterRegistries") { [registries, visibleProperties] ->

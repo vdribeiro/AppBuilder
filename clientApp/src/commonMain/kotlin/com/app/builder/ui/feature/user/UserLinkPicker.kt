@@ -74,7 +74,7 @@ internal fun userLinkPickerStore(candidates: Flow<List<User>>, single: Boolean):
     uuid = { it.uuid },
     single = single,
     toItems = { candidates, filters, _ ->
-        candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { it.toUserItem() }
+        candidates.filtered(actionBarData = filters.copy(showMine = false, showDeleted = false)).map { it.toUserItem() }
     }
 )
 

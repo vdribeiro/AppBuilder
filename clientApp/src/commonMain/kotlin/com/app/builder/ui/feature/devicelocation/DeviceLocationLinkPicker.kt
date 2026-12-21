@@ -62,7 +62,7 @@ internal fun deviceLocationLinkPickerStore(
     uuid = { it.deviceLocation.uuid },
     single = single,
     toItems = { candidates, filters, _ ->
-        candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { DeviceLocationItem(deviceLocation = it.deviceLocation, userName = it.userName) }
+        candidates.filtered(actionBarData = filters.copy(showMine = false, showDeleted = false)).map { DeviceLocationItem(deviceLocation = it.deviceLocation, userName = it.userName) }
     }
 )
 

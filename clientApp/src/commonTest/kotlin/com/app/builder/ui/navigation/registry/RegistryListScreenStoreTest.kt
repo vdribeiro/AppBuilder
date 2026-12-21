@@ -33,7 +33,7 @@ class RegistryListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.RegistryList)
         router.navigate(screen = Screen.RegistryDetail(uuid = registryUuid))
 
-        val store = store { RegistryListScreenStore(state = RegistryListScreenState(), router = router, registryUseCases = authenticatedUseCases.registryUseCases) }
+        val store = store { RegistryListScreenStore(state = RegistryListScreenState(), router = router, registryUseCases = authenticatedUseCases.registryUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
         val state = store.stateFlow.first { it.selectedRegistryUuid != null }
 
         assertEquals(expected = registryUuid, actual = state.selectedRegistryUuid)
@@ -59,7 +59,7 @@ class RegistryListScreenStoreTest: TestCase() {
      * @return The registry list store.
      */
     private fun store(useCases: UseCases): RegistryListScreenStore = store {
-        RegistryListScreenStore(state = RegistryListScreenState(), router = router, registryUseCases = useCases.registryUseCases)
+        RegistryListScreenStore(state = RegistryListScreenState(), router = router, registryUseCases = useCases.registryUseCases, authenticationUseCases = useCases.authenticationUseCases)
     }
 
     /** Verifies that selecting a registry opens its detail screen on top of the list. */

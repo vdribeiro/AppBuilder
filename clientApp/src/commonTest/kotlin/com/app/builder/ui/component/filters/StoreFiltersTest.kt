@@ -16,13 +16,14 @@ import com.app.builder.test.TestCase
 
 class StoreFiltersTest: TestCase() {
 
-    /** Filters over a title and a state property, both searchable and visible, sorted by title in ascending order. */
+    /** Filters over a title and a state property, both searchable and visible, sorted by title in ascending order, offering the toggle for the items of the current user. */
     private val filters = FiltersState(
         properties = persistentMapOf("TITLE" to "task_title", "STATE" to "task_state"),
         searchableProperties = persistentListOf("TITLE", "STATE"),
         sortAscending = true,
         sortProperty = "TITLE",
         visibleProperties = persistentListOf("TITLE", "STATE"),
+        showMineToggle = true,
     )
 
     /**
@@ -37,13 +38,14 @@ class StoreFiltersTest: TestCase() {
      * Renders the filters of [filtersStore] in a row.
      *
      * @param filtersStore Store holding the list filters.
+     * @param showMineToggle Whether to offer the toggle for the items of the current user.
      * @param showDeletedToggle Whether to offer the deleted items toggle.
      * @param count Number of items shown, or `null` to show the count of [filtersStore].
      */
-    private fun ComposeUiTest.setFilters(filtersStore: FiltersStore, showDeletedToggle: Boolean = true, count: Int? = null) {
+    private fun ComposeUiTest.setFilters(filtersStore: FiltersStore, showMineToggle: Boolean = true, showDeletedToggle: Boolean = true, count: Int? = null) {
         setUI {
             Row {
-                StoreFilters(filtersStore = filtersStore, showDeletedToggle = showDeletedToggle, count = count)
+                StoreFilters(filtersStore = filtersStore, showMineToggle = showMineToggle, showDeletedToggle = showDeletedToggle, count = count)
             }
         }
     }
@@ -115,6 +117,37 @@ class StoreFiltersTest: TestCase() {
         onNodeWithTag(testTag = "action_visible_properties").performClick()
         onNodeWithText(text = "task_state").performClick()
         waitUntil { filtersStore.state.visibleProperties == listOf("TITLE") }
+    }
+
+    /** Verifies that the toggle for the items of the current user shows only them and then every item again in the store. */
+    @Test
+    fun showMineToggle() = runUITest {
+        val filtersStore = filtersStore()
+        setFilters(filtersStore = filtersStore)
+
+        onNodeWithTag(testTag = "action_show_mine").performClick()
+        waitUntil { filtersStore.state.showMine }
+
+        onNodeWithTag(testTag = "action_show_mine").performClick()
+        waitUntil { !filtersStore.state.showMine }
+    }
+
+    /** Verifies that the toggle for the items of the current user is not offered when the caller hides it, while the deleted items toggle stays. */
+    @Test
+    fun showMineToggleHiddenByCaller() = runUITest {
+        setFilters(filtersStore = filtersStore(), showMineToggle = false)
+
+        onNodeWithTag(testTag = "action_show_mine").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_show_deleted").assertIsDisplayed()
+    }
+
+    /** Verifies that the toggle for the items of the current user is not offered when the filters do not offer it, as by default. */
+    @Test
+    fun showMineToggleHiddenByFilters() = runUITest {
+        setFilters(filtersStore = filtersStore(state = FiltersState()))
+
+        onNodeWithTag(testTag = "action_show_mine").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_show_deleted").assertIsDisplayed()
     }
 
     /** Verifies that the deleted items toggle shows and hides the deleted items in the store. */

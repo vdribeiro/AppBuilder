@@ -1,5 +1,6 @@
 package com.app.builder.ui.feature.devicelocation
 
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -37,6 +38,7 @@ internal fun deviceLocationFiltersStore(): FiltersStore = hostViewModel(key = Fi
         storageFile = AppFile.deviceLocationPreferences,
         sortProperty = Property.DEVICE_TIME.name,
         sortAscending = false,
+        showMineToggle = true,
         visibleProperties = deviceLocationVisibleProperties
     )
 }
@@ -72,14 +74,16 @@ internal fun List<DeviceLocation>.named(users: List<User>, currentUser: User?): 
 }
 
 /**
- * Keeps the device locations matching [actionBarData]: leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
+ * Keeps the device locations matching [actionBarData]: only those of [userUuid] while they are the only ones shown, leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
  *
  * @param actionBarData The device location filters.
+ * @param userUuid The UUID of the current user, or `null` when there is none.
  * @return The matching device locations, sorted.
  */
-internal fun List<NamedDeviceLocation>.filtered(actionBarData: ActionBarFile.Data): List<NamedDeviceLocation> {
+internal fun List<NamedDeviceLocation>.filtered(actionBarData: ActionBarFile.Data, userUuid: Uuid? = null): List<NamedDeviceLocation> {
     val comparator = deviceLocationComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
-    return filter { actionBarData.showDeleted || it.deviceLocation.deletedAt == null }
+    return filter { !actionBarData.showMine || it.deviceLocation.userUuid == userUuid }
+        .filter { actionBarData.showDeleted || it.deviceLocation.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
 }

@@ -1,6 +1,7 @@
 package com.app.builder.ui.feature.registry
 
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -48,6 +49,7 @@ internal fun registryFiltersStore(): FiltersStore = hostViewModel(key = FiltersS
         storageFile = AppFile.registryPreferences,
         sortProperty = Property.REQUEST_UTC.name,
         sortAscending = false,
+        showMineToggle = true,
         showDeletedToggle = false,
         visibleProperties = registryVisibleProperties
     )
@@ -148,14 +150,16 @@ private val AccountEvent.kind: RegistryReportKind
     }
 
 /**
- * Keeps the registries matching [actionBarData]: those matching the search, sorted.
+ * Keeps the registries matching [actionBarData]: only those of [userUuid] while they are the only ones shown, those matching the search, sorted.
  *
  * @param actionBarData The registry filters.
+ * @param userUuid The UUID of the current user, or `null` when there is none.
  * @return The matching registries, sorted.
  */
-internal fun List<RegistryItem>.filtered(actionBarData: ActionBarFile.Data): List<RegistryItem> {
+internal fun List<RegistryItem>.filtered(actionBarData: ActionBarFile.Data, userUuid: Uuid? = null): List<RegistryItem> {
     val comparator = registryComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
-    return filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
+    return filter { !actionBarData.showMine || it.registry.userUuid == userUuid }
+        .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
 }
 

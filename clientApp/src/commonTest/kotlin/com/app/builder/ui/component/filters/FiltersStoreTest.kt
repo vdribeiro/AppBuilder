@@ -102,7 +102,7 @@ class FiltersStoreTest: TestCase() {
         assertEquals(expected = persisted.visibleProperties, actual = store.state.visibleProperties)
     }
 
-    /** Verifies that searching, sorting and toggling properties update the state and persist every change to the storage file. */
+    /** Verifies that searching, sorting, toggling properties, showing only the items of the current user and showing deleted items update the state and persist every change to the storage file. */
     @Test
     fun persistChanges() = runUnitTest {
         val store = taskFiltersStore()
@@ -136,6 +136,11 @@ class FiltersStoreTest: TestCase() {
         testScheduler.advanceUntilIdle()
         assertEquals(expected = listOf("TITLE", "DESCRIPTION"), actual = store.state.visibleProperties)
         assertEquals(expected = listOf("TITLE", "DESCRIPTION"), actual = AppFile.taskPreferences.load()?.visibleProperties)
+
+        store.send(action = FiltersAction.ShowMine(showMine = true))
+        testScheduler.advanceUntilIdle()
+        assertTrue(actual = store.state.showMine)
+        assertEquals(expected = true, actual = AppFile.taskPreferences.load()?.showMine)
 
         store.send(action = FiltersAction.ShowDeleted(showDeleted = true))
         testScheduler.advanceUntilIdle()

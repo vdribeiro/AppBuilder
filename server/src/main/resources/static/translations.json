@@ -283,6 +283,8 @@
     "help_sort_property_description":      { "en": "Chooses the field the list is sorted by.", "pt": "Escolhe o campo pelo qual a lista é ordenada." },
     "help_visible_properties":             { "en": "Visible fields", "pt": "Campos visíveis" },
     "help_visible_properties_description": { "en": "Chooses which fields the list shows.", "pt": "Escolhe os campos que a lista mostra." },
+    "help_show_mine":                      { "en": "Show mine", "pt": "Mostrar os meus" },
+    "help_show_mine_description":          { "en": "Shows only your items in the list, or every item again. Your items are those that belong to you or are linked to you.", "pt": "Mostra apenas os seus itens na lista, ou novamente todos os itens. Os seus itens são os que lhe pertencem ou que estão ligados a si." },
     "help_show_deleted":                   { "en": "Show deleted", "pt": "Mostrar eliminados" },
     "help_show_deleted_description":       { "en": "Shows or hides deleted items in the list.", "pt": "Mostra ou esconde os itens eliminados na lista." }
   },
@@ -325,6 +327,7 @@
     "filters_sort_direction":     { "en": "Sort direction", "pt": "Direção da ordenação" },
     "filters_sort_property":      { "en": "Sort by", "pt": "Ordenar por" },
     "filters_visible_properties": { "en": "Visible fields", "pt": "Campos visíveis" },
+    "filters_show_mine":          { "en": "Show mine", "pt": "Mostrar os meus" },
     "filters_show_deleted":       { "en": "Show deleted", "pt": "Mostrar eliminados" }
   },
   "text_field": {

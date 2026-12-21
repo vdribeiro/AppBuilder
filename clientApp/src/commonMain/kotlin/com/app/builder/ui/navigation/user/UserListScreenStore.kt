@@ -14,6 +14,7 @@ import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.account.AccountUseCases
+import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.domain.gateway.role.RoleUseCases
@@ -35,6 +36,7 @@ import com.app.builder.ui.store.Store
  * @property roleUseCases Use cases used to sync the roles of the accounts.
  * @property buildingUserUseCases Use cases used to sync the links between buildings and users.
  * @property equipmentUserUseCases Use cases used to sync the links between equipments and users.
+ * @property authenticationUseCases Use cases used to observe the current user.
  */
 class UserListScreenStore(
     state: UserListScreenState,
@@ -43,7 +45,8 @@ class UserListScreenStore(
     private val accountUseCases: AccountUseCases,
     private val roleUseCases: RoleUseCases,
     private val buildingUserUseCases: BuildingUserUseCases,
-    private val equipmentUserUseCases: EquipmentUserUseCases
+    private val equipmentUserUseCases: EquipmentUserUseCases,
+    private val authenticationUseCases: AuthenticationUseCases
 ): Store<UserListScreenState, UserListScreenAction>(initialState = state) {
     init {
         setup()
@@ -68,6 +71,7 @@ class UserListScreenStore(
 
         val usersFlow = userUseCases.observeUsers().toStateFlow(initialValue = emptyList())
         val accountsFlow = accountUseCases.observeAccounts().map { accounts -> accounts.associateBy { it.userUuid } }
+        val currentUserFlow = authenticationUseCases.observeCurrentUser().toStateFlow(initialValue = null)
         val actionBarDataFlow = AppFile.userPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
@@ -87,10 +91,12 @@ class UserListScreenStore(
             flow = usersFlow,
             flow2 = accountsFlow,
             flow3 = actionBarDataFlow,
-        ) { users, accounts, actionBarData ->
-            Triple(first = users, second = accounts, third = actionBarData)
-        }.mapLatest { [users, accounts, actionBarData] ->
-            users.filtered(actionBarData = actionBarData, accounts = accounts)
+            flow4 = currentUserFlow,
+        ) { users, accounts, actionBarData, currentUser ->
+            Triple(first = users, second = accounts, third = actionBarData to currentUser)
+        }.mapLatest { [users, accounts, actionBarDataAndCurrentUser] ->
+            val [actionBarData, currentUser] = actionBarDataAndCurrentUser
+            users.filtered(actionBarData = actionBarData, accounts = accounts, userUuid = currentUser?.uuid)
                 .map { it.toUserItem(account = accounts[it.uuid]) }
                 .toPersistentList() to actionBarData.visibleProperties.toUserProperties()
         }

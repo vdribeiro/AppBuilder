@@ -33,7 +33,8 @@ fun EntryProviderScope<NavKey>.equipmentProvider(useCases: UseCases) {
                     state = EquipmentListScreenState(),
                     equipmentUseCases = useCases.equipmentUseCases,
                     buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
-                    equipmentUserUseCases = useCases.equipmentUserUseCases
+                    equipmentUserUseCases = useCases.equipmentUserUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases
                 )
             }
         )

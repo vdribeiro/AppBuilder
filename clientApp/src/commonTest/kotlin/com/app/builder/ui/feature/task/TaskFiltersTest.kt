@@ -83,4 +83,14 @@ class TaskFiltersTest: TestCase() {
 
         assertEquals(expected = listOf(second), actual = filtered)
     }
+
+    /** Verifies that showing only the items of the current user keeps the tasks of that user, and that every task is kept otherwise. */
+    @Test
+    fun showMineKeepsTheCurrentUsers() = runUnitTest {
+        val mine = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(showMine = true, showDeleted = true), userUuid = first.task.userUuid)
+        val all = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(showDeleted = true), userUuid = first.task.userUuid)
+
+        assertEquals(expected = listOf(element = first), actual = mine)
+        assertEquals(expected = setOf(first, second), actual = all.toSet())
+    }
 }

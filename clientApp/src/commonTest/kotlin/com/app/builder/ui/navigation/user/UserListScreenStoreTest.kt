@@ -30,7 +30,7 @@ class UserListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.UserList)
         router.navigate(screen = Screen.UserDetail(uuid = userUuid))
 
-        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = authenticatedUseCases.userUseCases, accountUseCases = authenticatedUseCases.accountUseCases, roleUseCases = authenticatedUseCases.roleUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases) }
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = authenticatedUseCases.userUseCases, accountUseCases = authenticatedUseCases.accountUseCases, roleUseCases = authenticatedUseCases.roleUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
         val state = store.stateFlow.first { it.selectedUserUuid != null }
 
         assertEquals(expected = userUuid, actual = state.selectedUserUuid)
@@ -44,7 +44,7 @@ class UserListScreenStoreTest: TestCase() {
             .useCases
         val userUuid = uuid().toString()
         router.navigate(screen = Screen.UserList)
-        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = authenticatedUseCases.userUseCases, accountUseCases = authenticatedUseCases.accountUseCases, roleUseCases = authenticatedUseCases.roleUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases) }
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = authenticatedUseCases.userUseCases, accountUseCases = authenticatedUseCases.accountUseCases, roleUseCases = authenticatedUseCases.roleUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         store.send(action = UserListScreenAction.SelectUser(userUuid = userUuid))
 
@@ -61,7 +61,7 @@ class UserListScreenStoreTest: TestCase() {
         val userUuid = uuid().toString()
         router.navigate(screen = Screen.UserList)
         router.navigate(screen = Screen.UserDetail(uuid = uuid().toString()))
-        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = authenticatedUseCases.userUseCases, accountUseCases = authenticatedUseCases.accountUseCases, roleUseCases = authenticatedUseCases.roleUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases) }
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = authenticatedUseCases.userUseCases, accountUseCases = authenticatedUseCases.accountUseCases, roleUseCases = authenticatedUseCases.roleUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         store.send(action = UserListScreenAction.SelectAccount(userUuid = userUuid))
 
@@ -81,7 +81,7 @@ class UserListScreenStoreTest: TestCase() {
         AppFile.userPreferences.save { userFilterDefaults }
         router.navigate(screen = Screen.UserList)
 
-        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases) }
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases, authenticationUseCases = useCases.authenticationUseCases) }
         val state = store.stateFlow.first { state -> state.users.any { it.user.uuid == FakeData.user.uuid && it.account != null } }
 
         assertEquals(expected = true, actual = state.users.first { it.user.uuid == FakeData.user.uuid }.account)
@@ -98,7 +98,7 @@ class UserListScreenStoreTest: TestCase() {
         AppFile.userPreferences.save { userFilterDefaults.copy(visibleProperties = listOf("UNKNOWN", Property.UUID.name, Property.ACCOUNT.name)) }
         router.navigate(screen = Screen.UserList)
 
-        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases) }
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases, authenticationUseCases = useCases.authenticationUseCases) }
         val state = store.stateFlow.first { state -> state.visibleProperties.isNotEmpty() && state.users.any { it.user.uuid == FakeData.user.uuid } }
 
         assertEquals(expected = setOf(Property.UUID, Property.ACCOUNT), actual = state.visibleProperties)

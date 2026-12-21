@@ -67,15 +67,15 @@ class SyncOnShowTest: TestCase() {
     /** Every screen that syncs when shown. */
     private val screens = listOf(
         SyncingScreen(name = "User", entityTypes = setOf(EntityType.USER, EntityType.ACCOUNT, EntityType.ROLE, EntityType.BUILDING_USER, EntityType.EQUIPMENT_USER)) { useCases ->
-            store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases) }
+            store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases, authenticationUseCases = useCases.authenticationUseCases) }
                 .send(action = UserListScreenAction.SyncUsers)
         },
         SyncingScreen(name = "Building", entityTypes = setOf(EntityType.BUILDING, EntityType.BUILDING_EQUIPMENT, EntityType.BUILDING_MATERIAL, EntityType.BUILDING_USER)) { useCases ->
-            store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = useCases.buildingUseCases, buildingEquipmentUseCases = useCases.buildingEquipmentUseCases, buildingMaterialUseCases = useCases.buildingMaterialUseCases, buildingUserUseCases = useCases.buildingUserUseCases) }
+            store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = useCases.buildingUseCases, buildingEquipmentUseCases = useCases.buildingEquipmentUseCases, buildingMaterialUseCases = useCases.buildingMaterialUseCases, buildingUserUseCases = useCases.buildingUserUseCases, authenticationUseCases = useCases.authenticationUseCases) }
                 .send(action = BuildingListScreenAction.SyncBuildings)
         },
         SyncingScreen(name = "Equipment", entityTypes = setOf(EntityType.EQUIPMENT, EntityType.BUILDING_EQUIPMENT, EntityType.EQUIPMENT_USER)) { useCases ->
-            store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = useCases.equipmentUseCases, buildingEquipmentUseCases = useCases.buildingEquipmentUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases) }
+            store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = useCases.equipmentUseCases, buildingEquipmentUseCases = useCases.buildingEquipmentUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases, authenticationUseCases = useCases.authenticationUseCases) }
                 .send(action = EquipmentListScreenAction.SyncEquipments)
         },
         SyncingScreen(name = "Material", entityTypes = setOf(EntityType.MATERIAL, EntityType.BUILDING_MATERIAL)) { useCases ->
@@ -95,7 +95,7 @@ class SyncOnShowTest: TestCase() {
                 .send(action = DeviceLocationListScreenAction.SyncDeviceLocations)
         },
         SyncingScreen(name = "Registry", entityTypes = setOf(EntityType.REGISTRY)) { useCases ->
-            store { RegistryListScreenStore(state = RegistryListScreenState(), router = router, registryUseCases = useCases.registryUseCases) }
+            store { RegistryListScreenStore(state = RegistryListScreenState(), router = router, registryUseCases = useCases.registryUseCases, authenticationUseCases = useCases.authenticationUseCases) }
                 .send(action = RegistryListScreenAction.SyncRegistries)
         },
         SyncingScreen(name = "Nfc", entityTypes = setOf(EntityType.REGISTERED_CODE)) { useCases ->

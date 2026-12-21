@@ -1,5 +1,6 @@
 package com.app.builder.ui.feature.building
 
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -33,6 +34,7 @@ internal fun buildingFiltersStore(): FiltersStore = hostViewModel(key = FiltersS
         storageFile = AppFile.buildingPreferences,
         sortProperty = Property.MODIFIED_AT.name,
         sortAscending = false,
+        showMineToggle = true,
         visibleProperties = buildingVisibleProperties
     )
 }
@@ -48,14 +50,16 @@ internal val buildingFilterDefaults: ActionBarFile.Data = ActionBarFile.Data(
 )
 
 /**
- * Keeps the buildings matching [actionBarData]: leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
+ * Keeps the buildings matching [actionBarData]: only those in [mineUuids] while they are the only ones shown, leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
  *
  * @param actionBarData The building filters.
+ * @param mineUuids The UUIDs of the buildings linked to the current user.
  * @return The matching buildings, sorted.
  */
-internal fun List<Building>.filtered(actionBarData: ActionBarFile.Data): List<Building> {
+internal fun List<Building>.filtered(actionBarData: ActionBarFile.Data, mineUuids: Set<Uuid> = emptySet()): List<Building> {
     val comparator = buildingComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
-    return filter { actionBarData.showDeleted || it.deletedAt == null }
+    return filter { !actionBarData.showMine || it.uuid in mineUuids }
+        .filter { actionBarData.showDeleted || it.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
 }

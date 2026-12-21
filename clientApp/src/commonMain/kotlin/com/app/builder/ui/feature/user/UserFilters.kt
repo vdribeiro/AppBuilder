@@ -36,6 +36,7 @@ internal fun userFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore
         storageFile = AppFile.userPreferences,
         sortProperty = Property.NAME.name,
         sortAscending = true,
+        showMineToggle = true,
         visibleProperties = userVisibleProperties
     )
 }
@@ -51,15 +52,17 @@ internal val userFilterDefaults: ActionBarFile.Data = ActionBarFile.Data(
 )
 
 /**
- * Keeps the users matching [actionBarData]: leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
+ * Keeps the users matching [actionBarData]: only the user with [userUuid] while it is the only one shown, leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
  *
  * @param actionBarData The user filters.
  * @param accounts The accounts of the users, by the UUID of their user.
+ * @param userUuid The UUID of the current user, or `null` when there is none.
  * @return The matching users, sorted.
  */
-internal fun List<User>.filtered(actionBarData: ActionBarFile.Data, accounts: Map<Uuid, Account> = emptyMap()): List<User> {
+internal fun List<User>.filtered(actionBarData: ActionBarFile.Data, accounts: Map<Uuid, Account> = emptyMap(), userUuid: Uuid? = null): List<User> {
     val comparator = userComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending, accounts = accounts)
-    return filter { actionBarData.showDeleted || it.deletedAt == null }
+    return filter { !actionBarData.showMine || it.uuid == userUuid }
+        .filter { actionBarData.showDeleted || it.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties, account = accounts[it.uuid]) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
 }

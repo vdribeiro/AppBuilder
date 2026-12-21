@@ -1,5 +1,6 @@
 package com.app.builder.ui.feature.timepunch
 
+import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -35,6 +36,7 @@ internal fun timePunchFiltersStore(): FiltersStore = hostViewModel(key = Filters
         storageFile = AppFile.timePunchPreferences,
         sortProperty = Property.TIME.name,
         sortAscending = false,
+        showMineToggle = true,
         visibleProperties = timePunchVisibleProperties
     )
 }
@@ -62,14 +64,16 @@ internal fun List<TimePunch>.named(users: List<User>, currentUser: User?): List<
 }
 
 /**
- * Keeps the time punches matching [actionBarData]: leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
+ * Keeps the time punches matching [actionBarData]: only those of [userUuid] while they are the only ones shown, leaves out the deleted ones unless they are shown, keeps those matching the search, and sorts them.
  *
  * @param actionBarData The time punch filters.
+ * @param userUuid The UUID of the current user, or `null` when there is none.
  * @return The matching time punches, sorted.
  */
-internal fun List<TimePunchItem>.filtered(actionBarData: ActionBarFile.Data): List<TimePunchItem> {
+internal fun List<TimePunchItem>.filtered(actionBarData: ActionBarFile.Data, userUuid: Uuid? = null): List<TimePunchItem> {
     val comparator = timePunchComparator(sortProperty = actionBarData.sortProperty, sortAscending = actionBarData.sortAscending)
-    return filter { actionBarData.showDeleted || it.timePunch.deletedAt == null }
+    return filter { !actionBarData.showMine || it.timePunch.userUuid == userUuid }
+        .filter { actionBarData.showDeleted || it.timePunch.deletedAt == null }
         .filter { it.matchesSearch(search = actionBarData.search, searchableProperties = actionBarData.searchableProperties) }
         .let { if (comparator == null) it else it.sortedWith(comparator = comparator) }
 }

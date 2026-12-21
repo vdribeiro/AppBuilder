@@ -86,7 +86,7 @@ class RegistryListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val store = store { RegistryListScreenStore(state = RegistryListScreenState(), router = router, registryUseCases = useCases.registryUseCases) }
+        val store = store { RegistryListScreenStore(state = RegistryListScreenState(), router = router, registryUseCases = useCases.registryUseCases, authenticationUseCases = useCases.authenticationUseCases) }
 
         setUI {
             RegistryListScreen(

@@ -103,10 +103,11 @@ class TimePunchListScreenStore(
         combine(
             flow = namedTimePunchesFlow,
             flow2 = actionBarDataFlow,
-        ) { timePunches, actionBarData ->
-            timePunches to actionBarData
-        }.mapLatest { [timePunches, actionBarData] ->
-            timePunches.filtered(actionBarData = actionBarData).toPersistentList() to actionBarData.visibleProperties.toTimePunchProperties()
+            flow3 = currentUserFlow,
+        ) { timePunches, actionBarData, currentUser ->
+            Triple(first = timePunches, second = actionBarData, third = currentUser)
+        }.mapLatest { [timePunches, actionBarData, currentUser] ->
+            timePunches.filtered(actionBarData = actionBarData, userUuid = currentUser?.uuid).toPersistentList() to actionBarData.visibleProperties.toTimePunchProperties()
         }
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterTimePunches") { [timePunches, visibleProperties] ->

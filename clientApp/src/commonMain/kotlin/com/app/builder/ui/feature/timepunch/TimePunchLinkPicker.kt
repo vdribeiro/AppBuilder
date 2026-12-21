@@ -62,7 +62,7 @@ internal fun timePunchLinkPickerStore(
     uuid = { it.timePunch.uuid },
     single = single,
     toItems = { candidates, filters, _ ->
-        candidates.filtered(actionBarData = filters.copy(showDeleted = false))
+        candidates.filtered(actionBarData = filters.copy(showMine = false, showDeleted = false))
     }
 )
 

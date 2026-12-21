@@ -77,4 +77,14 @@ class TimePunchFiltersTest: TestCase() {
 
         assertEquals(expected = listOf(second), actual = filtered)
     }
+
+    /** Verifies that showing only the items of the current user keeps the time punches of that user, and that every time punch is kept otherwise. */
+    @Test
+    fun showMineKeepsTheCurrentUsers() = runUnitTest {
+        val mine = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(showMine = true, showDeleted = true), userUuid = first.timePunch.userUuid)
+        val all = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(showDeleted = true), userUuid = first.timePunch.userUuid)
+
+        assertEquals(expected = listOf(element = first), actual = mine)
+        assertEquals(expected = setOf(first, second), actual = all.toSet())
+    }
 }

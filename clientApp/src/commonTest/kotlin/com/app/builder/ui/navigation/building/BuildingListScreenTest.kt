@@ -60,7 +60,7 @@ class BuildingListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val buildingListScreenStore = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases) }
+        val buildingListScreenStore = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         setUI {
             BuildingListScreen(
@@ -114,7 +114,7 @@ class BuildingListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val buildingListScreenStore = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases) }
+        val buildingListScreenStore = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         setUI {
             BuildingListScreen(
@@ -171,7 +171,7 @@ class BuildingListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val buildingListScreenStore = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases) }
+        val buildingListScreenStore = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 
         setUI {
             BuildingListScreen(

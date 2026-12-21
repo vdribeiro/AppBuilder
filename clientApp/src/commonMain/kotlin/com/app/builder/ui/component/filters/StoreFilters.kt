@@ -30,11 +30,12 @@ fun StoreFiltersButton(filtersStore: Store<FiltersState, FiltersAction>) {
  * The search, sorting and property filters of [filtersStore], applying every change to it.
  *
  * @param filtersStore Store holding the list filters.
+ * @param showMineToggle Whether to offer the toggle showing only the items of the current user, when the filters offer it too.
  * @param showDeletedToggle Whether to offer the deleted items toggle, when the filters offer it too.
  * @param count Number of items shown, or `null` to show the count the list saved in the filters of [filtersStore].
  */
 @Composable
-fun RowScope.StoreFilters(filtersStore: Store<FiltersState, FiltersAction>, showDeletedToggle: Boolean = true, count: Int? = null) {
+fun RowScope.StoreFilters(filtersStore: Store<FiltersState, FiltersAction>, showMineToggle: Boolean = true, showDeletedToggle: Boolean = true, count: Int? = null) {
     val filters by filtersStore.stateFlow.collectAsStateWithLifecycle()
     Filters(
         count = count ?: filters.count,
@@ -51,6 +52,10 @@ fun RowScope.StoreFilters(filtersStore: Store<FiltersState, FiltersAction>, show
         onSelectSortProperty = { filtersStore.send(action = FiltersAction.SelectSortProperty(property = it)) },
         visibleProperties = filters.visibleProperties,
         onVisiblePropertiesChange = { filtersStore.send(action = FiltersAction.ToggleVisibleProperty(property = it)) },
+        showMine = filters.showMine,
+        onShowMineClick = if (showMineToggle && filters.showMineToggle) {
+            { filtersStore.send(action = FiltersAction.ShowMine(showMine = it)) }
+        } else null,
         showDeleted = filters.showDeleted,
         onShowDeletedClick = if (showDeletedToggle && filters.showDeletedToggle) {
             { filtersStore.send(action = FiltersAction.ShowDeleted(showDeleted = it)) }

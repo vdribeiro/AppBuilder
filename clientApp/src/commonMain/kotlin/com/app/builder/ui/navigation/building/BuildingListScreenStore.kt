@@ -4,7 +4,10 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
@@ -12,6 +15,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.building.BuildingUseCases
 import com.app.builder.domain.gateway.buildingequipment.BuildingEquipmentUseCases
 import com.app.builder.domain.gateway.buildingmaterial.BuildingMaterialUseCases
@@ -31,7 +35,8 @@ import com.app.builder.ui.store.Store
  * @property buildingUseCases Use cases used to observe and delete buildings.
  * @property buildingEquipmentUseCases Use cases used to sync the links between buildings and equipments.
  * @property buildingMaterialUseCases Use cases used to sync the links between buildings and materials.
- * @property buildingUserUseCases Use cases used to sync the links between buildings and users.
+ * @property buildingUserUseCases Use cases used to sync the links between buildings and users, and to observe the buildings of the current user.
+ * @property authenticationUseCases Use cases used to observe the current user.
  */
 class BuildingListScreenStore(
     state: BuildingListScreenState,
@@ -39,7 +44,8 @@ class BuildingListScreenStore(
     private val buildingUseCases: BuildingUseCases,
     private val buildingEquipmentUseCases: BuildingEquipmentUseCases,
     private val buildingMaterialUseCases: BuildingMaterialUseCases,
-    private val buildingUserUseCases: BuildingUserUseCases
+    private val buildingUserUseCases: BuildingUserUseCases,
+    private val authenticationUseCases: AuthenticationUseCases
 ): Store<BuildingListScreenState, BuildingListScreenAction>(initialState = state) {
     init {
         setup()
@@ -54,7 +60,7 @@ class BuildingListScreenStore(
     }
 
     /**
-     * Observes buildings and keeps the displayed list in sync.
+     * Observes buildings and the buildings of the current user, and keeps the displayed list in sync.
      *
      * @return The [Job] representing this execution.
      */
@@ -62,6 +68,9 @@ class BuildingListScreenStore(
         Telemetry.info(tag = TAG, message = "Setup")
 
         val buildingsFlow = buildingUseCases.observeBuildings().toStateFlow(initialValue = emptyList())
+        val mineUuidsFlow = authenticationUseCases.observeCurrentUser()
+            .flatMapLatest { user -> user?.let { buildingUserUseCases.observeBuildingsOfUser(userUuid = it.uuid) } ?: flowOf(value = emptyList()) }
+            .map { buildings -> buildings.map { it.uuid }.toSet() }
         val actionBarDataFlow = AppFile.buildingPreferences.cache()
             .mapNotNull { it }
             .distinctUntilChanged()
@@ -74,10 +83,11 @@ class BuildingListScreenStore(
         combine(
             flow = buildingsFlow,
             flow2 = actionBarDataFlow,
-        ) { buildings, actionBarData ->
-            buildings to actionBarData
-        }.mapLatest { [buildings, actionBarData] ->
-            buildings.filtered(actionBarData = actionBarData).map { BuildingItem(building = it) }.toPersistentList() to actionBarData.visibleProperties.toBuildingProperties()
+            flow3 = mineUuidsFlow,
+        ) { buildings, actionBarData, mineUuids ->
+            Triple(first = buildings, second = actionBarData, third = mineUuids)
+        }.mapLatest { [buildings, actionBarData, mineUuids] ->
+            buildings.filtered(actionBarData = actionBarData, mineUuids = mineUuids).map { BuildingItem(building = it) }.toPersistentList() to actionBarData.visibleProperties.toBuildingProperties()
         }
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterBuildings") { [buildings, visibleProperties] ->

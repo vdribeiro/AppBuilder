@@ -101,10 +101,11 @@ class DeviceLocationListScreenStore(
         combine(
             flow = namedDeviceLocationsFlow,
             flow2 = actionBarDataFlow,
-        ) { deviceLocations, actionBarData ->
-            deviceLocations to actionBarData
-        }.mapLatest { [deviceLocations, actionBarData] ->
-            deviceLocations.filtered(actionBarData = actionBarData)
+            flow3 = currentUserFlow,
+        ) { deviceLocations, actionBarData, currentUser ->
+            Triple(first = deviceLocations, second = actionBarData, third = currentUser)
+        }.mapLatest { [deviceLocations, actionBarData, currentUser] ->
+            deviceLocations.filtered(actionBarData = actionBarData, userUuid = currentUser?.uuid)
                 .map { DeviceLocationItem(deviceLocation = it.deviceLocation, userName = it.userName) }
                 .toPersistentList() to actionBarData.visibleProperties.toDeviceLocationProperties()
         }

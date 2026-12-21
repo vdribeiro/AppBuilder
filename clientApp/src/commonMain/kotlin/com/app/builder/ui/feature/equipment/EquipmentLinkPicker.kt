@@ -43,7 +43,7 @@ internal fun equipmentLinkPickerStore(equipmentUseCases: EquipmentUseCases, sing
     uuid = { it.uuid },
     single = single,
     toItems = { candidates, filters, _ ->
-        candidates.filtered(actionBarData = filters.copy(showDeleted = false)).map { EquipmentItem(equipment = it) }
+        candidates.filtered(actionBarData = filters.copy(showMine = false, showDeleted = false)).map { EquipmentItem(equipment = it) }
     }
 )
 

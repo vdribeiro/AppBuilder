@@ -75,4 +75,14 @@ class EquipmentFiltersTest: TestCase() {
 
         assertEquals(expected = listOf(second), actual = filtered)
     }
+
+    /** Verifies that showing only the items of the current user keeps the equipments linked to that user, and that every one is kept otherwise. */
+    @Test
+    fun showMineKeepsTheLinkedOnes() = runUnitTest {
+        val mine = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(showMine = true, showDeleted = true), mineUuids = setOf(first.uuid))
+        val all = listOf(first, second).filtered(actionBarData = ActionBarFile.Data(showDeleted = true), mineUuids = setOf(first.uuid))
+
+        assertEquals(expected = listOf(element = first), actual = mine)
+        assertEquals(expected = setOf(first, second), actual = all.toSet())
+    }
 }

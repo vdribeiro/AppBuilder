@@ -81,10 +81,11 @@ class TaskListScreenStore(
         combine(
             flow = namedTasksFlow,
             flow2 = actionBarDataFlow,
-        ) { tasks, actionBarData ->
-            tasks to actionBarData
-        }.mapLatest { [tasks, actionBarData] ->
-            tasks.filtered(actionBarData = actionBarData).toPersistentList() to actionBarData.visibleProperties.toTaskProperties()
+            flow3 = currentUserFlow,
+        ) { tasks, actionBarData, currentUser ->
+            Triple(first = tasks, second = actionBarData, third = currentUser)
+        }.mapLatest { [tasks, actionBarData, currentUser] ->
+            tasks.filtered(actionBarData = actionBarData, userUuid = currentUser?.uuid).toPersistentList() to actionBarData.visibleProperties.toTaskProperties()
         }
             .flowOn(context = Dispatcher.Default)
             .observe(id = "filterTasks") { [tasks, visibleProperties] ->

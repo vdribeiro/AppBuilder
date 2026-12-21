@@ -10,6 +10,7 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.building.Building
 import com.app.builder.domain.building.Building.Property
+import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.feature.building.BuildingItem
@@ -65,7 +66,7 @@ class BuildingListScreenStoreTest: TestCase() {
         authenticatedUseCases.buildingUseCases.upsertBuilding(building = gamma)
         AppFile.buildingPreferences.save { preferences }
 
-        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases) }
+        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
         return store.stateFlow.first { it.buildings.size == count }
     }
 
@@ -191,9 +192,23 @@ class BuildingListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.BuildingList)
         router.navigate(screen = Screen.BuildingDetail(uuid = alpha.uuid.toString()))
 
-        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases) }
+        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
         val state = store.stateFlow.first { it.selectedBuildingUuid != null }
 
         assertEquals(expected = alpha.uuid.toString(), actual = state.selectedBuildingUuid)
+    }
+
+    /** Verifies that showing only the items of the current user lists the buildings linked to that user alone. */
+    @Test
+    fun showMineListsTheLinkedBuildings() = runUnitTest {
+        val authenticatedUseCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        authenticatedUseCases.buildingUserUseCases.upsertBuildingUser(buildingUser = BuildingUser(buildingUuid = beta.uuid, userUuid = FakeData.adminUser.uuid))
+
+        val buildings = listedBuildings(preferences = ActionBarFile.Data(showMine = true, visibleProperties = allProperties), count = 1)
+
+        assertEquals(expected = listOf(element = beta), actual = buildings.map { it.building })
     }
 }
