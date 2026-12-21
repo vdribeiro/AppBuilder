@@ -47,7 +47,7 @@ class RegistryRepositoryTest: TestCase() {
         assertNotNull(actual = jobs.find { it.entityType == EntityType.REGISTRY && it.type == Job.Type.GET && it.userUuid == FakeData.adminUser.uuid })
     }
 
-    /** Verifies that syncing registries queues a get job for a user without read permission on them, for its own registries. */
+    /** Verifies that syncing registries queues nothing for a user without read permission on them. */
     @Test
     fun syncRegistriesWithoutPermission() = runUnitTest {
         val registryRepository = dependency.get()
@@ -61,7 +61,7 @@ class RegistryRepositoryTest: TestCase() {
         registryRepository.syncRegistries()
         val jobs = jobDao.getJobsByState(states = Job.State.entries).awaitAsList()
 
-        assertNotNull(actual = jobs.find { it.entityType == EntityType.REGISTRY && it.type == Job.Type.GET && it.userUuid == FakeData.user.uuid })
+        assertNull(actual = jobs.find { it.entityType == EntityType.REGISTRY })
     }
 
     /** Verifies that executing a registries sync job succeeds, records the last sync timestamp, and stores the fetched registries. */

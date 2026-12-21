@@ -98,6 +98,7 @@ class RegistryGateway(
     }
 
     override suspend fun syncRegistries() = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.REGISTRY, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext }
         val job = Job(
             userUuid = account.userUuid,
             entityType = EntityType.REGISTRY,
