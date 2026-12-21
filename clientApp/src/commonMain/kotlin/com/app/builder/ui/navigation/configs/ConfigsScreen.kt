@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toPersistentList
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -45,6 +46,8 @@ fun ConfigsScreen(
     val state by store.stateFlow.collectAsStateWithLifecycle()
 
     val router = LocalRouter.current
+
+    LaunchedEffect(Unit) { store.send(action = ConfigsScreenAction.Sync) }
 
     Screen(
         onBackClick = { router.back(fallback = authenticatedScreen) },

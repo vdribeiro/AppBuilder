@@ -29,7 +29,7 @@ import com.app.builder.ui.store.Store
  * Store backing the config screen.
  *
  * @param state The initial [ConfigsScreenState].
- * @property configUseCases The use cases used to read and persist flags/configs.
+ * @property configUseCases The use cases used to persist and sync flags/configs.
  * @property authenticationUseCases The use cases used to observe the current user and their permissions.
  */
 class ConfigsScreenStore(
@@ -48,12 +48,13 @@ class ConfigsScreenStore(
             is ConfigsScreenAction.SelectKind -> selectKind(state = state, action = action)
             is ConfigsScreenAction.SelectFlag -> selectFlag(state = state, action = action)
             is ConfigsScreenAction.Search -> updateState { it.copy(search = action.search) }
+            ConfigsScreenAction.Sync -> sync()
         }
     }
 
     /**
      * Observes the current user's permissions and loads one section per config type when they can read configs, editable when they can write them.
-     * Also observes the client flags and client configs, and refreshes their sections as they change.
+     * Also observes the client and server flags and configs, and refreshes their sections as they change.
      *
      * @return The [Job] representing this execution.
      */
@@ -82,6 +83,16 @@ class ConfigsScreenStore(
         ClientConfigs.flow.observe(id = "client_configs") { configs ->
             val items = configs.toConfigItems(configType = ConfigType.CLIENT_CONFIG, map = Configs.clientConfigs) { ConfigValue.Form(value = it.content) }
             updateState { it.refreshItems(configType = ConfigType.CLIENT_CONFIG, items = items) }
+        }
+
+        ServerFlags.flow.observe(id = "server_flags") { flags ->
+            val items = flags.toConfigItems(configType = ConfigType.SERVER_FLAG, map = Configs.serverFlags) { ConfigValue.Toggle(value = it.boolean) }
+            updateState { it.refreshItems(configType = ConfigType.SERVER_FLAG, items = items) }
+        }
+
+        ServerConfigs.flow.observe(id = "server_configs") { configs ->
+            val items = configs.toConfigItems(configType = ConfigType.SERVER_CONFIG, map = Configs.serverConfigs) { ConfigValue.Form(value = it.content) }
+            updateState { it.refreshItems(configType = ConfigType.SERVER_CONFIG, items = items) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -244,6 +255,21 @@ class ConfigsScreenStore(
                 }
             }
         }))
+
+    /**
+     * Requests a sync of the client and server flags and configs, while the [ClientFlags.syncOnShow] flag is on.
+     *
+     * @return The [Job] representing this execution, or `null` when the flag is off.
+     */
+    private fun sync(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "sync") {
+            configUseCases.syncFeatureFlags()
+            configUseCases.syncConfigs()
+            configUseCases.syncServerFeatureFlags()
+            configUseCases.syncServerConfigs()
+        }
+    }
 
     companion object {
         private const val TAG = "ConfigsScreenStore"

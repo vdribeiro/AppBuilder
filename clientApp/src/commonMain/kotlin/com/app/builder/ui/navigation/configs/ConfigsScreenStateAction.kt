@@ -43,6 +43,9 @@ sealed interface ConfigsScreenAction {
      * @param search The text to look for, or an empty text to show every entry.
      */
     data class Search(val search: String): ConfigsScreenAction
+
+    /** Requests a sync of the client and server flags and configs. */
+    data object Sync: ConfigsScreenAction
 }
 
 /**

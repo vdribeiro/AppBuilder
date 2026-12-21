@@ -8,6 +8,18 @@ import com.app.builder.core.config.ServerFlags
 /** Feature flags and configs use cases. */
 interface ConfigUseCases {
 
+    /** Enqueues a feature flags synchronization. */
+    suspend fun syncFeatureFlags()
+
+    /** Enqueues a remote configs synchronization. */
+    suspend fun syncConfigs()
+
+    /** Enqueues a server feature flags synchronization. */
+    suspend fun syncServerFeatureFlags()
+
+    /** Enqueues a server configs synchronization. */
+    suspend fun syncServerConfigs()
+
     /**
      * Updates feature flags.
      *
