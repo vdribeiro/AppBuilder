@@ -1,6 +1,7 @@
 {
   "navigation": {
     "navigation_home":              { "en": "Home", "pt": "Início" },
+    "navigation_dashboard":         { "en": "Dashboard", "pt": "Painel" },
     "navigation_task":              { "en": "Tasks", "pt": "Tarefas" },
     "navigation_time_punch":        { "en": "Time Punches", "pt": "Ponto" },
     "navigation_equipment":         { "en": "Equipments", "pt": "Equipamentos" },
@@ -24,6 +25,21 @@
     "navigation_design_colors":     { "en": "Colors", "pt": "Cores" },
     "navigation_design_shapes":     { "en": "Shapes", "pt": "Formas" },
     "navigation_design_typography": { "en": "Typography", "pt": "Tipografia" }
+  },
+  "dashboard": {
+    "dashboard_open":             { "en": "See all", "pt": "Ver tudo" },
+    "dashboard_time":             { "en": "My time", "pt": "O meu tempo" },
+    "dashboard_clocked_in":       { "en": "Clocked in since %1$s", "pt": "Com entrada registada desde %1$s" },
+    "dashboard_clocked_out":      { "en": "Not clocked in", "pt": "Sem entrada registada" },
+    "dashboard_day":              { "en": "Last 24 hours", "pt": "Últimas 24 horas" },
+    "dashboard_week":             { "en": "Last 7 days", "pt": "Últimos 7 dias" },
+    "dashboard_tasks":            { "en": "My tasks to do", "pt": "As minhas tarefas por fazer" },
+    "dashboard_tasks_empty":      { "en": "No tasks to do.", "pt": "Sem tarefas por fazer." },
+    "dashboard_equipments":       { "en": "My equipments", "pt": "Os meus equipamentos" },
+    "dashboard_equipments_empty": { "en": "No equipments linked to you.", "pt": "Sem equipamentos ligados a si." },
+    "dashboard_sync":             { "en": "Sync", "pt": "Sincronização" },
+    "dashboard_sync_waiting":     { "en": "Waiting to sync", "pt": "A aguardar sincronização" },
+    "dashboard_sync_failed":      { "en": "Failed", "pt": "Falhadas" }
   },
   "home": {
     "home_title":                            { "en": "App Builder", "pt": "App Builder" },
@@ -462,6 +478,8 @@
     "config_client_flag_device_files_description":                           { "en": "Shows the screen listing the files the app keeps on this device. When off, the screen is hidden from the menu and can't be opened.", "pt": "Mostra o ecrã que lista os ficheiros que a aplicação guarda neste dispositivo. Quando desligado, o ecrã fica escondido do menu e não pode ser aberto." },
     "config_client_flag_user_profile":                                       { "en": "Profile screen", "pt": "Ecrã de perfil" },
     "config_client_flag_user_profile_description":                           { "en": "Shows the user's profile page, with their personal settings and account options. When off, the profile and its screens can't be opened.", "pt": "Mostra a página de perfil do utilizador, com as suas definições pessoais e opções da conta. Quando desligado, o perfil e os seus ecrãs não podem ser abertos." },
+    "config_client_flag_dashboard":                                          { "en": "Dashboard screen", "pt": "Ecrã do painel" },
+    "config_client_flag_dashboard_description":                              { "en": "Shows the Dashboard, with your time worked, your tasks to do, your equipments and the sync status. When off, it's hidden from the menu and can't be opened.", "pt": "Mostra o painel, com o seu tempo trabalhado, as suas tarefas por fazer, os seus equipamentos e o estado da sincronização. Quando desligado, fica escondido do menu e não pode ser aberto." },
     "config_client_flag_help":                                               { "en": "Help screen", "pt": "Ecrã de ajuda" },
     "config_client_flag_help_description":                                   { "en": "Shows the help page. When off, the help page is hidden and can't be opened.", "pt": "Mostra a página de ajuda. Quando desligado, a página de ajuda fica escondida e não pode ser aberta." },
     "config_client_flag_jobs":                                               { "en": "Sync Status screen", "pt": "Ecrã de Estado da Sincronização" },

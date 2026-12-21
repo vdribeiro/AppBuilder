@@ -40,7 +40,7 @@ data class ClientFlags(
     val design: Boolean,
     /** Toggles the Home screen. When false, falls back to the error screen. */
     val home: Boolean,
-    /** Toggles the Dashboard screen, showing the current user's time today, tasks to do, equipments and sync status. When false, the screen falls back to the error screen and its navigation item is hidden. */
+    /** Toggles the Dashboard screen, showing the current user's time worked, tasks to do, equipments and sync status. When false, the screen falls back to the error screen and its navigation item is hidden. */
     val dashboard: Boolean,
     /** Toggles the Login screen. When false, falls back to the error screen. */
     val login: Boolean,

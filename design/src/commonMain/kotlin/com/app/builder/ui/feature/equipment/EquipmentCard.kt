@@ -97,7 +97,7 @@ fun EquipmentCard(
 }
 
 /** The translation key of the equipment status's label. */
-private val Equipment.Status.translationKey: String
+internal val Equipment.Status.translationKey: String
     get() = when (this) {
         Equipment.Status.WORKING -> "equipment_status_working"
         Equipment.Status.MALFUNCTIONING -> "equipment_status_malfunctioning"

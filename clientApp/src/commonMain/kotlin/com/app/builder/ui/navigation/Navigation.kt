@@ -20,6 +20,7 @@ import com.app.builder.ui.navigation.audio.audioProvider
 import com.app.builder.ui.navigation.building.buildingProvider
 import com.app.builder.ui.navigation.camera.cameraProvider
 import com.app.builder.ui.navigation.configs.configsProvider
+import com.app.builder.ui.navigation.dashboard.dashboardProvider
 import com.app.builder.ui.navigation.design.designProvider
 import com.app.builder.ui.navigation.devicefiles.deviceFilesProvider
 import com.app.builder.ui.navigation.devicelocation.deviceLocationProvider
@@ -131,6 +132,7 @@ fun AuthenticatedNavigation(
                 errorProvider()
                 if (useCases == null) return@Navigation
                 if (flags.home) homeProvider(useCases = useCases)
+                if (flags.dashboard) dashboardProvider(useCases = useCases)
                 if (flags.userProfile) userProfileProvider(useCases = useCases)
                 if (flags.easterEggs) easterEggProvider()
                 if (flags.help) helpProvider()
