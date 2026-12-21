@@ -9,6 +9,9 @@ import com.app.builder.domain.user.User
 /** Defines the business workflows for equipment users. */
 interface EquipmentUserUseCases {
 
+    /** Enqueues equipment users synchronization. */
+    suspend fun syncEquipmentUsers()
+
     /**
      * Observes the users linked to an equipment, leaving out deleted users and deleted equipment users.
      *

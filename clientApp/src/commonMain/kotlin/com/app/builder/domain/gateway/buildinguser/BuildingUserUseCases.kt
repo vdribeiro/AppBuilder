@@ -9,6 +9,9 @@ import com.app.builder.domain.user.User
 /** Defines the business workflows for building users. */
 interface BuildingUserUseCases {
 
+    /** Enqueues building users synchronization. */
+    suspend fun syncBuildingUsers()
+
     /**
      * Observes the users linked to a building, leaving out deleted users and deleted building users.
      *

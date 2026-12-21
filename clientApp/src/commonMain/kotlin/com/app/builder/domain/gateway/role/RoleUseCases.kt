@@ -7,6 +7,9 @@ import com.app.builder.domain.role.Role
 /** Defines the business workflows for roles. */
 interface RoleUseCases {
 
+    /** Enqueues roles synchronization. */
+    suspend fun syncRoles()
+
     /**
      * Observes the list of roles.
      *

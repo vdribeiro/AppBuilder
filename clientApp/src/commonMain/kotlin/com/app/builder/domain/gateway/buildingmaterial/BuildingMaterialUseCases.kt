@@ -7,6 +7,9 @@ import com.app.builder.domain.buildingmaterial.BuildingMaterial
 /** Defines the business workflows for building materials. */
 interface BuildingMaterialUseCases {
 
+    /** Enqueues building materials synchronization. */
+    suspend fun syncBuildingMaterials()
+
     /**
      * Observes the materials stored in a building with their quantities, leaving out deleted materials and deleted building materials.
      *

@@ -29,7 +29,16 @@ fun EntryProviderScope<NavKey>.buildingProvider(useCases: UseCases) {
         BuildingListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = buildingFiltersStore(),
-            store = viewModel { BuildingListScreenStore(router = router, state = BuildingListScreenState(), buildingUseCases = useCases.buildingUseCases) }
+            store = viewModel {
+                BuildingListScreenStore(
+                    router = router,
+                    state = BuildingListScreenState(),
+                    buildingUseCases = useCases.buildingUseCases,
+                    buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                    buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                    buildingUserUseCases = useCases.buildingUserUseCases
+                )
+            }
         )
     }
     entry<Screen.BuildingDetail>(metadata = detail(group = "building")) {

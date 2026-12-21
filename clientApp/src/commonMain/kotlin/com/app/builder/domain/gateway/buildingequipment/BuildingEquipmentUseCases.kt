@@ -9,6 +9,9 @@ import com.app.builder.domain.equipment.Equipment
 /** Defines the business workflows for building equipments. */
 interface BuildingEquipmentUseCases {
 
+    /** Enqueues building equipments synchronization. */
+    suspend fun syncBuildingEquipments()
+
     /**
      * Observes the equipments linked to a building, leaving out deleted equipments and deleted building equipments.
      *
