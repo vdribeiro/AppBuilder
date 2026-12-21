@@ -3,7 +3,11 @@
 # Uses the same settings as pull-backups.sh.
 set -euo pipefail
 
-SERVER_HOST="${SERVER_HOST:-pi@raspberrypi.local}"
+# Settings from backup-machine.env next to this script, when present; unset ones take the defaults below.
+settings="$(dirname "$0")/backup-machine.env"
+if [[ -f "$settings" ]]; then source "$settings"; fi
+
+BACKUP_SSH_HOST="${BACKUP_SSH_HOST:-pi@raspberrypi.local}"
 # Relative paths start at the SSH user's home folder.
 SERVER_COMPOSE_DIR="${SERVER_COMPOSE_DIR:-AppBuilder/deploy/compose}"
 LOCAL_DIR="${LOCAL_DIR:-$HOME/appbuilder-backups}"
@@ -26,5 +30,5 @@ fi
 dump="${dumps[$((choice - 1))]}"
 
 remote="/tmp/$(basename "$dump")"
-scp "$dump" "$SERVER_HOST:$remote"
-ssh -t "$SERVER_HOST" "$SERVER_COMPOSE_DIR/backup-scripts/restore.sh '$remote'; status=\$?; rm -f '$remote'; exit \$status"
+scp "$dump" "$BACKUP_SSH_HOST:$remote"
+ssh -t "$BACKUP_SSH_HOST" "$SERVER_COMPOSE_DIR/backup-scripts/restore.sh '$remote'; status=\$?; rm -f '$remote'; exit \$status"

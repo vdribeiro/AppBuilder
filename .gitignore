@@ -27,6 +27,8 @@ local.properties
 .DS_Store
 # Filled-in deployment secrets; the real file lives on the VM
 deploy/**/.env
+# Filled-in settings of the backup scripts on the backup machine
+deploy/**/backup-machine.env
 # Database dumps written by the compose backup service
 deploy/**/backups/
 # Swift package workspace the Kotlin iOS build generates
