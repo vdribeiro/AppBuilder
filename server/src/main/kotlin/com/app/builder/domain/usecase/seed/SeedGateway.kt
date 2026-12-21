@@ -80,7 +80,7 @@ class SeedGateway(
     private val accountUseCases: AccountUseCases
 ): SeedUseCases {
 
-    override suspend fun seed(): Outcome<Unit> {
+    override suspend fun seed(): Outcome<Unit> = withContext(context = Dispatcher.IO) {
         val uuid = Env.adminUuid?.toUuid()
         val username = Env.adminUsername
         val password = Env.adminPassword
@@ -92,7 +92,7 @@ class SeedGateway(
             add(element = seedRolesResource())
             if (Env.developmentMode) add(element = seedEntitiesResource())
         }
-        return if (outcomes.all { it is Outcome.Success }) Outcome.Success(data = Unit) else Outcome.Error
+        if (outcomes.all { it is Outcome.Success }) Outcome.Success(data = Unit) else Outcome.Error
     }
 
     /**

@@ -107,28 +107,29 @@ class PushManager(
         }
     }
 
-    override suspend fun generateTicket(userUuid: Uuid): Uuid? =
+    override suspend fun generateTicket(userUuid: Uuid): Uuid? = withContext(context = Dispatcher.IO) {
         ticketUseCases.createTicket(userUuid = userUuid).getOrNull()
+    }
 
-    override suspend fun addConnection(ticketUuid: Uuid, deviceUuid: Uuid, session: DefaultWebSocketSession): Uuid? {
-        val userUuid = ticketUseCases.consumeTicket(ticketUuid = ticketUuid).getOrNull() ?: return null
-        if (!connectionUseCases.addConnection(userUuid = userUuid, deviceUuid = deviceUuid, instanceId = instanceId)) return null
+    override suspend fun addConnection(ticketUuid: Uuid, deviceUuid: Uuid, session: DefaultWebSocketSession): Uuid? = withContext(context = Dispatcher.IO) {
+        val userUuid = ticketUseCases.consumeTicket(ticketUuid = ticketUuid).getOrNull() ?: return@withContext null
+        if (!connectionUseCases.addConnection(userUuid = userUuid, deviceUuid = deviceUuid, instanceId = instanceId)) return@withContext null
 
         connections.getOrPut(key = userUuid) { ConcurrentHashMap() }[deviceUuid] = session
         if (isRunning) startObservingForUser(userUuid = userUuid)
-        return userUuid
+        userUuid
     }
 
-    override suspend fun removeConnection(userUuid: Uuid, deviceUuid: Uuid, session: DefaultWebSocketSession): Boolean {
-        val userDevices = connections[userUuid] ?: return false
-        if (!userDevices.remove(deviceUuid, session)) return false
+    override suspend fun removeConnection(userUuid: Uuid, deviceUuid: Uuid, session: DefaultWebSocketSession): Boolean = withContext(context = Dispatcher.IO) {
+        val userDevices = connections[userUuid] ?: return@withContext false
+        if (!userDevices.remove(deviceUuid, session)) return@withContext false
 
         if (userDevices.isEmpty()) {
             connections.remove(userUuid)
             observationJobs.remove(userUuid)?.cancel()
         }
         connectionUseCases.removeConnection(userUuid = userUuid, deviceUuid = deviceUuid, instanceId = instanceId)
-        return true
+        true
     }
 
     override suspend fun sendNotification(pushPayload: PushPayload) = withContext(context = Dispatcher.IO) {
