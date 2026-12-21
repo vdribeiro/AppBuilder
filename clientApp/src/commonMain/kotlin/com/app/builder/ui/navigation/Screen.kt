@@ -28,6 +28,10 @@ sealed interface Screen: NavKey {
     @Serializable
     @SerialName(value = "screen_home")
     data object Home: Screen
+    /** The dashboard of the current user. */
+    @Serializable
+    @SerialName(value = "screen_dashboard")
+    data object Dashboard: Screen
     /** The login screen. */
     @Serializable
     @SerialName(value = "screen_login")

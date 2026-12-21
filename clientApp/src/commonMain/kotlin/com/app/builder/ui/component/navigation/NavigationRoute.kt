@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.AppRegistration
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Colorize
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FontDownload
 import androidx.compose.material.icons.filled.FormatShapes
@@ -63,6 +64,7 @@ enum class NavigationRoute(
     val enabled: (ClientFlags) -> Boolean,
 ) {
     HOME(text = "navigation_home", icon = Icons.Filled.Home, screen = Screen.Home, section = NavigationSection.MAIN, enabled = { it.home }),
+    DASHBOARD(text = "navigation_dashboard", icon = Icons.Filled.Dashboard, screen = Screen.Dashboard, section = NavigationSection.MAIN, enabled = { it.dashboard }),
     TIME_PUNCH(text = "navigation_time_punch", icon = Icons.Filled.Timer, screen = Screen.TimePunchList, section = NavigationSection.MAIN, permissionType = PermissionType.TIME_PUNCH, enabled = { it.timePunches }),
     MATERIAL(text = "navigation_material", icon = Icons.Filled.Inventory2, screen = Screen.MaterialList, section = NavigationSection.MAIN, permissionType = PermissionType.MATERIAL, enabled = { it.materials }),
     EQUIPMENT(text = "navigation_equipment", icon = Icons.Filled.Build, screen = Screen.EquipmentList, section = NavigationSection.MAIN, permissionType = PermissionType.EQUIPMENT, enabled = { it.equipments }),
