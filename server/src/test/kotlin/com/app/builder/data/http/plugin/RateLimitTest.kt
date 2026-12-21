@@ -2,6 +2,7 @@ package com.app.builder.data.http.plugin
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
@@ -10,7 +11,11 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.security.createAccessToken
+import com.app.builder.core.security.uuid
 import com.app.builder.test.TestCase
+import com.auth0.jwt.JWT
+import com.auth0.jwt.algorithms.Algorithm
 
 class RateLimitTest: TestCase() {
 
@@ -83,5 +88,41 @@ class RateLimitTest: TestCase() {
             assertEquals(expected = HttpStatusCode.OK, actual = client.get(urlString = "/test").status)
         }
         assertEquals(expected = HttpStatusCode.TooManyRequests, actual = client.get(urlString = "/test").status)
+    }
+
+    /** Verifies that authenticated callers sharing an address get a bucket each, keyed by their user. */
+    @Test
+    fun authenticatedCallersGetABucketEach() = runServerTest {
+        ServerConfigs.set { it.copy(rateLimiterLimit = 2) }
+        application {
+            installRateLimit()
+            routing { get(path = "/test") { call.respondText(text = "ok") } }
+        }
+        val first = createClient(token = assertNotNull(actual = createAccessToken(userUuid = uuid(), claimName = "test", claimValue = "test")))
+        val second = createClient(token = assertNotNull(actual = createAccessToken(userUuid = uuid(), claimName = "test", claimValue = "test")))
+
+        repeat(times = 2) {
+            assertEquals(expected = HttpStatusCode.OK, actual = first.get(urlString = "/test").status)
+        }
+        assertEquals(expected = HttpStatusCode.TooManyRequests, actual = first.get(urlString = "/test").status)
+
+        assertEquals(expected = HttpStatusCode.OK, actual = second.get(urlString = "/test").status)
+        assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = null).get(urlString = "/test").status)
+    }
+
+    /** Verifies that a token the verifier refuses does not get a bucket of its own, so a forged subject shares the bucket of its address. */
+    @Test
+    fun forgedTokensShareTheAddressBucket() = runServerTest {
+        ServerConfigs.set { it.copy(rateLimiterLimit = 2) }
+        application {
+            installRateLimit()
+            routing { get(path = "/test") { call.respondText(text = "ok") } }
+        }
+        val forged = JWT.create().withSubject(uuid().toString()).sign(Algorithm.HMAC512("not the secret"))
+
+        repeat(times = 2) {
+            assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = null).get(urlString = "/test").status)
+        }
+        assertEquals(expected = HttpStatusCode.TooManyRequests, actual = createClient(token = forged).get(urlString = "/test").status)
     }
 }

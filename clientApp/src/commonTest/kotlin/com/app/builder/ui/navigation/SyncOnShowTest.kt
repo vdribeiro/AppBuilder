@@ -2,6 +2,7 @@ package com.app.builder.ui.navigation
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.domain.EntityType
