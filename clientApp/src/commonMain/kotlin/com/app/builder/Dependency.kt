@@ -6,10 +6,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.db.SqlDriver
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.locale.now
 import com.app.builder.data.database.DatabaseFactory
 import com.app.builder.data.http.Configurations
@@ -191,10 +193,12 @@ object Dependency {
      * @param account The account to tie the dependencies with.
      * @return A [UserGraph] instance.
      */
-    suspend fun AppGraph.getUserDependency(account: Account): UserGraph = instanceMutex.withLock {
-        instanceMap[account.userUuid]
-            ?.also { it.update(account = account) }
-            ?: UserGraph(account = account, dependency = this).also { instanceMap[account.userUuid] = it }
+    suspend fun AppGraph.getUserDependency(account: Account): UserGraph = withContext(context = Dispatcher.Default) {
+        instanceMutex.withLock {
+            instanceMap[account.userUuid]
+                ?.also { it.update(account = account) }
+                ?: UserGraph(account = account, dependency = this@getUserDependency).also { instanceMap[account.userUuid] = it }
+        }
     }
 
     /**
@@ -203,10 +207,10 @@ object Dependency {
      * @param userUuid The UUID of the user, or `null` for the guest.
      * @return The guest [AppGraph.userGraph] for a `null` or guest UUID, the user's [UserGraph] if its account is stored, or `null` otherwise.
      */
-    suspend fun AppGraph.getUserGraph(userUuid: Uuid?): UserGraph? {
-        if (userUuid == null || userUuid == guestAccount.userUuid) return userGraph
-        val account = database.accountQueries.getAccount(userUuid = userUuid).awaitAsOneOrNull()?.toAccount() ?: return null
-        return getUserDependency(account = account)
+    suspend fun AppGraph.getUserGraph(userUuid: Uuid?): UserGraph? = withContext(context = Dispatcher.IO) {
+        if (userUuid == null || userUuid == guestAccount.userUuid) return@withContext userGraph
+        val account = database.accountQueries.getAccount(userUuid = userUuid).awaitAsOneOrNull()?.toAccount() ?: return@withContext null
+        getUserDependency(account = account)
     }
 
     /**
@@ -214,12 +218,16 @@ object Dependency {
      *
      * @return all [UserGraph]s.
      */
-    suspend fun getAll(): List<UserGraph> = instanceMutex.withLock {
-        instanceMap.values.toList()
+    suspend fun getAll(): List<UserGraph> = withContext(context = Dispatcher.Default) {
+        instanceMutex.withLock {
+            instanceMap.values.toList()
+        }
     }
 
     /** Removes all cached [UserGraph]s, so the next [getUserDependency] call rebuilds them. */
-    suspend fun clearAll() = instanceMutex.withLock {
-        instanceMap.clear()
+    suspend fun clearAll() = withContext(context = Dispatcher.Default) {
+        instanceMutex.withLock {
+            instanceMap.clear()
+        }
     }
 }

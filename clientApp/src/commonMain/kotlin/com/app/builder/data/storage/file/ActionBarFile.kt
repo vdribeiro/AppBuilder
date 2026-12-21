@@ -3,10 +3,12 @@ package com.app.builder.data.storage.file
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.data.storage.CurrentUserKey
 import com.app.builder.data.storage.StorageFile
 
@@ -64,7 +66,9 @@ class ActionBarFile(
      *
      * @return The list preferences, or `null` when none are saved.
      */
-    suspend fun load(): Data? = file.load()?.get(key = currentUserKey.key().first())
+    suspend fun load(): Data? = withContext(context = Dispatcher.IO) {
+        file.load()?.get(key = currentUserKey.key().first())
+    }
 
     /**
      * Transforms the list preferences of the current user and saves them, removing them when the transformation returns `null`.
@@ -72,9 +76,9 @@ class ActionBarFile(
      * @param function Receives the current list preferences and returns the updated ones.
      * @return `true` if the file was saved, `false` otherwise.
      */
-    suspend fun save(function: (Data?) -> Data?): Boolean {
+    suspend fun save(function: (Data?) -> Data?): Boolean = withContext(context = Dispatcher.IO) {
         val key = currentUserKey.key().first()
-        return file.save { preferences ->
+        file.save { preferences ->
             val others = preferences.orEmpty() - key
             function(preferences?.get(key = key))?.let { others + (key to it) } ?: others
         }
@@ -85,7 +89,7 @@ class ActionBarFile(
      *
      * @param count Number of items the list shows.
      */
-    suspend fun saveCount(count: Int) {
+    suspend fun saveCount(count: Int) = withContext(context = Dispatcher.IO) {
         if (cachedValue?.count != count) save { (it ?: Data()).copy(count = count) }
     }
 
@@ -94,7 +98,9 @@ class ActionBarFile(
      *
      * @return A flow of the list preferences, `null` while none are saved.
      */
-    suspend fun cache(): Flow<Data?> = combine(flow = currentUserKey.key(), flow2 = file.cache()) { key, files ->
-        files?.get(key = key)
+    suspend fun cache(): Flow<Data?> = withContext(context = Dispatcher.IO) {
+        combine(flow = currentUserKey.key(), flow2 = file.cache()) { key, files ->
+            files?.get(key = key)
+        }
     }
 }

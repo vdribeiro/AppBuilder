@@ -3,10 +3,12 @@ package com.app.builder.data.storage.file
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.data.storage.StorageFile
 import com.app.builder.domain.notification.NotificationPreference
 
@@ -22,12 +24,14 @@ class NotificationPreferencesFile: StorageFile<Map<String, List<NotificationPref
      * @param preferences The preferences to save.
      * @return `true` if the file was saved, `false` otherwise.
      */
-    suspend fun merge(userUuid: Uuid, preferences: List<NotificationPreference>): Boolean = save { files ->
-        val key = userUuid.toString()
-        val merged = (files?.get(key = key).orEmpty() + preferences)
-            .groupBy { it.entityType }
-            .map { [_, choices] -> choices.maxBy { it.modifiedAt } }
-        files.orEmpty() + (key to merged)
+    suspend fun merge(userUuid: Uuid, preferences: List<NotificationPreference>): Boolean = withContext(context = Dispatcher.IO) {
+        save { files ->
+            val key = userUuid.toString()
+            val merged = (files?.get(key = key).orEmpty() + preferences)
+                .groupBy { it.entityType }
+                .map { [_, choices] -> choices.maxBy { it.modifiedAt } }
+            files.orEmpty() + (key to merged)
+        }
     }
 
     /**
@@ -36,5 +40,7 @@ class NotificationPreferencesFile: StorageFile<Map<String, List<NotificationPref
      * @param userUuid The UUID of the user.
      * @return A flow of the preferences of the user, empty while there is none.
      */
-    suspend fun observe(userUuid: Uuid): Flow<List<NotificationPreference>> = cache().map { it?.get(key = userUuid.toString()).orEmpty() }
+    suspend fun observe(userUuid: Uuid): Flow<List<NotificationPreference>> = withContext(context = Dispatcher.IO) {
+        cache().map { it?.get(key = userUuid.toString()).orEmpty() }
+    }
 }

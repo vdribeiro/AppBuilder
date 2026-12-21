@@ -3,11 +3,13 @@ package com.app.builder.data.storage.file
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import com.app.builder.core.config.ClientConfigs
+import com.app.builder.core.flow.Dispatcher
 import com.app.builder.data.storage.StorageFile
 
 /** Watermarks recording when each entity type was last synchronized with the server, by [name]. */
@@ -75,13 +77,15 @@ class SyncFile: StorageFile<Map<String, String>>(path = "sync") {
         MapSerializer(keySerializer = String.serializer(), valueSerializer = String.serializer())
 
     /**
-     * Gets the name the watermark under [key] is stored by.
+     * Finds the latest server receipt time among [latest] and the [items].
      *
-     * @param key The key of the watermark.
-     * @param userUuid The user whose rows the watermark covers, or `null` when it covers the rows of every user.
-     * @return The name of [key], followed by [userUuid] when given.
+     * @param latest The latest receipt time found so far, or `null` when there is none.
+     * @param items The items of a delta sync page.
+     * @param receivedAt Returns the server receipt time of an item, or `null` when it has none.
+     * @return The latest receipt time, or `null` when there is none.
      */
-    private fun name(key: Key, userUuid: Uuid? = null): String = if (userUuid == null) key.name else "${key.name}:$userUuid"
+    fun <T> latestReceivedAt(latest: Instant?, items: List<T>, receivedAt: (T) -> Instant?): Instant? =
+        (items.mapNotNull(transform = receivedAt) + listOfNotNull(latest)).maxOrNull()
 
     /**
      * Gets the watermark under [key].
@@ -90,18 +94,9 @@ class SyncFile: StorageFile<Map<String, String>>(path = "sync") {
      * @param userUuid The user whose rows the watermark covers, or `null` when it covers the rows of every user.
      * @return The watermark, or `null` when none is saved.
      */
-    internal suspend fun watermark(key: Key, userUuid: Uuid? = null): String? = cache().value.orEmpty()[name(key = key, userUuid = userUuid)]
-
-    /**
-     * Finds the latest server receipt time among [latest] and the [items].
-     *
-     * @param latest The latest receipt time found so far, or `null` when there is none.
-     * @param items The items of a delta sync page.
-     * @param receivedAt Returns the server receipt time of an item, or `null` when it has none.
-     * @return The latest receipt time, or `null` when there is none.
-     */
-    internal fun <T> latestReceivedAt(latest: Instant?, items: List<T>, receivedAt: (T) -> Instant?): Instant? =
-        (items.mapNotNull(transform = receivedAt) + listOfNotNull(latest)).maxOrNull()
+    suspend fun watermark(key: Key, userUuid: Uuid? = null): String? = withContext(context = Dispatcher.IO) {
+        cache().value.orEmpty()[name(key = key, userUuid = userUuid)]
+    }
 
     /**
      * Saves the delta sync watermark under [key]: [latestReceivedAt] less [ClientConfigs.syncOverlapMillis]. Nothing is saved when [latestReceivedAt] is `null`.
@@ -110,9 +105,19 @@ class SyncFile: StorageFile<Map<String, String>>(path = "sync") {
      * @param userUuid The user whose rows the watermark covers, or `null` when it covers the rows of every user.
      * @param latestReceivedAt The latest server receipt time the sync received, or `null` when it received nothing.
      */
-    internal suspend fun saveWatermark(key: Key, userUuid: Uuid? = null, latestReceivedAt: Instant?) {
-        val latest = latestReceivedAt ?: return
+    suspend fun saveWatermark(key: Key, userUuid: Uuid? = null, latestReceivedAt: Instant?) = withContext(context = Dispatcher.IO) {
+        val latest = latestReceivedAt ?: return@withContext
         val watermark = latest - ClientConfigs.value.syncOverlapMillis.milliseconds
         save { it.orEmpty().plus(pair = (name(key = key, userUuid = userUuid) to watermark.toString())) }
     }
+
+    /**
+     * Gets the name the watermark under [key] is stored by.
+     *
+     * @param key The key of the watermark.
+     * @param userUuid The user whose rows the watermark covers, or `null` when it covers the rows of every user.
+     * @return The name of [key], followed by [userUuid] when given.
+     */
+    private fun name(key: Key, userUuid: Uuid? = null): String =
+        if (userUuid == null) key.name else "${key.name}:$userUuid"
 }
