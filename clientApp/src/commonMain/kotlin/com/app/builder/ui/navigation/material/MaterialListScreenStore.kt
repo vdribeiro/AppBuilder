@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
@@ -89,11 +90,12 @@ class MaterialListScreenStore(
     }
 
     /**
-     * Requests a materials sync.
+     * Requests a materials sync, while the [ClientFlags.syncOnShow] flag is on.
      *
      * @return The [Job] representing this execution.
      */
     private fun syncMaterials(): Job = launch(id = "syncMaterials") {
+        if (!ClientFlags.value.syncOnShow) return@launch
         materialUseCases.syncMaterials()
     }
 

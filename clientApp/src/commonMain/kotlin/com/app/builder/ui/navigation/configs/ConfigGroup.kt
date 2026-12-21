@@ -54,7 +54,7 @@ enum class ConfigGroup(val translationKey: String) {
 
         /** The topics of the client flags, by name. */
         private val clientFlags: Map<String, ConfigGroup> = groups(
-            NETWORK to listOf("http", "scheduler", "pushSync"),
+            NETWORK to listOf("http", "scheduler", "pushSync", "syncOnShow"),
             PUSH to listOf("broadcastStream", "broadcastFirebase", "pushSocket", "pushFirebase", "notifications"),
             HARDWARE to listOf("audio", "camera", "nfc", "locationCapture"),
             SCREENS to listOf("home", "login", "userProfile", "help", "jobs", "easterEggs", "design", "translations", "deviceFiles", "console", "scrollBar"),

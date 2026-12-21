@@ -401,6 +401,9 @@ Two complementary paths keep the local database current:
 
 Both write through the same `modifiedAt`-guarded upsert, so an older copy can never overwrite a newer local one.
 
+A collection sync is requested when a session starts, and again each time a screen is shown, while the `syncOnShow` flag is on.
+A `GET` job already pending for the same entity type absorbs the new one.
+
 ### Collection Sync
 
 A paginated fetch shaped by two independent bounds:

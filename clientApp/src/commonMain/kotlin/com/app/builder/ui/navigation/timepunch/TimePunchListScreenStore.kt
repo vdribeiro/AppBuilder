@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.devicelocation.getLastKnownLocation
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
@@ -127,11 +128,12 @@ class TimePunchListScreenStore(
     }
 
     /**
-     * Requests a time punches sync.
+     * Requests a time punches sync, while the [ClientFlags.syncOnShow] flag is on.
      *
      * @return The [Job] representing this execution.
      */
     private fun syncTimePunches(): Job = launch(id = "syncTimePunches") {
+        if (!ClientFlags.value.syncOnShow) return@launch
         timePunchUseCases.syncTimePunches()
     }
 

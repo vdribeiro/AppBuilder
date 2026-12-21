@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import androidx.compose.runtime.snapshotFlow
+import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
@@ -104,11 +105,12 @@ class UserListScreenStore(
     }
 
     /**
-     * Requests a sync of the users and their accounts.
+     * Requests a sync of the users and their accounts, while the [ClientFlags.syncOnShow] flag is on.
      *
      * @return The [Job] representing this execution.
      */
     private fun syncUsers(): Job = launch(id = "syncUsers") {
+        if (!ClientFlags.value.syncOnShow) return@launch
         userUseCases.syncUsers()
         accountUseCases.syncAccounts()
     }

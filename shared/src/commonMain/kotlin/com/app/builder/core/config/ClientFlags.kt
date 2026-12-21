@@ -28,6 +28,8 @@ data class ClientFlags(
     val pushFirebase: Boolean,
     /** Toggles the data resync triggered by an incoming push notification, whichever channel it arrives on. The OS notification itself is always shown, only the follow-up entity resync is skipped when false. */
     val pushSync: Boolean,
+    /** Toggles the collection sync requested each time a screen is shown. When false, those screens request none and the data updates through the other syncs only. */
+    val syncOnShow: Boolean,
     /** Toggles the location provider. When false, the provider is stopped and returns no location. */
     val locationCapture: Boolean,
     /** Toggles the scroll bar on the side of lists. When false, lists show none. */
@@ -95,6 +97,7 @@ data class ClientFlags(
             pushSocket = true,
             pushFirebase = true,
             pushSync = true,
+            syncOnShow = true,
             locationCapture = true,
             scrollBar = true,
             translations = true,
@@ -141,6 +144,7 @@ data class ClientFlags(
                 pushSocket = false,
                 pushFirebase = false,
                 pushSync = false,
+                syncOnShow = false,
                 locationCapture = false,
                 scrollBar = false,
                 translations = false,
