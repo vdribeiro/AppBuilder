@@ -1333,6 +1333,7 @@ The scripts in `deploy/compose/backup-scripts/` copy and restore the dumps:
 | Script                      | Runs on            | What it does                                                                                                                                                                        |
 |-----------------------------|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `restore.sh <file>`         | The server machine | Asks for confirmation, stops `server`, saves the current database as a `<database>-pre-restore-<date>-<time>.dump`, restores the dump in one transaction and starts `server` again. |
+| `restore-from-local.sh`     | The server machine | Lists the dumps in `BACKUP_DIR` newest first and restores the chosen one with `restore.sh`.                                                                                         |
 | `backup-to-pen.sh [dev]`    | The server machine | Mounts the pen drive partition (default `/dev/sda1`), copies the dumps to `appbuilder-backups/` on it, compares each copy with its original and unmounts it.                        |
 | `restore-from-pen.sh [dev]` | The server machine | Mounts the pen drive, lists its dumps newest first, restores the chosen one with `restore.sh` and unmounts it.                                                                      |
 | `pull-backups.sh`           | The backup machine | Copies new dumps from the server over SSH and deletes local ones older than `KEEP_DAYS` (default `30`). Fails when no local dump is newer than two days.                            |
@@ -1340,10 +1341,10 @@ The scripts in `deploy/compose/backup-scripts/` copy and restore the dumps:
 
 The server machine scripts need a user in the `docker` group with `sudo` for mounting. The pen scripts refuse a partition on the disk the system runs from, and the drive keeps older dumps than the server does.
 
-The backup machine scripts read `SERVER_HOST`, the repository path on the server and `LOCAL_DIR` from the environment or their defaults. Copy them to the backup machine, give it key-based SSH login to the server, and pull once a day from cron:
+The backup machine scripts read `BACKUP_SSH_HOST`, the repository path on the server and `LOCAL_DIR` from a `backup-machine.env` next to them, copied from `backup-machine.env.example`, then from the environment or their defaults. Copy them to the backup machine, give it key-based SSH login to the server, and pull once a day from cron:
 
 ```shell
-ssh-copy-id SERVER_HOST
+ssh-copy-id BACKUP_SSH_HOST
 crontab -e
 # 0 4 * * * /path/to/pull-backups.sh >> "$HOME/appbuilder-pull.log" 2>&1
 ```
