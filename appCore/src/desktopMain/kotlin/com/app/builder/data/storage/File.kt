@@ -108,7 +108,7 @@ internal suspend fun File.writeAtomically(write: (OutputStream) -> Unit) = withC
  * @param block The work to run under the lock.
  * @return The result of [block].
  */
-internal suspend inline fun <T> withFileLock(file: File, crossinline block: () -> T): T = withContext(context = Dispatcher.IO) {
+internal suspend inline fun <T> withFileLock(file: File, crossinline block: suspend () -> T): T = withContext(context = Dispatcher.IO) {
     FileChannel.open(file.toPath(), StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
         channel.lock().use { block() }
     }

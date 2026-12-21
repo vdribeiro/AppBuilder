@@ -19,7 +19,7 @@ import com.app.builder.test.ExcludeFromTesting
  *
  * @return The secret, or null where there is no secret store, it holds none, or it cannot be read.
  */
-internal fun readKeystoreSecret(): String? = runCatching {
+internal suspend fun readKeystoreSecret(): String? = runCatching {
     getSecretStore()?.read()?.takeIf { it.isNotEmpty() }
 }.onFailure {
     Telemetry.error(tag = TAG, message = "Unable to read the secret from the store", throwable = it)
@@ -31,7 +31,7 @@ internal fun readKeystoreSecret(): String? = runCatching {
  *
  * @return The new secret, or null where there is no secret store, or it cannot hold one.
  */
-internal fun createKeystoreSecret(): String? = runCatching {
+internal suspend fun createKeystoreSecret(): String? = runCatching {
     val store = getSecretStore() ?: return null
     val generated = Base64.encode(source = ByteArray(size = SECRET_LENGTH_BYTE).apply { SecureRandom().nextBytes(this) })
     if (!store.write(secret = generated)) return null
@@ -56,14 +56,14 @@ private fun getSecretStore(): SecretStore? =
 /** A place the operating system keeps a secret on behalf of the current user. */
 private interface SecretStore {
     /** Returns the stored secret, or null when there is none. */
-    fun read(): String?
+    suspend fun read(): String?
 
     /**
      * Stores [secret], replacing any previous value.
      *
      * @return `true` when the secret was stored.
      */
-    fun write(secret: String): Boolean
+    suspend fun write(secret: String): Boolean
 }
 
 /**
@@ -76,7 +76,7 @@ private class WindowsSecretStore(private val directory: String): SecretStore {
     /** The file holding the encrypted secret. */
     private val file: File get() = File(directory, "security.dpapi")
 
-    override fun read(): String? {
+    override suspend fun read(): String? {
         val blob = runCatching { file.takeIf { it.exists() }?.readText()?.trim() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return null
         return runCommand(
             command = listOf(
@@ -87,7 +87,7 @@ private class WindowsSecretStore(private val directory: String): SecretStore {
     }
 
     /** Reads the secret from standard input, so it never appears in the command line or in PowerShell script logging. */
-    override fun write(secret: String): Boolean {
+    override suspend fun write(secret: String): Boolean {
         val blob = runCommand(
             command = listOf(
                 "powershell", "-NoProfile", "-NonInteractive", "-Command",
@@ -107,12 +107,12 @@ private class WindowsSecretStore(private val directory: String): SecretStore {
 @ExcludeFromTesting
 private class AppleSecretStore(private val appId: String): SecretStore {
 
-    override fun read(): String? = runCommand(
+    override suspend fun read(): String? = runCommand(
         command = listOf("security", "find-generic-password", "-w", "-s", appId, "-a", ACCOUNT)
     )?.trim()?.takeIf { it.isNotEmpty() }
 
     /** Sends the command through `security -i` on standard input, so the secret never appears in the process arguments. Its outcome is confirmed by reading the secret back. */
-    override fun write(secret: String): Boolean = runCommand(
+    override suspend fun write(secret: String): Boolean = runCommand(
         command = listOf("security", "-i"),
         input = "add-generic-password -U -s $appId -a $ACCOUNT -w $secret\n"
     ) != null
@@ -126,11 +126,11 @@ private class AppleSecretStore(private val appId: String): SecretStore {
 @ExcludeFromTesting
 private class LinuxSecretStore(private val appId: String): SecretStore {
 
-    override fun read(): String? = runCommand(
+    override suspend fun read(): String? = runCommand(
         command = listOf("secret-tool", "lookup", "service", appId, "account", ACCOUNT)
     )?.trim()?.takeIf { it.isNotEmpty() }
 
-    override fun write(secret: String): Boolean = runCommand(
+    override suspend fun write(secret: String): Boolean = runCommand(
         command = listOf("secret-tool", "store", "--label=$appId", "service", appId, "account", ACCOUNT),
         input = secret
     ) != null
