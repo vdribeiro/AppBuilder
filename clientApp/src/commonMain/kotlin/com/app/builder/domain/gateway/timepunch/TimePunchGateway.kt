@@ -178,13 +178,14 @@ class TimePunchGateway(
     }
 
     override suspend fun executeUpsertTimePunch(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validateAnyPermission(tag = TAG, permissionType = PermissionType.TIME_PUNCH)?.let { return@withContext it.toJobResult() }
+
         httpClient.postItem<TimePunch>(
             tag = TAG,
             name = "time punch",
             job = job,
             database = database,
             url = URL.TimePunches,
-            validate = { account.validateAnyPermission(tag = TAG, permissionType = PermissionType.TIME_PUNCH) },
             save = { syncTimePunchesInDatabase(timePunches = listOf(it)) }
         )
     }

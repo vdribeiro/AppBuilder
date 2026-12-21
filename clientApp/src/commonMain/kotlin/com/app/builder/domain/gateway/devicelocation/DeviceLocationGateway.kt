@@ -178,13 +178,14 @@ class DeviceLocationGateway(
     }
 
     override suspend fun executeUpsertDeviceLocation(job: Job): JobResult = withContext(context = Dispatcher.IO) {
+        account.validateAnyPermission(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION)?.let { return@withContext it.toJobResult() }
+
         httpClient.postItem<DeviceLocation>(
             tag = TAG,
             name = "device location",
             job = job,
             database = database,
             url = URL.DeviceLocations,
-            validate = { account.validateAnyPermission(tag = TAG, permissionType = PermissionType.DEVICE_LOCATION) },
             save = { syncDeviceLocationsInDatabase(deviceLocations = listOf(it)) }
         )
     }
