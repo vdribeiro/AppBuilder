@@ -83,7 +83,7 @@ internal suspend fun Application.module() = withContext(context = Dispatcher.IO)
     Telemetry.info(tag = TAG, message = "Setting routes")
     installRouting(dependency = dependency)
 
-    dependency.start(scope = this)
+    dependency.start(scope = this@module)
     if (dependency.useCases.seedUseCases.seed() !is Outcome.Success) {
         dependency.stop()
         error(message = "Unable to seed the database")
