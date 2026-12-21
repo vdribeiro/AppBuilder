@@ -6,6 +6,9 @@ import com.app.builder.domain.translation.Translation
 /** Defines the business workflows for browsing and editing the stored translations. */
 interface TranslationUseCases {
 
+    /** Enqueues translations synchronization. */
+    suspend fun syncTranslations()
+
     /**
      * Observes the languages that hold at least one translation.
      *
