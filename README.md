@@ -1274,7 +1274,7 @@ On a larger instance, raise the ceilings in proportion and drop `-XX:+UseSerialG
 | `database` | `postgres:17-alpine`           | Postgres, stored in the `database` volume. Not published outside the compose network.                |
 | `server`   | Built from `server/Dockerfile` | The Ktor server in production mode, on port `8080` inside the network.                               |
 | `proxy`    | `caddy:2-alpine`               | Listens on `80` and `443`, obtains the HTTPS certificate for `SERVER_HOST` and forwards to `server`. |
-| `backup`   | `postgres:17-alpine`           | Dumps the database into a folder on the machine on a schedule and deletes old dumps.                 |
+| `backup`   | `postgres:17-alpine`           | Runs `backup-scripts/backup.sh`: dumps the database into a folder on a schedule, deletes old dumps.  |
 
 Production clients only speak `https` and `wss`, so the proxy is not optional.
 There is no certificate to buy or install: Caddy requests a free one from Let's Encrypt on first start and renews it on its own, as long as the prerequisites below are in place.
@@ -1289,7 +1289,7 @@ You need:
 * **Your own secrets**: the database password, JWT secret and admin credentials in `.env`.
 * **Client distribution**: signing keys, store accounts, and somewhere to host the web build.
 * **A Firebase project**, only if you want background push. See [Firebase Setup](#firebase-setup).
-* **Off-machine backup storage**. The stack only writes dumps to the machine's own disk. See [Backups](#backups).
+* **Off-machine backup storage**: another machine reachable over SSH, a pen drive, or both. The stack itself only writes dumps to the machine's own disk. See [Backups](#backups).
 
 ### Deploying
 
@@ -1323,25 +1323,38 @@ The compose file fixes the rest of the [Environment](#environment) for this layo
 
 ### Backups
 
-The `backup` service runs `pg_dump` when it starts and every `BACKUP_INTERVAL_HOURS` after that, writing `<database>-<date>-<time>.dump` files into `BACKUP_DIR` and deleting those older than `BACKUP_KEEP_DAYS`.
+The `backup` service runs `deploy/compose/backup-scripts/backup.sh`, which calls `pg_dump` when the service starts and every `BACKUP_INTERVAL_HOURS` after that, writing `<database>-<date>-<time>.dump` files into `BACKUP_DIR` and deleting those older than `BACKUP_KEEP_DAYS`.
 `docker compose -f deploy/compose/docker-compose.yml logs backup` shows whether each run succeeded.
 
-The dumps sit on the same disk as the database and hold all of its data unencrypted. Copy the folder to another machine on a schedule, and protect the copies like the database itself.
+The dumps sit on the same disk as the database and hold all of its data unencrypted, password hashes included. Copy the dumps off the machine with the scripts below, and protect the copies like the database itself.
 
-To restore a dump, stop the server, load it over the current database, and start the server again:
+The scripts in `deploy/compose/backup-scripts/` copy and restore the dumps:
+
+| Script                      | Runs on            | What it does                                                                                                                                                                        |
+|-----------------------------|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `restore.sh <file>`         | The server machine | Asks for confirmation, stops `server`, saves the current database as a `<database>-pre-restore-<date>-<time>.dump`, restores the dump in one transaction and starts `server` again. |
+| `backup-to-pen.sh [dev]`    | The server machine | Mounts the pen drive partition (default `/dev/sda1`), copies the dumps to `appbuilder-backups/` on it, compares each copy with its original and unmounts it.                        |
+| `restore-from-pen.sh [dev]` | The server machine | Mounts the pen drive, lists its dumps newest first, restores the chosen one with `restore.sh` and unmounts it.                                                                      |
+| `pull-backups.sh`           | The backup machine | Copies new dumps from the server over SSH and deletes local ones older than `KEEP_DAYS` (default `30`). Fails when no local dump is newer than two days.                            |
+| `restore-from-machine.sh`   | The backup machine | Lists the local dumps, copies the chosen one to the server and restores it there with `restore.sh`.                                                                                 |
+
+The server machine scripts need a user in the `docker` group with `sudo` for mounting. The pen scripts refuse a partition on the disk the system runs from, and the drive keeps older dumps than the server does.
+
+The backup machine scripts read `SERVER_HOST`, the repository path on the server and `LOCAL_DIR` from the environment or their defaults. Copy them to the backup machine, give it key-based SSH login to the server, and pull once a day from cron:
 
 ```shell
-cd deploy/compose
-docker compose stop server
-docker compose exec -T database sh -c 'pg_restore --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backups/<file>.dump
-docker compose start server
+ssh-copy-id SERVER_HOST
+crontab -e
+# 0 4 * * * /path/to/pull-backups.sh >> "$HOME/appbuilder-pull.log" 2>&1
 ```
+
+The backup machine pulls rather than the server pushing, so the server holds no login to the backup machine and cannot delete its copies.
 
 ### Risks
 
 A managed host takes care of backups, patching and availability. Self-hosting trades that for control and lower cost, and leaves these with you:
 
-* **Data loss.** Everything lives in the `database` volume on one disk. The `backup` service covers a mistaken `docker compose down -v`, but its dumps are on the same disk, so a disk failure loses both unless you copy them off the machine.
+* **Data loss.** Everything lives in the `database` volume on one disk. The `backup` service covers a mistaken `docker compose down -v`, but its dumps are on the same disk, so a disk failure loses both unless you copy them off the machine with `pull-backups.sh` or `backup-to-pen.sh`.
 * **Security patching.** The OS, Docker, and the Postgres and Caddy images only get fixes when you update them. The server is public, so it is scanned and probed constantly.
 * **Secrets in a plain file.** Anyone who can read `.env` or get onto the machine has the database password and the JWT secret, and the JWT secret is enough to forge a login for any user. Restrict SSH to keys.
 * **Single point of failure.** A crash, a reboot, or a power or internet outage takes the service down. Clients keep working offline and sync afterwards, but login and push stop.
