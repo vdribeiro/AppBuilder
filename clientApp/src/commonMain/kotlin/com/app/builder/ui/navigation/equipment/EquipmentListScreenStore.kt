@@ -12,7 +12,9 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.buildingequipment.BuildingEquipmentUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
+import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
 import com.app.builder.ui.feature.equipment.EquipmentItem
 import com.app.builder.ui.feature.equipment.filtered
 import com.app.builder.ui.feature.equipment.toEquipmentProperties
@@ -26,11 +28,15 @@ import com.app.builder.ui.store.Store
  * @param state Initial equipment list state.
  * @property router The router used for navigation.
  * @property equipmentUseCases Use cases used to observe and delete equipments.
+ * @property buildingEquipmentUseCases Use cases used to sync the links between buildings and equipments.
+ * @property equipmentUserUseCases Use cases used to sync the links between equipments and users.
  */
 class EquipmentListScreenStore(
     state: EquipmentListScreenState,
     private val router: Router,
-    private val equipmentUseCases: EquipmentUseCases
+    private val equipmentUseCases: EquipmentUseCases,
+    private val buildingEquipmentUseCases: BuildingEquipmentUseCases,
+    private val equipmentUserUseCases: EquipmentUserUseCases
 ): Store<EquipmentListScreenState, EquipmentListScreenAction>(initialState = state) {
     init {
         setup()
@@ -90,13 +96,17 @@ class EquipmentListScreenStore(
     }
 
     /**
-     * Requests a equipments sync, while the [ClientFlags.syncOnShow] flag is on.
+     * Requests a sync of the equipments and their links, while the [ClientFlags.syncOnShow] flag is on.
      *
-     * @return The [Job] representing this execution.
+     * @return The [Job] representing this execution, or `null` when the flag is off.
      */
-    private fun syncEquipments(): Job = launch(id = "syncEquipments") {
-        if (!ClientFlags.value.syncOnShow) return@launch
-        equipmentUseCases.syncEquipments()
+    private fun syncEquipments(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncEquipments") {
+            equipmentUseCases.syncEquipments()
+            buildingEquipmentUseCases.syncBuildingEquipments()
+            equipmentUserUseCases.syncEquipmentUsers()
+        }
     }
 
     companion object {

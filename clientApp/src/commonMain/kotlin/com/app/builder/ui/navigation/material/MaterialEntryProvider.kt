@@ -25,7 +25,7 @@ fun EntryProviderScope<NavKey>.materialProvider(useCases: UseCases) {
         MaterialListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = materialFiltersStore(),
-            store = viewModel { MaterialListScreenStore(router = router, state = MaterialListScreenState(), materialUseCases = useCases.materialUseCases) }
+            store = viewModel { MaterialListScreenStore(router = router, state = MaterialListScreenState(), materialUseCases = useCases.materialUseCases, buildingMaterialUseCases = useCases.buildingMaterialUseCases) }
         )
     }
     entry<Screen.MaterialDetail>(metadata = detail(group = "material")) {

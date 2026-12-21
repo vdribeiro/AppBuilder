@@ -12,6 +12,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
+import com.app.builder.domain.gateway.buildingmaterial.BuildingMaterialUseCases
 import com.app.builder.domain.gateway.material.MaterialUseCases
 import com.app.builder.ui.feature.material.MaterialItem
 import com.app.builder.ui.feature.material.filtered
@@ -26,11 +27,13 @@ import com.app.builder.ui.store.Store
  * @param state Initial material list state.
  * @property router The router used for navigation.
  * @property materialUseCases Use cases used to observe and delete materials.
+ * @property buildingMaterialUseCases Use cases used to sync the links between buildings and materials.
  */
 class MaterialListScreenStore(
     state: MaterialListScreenState,
     private val router: Router,
-    private val materialUseCases: MaterialUseCases
+    private val materialUseCases: MaterialUseCases,
+    private val buildingMaterialUseCases: BuildingMaterialUseCases
 ): Store<MaterialListScreenState, MaterialListScreenAction>(initialState = state) {
     init {
         setup()
@@ -90,13 +93,16 @@ class MaterialListScreenStore(
     }
 
     /**
-     * Requests a materials sync, while the [ClientFlags.syncOnShow] flag is on.
+     * Requests a sync of the materials and their links, while the [ClientFlags.syncOnShow] flag is on.
      *
-     * @return The [Job] representing this execution.
+     * @return The [Job] representing this execution, or `null` when the flag is off.
      */
-    private fun syncMaterials(): Job = launch(id = "syncMaterials") {
-        if (!ClientFlags.value.syncOnShow) return@launch
-        materialUseCases.syncMaterials()
+    private fun syncMaterials(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncMaterials") {
+            materialUseCases.syncMaterials()
+            buildingMaterialUseCases.syncBuildingMaterials()
+        }
     }
 
     companion object {

@@ -130,11 +130,13 @@ class TimePunchListScreenStore(
     /**
      * Requests a time punches sync, while the [ClientFlags.syncOnShow] flag is on.
      *
-     * @return The [Job] representing this execution.
+     * @return The [Job] representing this execution, or `null` when the flag is off.
      */
-    private fun syncTimePunches(): Job = launch(id = "syncTimePunches") {
-        if (!ClientFlags.value.syncOnShow) return@launch
-        timePunchUseCases.syncTimePunches()
+    private fun syncTimePunches(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncTimePunches") {
+            timePunchUseCases.syncTimePunches()
+        }
     }
 
     /**

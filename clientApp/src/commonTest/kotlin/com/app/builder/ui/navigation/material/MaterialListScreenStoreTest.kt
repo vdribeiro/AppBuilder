@@ -64,7 +64,7 @@ class MaterialListScreenStoreTest: TestCase() {
         authenticatedUseCases.materialUseCases.upsertMaterial(material = gamma)
         AppFile.materialPreferences.save { preferences }
 
-        val store = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases) }
+        val store = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases) }
         return store.stateFlow.first { it.materials.size == count }
     }
 
@@ -178,7 +178,7 @@ class MaterialListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.MaterialList)
         router.navigate(screen = Screen.MaterialDetail(uuid = alpha.uuid.toString()))
 
-        val store = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases) }
+        val store = store { MaterialListScreenStore(state = MaterialListScreenState(), router = router, materialUseCases = authenticatedUseCases.materialUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases) }
         val state = store.stateFlow.first { it.selectedMaterialUuid != null }
 
         assertEquals(expected = alpha.uuid.toString(), actual = state.selectedMaterialUuid)

@@ -60,7 +60,7 @@ class EquipmentListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases) }
+        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases) }
 
         setUI {
             EquipmentListScreen(
@@ -114,7 +114,7 @@ class EquipmentListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases) }
+        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases) }
 
         setUI {
             EquipmentListScreen(
@@ -171,7 +171,7 @@ class EquipmentListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases) }
+        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases) }
 
         setUI {
             EquipmentListScreen(

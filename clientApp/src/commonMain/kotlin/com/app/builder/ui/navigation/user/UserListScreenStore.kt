@@ -14,6 +14,9 @@ import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.account.AccountUseCases
+import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
+import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
+import com.app.builder.domain.gateway.role.RoleUseCases
 import com.app.builder.domain.gateway.user.UserUseCases
 import com.app.builder.ui.feature.user.filtered
 import com.app.builder.ui.feature.user.toUserItem
@@ -29,12 +32,18 @@ import com.app.builder.ui.store.Store
  * @property router The router used for navigation.
  * @property userUseCases Use cases used to observe users.
  * @property accountUseCases Use cases used to observe and sync the accounts of the users.
+ * @property roleUseCases Use cases used to sync the roles of the accounts.
+ * @property buildingUserUseCases Use cases used to sync the links between buildings and users.
+ * @property equipmentUserUseCases Use cases used to sync the links between equipments and users.
  */
 class UserListScreenStore(
     state: UserListScreenState,
     private val router: Router,
     private val userUseCases: UserUseCases,
-    private val accountUseCases: AccountUseCases
+    private val accountUseCases: AccountUseCases,
+    private val roleUseCases: RoleUseCases,
+    private val buildingUserUseCases: BuildingUserUseCases,
+    private val equipmentUserUseCases: EquipmentUserUseCases
 ): Store<UserListScreenState, UserListScreenAction>(initialState = state) {
     init {
         setup()
@@ -105,14 +114,19 @@ class UserListScreenStore(
     }
 
     /**
-     * Requests a sync of the users and their accounts, while the [ClientFlags.syncOnShow] flag is on.
+     * Requests a sync of the users, their accounts, the roles and the links of the users, while the [ClientFlags.syncOnShow] flag is on.
      *
-     * @return The [Job] representing this execution.
+     * @return The [Job] representing this execution, or `null` when the flag is off.
      */
-    private fun syncUsers(): Job = launch(id = "syncUsers") {
-        if (!ClientFlags.value.syncOnShow) return@launch
-        userUseCases.syncUsers()
-        accountUseCases.syncAccounts()
+    private fun syncUsers(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncUsers") {
+            userUseCases.syncUsers()
+            accountUseCases.syncAccounts()
+            roleUseCases.syncRoles()
+            buildingUserUseCases.syncBuildingUsers()
+            equipmentUserUseCases.syncEquipmentUsers()
+        }
     }
 
     /**

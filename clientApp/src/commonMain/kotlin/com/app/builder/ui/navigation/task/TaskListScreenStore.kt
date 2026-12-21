@@ -108,11 +108,13 @@ class TaskListScreenStore(
     /**
      * Requests a tasks sync, while the [ClientFlags.syncOnShow] flag is on.
      *
-     * @return The [Job] representing this execution.
+     * @return The [Job] representing this execution, or `null` when the flag is off.
      */
-    private fun syncTasks(): Job = launch(id = "syncTasks") {
-        if (!ClientFlags.value.syncOnShow) return@launch
-        taskUseCases.syncTasks()
+    private fun syncTasks(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncTasks") {
+            taskUseCases.syncTasks()
+        }
     }
 
     companion object {

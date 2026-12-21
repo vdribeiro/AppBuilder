@@ -221,11 +221,13 @@ class NfcScreenStore(
     /**
      * Requests a registered codes sync, while the [ClientFlags.syncOnShow] flag is on.
      *
-     * @return The [Job] representing this execution.
+     * @return The [Job] representing this execution, or `null` when the flag is off.
      */
-    private fun syncRegisteredCodes(): Job = launch(id = "syncRegisteredCodes") {
-        if (!ClientFlags.value.syncOnShow) return@launch
-        registeredCodeUseCases.syncRegisteredCodes()
+    private fun syncRegisteredCodes(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncRegisteredCodes") {
+            registeredCodeUseCases.syncRegisteredCodes()
+        }
     }
 
     companion object {

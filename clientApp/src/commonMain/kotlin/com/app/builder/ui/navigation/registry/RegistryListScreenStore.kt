@@ -92,11 +92,13 @@ class RegistryListScreenStore(
     /**
      * Requests a registries sync, while the [ClientFlags.syncOnShow] flag is on.
      *
-     * @return The [Job] representing this execution.
+     * @return The [Job] representing this execution, or `null` when the flag is off.
      */
-    private fun syncRegistries(): Job = launch(id = "syncRegistries") {
-        if (!ClientFlags.value.syncOnShow) return@launch
-        registryUseCases.syncRegistries()
+    private fun syncRegistries(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncRegistries") {
+            registryUseCases.syncRegistries()
+        }
     }
 
     companion object {

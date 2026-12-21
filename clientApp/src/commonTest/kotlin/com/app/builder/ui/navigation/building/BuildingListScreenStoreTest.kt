@@ -65,7 +65,7 @@ class BuildingListScreenStoreTest: TestCase() {
         authenticatedUseCases.buildingUseCases.upsertBuilding(building = gamma)
         AppFile.buildingPreferences.save { preferences }
 
-        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases) }
+        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases) }
         return store.stateFlow.first { it.buildings.size == count }
     }
 
@@ -191,7 +191,7 @@ class BuildingListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.BuildingList)
         router.navigate(screen = Screen.BuildingDetail(uuid = alpha.uuid.toString()))
 
-        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases) }
+        val store = store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = authenticatedUseCases.buildingUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, buildingMaterialUseCases = authenticatedUseCases.buildingMaterialUseCases, buildingUserUseCases = authenticatedUseCases.buildingUserUseCases) }
         val state = store.stateFlow.first { it.selectedBuildingUuid != null }
 
         assertEquals(expected = alpha.uuid.toString(), actual = state.selectedBuildingUuid)

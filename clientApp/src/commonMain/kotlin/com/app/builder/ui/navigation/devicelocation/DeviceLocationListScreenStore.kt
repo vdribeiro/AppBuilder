@@ -130,11 +130,13 @@ class DeviceLocationListScreenStore(
     /**
      * Requests a device locations sync, while the [ClientFlags.syncOnShow] flag is on.
      *
-     * @return The [Job] representing this execution.
+     * @return The [Job] representing this execution, or `null` when the flag is off.
      */
-    private fun syncDeviceLocations(): Job = launch(id = "syncDeviceLocations") {
-        if (!ClientFlags.value.syncOnShow) return@launch
-        deviceLocationUseCases.syncDeviceLocations()
+    private fun syncDeviceLocations(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncDeviceLocations") {
+            deviceLocationUseCases.syncDeviceLocations()
+        }
     }
 
     /**

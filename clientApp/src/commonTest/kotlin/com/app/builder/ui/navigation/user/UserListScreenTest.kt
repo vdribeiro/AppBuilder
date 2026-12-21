@@ -73,7 +73,7 @@ class UserListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases) }
+        val store = store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases) }
 
         setUI {
             UserListScreen(

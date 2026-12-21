@@ -27,7 +27,15 @@ fun EntryProviderScope<NavKey>.equipmentProvider(useCases: UseCases) {
         EquipmentListScreen(
             sessionStore = hostViewModel(key = SessionStore.KEY) { SessionStore.get(useCases = useCases) },
             filtersStore = equipmentFiltersStore(),
-            store = viewModel { EquipmentListScreenStore(router = router, state = EquipmentListScreenState(), equipmentUseCases = useCases.equipmentUseCases) }
+            store = viewModel {
+                EquipmentListScreenStore(
+                    router = router,
+                    state = EquipmentListScreenState(),
+                    equipmentUseCases = useCases.equipmentUseCases,
+                    buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                    equipmentUserUseCases = useCases.equipmentUserUseCases
+                )
+            }
         )
     }
     entry<Screen.EquipmentDetail>(metadata = detail(group = "equipment")) {

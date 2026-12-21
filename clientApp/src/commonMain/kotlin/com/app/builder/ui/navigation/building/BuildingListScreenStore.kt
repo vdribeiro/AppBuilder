@@ -13,6 +13,9 @@ import com.app.builder.core.flow.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.gateway.building.BuildingUseCases
+import com.app.builder.domain.gateway.buildingequipment.BuildingEquipmentUseCases
+import com.app.builder.domain.gateway.buildingmaterial.BuildingMaterialUseCases
+import com.app.builder.domain.gateway.buildinguser.BuildingUserUseCases
 import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.feature.building.filtered
 import com.app.builder.ui.feature.building.toBuildingProperties
@@ -26,11 +29,17 @@ import com.app.builder.ui.store.Store
  * @param state Initial building list state.
  * @property router The router used for navigation.
  * @property buildingUseCases Use cases used to observe and delete buildings.
+ * @property buildingEquipmentUseCases Use cases used to sync the links between buildings and equipments.
+ * @property buildingMaterialUseCases Use cases used to sync the links between buildings and materials.
+ * @property buildingUserUseCases Use cases used to sync the links between buildings and users.
  */
 class BuildingListScreenStore(
     state: BuildingListScreenState,
     private val router: Router,
-    private val buildingUseCases: BuildingUseCases
+    private val buildingUseCases: BuildingUseCases,
+    private val buildingEquipmentUseCases: BuildingEquipmentUseCases,
+    private val buildingMaterialUseCases: BuildingMaterialUseCases,
+    private val buildingUserUseCases: BuildingUserUseCases
 ): Store<BuildingListScreenState, BuildingListScreenAction>(initialState = state) {
     init {
         setup()
@@ -90,13 +99,18 @@ class BuildingListScreenStore(
     }
 
     /**
-     * Requests a buildings sync, while the [ClientFlags.syncOnShow] flag is on.
+     * Requests a sync of the buildings and their links, while the [ClientFlags.syncOnShow] flag is on.
      *
-     * @return The [Job] representing this execution.
+     * @return The [Job] representing this execution, or `null` when the flag is off.
      */
-    private fun syncBuildings(): Job = launch(id = "syncBuildings") {
-        if (!ClientFlags.value.syncOnShow) return@launch
-        buildingUseCases.syncBuildings()
+    private fun syncBuildings(): Job? {
+        if (!ClientFlags.value.syncOnShow) return null
+        return launch(id = "syncBuildings") {
+            buildingUseCases.syncBuildings()
+            buildingEquipmentUseCases.syncBuildingEquipments()
+            buildingMaterialUseCases.syncBuildingMaterials()
+            buildingUserUseCases.syncBuildingUsers()
+        }
     }
 
     companion object {
