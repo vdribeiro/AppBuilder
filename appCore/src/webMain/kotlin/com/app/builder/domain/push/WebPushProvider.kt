@@ -18,15 +18,23 @@ object WebPushProvider {
 
     private const val TAG = "WebPushProvider"
 
-    /** Observe FCM tokens. */
-    suspend fun observeToken() = withContext(context = Dispatcher.Default) {
-        val token = runSuspendCatching {
+    /**
+     * Registers the app instance with FCM and sets [PushProvider] token to each Firebase installation ID it reports.
+     *
+     * @param scope to set the installation IDs in.
+     */
+    suspend fun observeToken(scope: CoroutineScope) = withContext(context = Dispatcher.Default) {
+        runSuspendCatching {
             ensureFirebaseInitialized().await()
-            getFcmWebToken(vapidKey = WebPushConfig.VAPID_KEY).await().toString().takeIf { it.isNotEmpty() }
+            registerFcmWeb(vapidKey = WebPushConfig.VAPID_KEY) { installationId ->
+                scope.launch(context = Dispatcher.Default) {
+                    PushProvider.setToken(token = installationId)
+                }
+            }.await()
         }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to fetch FCM web token", throwable = it)
-        }.getOrNull()
-        PushProvider.setToken(token = token)
+            Telemetry.error(tag = TAG, message = "Unable to register with FCM web", throwable = it)
+        }
+        Unit
     }
 
     /**
@@ -72,25 +80,27 @@ object WebPushProvider {
 private external fun ensureFirebaseInitialized(): Promise<JsAny?>
 
 /**
- * Requests notification permission, registers the Firebase messaging service worker, and fetches the FCM web token.
+ * Requests notification permission, registers the Firebase messaging service worker, and registers the app instance with FCM.
+ * Does nothing when permission is denied or the browser lacks support.
  *
- * @param vapidKey The VAPID public key used to authorize the token request.
- * @return A [Promise] resolving to the FCM token, or an empty string if permission was denied or the browser lacks support.
+ * @param vapidKey The VAPID public key used to authorize the registration.
+ * @param onRegistered Invoked with the Firebase installation ID each time FCM reports one.
+ * @return A [Promise] that resolves once the registration has started.
  */
 @JsFun(
     code = """
-    async (vapidKey) => {
-        if (!('serviceWorker' in navigator) || !('Notification' in window)) return "";
+    async (vapidKey, onRegistered) => {
+        if (!('serviceWorker' in navigator) || !('Notification' in window)) return;
         const permission = await Notification.requestPermission();
-        if (permission !== 'granted') return "";
+        if (permission !== 'granted') return;
         const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
         const firebase = window.__abFirebase;
-        const token = await firebase.msgMod.getToken(firebase.messaging, { vapidKey: vapidKey, serviceWorkerRegistration: registration });
-        return token || "";
+        firebase.msgMod.onRegistered(firebase.messaging, (installationId) => { if (installationId) onRegistered(installationId); });
+        await firebase.msgMod.register(firebase.messaging, { vapidKey: vapidKey, serviceWorkerRegistration: registration });
     }
 """
 )
-private external fun getFcmWebToken(vapidKey: String): Promise<JsString>
+private external fun registerFcmWeb(vapidKey: String, onRegistered: (String) -> Unit): Promise<JsAny?>
 
 /**
  * Registers [callback] to be invoked with the raw JSON payload string of each foreground FCM message.

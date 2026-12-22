@@ -57,7 +57,7 @@ class PushManager(
     /** Guards concurrent start()/stop() transitions. */
     private val mutex = Mutex()
 
-    /** Tracks the currently active FCM token registration loop. */
+    /** Tracks the currently active Firebase installation ID registration loop. */
     private var tokenJob: Job? = null
 
     /** Tracks the currently active push loop. */
@@ -147,9 +147,9 @@ class PushManager(
     }
 
     /**
-     * Registers this device's FCM token with the server, so it can be delivered to directly via Firebase Cloud Messaging instead of (or in addition to) the WebSocket push stream.
+     * Registers this device's Firebase installation ID with the server, so it can be delivered to directly via Firebase Cloud Messaging instead of (or in addition to) the WebSocket push stream.
      *
-     * @param token The FCM registration token.
+     * @param token The Firebase installation ID.
      * @return `true` if the token was registered successfully, `false` otherwise.
      */
     private suspend fun registerDeviceToken(token: String): Boolean = withContext(context = Dispatcher.IO) {

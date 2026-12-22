@@ -47,7 +47,7 @@ class BroadcastManager(
     /** Guards concurrent start()/stop() transitions. */
     private val mutex = Mutex()
 
-    /** Tracks the currently active FCM token subscription loop. */
+    /** Tracks the currently active broadcast topic subscription loop. */
     private var tokenJob: Job? = null
 
     /** Tracks the currently active broadcast loop. */
@@ -126,9 +126,9 @@ class BroadcastManager(
     }
 
     /**
-     * Subscribes this device's FCM token to the broadcast topic, so it also receives broadcasts while backgrounded.
+     * Subscribes this device's Firebase installation ID to the broadcast topic, so it also receives broadcasts while backgrounded.
      *
-     * @param token The FCM registration token.
+     * @param token The Firebase installation ID.
      * @return `true` if the subscription request succeeded.
      */
     private suspend fun subscribeToBroadcast(token: String): Boolean = withContext(context = Dispatcher.IO) {

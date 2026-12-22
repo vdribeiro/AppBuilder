@@ -25,6 +25,8 @@
 	<string>The camera is used to capture photos and video for your work.</string>
 	<key>NFCReaderUsageDescription</key>
 	<string>NFC is used to scan and write tags related to your work.</string>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

@@ -34,26 +34,25 @@ object AndroidPushProvider {
         }
     }
 
-    /** Sets [PushProvider] token from [FirebaseMessaging]. */
-    fun setFcmToken() {
+    /** Registers the app instance with [FirebaseMessaging]; its installation ID arrives in [setInstallationId]. */
+    fun registerFcm() {
         scope.launch {
-            @Suppress("DEPRECATION") val token = runCatching {
-                FirebaseMessaging.getInstance().token.result
+            runCatching {
+                FirebaseMessaging.getInstance().register()
             }.onFailure {
-                Telemetry.error(tag = TAG, message = "Unable to fetch FCM token", throwable = it)
-            }.getOrNull()
-            PushProvider.setToken(token = token)
+                Telemetry.error(tag = TAG, message = "Unable to register with FCM", throwable = it)
+            }
         }
     }
 
     /**
-     * Sets [PushProvider] token.
+     * Sets [PushProvider] token to the Firebase installation ID.
      *
-     * @param token to set.
+     * @param installationId The installation ID FCM registered.
      */
-    fun setFcmToken(token: String) {
+    fun setInstallationId(installationId: String) {
         scope.launch {
-            PushProvider.setToken(token = token)
+            PushProvider.setToken(token = installationId)
         }
     }
 

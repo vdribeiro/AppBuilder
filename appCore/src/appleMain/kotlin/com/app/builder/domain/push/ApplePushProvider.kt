@@ -37,7 +37,7 @@ object ApplePushProvider {
     /** Push delegate. */
     private val iosPushDelegate = IosPushDelegate()
 
-    /** Configures Firebase, notification permissions and the push delegates, and starts observing for FCM token registration. */
+    /** Configures Firebase, notification permissions and the push delegates, and requests the APNs token that [handleApnsToken] receives. */
     @Suppress("unused")
     fun configurePush() {
         runCatching {
@@ -55,7 +55,7 @@ object ApplePushProvider {
     }
 
     /**
-     * Hands the APNs device token to Firebase so it can be exchanged for an FCM token.
+     * Hands the APNs device token to Firebase and registers the app instance with FCM; its installation ID arrives in the messaging delegate.
      *
      * @param deviceToken The APNs device token.
      */
@@ -63,6 +63,9 @@ object ApplePushProvider {
     fun handleApnsToken(deviceToken: NSData) {
         runCatching {
             FIRMessaging.messaging().APNSToken = deviceToken
+            FIRMessaging.messaging().registerWithCompletion { error ->
+                if (error != null) Telemetry.error(tag = TAG, message = "Unable to register with FCM: ${error.localizedDescription}")
+            }
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to handle APNs token", throwable = it)
         }
@@ -99,12 +102,12 @@ object ApplePushProvider {
         }
     }
 
-    /** Implements both [FIRMessagingDelegateProtocol] (token delivery) and [UNUserNotificationCenterDelegateProtocol] (foreground presentation and notification taps). */
+    /** Implements both [FIRMessagingDelegateProtocol] (installation ID delivery) and [UNUserNotificationCenterDelegateProtocol] (foreground presentation and notification taps). */
     private class IosPushDelegate: NSObject(), FIRMessagingDelegateProtocol, UNUserNotificationCenterDelegateProtocol {
 
-        override fun messaging(messaging: FIRMessaging, didReceiveRegistrationToken: String?) {
+        override fun messaging(messaging: FIRMessaging, didReceiveRegistration: String?) {
             scope.launch {
-                PushProvider.setToken(token = didReceiveRegistrationToken)
+                PushProvider.setToken(token = didReceiveRegistration)
             }
         }
 

@@ -4,9 +4,9 @@ package com.app.builder.domain.push
 interface FcmService {
 
     /**
-     * Subscribes a device token to the broadcast topic, so it receives broadcast pushes.
+     * Subscribes a device to the broadcast topic, so it receives broadcast pushes.
      *
-     * @param token The FCM registration token to subscribe.
+     * @param token The Firebase installation ID to subscribe.
      * @return Whether the subscription was successful.
      */
     suspend fun subscribeToBroadcastTopic(token: String): Boolean
@@ -20,11 +20,11 @@ interface FcmService {
     suspend fun sendToBroadcastTopic(pushPayload: PushPayload): Boolean
 
     /**
-     * Sends a payload to a specific set of FCM device tokens.
+     * Sends a payload to a specific set of Firebase installation IDs.
      *
-     * @param tokens The FCM registration tokens to deliver to.
+     * @param installationIds The Firebase installation IDs to deliver to.
      * @param pushPayload The payload to send.
-     * @return The subset of [tokens] that FCM reported as no longer registered, so callers can clean them up.
+     * @return The subset of [installationIds] that FCM reported as no longer registered.
      */
-    suspend fun sendToTokens(tokens: List<String>, pushPayload: PushPayload): List<String>
+    suspend fun sendToInstallationIds(installationIds: List<String>, pushPayload: PushPayload): List<String>
 }

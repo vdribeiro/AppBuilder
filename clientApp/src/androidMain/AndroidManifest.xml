@@ -74,6 +74,10 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+
         <service
             android:name="${applicationId}.domain.push.FcmMessagingService"
             android:exported="false">

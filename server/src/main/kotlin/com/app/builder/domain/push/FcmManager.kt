@@ -28,7 +28,7 @@ class FcmManager(
             firebaseMessaging.subscribeToTopic(listOf(token), BROADCAST_TOPIC)
             true
         }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to subscribe device token to broadcast topic", throwable = it)
+            Telemetry.error(tag = TAG, message = "Unable to subscribe installation ID to broadcast topic", throwable = it)
         }.getOrDefault(defaultValue = false)
     }
 
@@ -42,16 +42,16 @@ class FcmManager(
         }.getOrDefault(defaultValue = false)
     }
 
-    override suspend fun sendToTokens(tokens: List<String>, pushPayload: PushPayload): List<String> = withContext(context = Dispatcher.IO) {
+    override suspend fun sendToInstallationIds(installationIds: List<String>, pushPayload: PushPayload): List<String> = withContext(context = Dispatcher.IO) {
         runCatching {
-            if (tokens.isEmpty()) return@withContext emptyList()
-            @Suppress("DEPRECATION") val message = pushPayload.toMulticastMessageBuilder().addAllTokens(tokens).build()
+            if (installationIds.isEmpty()) return@withContext emptyList()
+            val message = pushPayload.toMulticastMessageBuilder().addAllFids(installationIds).build()
             firebaseMessaging.sendEachForMulticast(message)
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to send FCM multicast message", throwable = it)
         }.getOrNull()?.responses.orEmpty().mapIndexedNotNull { index, response ->
             val errorCode = response.exception?.messagingErrorCode
-            if (!response.isSuccessful && errorCode == MessagingErrorCode.UNREGISTERED) tokens[index] else null
+            if (!response.isSuccessful && errorCode == MessagingErrorCode.UNREGISTERED) installationIds[index] else null
         }
     }
 

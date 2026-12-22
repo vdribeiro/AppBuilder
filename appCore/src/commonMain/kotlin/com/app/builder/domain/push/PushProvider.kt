@@ -23,7 +23,7 @@ object PushProvider {
 
     /** Token backing state. */
     private val _token: MutableStateFlow<String?> = MutableStateFlow(value = null)
-    /** The current FCM token, or null when none has been registered. */
+    /** The current Firebase installation ID, or null when none has been registered. */
     internal val token: StateFlow<String?> = _token.asStateFlow()
 
     /** Backing state for [pushPayloads]. */
@@ -47,7 +47,7 @@ object PushProvider {
     }
 
     /**
-     * Sets the FCM token.
+     * Sets the Firebase installation ID.
      *
      * @param token The new token, or `null` to clear it.
      */

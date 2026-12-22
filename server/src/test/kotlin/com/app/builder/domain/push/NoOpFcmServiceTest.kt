@@ -12,6 +12,6 @@ class NoOpFcmServiceTest: TestCase() {
     fun everyDeliveryReportsSuccessWithoutFailedTokens() = runServerTest {
         assertTrue(actual = NoOpFcmService.subscribeToBroadcastTopic(token = "token"))
         assertTrue(actual = NoOpFcmService.sendToBroadcastTopic(pushPayload = FakeData.notification))
-        assertTrue(actual = NoOpFcmService.sendToTokens(tokens = listOf("token"), pushPayload = FakeData.notification).isEmpty())
+        assertTrue(actual = NoOpFcmService.sendToInstallationIds(installationIds = listOf("fid"), pushPayload = FakeData.notification).isEmpty())
     }
 }

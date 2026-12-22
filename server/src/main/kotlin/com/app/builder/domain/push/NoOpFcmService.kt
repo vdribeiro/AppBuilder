@@ -4,5 +4,5 @@ package com.app.builder.domain.push
 object NoOpFcmService: FcmService {
     override suspend fun subscribeToBroadcastTopic(token: String): Boolean = true
     override suspend fun sendToBroadcastTopic(pushPayload: PushPayload): Boolean = true
-    override suspend fun sendToTokens(tokens: List<String>, pushPayload: PushPayload): List<String> = emptyList()
+    override suspend fun sendToInstallationIds(installationIds: List<String>, pushPayload: PushPayload): List<String> = emptyList()
 }

@@ -7,13 +7,12 @@ import com.app.builder.test.ExcludeFromTesting
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
-/** Receives FCM messages and token refreshes. */
+/** Receives FCM messages and installation ID registrations. */
 @ExcludeFromTesting
 class FcmMessagingService: FirebaseMessagingService() {
 
-    @Deprecated(message = "Use onRegistered(String) instead")
-    override fun onNewToken(token: String) {
-        AndroidPushProvider.setFcmToken(token = token)
+    override fun onRegistered(installationId: String) {
+        AndroidPushProvider.setInstallationId(installationId = installationId)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
@@ -38,7 +37,7 @@ class FcmMessagingService: FirebaseMessagingService() {
         private const val TAG = "FcmMessagingService"
 
         init {
-            AndroidPushProvider.setFcmToken()
+            AndroidPushProvider.registerFcm()
         }
     }
 }

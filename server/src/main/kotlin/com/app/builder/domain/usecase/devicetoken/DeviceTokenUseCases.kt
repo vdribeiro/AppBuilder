@@ -8,7 +8,7 @@ import com.app.builder.domain.usecase.Outcome
 interface DeviceTokenUseCases {
 
     /**
-     * Registers or updates a device's FCM token for a user.
+     * Registers or updates a device's Firebase installation ID for a user.
      *
      * @param userUuid The owning user's UUID.
      * @param registration The device token registration form.
@@ -27,7 +27,7 @@ interface DeviceTokenUseCases {
     /**
      * Removes a device token.
      *
-     * @param token The FCM registration token to remove.
+     * @param token The Firebase installation ID to remove.
      * @return [Outcome.Success] when a token was removed, [Outcome.NotFound] when none matched, or [Outcome.Error] when the operation failed.
      */
     suspend fun removeToken(token: String): Outcome<Unit>

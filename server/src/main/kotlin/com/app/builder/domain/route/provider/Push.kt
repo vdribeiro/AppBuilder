@@ -145,7 +145,7 @@ fun Route.pushSocketRoutes(
 
 /**
  * Configures the push Firebase routing endpoints for the server.
- * This allows devices to register their FCM token.
+ * This allows devices to register their Firebase installation ID.
  *
  * @param permissionService The permission service.
  * @param deviceTokenUseCases The collection of use cases handling device token persistence.

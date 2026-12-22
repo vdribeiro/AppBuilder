@@ -14,7 +14,7 @@ object FcmMessaging {
     /** Starts the provider. */
     fun start() {
         scope.launch(context = Dispatcher.Default) {
-            WebPushProvider.observeToken()
+            WebPushProvider.observeToken(scope = scope)
         }
 
         scope.launch(context = Dispatcher.Default) {

@@ -5,10 +5,10 @@ import kotlinx.serialization.Serializable
 import com.app.builder.core.platform.OS
 
 /**
- * FCM token.
+ * FCM target of a device.
  *
  * @property deviceUuid The unique identifier of the device.
- * @property token The FCM registration token for this device.
+ * @property token The Firebase installation ID of this device.
  * @property os The operating system of the device.
  */
 @Serializable

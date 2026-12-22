@@ -30,7 +30,7 @@ import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.ticket.TicketUseCases
 
 /**
- * Manages push payloads and its single-use, short-lived tickets for connections, and allows registering an FCM token.
+ * Manages push payloads and its single-use, short-lived tickets for connections, and allows registering a Firebase installation ID.
  * Saved notifications are sent once via Firebase Cloud Messaging by the instance that saved them, and via WebSocket by every instance holding a connection of their user.
  * Connection presence is persisted, so delivery decisions account for devices connected to any server instance, while the sockets themselves stay in this instance's memory.
  *
@@ -249,13 +249,13 @@ class PushManager(
             val connectedDeviceUuids = if (ServerFlags.value.pushSocket) connectionUseCases.getConnectedDeviceUuids(userUuid = userUuid) else emptyList()
             val authorDeviceUuid = (pushPayload as? PushPayload.EntityNotification)?.authorDeviceUuid
             val registered = deviceTokenUseCases.getTokens(userUuid = userUuid).getOrNull() ?: return@launch
-            val tokens = registered
+            val installationIds = registered
                 .filterNot { it.deviceUuid in connectedDeviceUuids || it.deviceUuid == authorDeviceUuid || (!pushPayload.shown && it.os == OS.Web) }
                 .map { it.token }
-            if (tokens.isEmpty()) return@launch
+            if (installationIds.isEmpty()) return@launch
 
-            fcmService.sendToTokens(
-                tokens = tokens,
+            fcmService.sendToInstallationIds(
+                installationIds = installationIds,
                 pushPayload = pushPayload
             ).forEach { token -> deviceTokenUseCases.removeToken(token = token) }
         }
