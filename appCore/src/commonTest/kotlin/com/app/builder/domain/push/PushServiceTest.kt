@@ -200,6 +200,22 @@ class PushServiceTest: TestCase() {
         pushService.stop()
     }
 
+    /** Verifies that the push token is registered again once a session ends and a new one starts, so a user logging in after another on the same device receives pushes. */
+    @Test
+    fun newSessionRegistersTheTokenAgain() = runUnitTest {
+        val sessionActive = MutableStateFlow(value = true)
+        val pushService = pushService(user = FakeData.adminUser, sessionActive = sessionActive)
+        PushProvider.setToken(token = "token")
+        pushService.start()
+        registeredTokens.first { it.size == 1 }
+
+        sessionActive.value = false
+        testScheduler.runCurrent()
+        sessionActive.value = true
+        registeredTokens.first { it.size == 2 }
+        pushService.stop()
+    }
+
     /** Verifies that a running service connects when the push socket and push Firebase feature flags turn on and stops reconnecting when they turn off. */
     @Test
     fun runningServiceFollowsThePushFlag() = runUnitTest {

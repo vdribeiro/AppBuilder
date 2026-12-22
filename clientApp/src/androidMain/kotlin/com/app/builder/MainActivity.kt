@@ -32,6 +32,7 @@ class MainActivity: ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Application.start()
+        AndroidPushProvider.registerFcm()
         scope.launch(context = Dispatcher.Main) {
             NfcController.enabledFlow.collect { setNfcActivityEnabled(enabled = it) }
         }

@@ -100,8 +100,8 @@ class PushManager(
                 flow2 = sessionActive,
                 flow3 = firebaseEnabled
             ) { token, active, enabled -> token.takeIf { active && enabled } }
-                .filterNotNull()
                 .distinctUntilChanged()
+                .filterNotNull()
                 .collectLatest { registerDeviceToken(token = it) }
         }
     }
