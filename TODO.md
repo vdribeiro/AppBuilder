@@ -27,6 +27,7 @@ Planned work, grouped by area.
 ## Server
 
 - **File storage backend.** Set up an object storage, Postgres or a volume.
+- **Client self-hosted servers.** Run several client installs: scheduled backups to a machine the client owns plus an admin backup button, servers that update themselves, a minimum client version, schema migrations and health monitoring.
 
 ## UI
 

@@ -7,6 +7,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -165,13 +168,13 @@ class LoginScreenTest: TestCase() {
         setUI { LoginScreen(store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }) }
 
         onNodeWithTag(testTag = "password").performTextInput(text = "secret")
-        onNodeWithTag(testTag = "password").assertTextEquals("••••••")
+        onNodeWithTag(testTag = "password").assertTextEquals("secret").assert(matcher = SemanticsMatcher.expectValue(key = SemanticsProperties.IsPasswordObfuscated, expectedValue = true))
 
         onNodeWithContentDescription(label = "text_field_show_password").performClick()
-        onNodeWithTag(testTag = "password").assertTextEquals("secret")
+        onNodeWithTag(testTag = "password").assertTextEquals("secret").assert(matcher = SemanticsMatcher.expectValue(key = SemanticsProperties.IsPasswordObfuscated, expectedValue = false))
 
         onNodeWithContentDescription(label = "text_field_hide_password").performClick()
-        onNodeWithTag(testTag = "password").assertTextEquals("••••••")
+        onNodeWithTag(testTag = "password").assertTextEquals("secret").assert(matcher = SemanticsMatcher.expectValue(key = SemanticsProperties.IsPasswordObfuscated, expectedValue = true))
         onNodeWithContentDescription(label = "text_field_show_password").assertIsDisplayed()
     }
 

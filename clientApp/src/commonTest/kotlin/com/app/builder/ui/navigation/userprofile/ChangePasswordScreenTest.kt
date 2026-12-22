@@ -6,6 +6,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -79,8 +81,8 @@ class ChangePasswordScreenTest: TestCase() {
         onAllNodesWithContentDescription(label = "text_field_show_password").assertCountEquals(expectedSize = 3)
 
         onAllNodesWithContentDescription(label = "text_field_show_password")[1].performClick()
-        onNodeWithTag(testTag = "current_password").assertTextContains(value = "•••••••")
-        onNodeWithTag(testTag = "new_password").assertTextContains(value = "new")
+        onNodeWithTag(testTag = "current_password").assertTextContains(value = "current").assert(matcher = SemanticsMatcher.expectValue(key = SemanticsProperties.IsPasswordObfuscated, expectedValue = true))
+        onNodeWithTag(testTag = "new_password").assertTextContains(value = "new").assert(matcher = SemanticsMatcher.expectValue(key = SemanticsProperties.IsPasswordObfuscated, expectedValue = false))
         onAllNodesWithContentDescription(label = "text_field_show_password").assertCountEquals(expectedSize = 2)
         onNodeWithContentDescription(label = "text_field_hide_password").assertIsDisplayed()
     }
