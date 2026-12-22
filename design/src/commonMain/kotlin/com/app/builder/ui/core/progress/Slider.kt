@@ -3,6 +3,7 @@ package com.app.builder.ui.core.progress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,13 +37,16 @@ fun Slider(
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
+    val coercedValue = value.coerceIn(range = valueRange)
+    val coercedSteps = steps.coerceAtLeast(minimumValue = 0)
+    val state = remember(coercedSteps, valueRange) { SliderState(value = coercedValue, steps = coercedSteps, trackRange = valueRange) }
+    state.value = coercedValue
+
     MaterialSlider(
         modifier = modifier,
         enabled = enabled,
-        value = value.coerceIn(range = valueRange),
+        state = state,
         onValueChange = onValueChange,
-        valueRange = valueRange,
-        steps = steps.coerceAtLeast(minimumValue = 0),
         onValueChangeFinished = onValueChangeFinished
     )
 }

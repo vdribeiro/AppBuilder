@@ -6,12 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ManageAccounts
@@ -54,7 +54,7 @@ private val areas: ImmutableList<Pair<String, ImageVector>> = persistentListOf(
     "home_flags" to Icons.Default.Flag,
     "home_telemetry" to Icons.Default.BugReport,
     "home_ui" to Icons.Default.AccountTree,
-    "home_testing" to Icons.Default.FactCheck,
+    "home_testing" to Icons.AutoMirrored.Filled.FactCheck,
     "home_release" to Icons.Default.RocketLaunch,
 )
 
