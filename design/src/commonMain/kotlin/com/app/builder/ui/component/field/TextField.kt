@@ -14,8 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.app.builder.ui.Preview
@@ -63,7 +61,8 @@ fun TextField(
         label = label?.let { getTranslation(key = it) },
         maxLines = maxLines,
         keyboardType = keyboardType,
-        visualTransformation = if (password && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+        password = password,
+        passwordVisible = passwordVisible,
         trailingIcon = if (password) {
             {
                 Button(
