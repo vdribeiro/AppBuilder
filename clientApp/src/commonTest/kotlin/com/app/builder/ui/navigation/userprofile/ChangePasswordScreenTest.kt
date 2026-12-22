@@ -8,6 +8,7 @@ import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -74,7 +75,8 @@ class ChangePasswordScreenTest: TestCase() {
             .useCases
             .authenticationUseCases
 
-        setUI { ChangePasswordScreen(store = store { ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases) }) }
+        val store = store { ChangePasswordScreenStore(state = ChangePasswordScreenState(), router = router, authenticationUseCases = authenticationUseCases) }
+        setUI { ChangePasswordScreen(store = store) }
 
         onNodeWithTag(testTag = "current_password").performTextInput(text = "current")
         onNodeWithTag(testTag = "new_password").performTextInput(text = "new")

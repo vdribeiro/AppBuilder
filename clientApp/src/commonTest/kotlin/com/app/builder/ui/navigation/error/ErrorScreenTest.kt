@@ -94,7 +94,8 @@ class ErrorScreenTest: TestCase() {
     fun logsFollowTheConsoleFlag() = runUITest {
         Console.feedback(message = "console_marker")
 
-        setUI { ErrorScreen(store = store { ErrorScreenStore(state = ErrorScreenState()) }) }
+        val store = store { ErrorScreenStore(state = ErrorScreenState()) }
+        setUI { ErrorScreen(store = store) }
 
         waitUntil { onAllNodesWithText(text = "console_marker", substring = true).fetchSemanticsNodes().isNotEmpty() }
 

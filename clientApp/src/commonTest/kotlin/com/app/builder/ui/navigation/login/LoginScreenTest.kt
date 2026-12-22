@@ -165,7 +165,8 @@ class LoginScreenTest: TestCase() {
             .useCases
             .authenticationUseCases
 
-        setUI { LoginScreen(store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }) }
+        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
+        setUI { LoginScreen(store = store) }
 
         onNodeWithTag(testTag = "password").performTextInput(text = "secret")
         onNodeWithTag(testTag = "password").assertTextEquals("secret").assert(matcher = SemanticsMatcher.expectValue(key = SemanticsProperties.IsPasswordObfuscated, expectedValue = true))
