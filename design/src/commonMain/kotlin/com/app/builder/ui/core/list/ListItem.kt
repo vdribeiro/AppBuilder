@@ -2,6 +2,7 @@ package com.app.builder.ui.core.list
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material3.ListItemDefaults
@@ -54,26 +55,19 @@ fun ListItem(
 
     MaterialListItem(
         modifier = modifier,
+        enabled = enabled,
         colors = when {
-            !enabled -> ListItemDefaults.colors().run {
-                ListItemDefaults.colors(
-                    headlineColor = disabledHeadlineColor,
-                    supportingColor = disabledHeadlineColor,
-                    overlineColor = disabledHeadlineColor,
-                    leadingIconColor = disabledLeadingIconColor,
-                    trailingIconColor = disabledTrailingIconColor,
-                )
-            }
             selected -> ListItemDefaults.colors(
                 containerColor = colorScheme.secondaryContainer,
-                headlineColor = colorScheme.onSecondaryContainer,
-                supportingColor = colorScheme.onSecondaryContainer,
-                overlineColor = colorScheme.onSecondaryContainer,
-                leadingIconColor = colorScheme.onSecondaryContainer,
-                trailingIconColor = colorScheme.onSecondaryContainer,
+                contentColor = colorScheme.onSecondaryContainer,
+                leadingContentColor = colorScheme.onSecondaryContainer,
+                trailingContentColor = colorScheme.onSecondaryContainer,
+                overlineContentColor = colorScheme.onSecondaryContainer,
+                supportingContentColor = colorScheme.onSecondaryContainer,
             )
             else -> ListItemDefaults.colors()
         },
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         overlineContent = overlineText?.let {
             {
                 Text(
@@ -82,18 +76,6 @@ fun ListItem(
                     maxLines = 1,
                     style = typography.labelSmall,
                     marquee = overlineMarquee
-                )
-            }
-        },
-        headlineContent = {
-            headlineText?.let {
-                Text(
-                    text = it,
-                    textAlign = TextAlign.Start,
-                    maxLines = 1,
-                    style = typography.bodyLarge,
-                    overflow = headlineOverflow,
-                    marquee = headlineMarquee
                 )
             }
         },
@@ -108,7 +90,19 @@ fun ListItem(
             }
         },
         leadingContent = leadingContent,
-        trailingContent = trailingContent
+        trailingContent = trailingContent,
+        content = {
+            headlineText?.let {
+                Text(
+                    text = it,
+                    textAlign = TextAlign.Start,
+                    maxLines = 1,
+                    style = typography.bodyLarge,
+                    overflow = headlineOverflow,
+                    marquee = headlineMarquee
+                )
+            }
+        }
     )
 }
 

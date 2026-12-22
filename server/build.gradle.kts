@@ -24,7 +24,7 @@ tasks.withType<Jar>().configureEach {
 }
 
 /** Dependencies available only to development runs and tests, never shipped in the production artifact. */
-val developmentOnly: Configuration by configurations.creating
+val developmentOnly: Configuration = configurations.create("developmentOnly")
 configurations.testRuntimeOnly.get().extendsFrom(developmentOnly)
 
 dependencies {

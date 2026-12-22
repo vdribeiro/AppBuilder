@@ -16,7 +16,6 @@ import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 import org.gradle.api.DefaultTask
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
-import org.gradle.api.artifacts.Dependency
 import org.gradle.api.artifacts.MinimalExternalModuleDependency
 import org.gradle.api.artifacts.dsl.DependencyHandler
 import org.gradle.api.file.ConfigurableFileCollection
@@ -137,15 +136,11 @@ fun DependencyHandler.addJavaFx(configuration: String, dependencies: List<Provid
     add(configuration, it.get()) { setClassifier() }
 }
 
-fun KotlinDependencyHandler.devNpm(library: Provider<MinimalExternalModuleDependency>): Dependency {
-    val dependency = library.get()
-    return devNpm(name = dependency.module.name, version = dependency.versionConstraint.displayName)
-}
+fun KotlinDependencyHandler.npmDev(library: Provider<MinimalExternalModuleDependency>) =
+    npmDev(library.get().module.name, library.map { it.versionConstraint.displayName })
 
-fun KotlinDependencyHandler.npm(library: Provider<MinimalExternalModuleDependency>): Dependency {
-    val dependency = library.get()
-    return npm(name = dependency.module.name, version = dependency.versionConstraint.displayName)
-}
+fun KotlinDependencyHandler.npm(library: Provider<MinimalExternalModuleDependency>) =
+    npm(library.get().module.name, library.map { it.versionConstraint.displayName })
 
 /** The build setting pinning a pod to the app's deployment target, also used to detect an already patched Podfile. */
 private val podDeploymentTargetSetting: String = "config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '$iosTarget'"

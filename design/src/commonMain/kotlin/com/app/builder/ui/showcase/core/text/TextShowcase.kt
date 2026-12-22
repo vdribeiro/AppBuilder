@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Text
@@ -99,21 +100,16 @@ private fun InputPreview() {
 
 @Composable
 private fun SearchBarPreview() {
-    var query by remember { mutableStateOf(value = "") }
-    var expanded by remember { mutableStateOf(value = false) }
+    val state = rememberTextFieldState()
     val allItems = listOf("Apple", "Banana", "Cherry", "Date", "Elderberry")
 
     SearchBar(
         modifier = Modifier.fillMaxWidth(),
-        query = query,
-        onQueryChange = { query = it },
-        onSearch = { expanded = false },
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
+        state = state,
         placeholder = { Text(text = "Search fruit") },
         results = {
             Column {
-                allItems.filter { it.contains(other = query, ignoreCase = true) }.forEach { item ->
+                allItems.filter { it.contains(other = state.text, ignoreCase = true) }.forEach { item ->
                     Text(text = item, modifier = Modifier.fillMaxWidth().padding(all = 12.dp))
                 }
             }
@@ -123,23 +119,18 @@ private fun SearchBarPreview() {
 
 @Composable
 private fun SearchBarFullScreenPreview() {
-    var query by remember { mutableStateOf(value = "") }
-    var expanded by remember { mutableStateOf(value = false) }
+    val state = rememberTextFieldState()
     val allItems = listOf("Apple", "Banana", "Cherry", "Date", "Elderberry")
 
     Column(modifier = Modifier.height(height = 330.dp), verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
         SearchBar(
             modifier = Modifier.fillMaxWidth(),
-            query = query,
-            onQueryChange = { query = it },
-            onSearch = { expanded = false },
-            expanded = expanded,
-            onExpandedChange = { expanded = it },
+            state = state,
             placeholder = { Text(text = "Search fruit") },
             fullScreen = true,
             results = {
                 Column {
-                    allItems.filter { it.contains(other = query, ignoreCase = true) }.forEach { item ->
+                    allItems.filter { it.contains(other = state.text, ignoreCase = true) }.forEach { item ->
                         Text(text = item, modifier = Modifier.fillMaxWidth().padding(all = 12.dp))
                     }
                 }

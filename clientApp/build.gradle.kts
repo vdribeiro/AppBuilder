@@ -80,7 +80,7 @@ tasks.register<AdbReverseTask>(name = "adbReverse") {
 //endregion
 
 //region JavaFX
-val javafx: Configuration by configurations.creating
+val javafx: Configuration = configurations.create("javafx")
 val javafxModulePath: String by lazy { javafx.asPath }
 val javafxModules: String = "javafx.base," +
         "javafx.graphics," +
@@ -213,8 +213,8 @@ kotlin {
         val webTest = create("webTest") {
             dependsOn(commonTest)
             dependencies {
-                implementation(dependencyNotation = npm(library = libs.sql.worker))
-                implementation(dependencyNotation = npm(library = libs.sql.js))
+                npm(library = libs.sql.worker)
+                npm(library = libs.sql.js)
             }
         }
         webTargets.forEach { webTarget ->
@@ -231,7 +231,7 @@ kotlin {
         pod(name = "FirebaseCore")
         pod(name = "FirebaseMessaging")
         framework {
-            export(project(":appCore"))
+            export(projects.appCore)
         }
     }
 }

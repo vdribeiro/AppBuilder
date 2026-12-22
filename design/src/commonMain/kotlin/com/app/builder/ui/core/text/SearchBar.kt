@@ -6,13 +6,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DockedSearchBar
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.ExpandedDockedSearchBar
+import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -21,57 +23,55 @@ import com.app.builder.ui.core.image.Icon
 import androidx.compose.material3.SearchBar as MaterialSearchBar
 
 /**
- * A floating search field that expands to reveal search results.
+ * A search field that expands to reveal search results when focused, and collapses when a search is submitted.
  *
- * @param modifier The [Modifier] to be applied to the search bar's layout.
- * @param query The text buffer string value currently displayed inside the input field.
- * @param onQueryChange Callback dispatched on every keystroke update to [query].
- * @param onSearch Callback invoked when the user submits the current [query].
- * @param expanded Whether the results are currently visible.
- * @param onExpandedChange Callback invoked when the user opens or collapses the results.
- * @param placeholder An optional composable slot shown when [query] is empty.
+ * @param modifier The [Modifier] to be applied to the collapsed search bar's layout.
+ * @param state The text of the search field.
+ * @param onSearch Callback invoked with the text when the user submits a search.
+ * @param placeholder An optional composable slot shown when the text is empty.
  * @param fullScreen When `true`, expanding takes over the entire screen instead of showing a bounded panel below the input field. Defaults to `false`.
- * @param results A composable slot rendering the search results shown while [expanded].
+ * @param results A composable slot rendering the search results shown while expanded.
  */
 @Composable
 fun SearchBar(
     modifier: Modifier = Modifier,
-    query: String = "",
-    onQueryChange: (String) -> Unit = {},
+    state: TextFieldState = rememberTextFieldState(),
     onSearch: (String) -> Unit = {},
-    expanded: Boolean = false,
-    onExpandedChange: (Boolean) -> Unit = {},
     placeholder: (@Composable () -> Unit)? = null,
     fullScreen: Boolean = false,
     results: @Composable ColumnScope.() -> Unit = {},
 ) {
+    val searchBarState = rememberSearchBarState()
+    val scope = rememberCoroutineScope()
     val inputField: @Composable () -> Unit = {
         SearchBarDefaults.InputField(
             modifier = Modifier.fillMaxWidth(),
-            query = query,
-            onQueryChange = onQueryChange,
-            onSearch = onSearch,
-            expanded = expanded,
-            onExpandedChange = onExpandedChange,
+            textFieldState = state,
+            searchBarState = searchBarState,
+            onSearch = { text ->
+                onSearch(text)
+                scope.launch { searchBarState.animateToCollapsed() }
+            },
             placeholder = placeholder,
             leadingIcon = { Icon(imageVector = Icons.Default.Search) }
         )
     }
 
+    MaterialSearchBar(
+        modifier = modifier,
+        state = searchBarState,
+        inputField = inputField
+    )
     when {
-        fullScreen -> MaterialSearchBar(
-            modifier = modifier,
+        fullScreen -> ExpandedFullScreenSearchBar(
+            state = searchBarState,
             inputField = inputField,
-            expanded = expanded,
-            onExpandedChange = onExpandedChange,
             content = results
         )
 
-        else -> DockedSearchBar(
-            modifier = modifier,
+        else -> ExpandedDockedSearchBar(
+            state = searchBarState,
             inputField = inputField,
-            expanded = expanded,
-            onExpandedChange = onExpandedChange,
             content = results
         )
     }
@@ -80,22 +80,17 @@ fun SearchBar(
 @PreviewLightDark
 @Composable
 private fun SearchBarPreview() = Preview {
-    var query by remember { mutableStateOf(value = "") }
-    var expanded by remember { mutableStateOf(value = false) }
+    val state = rememberTextFieldState()
     val allItems = listOf("Apple", "Banana", "Cherry", "Date", "Elderberry")
 
     SearchBar(
         modifier = Modifier.fillMaxWidth(),
-        query = query,
-        onQueryChange = { query = it },
-        onSearch = { expanded = false },
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
+        state = state,
         placeholder = { Text(text = "Search fruit") },
         fullScreen = false,
         results = {
             Column {
-                allItems.filter { it.contains(other = query, ignoreCase = true) }.forEach { item ->
+                allItems.filter { it.contains(other = state.text, ignoreCase = true) }.forEach { item ->
                     Text(text = item, modifier = Modifier.fillMaxWidth().padding(all = 12.dp))
                 }
             }
@@ -106,22 +101,17 @@ private fun SearchBarPreview() = Preview {
 @PreviewLightDark
 @Composable
 private fun SearchBarFullScreenPreview() = Preview {
-    var query by remember { mutableStateOf(value = "") }
-    var expanded by remember { mutableStateOf(value = false) }
+    val state = rememberTextFieldState()
     val allItems = listOf("Apple", "Banana", "Cherry", "Date", "Elderberry")
 
     SearchBar(
         modifier = Modifier.fillMaxWidth(),
-        query = query,
-        onQueryChange = { query = it },
-        onSearch = { expanded = false },
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
+        state = state,
         placeholder = { Text(text = "Search fruit") },
         fullScreen = true,
         results = {
             Column {
-                allItems.filter { it.contains(other = query, ignoreCase = true) }.forEach { item ->
+                allItems.filter { it.contains(other = state.text, ignoreCase = true) }.forEach { item ->
                     Text(text = item, modifier = Modifier.fillMaxWidth().padding(all = 12.dp))
                 }
             }
