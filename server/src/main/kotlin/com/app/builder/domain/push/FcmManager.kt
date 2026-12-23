@@ -25,8 +25,11 @@ class FcmManager(
 
     override suspend fun subscribeToBroadcastTopic(token: String): Boolean = withContext(context = Dispatcher.IO) {
         runCatching {
-            firebaseMessaging.subscribeToTopic(listOf(token), BROADCAST_TOPIC)
-            true
+            val response = firebaseMessaging.subscribeToTopic(listOf(token), BROADCAST_TOPIC)
+            if (response.failureCount > 0) {
+                Telemetry.error(tag = TAG, message = "Installation ID refused by the broadcast topic: ${response.errors.joinToString { it.reason }}")
+            }
+            response.failureCount == 0
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to subscribe installation ID to broadcast topic", throwable = it)
         }.getOrDefault(defaultValue = false)
