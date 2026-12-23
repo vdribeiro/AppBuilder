@@ -19,6 +19,9 @@ sealed interface PushPayload {
     val uuid: Uuid
     /** The unique identifier for the user associated with this notification. */
     val userUuid: Uuid?
+    /** Whether the payload is shown to the user, rather than only processed by the app: general notifications and entity notifications that are not silent. */
+    val shown: Boolean
+        get() = this is Notification || (this is EntityNotification && !silent)
 
     /**
      * Represents a general notification.
