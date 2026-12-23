@@ -8,6 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -19,6 +20,7 @@ import io.ktor.websocket.Frame
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.flow.sendWithRetry
 import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
@@ -59,6 +61,9 @@ class PushManager(
 
     /** Maps a User to a map of Device UUID to WebSocket session */
     private val connections = ConcurrentHashMap<Uuid, ConcurrentHashMap<Uuid, DefaultWebSocketSession>>()
+
+    /** Maps a WebSocket session to the UUIDs of its user's notifications that were already saved when it connected. */
+    private val savedBeforeConnection = ConcurrentHashMap<DefaultWebSocketSession, Set<Uuid>>()
 
     /** Tracks active database observation jobs per user to prevent redundant flows. */
     private val observationJobs = ConcurrentHashMap<Uuid, Job>()
@@ -113,8 +118,10 @@ class PushManager(
 
     override suspend fun addConnection(ticketUuid: Uuid, deviceUuid: Uuid, session: DefaultWebSocketSession): Uuid? = withContext(context = Dispatcher.IO) {
         val userUuid = ticketUseCases.consumeTicket(ticketUuid = ticketUuid).getOrNull() ?: return@withContext null
+        val savedUuids = notificationsUseCases.observeNotifications(userUuid = userUuid).first().map { it.uuid }.toSet()
         if (!connectionUseCases.addConnection(userUuid = userUuid, deviceUuid = deviceUuid, instanceId = instanceId)) return@withContext null
 
+        savedBeforeConnection[session] = savedUuids
         connections.getOrPut(key = userUuid) { ConcurrentHashMap() }[deviceUuid] = session
         if (isRunning) startObservingForUser(userUuid = userUuid)
         userUuid
@@ -123,12 +130,14 @@ class PushManager(
     override suspend fun removeConnection(userUuid: Uuid, deviceUuid: Uuid, session: DefaultWebSocketSession): Boolean = withContext(context = Dispatcher.IO) {
         val userDevices = connections[userUuid] ?: return@withContext false
         if (!userDevices.remove(deviceUuid, session)) return@withContext false
+        val savedUuids = savedBeforeConnection.remove(session).orEmpty()
 
         if (userDevices.isEmpty()) {
             connections.remove(userUuid)
             observationJobs.remove(userUuid)?.cancel()
         }
         connectionUseCases.removeConnection(userUuid = userUuid, deviceUuid = deviceUuid, instanceId = instanceId)
+        sendUnacknowledgedToFcmTokens(userUuid = userUuid, savedUuids = savedUuids)
         true
     }
 
@@ -233,6 +242,19 @@ class PushManager(
                 if (!delivered) removeConnection(userUuid = userUuid, deviceUuid = deviceUuid, session = session)
             }
         }
+    }
+
+    /**
+     * Sends via Firebase Cloud Messaging the notifications of a user that no WebSocket connection has acknowledged yet, except those in [savedUuids], to the user's devices without a live connection.
+     *
+     * @param userUuid The user whose notifications are sent.
+     * @param savedUuids The UUIDs of the notifications that are not sent.
+     */
+    private suspend fun sendUnacknowledgedToFcmTokens(userUuid: Uuid, savedUuids: Set<Uuid>) {
+        if (!ServerFlags.value.pushFirebase) return
+        notificationsUseCases.observeNotifications(userUuid = userUuid).first()
+            .filterNot { it.uuid in savedUuids }
+            .forEach { pushPayload -> sendToFcmTokens(userUuid = userUuid, pushPayload = pushPayload) }
     }
 
     /**
