@@ -19,11 +19,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
+import io.ktor.http.HttpStatusCode
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.flow.sendWithRetry
+import com.app.builder.core.flow.withJitter
 import com.app.builder.core.platform.platform
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.device.getDeviceUuid
@@ -32,6 +35,9 @@ import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.getInternetAvailabilityFlow
+import com.app.builder.data.http.plugin.GoneException
+import com.app.builder.data.http.plugin.UnauthorizedException
+import com.app.builder.data.http.plugin.UnsuccessfulStatusException
 import com.app.builder.data.http.post
 import com.app.builder.data.http.webSocket
 import com.app.builder.data.serializer.decode
@@ -89,7 +95,8 @@ class PushManager(
     }
 
     /**
-     * Observes and registers push token.
+     * Observes and registers push token while the device is online, the session is active and the push Firebase feature flag is on.
+     * A registration that failed for a reason that can pass, such as a timeout or a server error, is retried with a growing delay until it succeeds or the token or one of those conditions changes.
      * If the job is already running, this is a no-op.
      */
     private fun startTokenJob() {
@@ -97,12 +104,21 @@ class PushManager(
             Telemetry.info(tag = TAG, message = "Registering token for push notifications")
             combine(
                 flow = PushProvider.token.filterNotNull(),
-                flow2 = sessionActive,
-                flow3 = firebaseEnabled
-            ) { token, active, enabled -> token.takeIf { active && enabled } }
+                flow2 = getInternetAvailabilityFlow(),
+                flow3 = sessionActive,
+                flow4 = firebaseEnabled
+            ) { token, online, active, enabled -> token.takeIf { online && active && enabled } }
                 .distinctUntilChanged()
-                .filterNotNull()
-                .collectLatest { registerDeviceToken(token = it) }
+                .collectLatest { token ->
+                    if (token == null) return@collectLatest
+
+                    sendWithRetry(
+                        retryDelay = ClientConfigs.value.pushRetryDelay,
+                        maxRetryDelay = ClientConfigs.value.pushMaxRetryDelay,
+                        jitter = ClientConfigs.value.pushRetryJitter,
+                        retryIf = { it.isTransient() }
+                    ) { registerDeviceToken(token = token) }
+                }
         }
     }
 
@@ -122,25 +138,13 @@ class PushManager(
                 .collectLatest { connectable ->
                     if (!connectable) return@collectLatest
 
-                    var retryDelay = ClientConfigs.value.pushRetryDelay
                     while (this@launch.isActive) {
-                        val ticketUuid = requestTicket()
-                        if (ticketUuid != null) {
-                            listen(
-                                ticketUuid = ticketUuid,
-                                onConnected = { retryDelay = ClientConfigs.value.pushRetryDelay }
-                            ) { userUuid, pushPayload ->
-                                Telemetry.info(tag = TAG, message = "Received push payload: ${pushPayload.uuid}")
-                                if (pushPayload.userUuid != userUuid) {
-                                    Telemetry.error(tag = TAG, message = "Push payload is for a different user ${pushPayload.userUuid}")
-                                    return@listen null
-                                }
-                                PushProvider.handlePushPayload(pushPayload = pushPayload)
-                                pushPayload.uuid.toString()
-                            }
-                        }
-                        delay(timeMillis = retryDelay)
-                        retryDelay = (retryDelay * 2).coerceAtMost(maximumValue = ClientConfigs.value.pushMaxRetryDelay)
+                        sendWithRetry(
+                            retryDelay = ClientConfigs.value.pushRetryDelay,
+                            maxRetryDelay = ClientConfigs.value.pushMaxRetryDelay,
+                            jitter = ClientConfigs.value.pushRetryJitter
+                        ) { connect() }
+                        delay(timeMillis = ClientConfigs.value.pushRetryDelay.withJitter(jitter = ClientConfigs.value.pushRetryJitter))
                     }
                 }
         }
@@ -150,9 +154,9 @@ class PushManager(
      * Registers this device's Firebase installation ID with the server, so it can be delivered to directly via Firebase Cloud Messaging instead of (or in addition to) the WebSocket push stream.
      *
      * @param token The Firebase installation ID.
-     * @return `true` if the token was registered successfully, `false` otherwise.
+     * @throws Throwable The error the registration failed with.
      */
-    private suspend fun registerDeviceToken(token: String): Boolean = withContext(context = Dispatcher.IO) {
+    private suspend fun registerDeviceToken(token: String) = withContext(context = Dispatcher.IO) {
         val registration = DeviceToken(
             deviceUuid = getDeviceUuid(),
             token = token,
@@ -165,28 +169,55 @@ class PushManager(
         )) {
             is HttpResult.Error -> {
                 Telemetry.error(tag = TAG, message = "Unable to register device token", throwable = result.error)
-                false
+                throw result.error
             }
 
-            is HttpResult.Success -> {
-                Telemetry.info(tag = TAG, message = "Successfully registered device token")
-                true
+            is HttpResult.Success -> Telemetry.info(tag = TAG, message = "Successfully registered device token")
+        }
+    }
+
+    /**
+     * Whether a request that failed with this error can succeed when repeated: a network failure, a timeout, too many requests or a server error, but not an unauthorized or otherwise refused request.
+     *
+     * @receiver The error the request failed with.
+     * @return `true` if the request can be repeated.
+     */
+    private fun Throwable.isTransient(): Boolean = when (this) {
+        is UnauthorizedException, is GoneException -> false
+        is UnsuccessfulStatusException -> status.value >= 500 || status == HttpStatusCode.RequestTimeout || status == HttpStatusCode.TooManyRequests
+        else -> true
+    }
+
+    /**
+     * Requests a ticket and listens to the push stream until the connection ends, handing every push payload of this user to [PushProvider].
+     *
+     * @throws Throwable The error the ticket request or the connection to the push stream failed with.
+     */
+    private suspend fun connect() {
+        listen(ticketUuid = requestTicket()) { userUuid, pushPayload ->
+            Telemetry.info(tag = TAG, message = "Received push payload: ${pushPayload.uuid}")
+            if (pushPayload.userUuid != userUuid) {
+                Telemetry.error(tag = TAG, message = "Push payload is for a different user ${pushPayload.userUuid}")
+                return@listen null
             }
+            PushProvider.handlePushPayload(pushPayload = pushPayload)
+            pushPayload.uuid.toString()
         }
     }
 
     /**
      * Requests a ticket for a user.
      *
-     * @return The ticket UUID, or `null` if the request failed.
+     * @return The ticket UUID.
+     * @throws Throwable The error the request failed with.
      */
-    private suspend fun requestTicket(): Uuid? = withContext(context = Dispatcher.IO) {
+    private suspend fun requestTicket(): Uuid = withContext(context = Dispatcher.IO) {
         when (val result = httpClient.post<Unit, Uuid>(
             request = HttpRequest(url = URL.Tickets)
         )) {
             is HttpResult.Error -> {
                 Telemetry.error(tag = TAG, message = "Unable to request a ticket", throwable = result.error)
-                return@withContext null
+                throw result.error
             }
 
             is HttpResult.Success -> {
@@ -200,28 +231,32 @@ class PushManager(
      * Listens for the push stream.
      *
      * @param ticketUuid The ticket UUID.
-     * @param onConnected A callback function invoked after a successful connection.
      * @param block A callback invoked for every incoming event that returns the acknowledgement payload to the server.
+     * @throws Throwable The error the push stream failed to connect with. An error that ends a connected push stream is not thrown.
      */
-    private suspend fun listen(ticketUuid: Uuid, onConnected: suspend () -> Unit, block: suspend (Uuid, PushPayload) -> String?) = withContext(context = Dispatcher.IO) {
+    private suspend fun listen(ticketUuid: Uuid, block: suspend (Uuid, PushPayload) -> String?) = withContext(context = Dispatcher.IO) {
+        var connected = false
         val queryMap: Map<Query, String> = buildMap {
             put(key = Query.TicketUuid, value = ticketUuid.toString())
             put(key = Query.DeviceUuid, value = getDeviceUuid().toString())
         }
-        httpClient.webSocket<Frame.Text>(
+        val result = httpClient.webSocket<Frame.Text>(
             request = HttpRequest(
                 url = URL.Push,
                 queryMap = queryMap,
             ),
             onConnected = {
                 Telemetry.info(tag = TAG, message = "Push Stream connected")
-                onConnected()
+                connected = true
             }
         ) { frame ->
             val payload = decode<PushPayload>(value = frame.readText()) ?: return@webSocket
             block(userUuid, payload)?.let { send(frame = Frame.Text(text = it)) }
         }
-        Unit
+        if (result is HttpResult.Error && !connected) {
+            Telemetry.error(tag = TAG, message = "Unable to connect to the push stream", throwable = result.error)
+            throw result.error
+        }
     }
 
     companion object {

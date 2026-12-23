@@ -14,7 +14,9 @@ import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
+import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.post
@@ -29,6 +31,7 @@ import com.app.builder.domain.authentication.PinFailure
 import com.app.builder.domain.authentication.TagLogin
 import com.app.builder.domain.authentication.TemporaryPasswordChange
 import com.app.builder.domain.authentication.UserCredentials
+import com.app.builder.domain.devicetoken.DeviceToken
 import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
@@ -37,6 +40,7 @@ import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.domain.user.User
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
 import com.app.builder.test.unstamped
 import io.ktor.client.request.get as ktorGet
 
@@ -200,6 +204,23 @@ class AuthenticationTest: TestCase() {
 
         assertEquals(expected = HttpStatusCode.Unauthorized, actual = client.post(request = HttpRequest(url = URL.Logout), body = "invalid_refresh_token").status)
         assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Logout), body = refreshToken).status)
+    }
+
+    /** Verifies that logging out removes the registration of the device that logged out, and keeps the user's other devices. */
+    @Test
+    fun logoutRemovesTheDeviceToken() = runServerTest {
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+        val deviceTokenUseCases = dependency.get().useCases.deviceTokenUseCases
+        val userUuid = FakeData.adminUser.uuid
+        val phone = DeviceToken(deviceUuid = uuid(), token = "phone", os = OS.Android)
+        val tablet = DeviceToken(deviceUuid = uuid(), token = "tablet", os = OS.Android)
+        deviceTokenUseCases.registerToken(userUuid = userUuid, registration = phone)
+        deviceTokenUseCases.registerToken(userUuid = userUuid, registration = tablet)
+
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Logout, headerMap = mapOf(Header.DeviceUuid to phone.deviceUuid.toString())), body = adminBearerToken.refreshToken).status)
+
+        assertEquals(expected = listOf("tablet"), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().map { it.token })
     }
 
     /** Verifies that refreshing tokens rejects an invalid refresh token and succeeds with a valid one. */

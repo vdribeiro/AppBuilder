@@ -9,6 +9,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.platform.OS
@@ -156,6 +157,50 @@ class PushServiceTest: TestCase() {
         assertTrue(actual = pushService.removeConnection(userUuid = FakeData.adminUser.uuid, deviceUuid = connectedDeviceUuid, session = connectedSession))
         otherInstance.sendNotification(pushPayload = notification)
         assertEquals(expected = setOf("connected-token", "offline-token"), actual = withTimeout(timeMillis = 5_000L) { fakeFcmService.multicasts.receive() }.toSet())
+    }
+
+    /** Verifies that a notification left unacknowledged on a WebSocket connection is sent via FCM to that device once the connection is removed. */
+    @Test
+    fun unacknowledgedNotificationIsSentViaFcmWhenTheConnectionIsRemoved() = runServerTest {
+        val useCases = dependency.get().useCases
+        val fakeFcmService = FakeFcmService()
+        val pushService = createOtherInstance(fcmService = fakeFcmService)
+        val deviceUuid = uuid()
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = FakeData.adminUser.uuid, registration = DeviceToken(deviceUuid = deviceUuid, token = "token")))
+        val session = FakeWebSocketSession()
+        val ticket = pushService.generateTicket(userUuid = FakeData.adminUser.uuid)
+        assertNotNull(actual = ticket)
+        assertEquals(expected = FakeData.adminUser.uuid, actual = pushService.addConnection(ticketUuid = ticket, deviceUuid = deviceUuid, session = session))
+        pushService.start()
+
+        assertTrue(actual = useCases.notificationsUseCases.saveAdminEntityNotification())
+        assertNull(actual = withTimeoutOrNull(timeMillis = 1_000L) { fakeFcmService.multicasts.receive() })
+
+        assertTrue(actual = pushService.removeConnection(userUuid = FakeData.adminUser.uuid, deviceUuid = deviceUuid, session = session))
+        assertEquals(expected = listOf("token"), actual = withTimeout(timeMillis = 5_000L) { fakeFcmService.multicasts.receive() })
+        pushService.stop()
+    }
+
+    /** Verifies that a notification saved before a WebSocket connection was added is not sent via FCM again once that connection is removed. */
+    @Test
+    fun notificationSavedBeforeTheConnectionIsNotSentViaFcmAgain() = runServerTest {
+        val useCases = dependency.get().useCases
+        val fakeFcmService = FakeFcmService()
+        val pushService = createOtherInstance(fcmService = fakeFcmService)
+        val deviceUuid = uuid()
+        assertEquals(expected = Outcome.Success(data = Unit), actual = useCases.deviceTokenUseCases.registerToken(userUuid = FakeData.adminUser.uuid, registration = DeviceToken(deviceUuid = deviceUuid, token = "token")))
+        pushService.start()
+        assertTrue(actual = useCases.notificationsUseCases.saveAdminEntityNotification())
+        assertEquals(expected = listOf("token"), actual = withTimeout(timeMillis = 5_000L) { fakeFcmService.multicasts.receive() })
+
+        val session = FakeWebSocketSession()
+        val ticket = pushService.generateTicket(userUuid = FakeData.adminUser.uuid)
+        assertNotNull(actual = ticket)
+        assertEquals(expected = FakeData.adminUser.uuid, actual = pushService.addConnection(ticketUuid = ticket, deviceUuid = deviceUuid, session = session))
+        assertTrue(actual = pushService.removeConnection(userUuid = FakeData.adminUser.uuid, deviceUuid = deviceUuid, session = session))
+
+        assertNull(actual = withTimeoutOrNull(timeMillis = 1_000L) { fakeFcmService.multicasts.receive() })
+        pushService.stop()
     }
 
     /** Verifies that nothing is delivered via FCM while the push Firebase flag is off. */

@@ -29,6 +29,7 @@ class JobSchedulerTest: TestCase() {
     override suspend fun beforeTest() {
         super.beforeTest()
         ClientFlags.set { it.copy(scheduler = true) }
+        ClientConfigs.set { it.copy(schedulerRetryJitter = 0.0) }
     }
 
     /** [JobFactory] fixture that resolves every job to a fixed result and records resolved jobs. */
@@ -595,6 +596,26 @@ class JobSchedulerTest: TestCase() {
         val second = jobStore.jobs.first { jobs -> jobs.any { it.uuid == job.uuid && it.attempt == 2 && it.nextAttemptAt != null } }.first { it.uuid == job.uuid }
         assertEquals(expected = (delay * 2).milliseconds, actual = assertNotNull(actual = second.nextAttemptAt) - firstDeadline)
         scheduler.stop()
+    }
+
+    /** Verifies a backoff moved by jitter stays within that fraction of the retry delay, and never goes past the maximum retry delay. */
+    @Test
+    fun retryBackoffJitterStaysWithinItsFractionAndTheMaximum() = runUnitTest {
+        val delay = ClientConfigs.value.schedulerRetryDelay
+        ClientConfigs.set { it.copy(schedulerRetryJitter = 0.2, schedulerMaxRetryDelay = delay) }
+        val jobStore = LocalJobStore()
+        val jobFactory = SequencedJobFactory(results = listOf(JobResult.Retry, JobResult.Success))
+        val scheduler = JobScheduler(jobStore = jobStore, jobFactory = jobFactory, clockService = FakeClockService())
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.CLIENT_FLAG, type = Job.Type.GET)
+        val queuedAt = now()
+
+        scheduler.queue(job = job)
+        scheduler.start()
+        val deferred = jobStore.jobs.first { jobs -> jobs.any { it.uuid == job.uuid && it.attempt == 1 && it.nextAttemptAt != null } }.first { it.uuid == job.uuid }
+        val wait = assertNotNull(actual = deferred.nextAttemptAt) - queuedAt
+        scheduler.stop()
+
+        assertTrue(actual = wait in (delay * 0.8).toLong().milliseconds..delay.milliseconds)
     }
 
     /** Verifies a newer job in a chain waits for an older one deferred behind its backoff instead of overtaking it. */

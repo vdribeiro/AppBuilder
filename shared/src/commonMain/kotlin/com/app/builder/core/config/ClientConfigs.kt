@@ -28,6 +28,8 @@ data class ClientConfigs(
     val schedulerRetryDelay: Long,
     /** Ceiling in milliseconds for the job retry backoff described in [schedulerRetryDelay]. */
     val schedulerMaxRetryDelay: Long,
+    /** Largest fraction, from 0 to 1, by which each scheduler retry wait is randomly lengthened or shortened, never past [schedulerMaxRetryDelay]. */
+    val schedulerRetryJitter: Double,
     /** Time in milliseconds a job may stay pending or running, counted from when it was queued, before the client is reported as not synced. */
     val schedulerSyncTolerance: Long,
     /** Time in milliseconds a delta sync reaches back from the latest server receipt time it saw, so rows the server stored just before that time are fetched again. */
@@ -44,6 +46,8 @@ data class ClientConfigs(
     val pushRetryDelay: Long,
     /** Ceiling in milliseconds for the push reconnect backoff described in [pushRetryDelay]. */
     val pushMaxRetryDelay: Long,
+    /** Largest fraction, from 0 to 1, by which each push reconnect and push token registration retry wait is randomly lengthened or shortened. */
+    val pushRetryJitter: Double,
     /** Maximum number of parameters chunked into a single lookup. Must stay under SQLite's bound-parameter limit per statement. */
     val batchSize: Int,
     /** Minimum displacement in meters the device must move before a new location fix is delivered. */
@@ -69,6 +73,7 @@ data class ClientConfigs(
             schedulerMaxAttempts = 5,
             schedulerRetryDelay = 5_000L,
             schedulerMaxRetryDelay = 30_000L,
+            schedulerRetryJitter = 0.2,
             schedulerSyncTolerance = 15_000L,
             syncOverlapMillis = 60_000L,
             maxHandledPayloads = 500,
@@ -77,6 +82,7 @@ data class ClientConfigs(
             pushPingInterval = 30_000L,
             pushRetryDelay = 2_000L,
             pushMaxRetryDelay = 30_000L,
+            pushRetryJitter = 0.2,
             batchSize = 900,
             locationDisplacementMeters = 10f,
             locationIntervalMillis = 60_000L,

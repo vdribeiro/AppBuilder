@@ -73,6 +73,16 @@ class DeviceTokenGateway(
         }
     }
 
+    override suspend fun removeDeviceToken(userUuid: Uuid, deviceUuid: Uuid): Outcome<Unit> = withContext(context = Dispatcher.IO) {
+        database.safeTransaction {
+            val removed = DeviceTokenTable.deleteWhere { (DeviceTokenTable.userUuid eq userUuid) and (DeviceTokenTable.deviceUuid eq deviceUuid) }
+            if (removed > 0) Outcome.Success(data = Unit) else Outcome.NotFound
+        }.getOrElse {
+            Telemetry.error(tag = TAG, message = "Unable to remove the device token of device $deviceUuid for user $userUuid", throwable = it)
+            Outcome.Error
+        }
+    }
+
     companion object {
         private const val TAG = "DeviceTokenGateway"
     }

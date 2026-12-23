@@ -74,7 +74,8 @@ fun Application.installRouting(dependency: Dependency) {
                 permissionService = permissionService,
                 authenticationUseCases = useCases.authenticationUseCases,
                 registryUseCases = useCases.registryUseCases,
-                notificationsUseCases = useCases.notificationsUseCases
+                notificationsUseCases = useCases.notificationsUseCases,
+                deviceTokenUseCases = useCases.deviceTokenUseCases
             )
         }
         flag(enabled = { it.broadcastStream || it.broadcastFirebase }) {

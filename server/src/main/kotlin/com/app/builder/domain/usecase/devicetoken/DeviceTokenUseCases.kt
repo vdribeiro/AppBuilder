@@ -31,4 +31,13 @@ interface DeviceTokenUseCases {
      * @return [Outcome.Success] when a token was removed, [Outcome.NotFound] when none matched, or [Outcome.Error] when the operation failed.
      */
     suspend fun removeToken(token: String): Outcome<Unit>
+
+    /**
+     * Removes the registration of a user's device.
+     *
+     * @param userUuid The owning user's UUID.
+     * @param deviceUuid The device's UUID.
+     * @return [Outcome.Success] when a registration was removed, [Outcome.NotFound] when none matched, or [Outcome.Error] when the operation failed.
+     */
+    suspend fun removeDeviceToken(userUuid: Uuid, deviceUuid: Uuid): Outcome<Unit>
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.withContext
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
@@ -49,6 +50,9 @@ class PushServiceTest: TestCase() {
     /** The device UUID query parameter of every push stream connection, in order. */
     private val connectedDevices = mutableListOf<String?>()
 
+    /** Number of device token registrations received by the mock server, failed ones included. */
+    private val tokenRequests = MutableStateFlow(value = 0)
+
     /** The device token bodies received by the mock server, in order. */
     private val registeredTokens = MutableStateFlow(value = emptyList<DeviceToken>())
 
@@ -63,9 +67,11 @@ class PushServiceTest: TestCase() {
      * @param user The user the service listens for.
      * @param ticketStatus The status the ticket endpoint answers with.
      * @param sessionActive Whether the user's session can authenticate with the server.
+     * @param failedTokenRequests How many device token registrations the server refuses before accepting them.
+     * @param failedTokenStatus The status the server refuses those registrations with.
      * @return The fixture [PushService] instance.
      */
-    private fun pushService(user: User, ticketStatus: HttpStatusCode = HttpStatusCode.OK, sessionActive: Flow<Boolean> = flowOf(value = true)): PushService = PushManager(
+    private fun pushService(user: User, ticketStatus: HttpStatusCode = HttpStatusCode.OK, sessionActive: Flow<Boolean> = flowOf(value = true), failedTokenRequests: Int = 0, failedTokenStatus: HttpStatusCode = HttpStatusCode.InternalServerError): PushService = PushManager(
         userUuid = user.uuid,
         sessionActive = sessionActive,
         httpClient = HttpClientFactory(engine = TestEngine { request ->
@@ -83,6 +89,7 @@ class PushServiceTest: TestCase() {
                 }
 
                 URL.DeviceTokens.path -> {
+                    if (tokenRequests.updateAndGet { it + 1 } <= failedTokenRequests) return@TestEngine respondMock(status = failedTokenStatus)
                     val token = decode<DeviceToken>(value = request.body.toByteArray().decodeToString())
                     if (token != null) registeredTokens.update { it + token }
                     respondMock()
@@ -214,6 +221,51 @@ class PushServiceTest: TestCase() {
         sessionActive.value = true
         registeredTokens.first { it.size == 2 }
         pushService.stop()
+    }
+
+    /** Verifies that a failing push token registration stops being retried once the session ends. */
+    @Test
+    fun endedSessionStopsRetryingTheTokenRegistration() = runUnitTest {
+        val sessionActive = MutableStateFlow(value = true)
+        val pushService = pushService(user = FakeData.adminUser, sessionActive = sessionActive, failedTokenRequests = Int.MAX_VALUE)
+        PushProvider.setToken(token = "token")
+        pushService.start()
+        tokenRequests.first { it > 0 }
+
+        sessionActive.value = false
+        testScheduler.runCurrent()
+        val requests = tokenRequests.value
+        testScheduler.advanceTimeBy(delayTime = 10.minutes)
+        pushService.stop()
+
+        assertEquals(expected = requests, actual = tokenRequests.value)
+    }
+
+    /** Verifies that a refused push token registration is retried until the server accepts it. */
+    @Test
+    fun failedTokenRegistrationIsRetried() = runUnitTest {
+        val pushService = pushService(user = FakeData.adminUser, failedTokenRequests = 2)
+        PushProvider.setToken(token = "token")
+        pushService.start()
+        registeredTokens.first { it.isNotEmpty() }
+        pushService.stop()
+
+        assertEquals(expected = 3, actual = tokenRequests.value)
+        assertEquals(expected = 1, actual = registeredTokens.value.size)
+    }
+
+    /** Verifies that a push token registration the server refuses for good, here as a bad request, is not retried. */
+    @Test
+    fun refusedTokenRegistrationIsNotRetried() = runUnitTest {
+        val pushService = pushService(user = FakeData.adminUser, failedTokenRequests = 1, failedTokenStatus = HttpStatusCode.BadRequest)
+        PushProvider.setToken(token = "token")
+        pushService.start()
+        tokenRequests.first { it > 0 }
+        testScheduler.advanceTimeBy(delayTime = 10.minutes)
+        pushService.stop()
+
+        assertEquals(expected = 1, actual = tokenRequests.value)
+        assertTrue(actual = registeredTokens.value.isEmpty())
     }
 
     /** Verifies that a running service connects when the push socket and push Firebase feature flags turn on and stops reconnecting when they turn off. */

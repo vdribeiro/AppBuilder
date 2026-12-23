@@ -6,6 +6,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
@@ -21,6 +22,7 @@ import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.granted
 import com.app.builder.domain.registeredcode.RegisteredCodeCheck
 import com.app.builder.domain.registry.Registry
+import com.app.builder.domain.route.getHeaderMap
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getUserUuid
 import com.app.builder.domain.route.receive
@@ -40,6 +42,7 @@ import com.app.builder.domain.usecase.authentication.PinResetOutcome
 import com.app.builder.domain.usecase.authentication.RegisterOutcome
 import com.app.builder.domain.usecase.authentication.TagLoginOutcome
 import com.app.builder.domain.usecase.authentication.TemporaryPasswordChangeOutcome
+import com.app.builder.domain.usecase.devicetoken.DeviceTokenUseCases
 import com.app.builder.domain.usecase.notification.NotificationsUseCases
 import com.app.builder.domain.usecase.registry.RegistryUseCases
 
@@ -52,12 +55,14 @@ import com.app.builder.domain.usecase.registry.RegistryUseCases
  * @param authenticationUseCases The collection of use cases handling authentication logic.
  * @param registryUseCases The registry use cases used to record request telemetry.
  * @param notificationsUseCases The use cases saving a notification about every written entity.
+ * @param deviceTokenUseCases The use cases removing the Firebase installation ID of a device that logs out.
  */
 fun Route.authenticationRoutes(
     permissionService: PermissionService,
     authenticationUseCases: AuthenticationUseCases,
     registryUseCases: RegistryUseCases,
-    notificationsUseCases: NotificationsUseCases
+    notificationsUseCases: NotificationsUseCases,
+    deviceTokenUseCases: DeviceTokenUseCases
 ) {
     authenticate {
         post(path = URL.Register.path) {
@@ -356,6 +361,10 @@ fun Route.authenticationRoutes(
             rejected = "Invalid or expired refresh token",
             error = "Unable to logout"
         ) ?: return@post
+
+        call.getHeaderMap()[Header.DeviceUuid.header]?.toUuid()?.let { deviceUuid ->
+            deviceTokenUseCases.removeDeviceToken(userUuid = userUuid, deviceUuid = deviceUuid)
+        }
 
         call.respondSafely(status = HttpStatusCode.OK, message = userUuid)
         Telemetry.info(tag = TAG, message = "Successfully logged out")

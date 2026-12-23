@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.flow.withJitter
 import com.app.builder.core.flow.runSuspendCatching
 import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
@@ -312,6 +313,7 @@ class JobScheduler(
     /**
      * The delay a job waits before its given attempt, doubling from [ClientConfigs.schedulerRetryDelay] and settling at [ClientConfigs.schedulerMaxRetryDelay].
      * Each doubling is clamped as it is taken, so the delay never grows past the ceiling and cannot overflow however many attempts are configured.
+     * The delay is then randomly moved by up to [ClientConfigs.schedulerRetryJitter] of itself in either direction, and clamped to the ceiling again.
      *
      * @param attempt The one-indexed attempt the job is about to wait for.
      * @return The delay to wait.
@@ -325,7 +327,7 @@ class JobScheduler(
             delay = (delay * 2).coerceAtMost(maximumValue = ceiling)
             newAttempt--
         }
-        return delay.milliseconds
+        return delay.withJitter(jitter = configs.schedulerRetryJitter).coerceAtMost(maximumValue = ceiling).milliseconds
     }
 
     /**

@@ -41,6 +41,27 @@ class DeviceTokenUseCasesTest: TestCase() {
         assertTrue(actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().isEmpty())
     }
 
+    /** Verifies that removing a user's device removes only that user's registration of that device. */
+    @Test
+    fun removeDeviceTokenRemovesOnlyThatDevice() = runServerTest {
+        val deviceTokenUseCases = dependency.get()
+            .useCases
+            .deviceTokenUseCases
+        val userUuid = FakeData.adminUser.uuid
+        val phone = DeviceToken(deviceUuid = uuid(), token = "phone", os = OS.Android)
+        val browser = DeviceToken(deviceUuid = uuid(), token = "browser", os = OS.Web)
+        val otherUserPhone = DeviceToken(deviceUuid = uuid(), token = "other-phone", os = OS.Android)
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = phone))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = userUuid, registration = browser))
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.registerToken(userUuid = FakeData.user.uuid, registration = otherUserPhone))
+
+        assertEquals(expected = Outcome.Success(data = Unit), actual = deviceTokenUseCases.removeDeviceToken(userUuid = userUuid, deviceUuid = phone.deviceUuid!!))
+        assertEquals(expected = Outcome.NotFound, actual = deviceTokenUseCases.removeDeviceToken(userUuid = userUuid, deviceUuid = otherUserPhone.deviceUuid!!))
+
+        assertEquals(expected = listOf(browser), actual = deviceTokenUseCases.getTokens(userUuid = userUuid).successData().unstamped())
+        assertEquals(expected = listOf(otherUserPhone), actual = deviceTokenUseCases.getTokens(userUuid = FakeData.user.uuid).successData().unstamped())
+    }
+
     /** Verifies that a registered device token keeps the operating system of its device. */
     @Test
     fun registerTokenKeepsTheOs() = runServerTest {
