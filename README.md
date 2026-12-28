@@ -490,8 +490,8 @@ flowchart LR
 * **Push** (`PushService`) sends to one user's devices: over their live WebSocket connections, and over FCM to devices that have none.
 
 Each channel has its own flag, and a service is off when both of its channels are.
-On the server and on the client, `broadcastStream` switches the SSE stream and `broadcastFirebase` the FCM topic, `pushSocket` switches the WebSocket and `pushFirebase` the FCM tokens.
-With a persistent connection off, its service delivers over FCM only, so a device without an FCM token receives nothing from it.
+On the server and on the client, `broadcastStream` switches the SSE stream and `broadcastFirebase` the FCM topic, `pushSocket` switches the WebSocket and `pushFirebase` the Firebase installation IDs.
+With a persistent connection off, its service delivers over FCM only, so a device without a Firebase installation ID receives nothing from it.
 The client FCM flags only stop new registrations: a token already registered or subscribed keeps receiving until the server flag is off.
 
 Each user chooses, per entity type, whether its notifications are shown. The choices are `NotificationPreference` rows stored on the server, so they apply to every device of the user and the server sends a silent sync in place of a hidden notification.
@@ -531,7 +531,7 @@ The narrower gap is accepted instead, because the [client lifecycle](#client-con
 | **Web**           | Connections stay open while the tab is open  | An FCM service worker covers background delivery.                                                                                                                         |
 | **Desktop**       | Connections stay open for the app's lifetime | There is no FCM client SDK for JVM desktop apps, so Desktop never registers a token. Notifications still render through the `SystemTray`.                                 |
 
-On every platform, the push connection and the FCM token registration also wait while the user's session is [expired](#tokens--refresh).
+On every platform, the push connection and the Firebase installation ID registration also wait while the user's session is [expired](#tokens--refresh).
 
 ## Multi-Instance Scaling
 
@@ -554,7 +554,7 @@ Signals are fire-and-forget. Anything that must survive a missed delivery, like 
 > [!IMPORTANT]
 > **Device ownership.** `deviceUuid` comes from a request header, so the client picks it. Every per-device table is therefore keyed on `(userUuid, deviceUuid)`, never on `deviceUuid` alone, or one account could claim another's row and hijack or kill its push delivery.
 New per-device tables must follow the same rule.
-> The one exception is moving an FCM token between users on a shared device, matched on the token alone because it is the only value an attacker cannot guess.
+> The one exception is moving a Firebase installation ID between users on a shared device, matched on the ID alone because it is the only value an attacker cannot guess.
 
 <details>
 <summary>Why Postgres <code>LISTEN</code>/<code>NOTIFY</code> is the default signal</summary>
@@ -1231,6 +1231,7 @@ The switch is `Env.developmentMode`, from the `DEVELOPMENT` variable.
 > [!NOTE]
 > FCM needs **all** of: production mode, Google Application Default Credentials, and `GCP_PROJECT_ID`.
 > If any is missing the server falls back to `NoOpFcmService` instead of failing to boot, so a misconfigured deployment silently delivers over WebSocket and SSE only.
+> The service account of those credentials needs the **Firebase Cloud Messaging API Admin** role to subscribe devices to the broadcast topic.
 > The `pushFirebase` and `broadcastFirebase` server flags then switch delivery on and off while the server runs.
 > The signal, by contrast, follows the database: a Postgres connection factory yields `PostgresSignal` unless `SINGLE_INSTANCE` is set, anything else `LocalSignal`. See [Using Another Database](#using-another-database).
 
@@ -1468,7 +1469,7 @@ Paths come from the shared `URL` registry.
 | `GET (SSE) /api/broadcast`                                 | Broadcast stream                                        | — (rate-limited)                       | `broadcastStream`                        |
 | `POST /api/broadcast/subscribe`                            | FCM topic subscribe                                     | — (rate-limited)                       | `broadcastFirebase`                      |
 | `POST /api/broadcast`                                      | Send a broadcast                                        | JWT, `PUSH` `BROADCAST`                | `broadcastStream` or `broadcastFirebase` |
-| `POST /api/device-tokens`                                  | Register an FCM token                                   | JWT, account not deleted               | `pushFirebase`                           |
+| `POST /api/device-tokens`                                  | Register a Firebase installation ID                     | JWT, account not deleted               | `pushFirebase`                           |
 | `GET`/`POST /api/notification-preferences`                 | Read/update the user's notification preferences         | JWT                                    | `pushSocket` or `pushFirebase`           |
 | `POST /api/tickets`                                        | Mint a WebSocket ticket                                 | JWT, account not deleted               | `pushSocket`                             |
 | `WS /api/push`                                             | Push connection; inbound frames are acknowledgements    | Ticket                                 | `pushSocket`                             |
@@ -1643,7 +1644,7 @@ Declarations that resolve to a distinct implementation per source set:
 * `PermissionType`, `PermissionAction`, `PermissionScope`: the actions an account is granted on a permission type, each in a scope, forming its `Permissions` map.
 * `User`, `Account`, `UserCredentials`, `RegistrationForm`, `PasswordChange`, `Authentication`, `BearerToken`: People, their accounts and permissions, login and password change input and tokens.
 * `LoginMethod`, `TagLoginTier`, `TagLogin`, `PinChange`, `PinFailure`, `PasswordFailure`, `TemporaryPasswordChange`: The ways an account logs in, the tag login and PIN bodies, and why a PIN or password was refused.
-* `DeviceToken`: A registered FCM token.
+* `DeviceToken`: A registered Firebase installation ID.
 * `PushPayload`: The push envelope for WebSocket, SSE and FCM alike.
 * `Registry`: A request audit entry.
 * `DeviceLocation`: A captured location fix.
@@ -1827,7 +1828,7 @@ Declarations that resolve to a distinct implementation per source set:
 **domain**
 
 * **permission**: `PermissionService` / `PermissionManager`, `AccessToken`, `UserAccess`.
-* **push**: `BroadcastService`, `PushService` (with acknowledgement), `FcmService` / `FcmManager` / `NoOpFcmService`, `Delivery`.
+* **push**: `BroadcastService`, `PushService` (with acknowledgement), `FcmService` / `FcmManager` / `NoOpFcmService`.
 * **route**: **provider** routes, `Routing`, `Request` and `Response` for reading and answering calls, `Access` for permission validation, and `RegistryHeaders` for request-audit logging.
 * **usecase**: One sub-package per use case, aggregated by `Gateways`.
 
