@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.transformLatest
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.locale.now
 import com.app.builder.domain.clock.ClockService
 import com.app.builder.domain.scheduler.Scheduler

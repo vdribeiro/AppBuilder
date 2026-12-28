@@ -9,8 +9,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.devicelocation.DeviceLocationProvider
-import com.app.builder.core.flow.Dispatcher
 
 /** Manager for checking and requesting system permissions. */
 open class PermissionManager {

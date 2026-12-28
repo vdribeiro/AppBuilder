@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.test.FakeData

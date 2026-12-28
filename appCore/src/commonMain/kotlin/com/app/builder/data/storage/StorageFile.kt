@@ -9,7 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.security.decrypt
 import com.app.builder.core.security.encrypt
 import com.app.builder.data.serializer.decode

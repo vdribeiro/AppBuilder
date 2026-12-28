@@ -1,4 +1,4 @@
-package com.app.builder.core.flow
+package com.app.builder.core.coroutine
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock

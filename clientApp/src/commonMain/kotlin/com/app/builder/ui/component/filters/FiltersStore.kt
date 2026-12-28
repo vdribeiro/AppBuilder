@@ -5,9 +5,9 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
+import com.app.builder.core.kotlin.toggled
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.file.ActionBarFile
-import com.app.builder.plusOrMinus
 import com.app.builder.ui.store.Store
 
 /**
@@ -139,7 +139,7 @@ class FiltersStore(
      * @return The [Job] representing this execution.
      */
     private fun toggleSearchableProperty(state: FiltersState, action: FiltersAction.ToggleSearchableProperty): Job = launch(id = "toggleSearchableProperty") {
-        val searchableProperties = state.searchableProperties.plusOrMinus(element = action.property).toPersistentList()
+        val searchableProperties = state.searchableProperties.toggled(element = action.property).toPersistentList()
         updateState { it.copy(searchableProperties = searchableProperties) }
         storageFile?.save { (it ?: defaults).copy(searchableProperties = searchableProperties) }
     }
@@ -174,7 +174,7 @@ class FiltersStore(
      * @return The [Job] representing this execution.
      */
     private fun toggleVisibleProperty(state: FiltersState, action: FiltersAction.ToggleVisibleProperty): Job = launch(id = "toggleVisibleProperty") {
-        val visibleProperties = state.visibleProperties.plusOrMinus(element = action.property).toPersistentList()
+        val visibleProperties = state.visibleProperties.toggled(element = action.property).toPersistentList()
         updateState { it.copy(visibleProperties = visibleProperties) }
         storageFile?.save { (it ?: defaults).copy(visibleProperties = visibleProperties) }
     }

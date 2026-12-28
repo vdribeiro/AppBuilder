@@ -35,8 +35,8 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.io
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.io
 import com.app.builder.core.locale.DateTime
 import com.app.builder.core.locale.MockClock
 import com.app.builder.core.telemetry.MockLogger

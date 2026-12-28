@@ -16,8 +16,8 @@ import kotlinx.coroutines.withContext
 import io.ktor.server.sse.ServerSSESession
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.sendWithRetry
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.retry
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.encode
@@ -125,7 +125,7 @@ class BroadcastManager(
     private fun sendToConnections(data: String) {
         connections.forEach { session ->
             scope.launch(context = Dispatcher.IO) {
-                val delivered = session.isActive && sendWithRetry(
+                val delivered = session.isActive && retry(
                     maxAttempts = ServerConfigs.value.broadcastMaxAttempts,
                     retryDelay = ServerConfigs.value.broadcastRetryDelay
                 ) { session.send(data = data) }

@@ -15,7 +15,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.app.builder.App
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.platform.machineId
 import com.app.builder.data.storage.withFileLock

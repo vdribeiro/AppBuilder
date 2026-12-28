@@ -10,7 +10,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import coil3.network.NetworkFetcher
 import coil3.network.ktor3.asNetworkClient
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.createNetworkEngine
 

@@ -19,8 +19,8 @@ import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.sendWithRetry
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.retry
 import com.app.builder.core.platform.OS
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
@@ -234,7 +234,7 @@ class PushManager(
 
         userDevices.forEach { [deviceUuid, session] ->
             scope.launch(context = Dispatcher.IO) {
-                val delivered = session.isActive && sendWithRetry(
+                val delivered = session.isActive && retry(
                     maxAttempts = ServerConfigs.value.pushMaxAttempts,
                     retryDelay = ServerConfigs.value.pushRetryDelay
                 ) { session.send(frame = Frame.Text(text = encodedNotification)) }

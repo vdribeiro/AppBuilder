@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.StateHolder
+import com.app.builder.core.coroutine.StateHolder
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.shows

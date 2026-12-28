@@ -13,7 +13,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import com.app.builder.App
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.locale.now
 import com.app.builder.core.locale.toInstant
 import com.app.builder.core.platform.platform

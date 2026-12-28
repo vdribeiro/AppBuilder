@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.StateHolder
+import com.app.builder.core.coroutine.StateHolder
 import com.app.builder.core.telemetry.Telemetry
 
 /** Platform-agnostic NFC reader/writer controller intended to be extended by platform-specific implementations. */

@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import com.app.builder.applicationContext
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.test.ExcludeFromTesting
 
 /** Android [PermissionManager] implementation backed by [ContextCompat] permission checks and an activity result launcher for runtime permission requests. */

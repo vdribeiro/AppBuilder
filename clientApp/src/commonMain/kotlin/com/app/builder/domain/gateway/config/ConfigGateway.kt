@@ -7,7 +7,7 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.HttpResult

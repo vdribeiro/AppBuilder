@@ -1,6 +1,6 @@
 package com.app.builder.data.translation
 
-import com.app.builder.core.flow.StateHolder
+import com.app.builder.core.coroutine.StateHolder
 
 /** In-memory cache for localized strings, holding the map of localized keys and values. */
 object TranslationCache: StateHolder<Map<String, String>>(initialValue = emptyMap()) {

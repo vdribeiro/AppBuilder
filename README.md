@@ -1607,10 +1607,14 @@ Declarations that resolve to a distinct implementation per source set:
 **core**
 
 * **config**: `ClientFlags`, `ClientConfigs`, `ServerFlags`, `ServerConfigs`.
-* **flow**
+* **coroutine**
     * `Dispatcher`: `Main`, `Default` and `IO` as mutable properties so tests can substitute them.
     * `LazyData`: Suspending, mutex-protected, compute-once lazy loader.
     * `StateHolder`: Synchronous, observable, atomically mutable value with a restorable default.
+    * `Retry`: Repeats a failing suspending block with a growing, capped and randomly spread wait.
+* **kotlin**
+    * `Enum`: Case-insensitive lookup of an enum entry by name.
+    * `Collection`: Adds an element to a list or removes it when present.
 * **locale**
     * `DateTime`: Time utilities, e.g. the current time in UTC/ISO 8601.
     * `LocalDateTime`: Locale-aware formatting.
@@ -1624,11 +1628,15 @@ Declarations that resolve to a distinct implementation per source set:
     * `Coordinates`: Latitude and longitude range checks and rounding.
 * **security**
     * `Uuid`: UUID generation via the best available platform algorithm.
+    * `ConstantTime`: String comparison in a time that does not depend on where the strings differ.
 * **telemetry**
     * `TelemetryEngine`: Interface implemented by every logging backend.
     * `Telemetry`: Hub dispatching logs, errors and feedback to every engine.
     * `Console`: In-memory circular log buffer engine.
     * `SentryLogger`: Sentry engine.
+* **uri**
+    * `Uri`: Checks that a text is a URI or starts with a URI scheme.
+    * `MimeType`: Checks that a text is a mime type.
 
 **data**
 
@@ -1656,7 +1664,7 @@ Declarations that resolve to a distinct implementation per source set:
 
 **test**: Annotations that exclude code from coverage.
 
-**root**: `KotlinExtensions`, `AndroidExtensions`, `AppleExtensions`.
+**root**: `AndroidExtensions`, `AppleExtensions`.
 
 </details>
 

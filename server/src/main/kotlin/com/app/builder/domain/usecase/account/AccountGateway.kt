@@ -14,7 +14,8 @@ import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.update
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.kotlin.toEnumOrNull
 import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
@@ -31,7 +32,6 @@ import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.permission.grants
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.toEnumOrNull
 
 /**
  * Gateway implementation for accounts use cases. Password, tag and PIN hashes are never read, and the tag and PIN are never written.

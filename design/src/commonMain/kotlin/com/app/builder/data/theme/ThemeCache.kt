@@ -1,6 +1,6 @@
 package com.app.builder.data.theme
 
-import com.app.builder.core.flow.StateHolder
+import com.app.builder.core.coroutine.StateHolder
 
 /** In-memory cache for the theme's color and shape. */
 object ThemeCache: StateHolder<CustomTheme>(initialValue = CustomTheme()) {

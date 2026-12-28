@@ -23,9 +23,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.withJitter
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.runSuspendCatching
+import com.app.builder.core.coroutine.withJitter
 import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.getInternetAvailabilityFlow

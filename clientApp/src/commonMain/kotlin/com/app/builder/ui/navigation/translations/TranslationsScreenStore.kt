@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.locale.DEFAULT_LANGUAGE
 import com.app.builder.core.locale.now
 import com.app.builder.core.locale.observeLanguage

@@ -3,11 +3,11 @@ package com.app.builder.ui.feature.account
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import com.app.builder.core.kotlin.toEnumOrNull
 import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.Permissions
-import com.app.builder.toEnumOrNull
 import com.app.builder.ui.navigation.translationKey
 
 /**

@@ -27,7 +27,7 @@ import platform.CoreCrypto.kCCSuccess
 import platform.posix.arc4random_buf
 import platform.posix.size_tVar
 import com.app.builder.App
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 
 internal actual suspend fun encryptContent(content: String): String {
     val secretKey = getSecretKey()

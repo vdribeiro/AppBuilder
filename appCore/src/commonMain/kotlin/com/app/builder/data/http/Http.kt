@@ -24,8 +24,8 @@ import io.ktor.http.encodeURLQueryComponent
 import io.ktor.sse.ServerSentEvent
 import io.ktor.websocket.Frame
 import com.app.builder.ServerConfig
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.platform.developmentMode
 import com.app.builder.data.http.URL.Companion.DEV_HOST
 

@@ -14,8 +14,8 @@ import com.app.builder.Application.sync
 import com.app.builder.Dependency
 import com.app.builder.Dependency.getUserGraph
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.device.getDeviceUuid
 import com.app.builder.data.translation.TranslationCache

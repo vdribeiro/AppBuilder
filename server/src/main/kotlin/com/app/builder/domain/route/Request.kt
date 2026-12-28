@@ -8,7 +8,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.receive
 import com.app.builder.core.config.ServerConfigs
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
 import com.app.builder.core.locale.toInstant

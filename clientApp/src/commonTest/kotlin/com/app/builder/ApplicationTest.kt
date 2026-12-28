@@ -22,7 +22,7 @@ import app.cash.sqldelight.db.SqlDriver
 import com.app.builder.Application.createDependency
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.LazyData
+import com.app.builder.core.coroutine.LazyData
 import com.app.builder.core.locale.now
 import com.app.builder.data.database.NoOpSqlDriver
 import com.app.builder.data.database.createMockSqlDriver

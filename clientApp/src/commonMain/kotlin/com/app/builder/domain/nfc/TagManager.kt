@@ -14,9 +14,9 @@ import kotlinx.coroutines.withContext
 import com.app.builder.Dependency
 import com.app.builder.Dependency.getUserGraph
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.devicelocation.getLastKnownLocation
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.runSuspendCatching
 import com.app.builder.core.locale.getLocalDateTime
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag

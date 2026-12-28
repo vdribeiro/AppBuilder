@@ -16,7 +16,7 @@ import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import com.app.builder.Dependency
-import com.app.builder.core.flow.LazyData
+import com.app.builder.core.coroutine.LazyData
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.DatabaseFactory

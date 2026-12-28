@@ -12,7 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.app.builder.applicationContext
 import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry

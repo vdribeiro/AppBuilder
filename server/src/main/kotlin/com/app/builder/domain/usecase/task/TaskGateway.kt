@@ -6,7 +6,8 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.kotlin.toEnumOrNull
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.TaskTable
@@ -16,7 +17,6 @@ import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
-import com.app.builder.toEnumOrNull
 
 /**
  * Gateway implementation for tasks use cases.

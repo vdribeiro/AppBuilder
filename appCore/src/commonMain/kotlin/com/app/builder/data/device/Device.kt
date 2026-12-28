@@ -2,7 +2,7 @@ package com.app.builder.data.device
 
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.withContext
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.CoreFile

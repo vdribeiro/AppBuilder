@@ -1,8 +1,8 @@
 package com.app.builder.core.security
 
 import kotlinx.coroutines.withContext
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.telemetry.Telemetry
 
 /**

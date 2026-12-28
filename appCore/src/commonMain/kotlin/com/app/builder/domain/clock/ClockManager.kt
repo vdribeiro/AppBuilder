@@ -20,7 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.locale.observeClockChanges
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.HttpRequest

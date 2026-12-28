@@ -24,9 +24,9 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.sendWithRetry
-import com.app.builder.core.flow.withJitter
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.retry
+import com.app.builder.core.coroutine.withJitter
 import com.app.builder.core.platform.platform
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.device.getDeviceUuid
@@ -112,7 +112,7 @@ class PushManager(
                 .collectLatest { token ->
                     if (token == null) return@collectLatest
 
-                    sendWithRetry(
+                    retry(
                         retryDelay = ClientConfigs.value.pushRetryDelay,
                         maxRetryDelay = ClientConfigs.value.pushMaxRetryDelay,
                         jitter = ClientConfigs.value.pushRetryJitter,
@@ -139,7 +139,7 @@ class PushManager(
                     if (!connectable) return@collectLatest
 
                     while (this@launch.isActive) {
-                        sendWithRetry(
+                        retry(
                             retryDelay = ClientConfigs.value.pushRetryDelay,
                             maxRetryDelay = ClientConfigs.value.pushMaxRetryDelay,
                             jitter = ClientConfigs.value.pushRetryJitter

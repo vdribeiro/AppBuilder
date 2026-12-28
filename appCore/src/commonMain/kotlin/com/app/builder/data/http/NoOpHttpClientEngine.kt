@@ -14,7 +14,7 @@ import io.ktor.http.HttpProtocolVersion
 import io.ktor.http.HttpStatusCode
 import io.ktor.util.date.GMTDate
 import io.ktor.utils.io.ByteReadChannel
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 
 /** A no-op implementation of [HttpClientEngine]. */
 object NoOpHttpClientEngine: HttpClientEngine {

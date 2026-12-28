@@ -10,7 +10,7 @@ import com.app.builder.App
 import com.app.builder.Application.reset
 import com.app.builder.Dependency
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.LazyData
+import com.app.builder.core.coroutine.LazyData
 import com.app.builder.data.database.createMockSqlDriver
 import com.app.builder.data.http.MockServer
 import com.app.builder.data.http.createMockHttpEngine

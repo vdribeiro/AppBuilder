@@ -1,4 +1,4 @@
-package com.app.builder.core.flow
+package com.app.builder.core.coroutine
 
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test

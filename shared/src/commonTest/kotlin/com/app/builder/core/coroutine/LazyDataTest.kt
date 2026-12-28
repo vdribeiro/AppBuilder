@@ -1,4 +1,4 @@
-package com.app.builder.core.flow
+package com.app.builder.core.coroutine
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

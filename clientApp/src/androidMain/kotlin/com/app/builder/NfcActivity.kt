@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.domain.nfc.AndroidTagProvider
 import com.app.builder.test.ExcludeFromTesting
 

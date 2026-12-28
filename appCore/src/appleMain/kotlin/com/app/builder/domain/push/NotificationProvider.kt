@@ -9,7 +9,7 @@ import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNUserNotificationCenter
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.encode
 import com.app.builder.test.ExcludeFromTesting

@@ -15,7 +15,7 @@ import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.PINGER_DISABLED
 import io.ktor.websocket.WebSocketExtension
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 
 /**
  * A fake [ServerSSESession] for testing purposes.

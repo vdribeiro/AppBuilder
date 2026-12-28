@@ -22,7 +22,8 @@ import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.upsert
 import com.app.builder.core.config.ServerFlags
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.kotlin.toEnumOrNull
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
 import com.app.builder.data.database.table.NotificationPreferenceTable
@@ -39,7 +40,6 @@ import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.permission.scope
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.toEnumOrNull
 
 /**
  * Gateway implementation for notifications use cases.

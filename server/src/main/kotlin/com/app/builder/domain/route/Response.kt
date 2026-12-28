@@ -7,7 +7,7 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.httpMethod
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.security.hash
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.encode

@@ -1,7 +1,7 @@
 package com.app.builder.domain.push
 
 import kotlinx.coroutines.withContext
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.encode
 import com.app.builder.test.ExcludeFromTesting

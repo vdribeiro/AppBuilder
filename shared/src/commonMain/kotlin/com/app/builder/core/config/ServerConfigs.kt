@@ -1,7 +1,7 @@
 package com.app.builder.core.config
 
 import kotlinx.serialization.Serializable
-import com.app.builder.core.flow.StateHolder
+import com.app.builder.core.coroutine.StateHolder
 
 /** Centralized config container to change system capabilities dynamically. */
 @Serializable

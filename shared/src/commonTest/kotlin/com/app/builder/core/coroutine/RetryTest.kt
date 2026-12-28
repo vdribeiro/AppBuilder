@@ -1,4 +1,4 @@
-package com.app.builder.core.flow
+package com.app.builder.core.coroutine
 
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
@@ -14,7 +14,7 @@ class RetryTest: TestCase() {
     fun firstSuccessfulAttemptStopsRetrying() = runUnitTest {
         var attempts = 0
 
-        val delivered = sendWithRetry(maxAttempts = 3, retryDelay = 1L) { attempts++ }
+        val delivered = retry(maxAttempts = 3, retryDelay = 1L) { attempts++ }
 
         assertTrue(actual = delivered)
         assertEquals(expected = 1, actual = attempts)
@@ -25,7 +25,7 @@ class RetryTest: TestCase() {
     fun retriesUntilAnAttemptSucceeds() = runUnitTest {
         var attempts = 0
 
-        val delivered = sendWithRetry(maxAttempts = 3, retryDelay = 1L) {
+        val delivered = retry(maxAttempts = 3, retryDelay = 1L) {
             attempts++
             if (attempts < 3) error(message = "transient failure")
         }
@@ -39,7 +39,7 @@ class RetryTest: TestCase() {
     fun givesUpAfterEveryAttemptFails() = runUnitTest {
         var attempts = 0
 
-        val delivered = sendWithRetry(maxAttempts = 3, retryDelay = 1L) {
+        val delivered = retry(maxAttempts = 3, retryDelay = 1L) {
             attempts++
             error(message = "permanent failure")
         }
@@ -53,7 +53,7 @@ class RetryTest: TestCase() {
     fun cancellationThrownByAnAttemptCountsAsAFailure() = runUnitTest {
         var attempts = 0
 
-        val delivered = sendWithRetry(maxAttempts = 3, retryDelay = 1L) {
+        val delivered = retry(maxAttempts = 3, retryDelay = 1L) {
             attempts++
             throw CancellationException("session closed")
         }
@@ -67,7 +67,7 @@ class RetryTest: TestCase() {
     fun noAttemptsMeansNoDelivery() = runUnitTest {
         var attempts = 0
 
-        val delivered = sendWithRetry(maxAttempts = 0, retryDelay = 1L) { attempts++ }
+        val delivered = retry(maxAttempts = 0, retryDelay = 1L) { attempts++ }
 
         assertFalse(actual = delivered)
         assertEquals(expected = 0, actual = attempts)
@@ -78,7 +78,7 @@ class RetryTest: TestCase() {
     fun retryDelayDoublesUpToTheMaximum() = runUnitTest {
         val attemptTimes = mutableListOf<Long>()
 
-        val delivered = sendWithRetry(maxAttempts = 5, retryDelay = 100L, maxRetryDelay = 300L) {
+        val delivered = retry(maxAttempts = 5, retryDelay = 100L, maxRetryDelay = 300L) {
             attemptTimes += testScheduler.currentTime
             error(message = "transient failure")
         }
@@ -93,11 +93,11 @@ class RetryTest: TestCase() {
         val gentleTimes = mutableListOf<Long>()
         val constantTimes = mutableListOf<Long>()
 
-        sendWithRetry(maxAttempts = 4, retryDelay = 100L, multiplier = 1.5) {
+        retry(maxAttempts = 4, retryDelay = 100L, multiplier = 1.5) {
             gentleTimes += testScheduler.currentTime
             error(message = "transient failure")
         }
-        sendWithRetry(maxAttempts = 4, retryDelay = 100L, multiplier = 1.0) {
+        retry(maxAttempts = 4, retryDelay = 100L, multiplier = 1.0) {
             constantTimes += testScheduler.currentTime
             error(message = "transient failure")
         }
@@ -111,7 +111,7 @@ class RetryTest: TestCase() {
     fun jitterKeepsEachWaitWithinItsFraction() = runUnitTest {
         val attemptTimes = mutableListOf<Long>()
 
-        sendWithRetry(maxAttempts = 50, retryDelay = 1_000L, multiplier = 1.0, jitter = 0.2) {
+        retry(maxAttempts = 50, retryDelay = 1_000L, multiplier = 1.0, jitter = 0.2) {
             attemptTimes += testScheduler.currentTime
             error(message = "transient failure")
         }
@@ -136,7 +136,7 @@ class RetryTest: TestCase() {
     fun rejectedFailureStopsRetrying() = runUnitTest {
         var attempts = 0
 
-        val delivered = sendWithRetry(retryDelay = 1L, retryIf = { it !is IllegalStateException }) {
+        val delivered = retry(retryDelay = 1L, retryIf = { it !is IllegalStateException }) {
             attempts++
             error(message = "permanent failure")
         }

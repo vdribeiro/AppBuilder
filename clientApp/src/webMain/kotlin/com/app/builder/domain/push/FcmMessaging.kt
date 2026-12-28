@@ -3,7 +3,7 @@ package com.app.builder.domain.push
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 
 /** Provider to manage push payloads. */
 object FcmMessaging {

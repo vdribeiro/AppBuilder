@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import com.app.builder.core.config.ClientConfigs
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.data.storage.StorageFile
 
 /** Watermarks recording when each entity type was last synchronized with the server, by [name]. */

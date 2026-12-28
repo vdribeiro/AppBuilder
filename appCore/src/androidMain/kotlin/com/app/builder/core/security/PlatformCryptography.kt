@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import android.security.keystore.KeyProperties
 import com.app.builder.App
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 
 internal actual suspend fun encryptContent(content: String): String {
     val cipher = Cipher.getInstance(SPEC)

@@ -8,7 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.test.ExcludeFromTesting
 
 /** Desktop [SoundEffects] implementation writing decoded sounds to a few audio lines that stay open, shared by the sounds of the same audio format. */

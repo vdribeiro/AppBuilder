@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.platform.platform
 import com.app.builder.data.device.getDeviceUuid
 import com.app.builder.data.http.HttpClientFactory

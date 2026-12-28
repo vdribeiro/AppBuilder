@@ -34,10 +34,10 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.LazyData
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.devicelocation.DeviceLocationProvider
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.LazyData
-import com.app.builder.core.flow.runSuspendCatching
 import com.app.builder.core.locale.DEFAULT_LANGUAGE
 import com.app.builder.core.locale.Language
 import com.app.builder.core.locale.getDeviceLanguage

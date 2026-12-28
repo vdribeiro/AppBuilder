@@ -17,9 +17,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
-import com.app.builder.core.flow.Dispatcher
-import com.app.builder.core.flow.StateHolder
-import com.app.builder.core.flow.runSuspendCatching
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.coroutine.StateHolder
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.telemetry.Telemetry
 
 /** Platform-agnostic device location capture controller intended to be extended by platform-specific implementations. Its update loop exists only to keep the platform's location cache warm. */

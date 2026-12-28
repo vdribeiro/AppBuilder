@@ -22,7 +22,7 @@ import platform.UserNotifications.UNAuthorizationStatusAuthorized
 import platform.darwin.NSObject
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.domain.push.NotificationProvider
 import com.app.builder.test.ExcludeFromTesting
 

@@ -6,14 +6,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import com.app.builder.NfcInfo
+import com.app.builder.core.uri.hasUriScheme
+import com.app.builder.core.uri.isMimeType
+import com.app.builder.core.uri.isUri
 import com.app.builder.data.serializer.CompactHexSerializer
 import com.app.builder.data.serializer.CompactUuidSerializer
 import com.app.builder.data.serializer.decodeOrNull
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
-import com.app.builder.hasUriScheme
-import com.app.builder.isMimeType
-import com.app.builder.isUri
 
 /**
  * An NFC tag that was read.

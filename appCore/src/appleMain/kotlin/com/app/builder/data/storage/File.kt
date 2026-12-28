@@ -22,7 +22,7 @@ import platform.UIKit.UIDocumentInteractionController
 import platform.UIKit.UIDocumentInteractionControllerDelegateProtocol
 import platform.UIKit.UIViewController
 import platform.darwin.NSObject
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.platform.appCachePath
 import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.telemetry.Telemetry

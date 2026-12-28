@@ -7,7 +7,8 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.upsert
-import com.app.builder.core.flow.Dispatcher
+import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.kotlin.toEnumOrNull
 import com.app.builder.core.locale.now
 import com.app.builder.core.platform.OS
 import com.app.builder.core.telemetry.Telemetry
@@ -17,7 +18,6 @@ import com.app.builder.data.database.table.getPage
 import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.domain.usecase.toOutcome
-import com.app.builder.toEnumOrNull
 
 /**
  * Gateway implementation for the request registry use cases.
