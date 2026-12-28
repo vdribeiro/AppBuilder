@@ -270,10 +270,15 @@ class PushManager(
         scope.launch(context = Dispatcher.IO) {
             val connectedDeviceUuids = if (ServerFlags.value.pushSocket) connectionUseCases.getConnectedDeviceUuids(userUuid = userUuid) else emptyList()
             val authorDeviceUuid = (pushPayload as? PushPayload.EntityNotification)?.authorDeviceUuid
-            val registered = deviceTokenUseCases.getTokens(userUuid = userUuid).getOrNull() ?: return@launch
+            val registered = deviceTokenUseCases.getTokens(userUuid = userUuid).getOrNull()
+            if (registered == null) {
+                Telemetry.error(tag = TAG, message = "Unable to get the device tokens for push ${pushPayload.uuid}")
+                return@launch
+            }
             val installationIds = registered
                 .filterNot { it.deviceUuid in connectedDeviceUuids || it.deviceUuid == authorDeviceUuid || (!pushPayload.shown && it.os == OS.Web) }
                 .map { it.token }
+            Telemetry.info(tag = TAG, message = "Sending push ${pushPayload.uuid} via FCM to ${installationIds.size} of ${registered.size} registered devices")
             if (installationIds.isEmpty()) return@launch
 
             fcmService.sendToInstallationIds(

@@ -23,8 +23,8 @@ actual suspend fun createSqlDriver(
         context = applicationContext,
         name = name,
         callback = object: AndroidSqliteDriver.Callback(schema = schema) {
-            override fun onConfigure(db: SupportSQLiteDatabase) {
-                super.onConfigure(db = db)
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db = db)
                 runCatching {
                     db.enableWriteAheadLogging()
                 }.onFailure {

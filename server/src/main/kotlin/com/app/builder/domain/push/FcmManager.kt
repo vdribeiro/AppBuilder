@@ -46,13 +46,22 @@ class FcmManager(
     }
 
     override suspend fun sendToInstallationIds(installationIds: List<String>, pushPayload: PushPayload): List<String> = withContext(context = Dispatcher.IO) {
-        runCatching {
+        val responses = runCatching {
             if (installationIds.isEmpty()) return@withContext emptyList()
             val message = pushPayload.toMulticastMessageBuilder().addAllFids(installationIds).build()
             firebaseMessaging.sendEachForMulticast(message)
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to send FCM multicast message", throwable = it)
-        }.getOrNull()?.responses.orEmpty().mapIndexedNotNull { index, response ->
+        }.getOrNull()?.responses.orEmpty()
+
+        val refusals = responses
+            .filter { !it.isSuccessful && it.exception?.messagingErrorCode != MessagingErrorCode.UNREGISTERED }
+            .map { it.exception?.messagingErrorCode ?: it.exception?.errorCode }
+        if (refusals.isNotEmpty()) {
+            Telemetry.error(tag = TAG, message = "FCM refused ${refusals.size} of ${installationIds.size} installation IDs for push ${pushPayload.uuid}: ${refusals.joinToString()}")
+        }
+
+        responses.mapIndexedNotNull { index, response ->
             val errorCode = response.exception?.messagingErrorCode
             if (!response.isSuccessful && errorCode == MessagingErrorCode.UNREGISTERED) installationIds[index] else null
         }
