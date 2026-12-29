@@ -18,6 +18,7 @@ class HeaderTest: TestCase() {
         assertEquals(expected = "X-Request-Sent-UTC", actual = Header.RequestSentUtc.header)
         assertEquals(expected = "X-App-Name", actual = Header.AppName.header)
         assertEquals(expected = "X-App-Version", actual = Header.AppVersion.header)
+        assertEquals(expected = "X-App-Version-Number", actual = Header.AppVersionNumber.header)
         assertEquals(expected = "X-OS", actual = Header.Os.header)
         assertEquals(expected = "X-OS-Version", actual = Header.OsVersion.header)
         assertEquals(expected = "X-Brand", actual = Header.Brand.header)
