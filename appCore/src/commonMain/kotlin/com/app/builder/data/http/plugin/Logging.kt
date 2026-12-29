@@ -5,6 +5,7 @@ import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.http.HttpHeaders
 import com.app.builder.core.telemetry.Telemetry
 
 /**
@@ -21,6 +22,7 @@ internal fun <T: HttpClientEngineConfig> HttpClientConfig<T>.installLogging(logL
             }
         }
         level = logLevel
+        sanitizeHeader { it == HttpHeaders.Authorization }
     }
 }
 

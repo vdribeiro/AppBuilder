@@ -14,3 +14,14 @@
 
 # SLF4J: the provider is found through ServiceLoader
 -keep class org.slf4j.simple.** { *; }
+
+# SQLite: the driver is found through ServiceLoader and called from native code
+-keep class org.sqlite.** { *; }
+
+# Ktor: the engine and the JSON serialization provider are found through ServiceLoader
+-keep class io.ktor.client.engine.cio.CIOEngineContainer { *; }
+-keep class io.ktor.serialization.kotlinx.json.KotlinxSerializationJsonExtensionProvider { *; }
+
+# Coil: the network fetcher and the SVG decoder are found through ServiceLoader
+-keep class coil3.network.ktor3.internal.KtorNetworkFetcherServiceLoaderTarget { *; }
+-keep class coil3.svg.internal.SvgDecoderServiceLoaderTarget { *; }
