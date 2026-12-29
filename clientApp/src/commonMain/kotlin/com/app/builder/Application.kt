@@ -57,6 +57,7 @@ import com.app.builder.data.database.createSqlDriver
 import com.app.builder.data.database.reset
 import com.app.builder.data.database.resetIfOutdated
 import com.app.builder.data.http.NoOpHttpClientEngine
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.data.http.createHttpEngine
 import com.app.builder.data.resource.JsonResource
 import com.app.builder.data.resource.loadResource
@@ -89,6 +90,7 @@ object Application {
     /** Application state. */
     enum class State {
         INACTIVE,
+        UPDATE_REQUIRED,
         LOADING,
         UNAUTHENTICATED,
         AUTHENTICATED
@@ -132,7 +134,7 @@ object Application {
 
     /** Backing state for [state]. */
     private val _state: MutableStateFlow<State> = MutableStateFlow(value = State.LOADING)
-    /** The state of the application, set together with the database ownership, its [dependency] and [userDependency] graphs and the first read of the current user's account. */
+    /** The state of the application, set together with the database ownership, the [RequiredUpdate], its [dependency] and [userDependency] graphs and the first read of the current user's account. */
     val state: StateFlow<State> = _state.asStateFlow()
 
     /** Lazily initializes the [App] info. */
@@ -185,6 +187,7 @@ object Application {
         ClientConfigs.reset()
         ServerFlags.reset()
         ServerConfigs.reset()
+        RequiredUpdate.reset()
         PushProvider.reset()
         TagProvider.reset()
         DeepLink.reset()
@@ -244,6 +247,7 @@ object Application {
         if (ownershipJob?.isActive == true) return
         ownershipJob = scope.launch(context = Dispatcher.Default) {
             launch(context = Dispatcher.IO) { prepopulateTranslations() }
+            launch { RequiredUpdate.flow.collect { updateState() } }
             DatabaseOwnership.owned.collect { owned ->
                 updateState()
                 when (owned) {
@@ -390,12 +394,13 @@ object Application {
     }
 
     /**
-     * Sets [state] from the database ownership, the current [dependency] and [userDependency] graphs and [accountLoaded], under [stateMutex].
+     * Sets [state] from the database ownership, the [RequiredUpdate], the current [dependency] and [userDependency] graphs and [accountLoaded], under [stateMutex].
      * The state stays [State.LOADING] until the current user's account was read, so a device with a logged in user never goes through [State.UNAUTHENTICATED] while starting.
      */
     private suspend fun updateState() = stateMutex.withLock {
         _state.value = when {
             DatabaseOwnership.owned.value == false -> State.INACTIVE
+            RequiredUpdate.value != null -> State.UPDATE_REQUIRED
             _dependency.value == null || !accountLoaded.value -> State.LOADING
             _userDependency.value == null -> State.UNAUTHENTICATED
             else -> State.AUTHENTICATED
