@@ -315,6 +315,11 @@ compose.desktop {
             "--enable-native-access=javafx.web"
         )
 
+        buildTypes.release.proguard {
+            configurationFiles.from(project.file("proguard-desktop-rules.pro"))
+            optimize.set(false)
+        }
+
         nativeDistributions {
             packageName = appName
             packageVersion = appVersion
