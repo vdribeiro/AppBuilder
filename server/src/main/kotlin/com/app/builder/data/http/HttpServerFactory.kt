@@ -18,10 +18,10 @@ fun Application.installHttpPlugins() {
     installBodyLimit()
     installSerialization()
     installCompression()
+    installCors()
     installInterceptor()
     installAuthentication()
     installWebSocket()
     installSse()
-    installCors()
     installRateLimit()
 }

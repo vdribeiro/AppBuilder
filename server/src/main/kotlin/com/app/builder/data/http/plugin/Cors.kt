@@ -25,6 +25,7 @@ fun Application.installCors() {
         exposeHeader(header = HttpHeaders.ETag)
         exposeHeader(header = Header.ServerArriveUtc.header)
         exposeHeader(header = Header.ServerSentUtc.header)
+        exposeHeader(header = Header.UpdateLink.header)
 
         listOf(
             HttpMethod.Options,
