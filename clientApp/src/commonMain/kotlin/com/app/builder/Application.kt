@@ -55,6 +55,7 @@ import com.app.builder.data.database.DatabaseOwnership
 import com.app.builder.data.database.NoOpSqlDriver
 import com.app.builder.data.database.createSqlDriver
 import com.app.builder.data.database.reset
+import com.app.builder.data.database.resetIfOutdated
 import com.app.builder.data.http.NoOpHttpClientEngine
 import com.app.builder.data.http.createHttpEngine
 import com.app.builder.data.resource.JsonResource
@@ -329,8 +330,15 @@ object Application {
                 .onEach { order -> NavigationOrder.set { order } }
                 .stateIn(scope = this)
 
-            Telemetry.info(tag = TAG, message = "Initializing dependencies")
-            val dependency = appGraph.get().apply { start(); observeCurrentAccount(scope = this@launch) }
+            val graph = appGraph.get()
+            Telemetry.info(tag = TAG, message = "Checking database schema")
+            if (graph.sqlDriver.resetIfOutdated()) {
+                Telemetry.info(tag = TAG, message = "Database recreated for a changed schema")
+                listOf(AppFile.currentUser, AppFile.sync).forEach { it.reset() }
+            }
+
+            Telemetry.info(tag = TAG, message = "Starting dependencies")
+            val dependency = graph.apply { start(); observeCurrentAccount(scope = this@launch) }
             Telemetry.info(tag = TAG, message = "Setting dependencies")
             _dependency.update { dependency }
             updateState()
@@ -525,6 +533,7 @@ object Application {
         sqlDriverFactory: suspend () -> SqlDriver = { createSqlDriver(name = DATABASE_FILE, schema = AppDatabase.Schema) },
         httpEngineFactory: () -> HttpClientEngine = { createHttpEngine() },
     ): Dependency.AppGraph {
+        Telemetry.info(tag = TAG, message = "Creating dependencies")
         val sqlDriver = runSuspendCatching {
             sqlDriverFactory().also { Telemetry.info(tag = TAG, message = "Sql Driver created") }
         }.onFailure {

@@ -1,7 +1,12 @@
 package com.app.builder.data.database
 
 import kotlinx.coroutines.withContext
+import app.cash.sqldelight.Query
+import app.cash.sqldelight.async.coroutines.awaitAsOne
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlPreparedStatement
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.telemetry.Telemetry
@@ -47,6 +52,7 @@ typealias EquipmentUserSchema = EquipmentUser
 
 /**
  * Drops every table in the database and creates them again from [AppDatabase.Schema], so a database left with an older schema is rebuilt too.
+ * The database is then marked with the fingerprint of [AppDatabase.Schema].
  * Observers of the dropped tables are notified, so their queries run again against the new tables.
  * Executes within an IO dispatcher and captures failures gracefully.
  */
@@ -55,10 +61,65 @@ suspend fun SqlDriver.reset() = withContext(context = Dispatcher.IO) {
         val tables = getTableNames()
         tables.forEach { execute(identifier = null, sql = "DROP TABLE IF EXISTS \"$it\"", parameters = 0).await() }
         AppDatabase.Schema.create(driver = this@reset).await()
+        execute(identifier = null, sql = "$FINGERPRINT_PRAGMA = ${schemaFingerprint()}", parameters = 0).await()
         notifyListeners(queryKeys = tables.toTypedArray())
     }.onFailure {
         Telemetry.error(tag = TAG, message = "Unable to recreate database", throwable = it)
     }.getOrDefault(defaultValue = Unit)
 }
+
+/**
+ * Recreates the database with [reset] when it is not marked with the fingerprint of [AppDatabase.Schema], as a database created from another version of the schema is.
+ * A database whose mark cannot be read is left as it is.
+ *
+ * @return `true` if the database was recreated.
+ */
+suspend fun SqlDriver.resetIfOutdated(): Boolean = withContext(context = Dispatcher.IO) {
+    runSuspendCatching {
+        val outdated = getFingerprint() != schemaFingerprint().toLong()
+        if (outdated) reset()
+        outdated
+    }.onFailure {
+        Telemetry.error(tag = TAG, message = "Unable to check the database schema", throwable = it)
+    }.getOrDefault(defaultValue = false)
+}
+
+/**
+ * Reads the fingerprint the database is marked with.
+ *
+ * @return The fingerprint, or `0` for a database that was never marked.
+ */
+private suspend fun SqlDriver.getFingerprint(): Long = object: Query<Long>(mapper = { it.getLong(index = 0) ?: 0L }) {
+    override fun <R> execute(mapper: (SqlCursor) -> QueryResult<R>): QueryResult<R> = executeQuery(
+        identifier = null,
+        sql = FINGERPRINT_PRAGMA,
+        mapper = mapper,
+        parameters = 0
+    )
+
+    override fun addListener(listener: Listener) = Unit
+    override fun removeListener(listener: Listener) = Unit
+}.awaitAsOne()
+
+/**
+ * Computes the fingerprint of [AppDatabase.Schema] from the statements that create it.
+ *
+ * @return The fingerprint, never `0`.
+ */
+private suspend fun schemaFingerprint(): Int {
+    val statements = mutableListOf<String>()
+    val recorder = object: SqlDriver by NoOpSqlDriver {
+        override fun execute(identifier: Int?, sql: String, parameters: Int, binders: (SqlPreparedStatement.() -> Unit)?): QueryResult<Long> {
+            statements += sql
+            return QueryResult.Value(value = 0L)
+        }
+    }
+    AppDatabase.Schema.create(driver = recorder).await()
+    val fingerprint = statements.joinToString(separator = "\n").fold(initial = 0) { hash, char -> 31 * hash + char.code }
+    return if (fingerprint == 0) 1 else fingerprint
+}
+
+/** The SQLite setting the database is marked with the fingerprint of its schema in. */
+private const val FINGERPRINT_PRAGMA = "PRAGMA application_id"
 
 private const val TAG = "Database"

@@ -26,8 +26,10 @@ import com.app.builder.core.coroutine.LazyData
 import com.app.builder.core.locale.now
 import com.app.builder.data.database.NoOpSqlDriver
 import com.app.builder.data.database.createMockSqlDriver
+import com.app.builder.data.database.getTableNames
 import com.app.builder.data.http.NoOpHttpClientEngine
 import com.app.builder.data.http.createMockHttpEngine
+import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.gateway.authentication.toAccountSchema
 import com.app.builder.domain.permission.PermissionType
@@ -278,6 +280,30 @@ class ApplicationTest: TestCase() {
             assertTrue(actual = sqlDriver.closed)
             assertNotSame(illegal = graph, actual = Application.appGraph)
             assertNull(actual = Application.appGraph.peek())
+        } finally {
+            Application.stop()
+        }
+    }
+
+    /** Verifies that starting recreates a database not created from the current schema and resets the files that refer to its rows, and that the next start leaves the recreated database as it is. */
+    @Test
+    fun startRecreatesAnOutdatedDatabase() = runUnitTest {
+        val sqlDriver = createMockSqlDriver()
+        sqlDriver.execute(identifier = null, sql = "CREATE TABLE Stale (id TEXT)", parameters = 0).await()
+        AppFile.currentUser.save { "stale-user" }
+        Application.appGraph = LazyData { createDependency(sqlDriverFactory = { sqlDriver }, httpEngineFactory = { httpClientEngine }) }
+        try {
+            Application.start()
+            assertTrue(actual = Application.await(), message = "the application did not initialize")
+            assertFalse(actual = "Stale" in sqlDriver.getTableNames())
+            assertTrue(actual = "Session" in sqlDriver.getTableNames())
+            assertNull(actual = AppFile.currentUser.cache().value)
+
+            Application.stop()
+            sqlDriver.execute(identifier = null, sql = "CREATE TABLE Stale (id TEXT)", parameters = 0).await()
+            Application.start()
+            assertTrue(actual = Application.await(), message = "the application did not initialize")
+            assertTrue(actual = "Stale" in sqlDriver.getTableNames())
         } finally {
             Application.stop()
         }
