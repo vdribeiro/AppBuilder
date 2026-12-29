@@ -64,13 +64,13 @@ class InterceptorTest: TestCase() {
     @Test
     fun refusesOlderVersions() = runServerTest {
         ServerFlags.set { it.copy(probe = true) }
-        ServerConfigs.set { it.copy(minClientVersion = "1.10.0", updateLinkAndroid = "https://example.com/android") }
+        ServerConfigs.set { it.copy(minClientVersion = 10, updateLinkAndroid = "https://example.com/android") }
         installRouting()
         val client = createClient(token = null)
 
         listOf(
-            client.get(urlString = URL.ClientFlags.path) { header(key = Header.AppVersion.header, value = "1.9.0") },
-            client.head(urlString = URL.Probe.path) { header(key = Header.AppVersion.header, value = "1.9.0") },
+            client.get(urlString = URL.ClientFlags.path) { header(key = Header.AppVersionNumber.header, value = "9") },
+            client.head(urlString = URL.Probe.path) { header(key = Header.AppVersionNumber.header, value = "9") },
         ).forEach { response ->
             assertEquals(expected = HttpStatusCode.UpgradeRequired, actual = response.status)
             assertEquals(expected = "https://example.com/android", actual = response.headers[Header.UpdateLink.header])
@@ -82,7 +82,7 @@ class InterceptorTest: TestCase() {
     fun sendsTheUpdateLinkOfTheOperatingSystem() = runServerTest {
         ServerConfigs.set {
             it.copy(
-                minClientVersion = "2.0.0",
+                minClientVersion = 2,
                 updateLinkAndroid = "https://example.com/android",
                 updateLinkIos = "https://example.com/ios",
                 updateLinkMac = "https://example.com/mac",
@@ -113,7 +113,7 @@ class InterceptorTest: TestCase() {
     /** Verifies that a request from a web page refused for its app version keeps its CORS headers and exposes the update link, so the browser lets the app read it. */
     @Test
     fun refusalKeepsCorsHeaders() = runServerTest {
-        ServerConfigs.set { it.copy(minClientVersion = "2.0.0") }
+        ServerConfigs.set { it.copy(minClientVersion = 2) }
         installRouting()
         val client = createClient(token = null)
         val origin = "http://localhost:8010"
@@ -128,7 +128,7 @@ class InterceptorTest: TestCase() {
     /** Verifies that a request from an origin CORS refuses is answered once, with its refusal, also from an older app version. */
     @Test
     fun corsRefusalComesFirst() = runServerTest {
-        ServerConfigs.set { it.copy(minClientVersion = "2.0.0") }
+        ServerConfigs.set { it.copy(minClientVersion = 2) }
         installRouting()
         val client = createClient(token = null)
 
@@ -140,12 +140,12 @@ class InterceptorTest: TestCase() {
     /** Verifies that the minimum version, a newer one and a request without a version are answered. */
     @Test
     fun answersOtherVersions() = runServerTest {
-        ServerConfigs.set { it.copy(minClientVersion = "1.0.0") }
+        ServerConfigs.set { it.copy(minClientVersion = 1) }
         installRouting()
         val client = createClient(token = null, registryHeaders = false)
 
-        listOf("1.0.0", "1.0.1", null).forEach { version ->
-            val response = client.get(urlString = URL.ClientFlags.path) { version?.let { header(key = Header.AppVersion.header, value = it) } }
+        listOf("1", "2", null).forEach { version ->
+            val response = client.get(urlString = URL.ClientFlags.path) { version?.let { header(key = Header.AppVersionNumber.header, value = it) } }
             assertEquals(expected = HttpStatusCode.OK, actual = response.status, message = version)
         }
     }

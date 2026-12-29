@@ -146,7 +146,7 @@ class ConfigTest: TestCase() {
         val client = createClient(token = adminBearerToken.accessToken)
         val configs = ServerConfigs.value
 
-        listOf(configs.copy(minClientVersion = "1.0.1"), configs.copy(updateLinkIos = "http://example.com")).forEach {
+        listOf(configs.copy(minClientVersion = 2), configs.copy(updateLinkIos = "http://example.com")).forEach {
             assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.ServerConfigs), body = it).status)
         }
         assertEquals(expected = configs, actual = ServerConfigs.value)

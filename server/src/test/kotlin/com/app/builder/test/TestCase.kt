@@ -132,6 +132,7 @@ abstract class TestCase: SharedTestCase() {
         Header.RequestUtc to now().toString(),
         Header.RequestSentUtc to now().toString(),
         Header.AppVersion to "1.0.0",
+        Header.AppVersionNumber to "1",
         Header.Os to "android",
         Header.OsVersion to "14",
         Header.Brand to "Google",
