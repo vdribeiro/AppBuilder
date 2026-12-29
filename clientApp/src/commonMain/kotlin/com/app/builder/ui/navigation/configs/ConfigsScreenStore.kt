@@ -9,11 +9,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import com.app.builder.App
 import com.app.builder.Configs
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.kotlin.isHttpsUri
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.serializer.decodeFromJson
 import com.app.builder.data.serializer.encodeToJson
@@ -135,7 +137,7 @@ class ConfigsScreenStore(
 
     /**
      * Applies the new value to its entry and marks it pending, then, once no further change to its section arrives, persists the whole section with every value it holds.
-     * The section is not persisted while one of its form values is not a number.
+     * The section is not persisted while one of its values is not [persistable].
      *
      * @param action The [ConfigsScreenAction.UpdateValue] action.
      * @return The [Job] persisting the section, or `null` when nothing is persisted.
@@ -143,7 +145,7 @@ class ConfigsScreenStore(
     private fun updateValue(action: ConfigsScreenAction.UpdateValue): Job? {
         Telemetry.info(tag = TAG, message = "Update Value")
 
-        val persistable = action.value !is ConfigValue.Form || action.value.value.toDoubleOrNull() != null
+        val persistable = action.item.copy(value = action.value).persistable
         val updated = updateState { current ->
             val items = current.editableItems(configType = action.configType) ?: return@updateState current
             current.withItems(
@@ -153,11 +155,7 @@ class ConfigsScreenStore(
         }
         val items = updated.editableItems(configType = action.configType)
             ?: return null.also { Telemetry.info(tag = TAG, message = "No editable ${action.configType} section to update") }
-        val numeric = items.none { item ->
-            val value = item.value
-            value is ConfigValue.Form && value.value.toDoubleOrNull() == null
-        }
-        if (!numeric) return null.also { Telemetry.info(tag = TAG, message = "Waiting for numeric form values before persisting") }
+        if (!items.all { it.persistable }) return null.also { Telemetry.info(tag = TAG, message = "Waiting for valid values before persisting") }
 
         return launch(id = "persist-${action.configType}", replace = true) {
             delay(timeMillis = ClientConfigs.value.inputDebounceMillis)
@@ -181,6 +179,21 @@ class ConfigsScreenStore(
             Telemetry.info(tag = TAG, message = "Persisted the ${action.configType} section")
         }
     }
+
+    /** Whether the value of this entry can be saved: any toggle, a minimum app version no newer than this app, an update link the server accepts, or a number for every other form. */
+    private val ConfigItem.persistable: Boolean
+        get() = when (val value = value) {
+            is ConfigValue.Toggle -> true
+            is ConfigValue.Form -> when (name) {
+                ServerConfigs::minClientVersion.name -> value.value.toLongOrNull()?.let { it <= App.versionNumber } ?: false
+                ServerConfigs::updateLinkAndroid.name,
+                ServerConfigs::updateLinkIos.name,
+                ServerConfigs::updateLinkMac.name,
+                ServerConfigs::updateLinkWindows.name,
+                ServerConfigs::updateLinkLinux.name -> value.value.isEmpty() || value.value.isHttpsUri()
+                else -> value.value.toDoubleOrNull() != null
+            }
+        }
 
     /**
      * Gets the entries of the editable section of [configType].

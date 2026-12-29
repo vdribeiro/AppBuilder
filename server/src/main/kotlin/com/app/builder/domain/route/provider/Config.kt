@@ -9,7 +9,9 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.kotlin.isHttpsUri
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
@@ -20,6 +22,7 @@ import com.app.builder.domain.push.BroadcastService
 import com.app.builder.domain.push.PushPayload
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.receive
+import com.app.builder.domain.route.respondFailure
 import com.app.builder.domain.route.respondRevalidated
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.toRegistry
@@ -109,6 +112,10 @@ fun Route.configRoutes(
             if (!call.validateRegistryHeaders()) return@post
             if (!call.validatePermission(permissionService = permissionService, permissionType = PermissionType.CONFIG, action = PermissionAction.EDIT)) return@post
             val configs = call.receive<ServerConfigs>() ?: return@post
+            if (!configs.isUpdateValid(appVersionNumber = call.request.headers[Header.AppVersionNumber.header]?.toLongOrNull() ?: 0)) {
+                call.respondFailure(status = HttpStatusCode.BadRequest, message = "Invalid minimum app version or update link")
+                return@post
+            }
             call.getOrRespond(outcome = configUseCases.updateServerConfigs(configs = configs), error = "Unable to update server configs") ?: return@post
             call.respondSafely(status = HttpStatusCode.OK, message = ServerConfigs.value)
             Telemetry.info(tag = TAG, message = "Updated server configs")
@@ -117,5 +124,21 @@ fun Route.configRoutes(
         }
     }
 }
+
+/**
+ * Whether an app may save these configs: [ServerConfigs.minClientVersion] is not newer than its version and every update link is empty or an `https` web address.
+ *
+ * @receiver The configs to check.
+ * @param appVersionNumber The number of the version of the app saving them.
+ * @return `true` if they may be saved.
+ */
+private fun ServerConfigs.isUpdateValid(appVersionNumber: Long): Boolean =
+    minClientVersion <= appVersionNumber && listOf(
+        updateLinkAndroid,
+        updateLinkIos,
+        updateLinkMac,
+        updateLinkWindows,
+        updateLinkLinux
+    ).all { it.isEmpty() || it.isHttpsUri() }
 
 private const val TAG = "ConfigRoute"
