@@ -10,6 +10,7 @@ import com.app.builder.data.http.plugin.InternetDisabledException
 import com.app.builder.data.http.plugin.NetworkDisabledException
 import com.app.builder.data.http.plugin.UnauthorizedException
 import com.app.builder.data.http.plugin.UnsuccessfulStatusException
+import com.app.builder.data.http.plugin.UpdateRequiredException
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.scheduler.JobResult.NoOp.toJobResult
 import com.app.builder.test.TestCase
@@ -32,6 +33,12 @@ class JobResultTest: TestCase() {
     @Test
     fun unauthorizedFailuresWaitForANewSession() = runUnitTest {
         assertEquals(expected = JobResult.Unauthorized, actual = UnauthorizedException().toJobResult())
+    }
+
+    /** Verifies that a refused app version maps to an update required job result, so the job waits for the update. */
+    @Test
+    fun refusedAppVersionWaitsForTheUpdate() = runUnitTest {
+        assertEquals(expected = JobResult.UpdateRequired, actual = UpdateRequiredException().toJobResult())
     }
 
     /** Verifies request timeout, rate limit and server error statuses map to a retryable job result. */

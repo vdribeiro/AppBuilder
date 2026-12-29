@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -28,6 +27,7 @@ import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.coroutine.withJitter
 import com.app.builder.core.locale.now
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.data.http.getInternetAvailabilityFlow
 import com.app.builder.data.http.plugin.InternetDisabledException
 import com.app.builder.domain.EntityType
@@ -43,6 +43,7 @@ import kotlinx.coroutines.Job as CoroutinesJob
  * A reactive stream observes this database and pairs it with the device's live network status and clock state.
  * If the device goes offline, or its clock drifts from the server beyond tolerance, the stream pauses.
  * It then resumes automatically once connectivity and clock trust are restored.
+ * It also pauses while the server refuses this app version.
  *
  * ### Concurrency & Ordering Rules (The "Chain" System)
  * To prevent database race conditions and ensure data integrity, jobs are grouped into logical `Chains`.
@@ -194,12 +195,16 @@ class JobScheduler(
         if (job?.isActive != true) job = scope.launch(context = Dispatcher.IO) {
             resetZombieJobs()
             purgeFinishedJobs()
+            val enabled = combine(
+                flow = ClientFlags.flow,
+                flow2 = RequiredUpdate.flow
+            ) { flags, update -> flags.scheduler && update == null }.distinctUntilChanged()
             combine(
                 flow = observePendingJobs(),
                 flow2 = getInternetAvailabilityFlow(),
                 flow3 = clockService.trusted,
                 flow4 = wake,
-                flow5 = ClientFlags.flow.map { it.scheduler }.distinctUntilChanged()
+                flow5 = enabled
             ) { jobs, online, trusted, _, enabled -> if (online && trusted && enabled) jobs else emptyList() }.collect { jobs ->
                 if (jobs.isEmpty()) return@collect
                 val now = now()
@@ -273,6 +278,9 @@ class JobScheduler(
                         state = Job.State.PENDING,
                         nextAttemptAt = now() + ClientConfigs.value.schedulerMaxRetryDelay.milliseconds
                     )
+
+                    // A refused app version queues the job again without spending an attempt
+                    is JobResult.UpdateRequired -> runningJob.copy(state = Job.State.PENDING)
 
                     is JobResult.Error -> {
                         Telemetry.error(tag = TAG, message = "Job failed: $runningJob", throwable = result.error)

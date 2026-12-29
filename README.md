@@ -93,6 +93,7 @@ Everything is pre-wired, so you can skip the boilerplate and ship to every platf
     * [Self-Hosting](#self-hosting)
     * [Firebase Setup](#firebase-setup)
     * [Versioning & Release Builds](#versioning--release-builds)
+        * [Minimum App Version](#minimum-app-version)
 * [Noteworthy Code](#noteworthy-code)
 * [Reference](#reference)
     * [API Routes](#api-routes)
@@ -222,8 +223,8 @@ Screens already open keep their stores.
 
 ## HTTP Stack
 
-A Ktor client built from small plugins. The interceptor fails fast when networking is flag-disabled or the device is offline,
-stamps every request with correlation, device and app metadata, converts non-2xx responses into typed exceptions, and measures the round trip that feeds [clock trust](#clock-trust).
+A Ktor client built from small plugins. The interceptor fails fast when networking is flag-disabled or the device is offline, stamps every request with correlation, device and app metadata, 
+converts non-2xx responses into typed exceptions, stops every request once the server refuses the [app version](#minimum-app-version), and measures the round trip that feeds [clock trust](#clock-trust).
 Around it sit token refresh, content negotiation, encoding, caching, SSE and WebSocket, the shared `URL`/`Header`/`Query` registry, and an `HttpResult` sealed type so callers pattern-match instead of catching.
 
 > [!IMPORTANT]
@@ -330,7 +331,7 @@ flowchart LR
     G -- yes --> D[Oldest due job<br/>per chain] --> R[JobProvider → Repository]
 ```
 
-The scheduler combines four streams. When a gate is closed it substitutes an empty list instead of stopping, so the loop stays subscribed and resumes the moment any source emits again.
+The scheduler combines these streams with its feature flag and the [required update](#minimum-app-version). When a gate is closed it substitutes an empty list instead of stopping, so the loop stays subscribed and resumes the moment any source emits again.
 A database access failure becomes an empty emission, so the scheduler stays up but dispatches nothing until the database recovers.
 
 ### Clock Trust
@@ -350,12 +351,13 @@ While trust is lost, nothing dispatches: a device with a wrong clock must not ar
 
 Each execution returns a `JobResult`:
 
-| Result             | Outcome                                                                                       |
-|--------------------|-----------------------------------------------------------------------------------------------|
-| `Success` / `NoOp` | `COMPLETE`                                                                                    |
-| `Retry`            | Back to `PENDING` with a backoff deadline, or `FAILED` once `schedulerMaxAttempts` is reached |
-| `Unauthorized`     | Back to `PENDING` after `schedulerMaxRetryDelay`, without spending an attempt                 |
-| `Error`            | `FAILED`                                                                                      |
+| Result             | Outcome                                                                                         |
+|--------------------|-------------------------------------------------------------------------------------------------|
+| `Success` / `NoOp` | `COMPLETE`                                                                                      |
+| `Retry`            | Back to `PENDING` with a backoff deadline, or `FAILED` once `schedulerMaxAttempts` is reached   |
+| `Unauthorized`     | Back to `PENDING` after `schedulerMaxRetryDelay`, without spending an attempt                   |
+| `UpdateRequired`   | Back to `PENDING`, without spending an attempt, see [Minimum App Version](#minimum-app-version) |
+| `Error`            | `FAILED`                                                                                        |
 
 `Throwable.toJobResult()` decides which failures are retryable. A failure is **transient** if the same job can succeed unchanged later:
 `InternetDisabledException`, any `IOException` (timeouts, dropped connections), and `408`, `429` or `5xx` responses.
@@ -843,7 +845,8 @@ The backstack is left as it is, so the screen shows its own content again once i
 when the top entry is marked as a detail, the list of the same group is below it with only details of that group in between, and `LocalSplitScreen` says the window is wide enough.
 The same navigation code produces a stacked flow on a phone and a list-detail layout on a tablet or desktop.
 
-`App` picks between `LoadingNavigation`, `UnauthenticatedNavigation` and `AuthenticatedNavigation` based on app state. The `splash`, `home` and `error` screens are thin placeholders, so replacing one means editing its composable, not wiring a new destination.
+`App` picks between `LoadingNavigation`, `UnauthenticatedNavigation` and `AuthenticatedNavigation` based on app state, or shows `UpdateRequiredScreen` in their place when the [app version](#minimum-app-version) is refused.
+The `splash`, `home` and `error` screens are thin placeholders, so replacing one means editing its composable, not wiring a new destination.
 
 * Each of the three gets its own router, starting on its start screen, so logging in or out starts a new backstack. The authenticated router is also tied to the user, so another user never inherits it.
 * `AuthenticatedNavigation` registers each screen by its client flag alone. The navigation bar shows only the routes `NavigationRoute.permits` grants the account.
@@ -930,12 +933,12 @@ After each update the server broadcasts a `PushPayload.Translations`, and every 
 
 ## Feature Flags & Remote Configs
 
-**Flags** are `Boolean` on/off switches; **configs** are tunable numbers. **Client** variants govern the app, **Server** variants govern the backend:
+**Flags** are `Boolean` on/off switches; **configs** are tunable numbers and texts. **Client** variants govern the app, **Server** variants govern the backend:
 
 * `ClientFlags`: features and screens, plus kill switches such as `http` and `scheduler`.
 * `ClientConfigs`: layout, inline edit debounce, HTTP timeouts, clock drift, scheduler retries, push and broadcast backoff, etc.
 * `ServerFlags`: route groups, which return 404 when off, plus the broadcast and push services and their Firebase delivery.
-* `ServerConfigs`: token lifetimes, rate limits, connection caps, ping intervals, etc.
+* `ServerConfigs`: token lifetimes, rate limits, connection caps, ping intervals, the minimum app version and update links, etc.
 
 `ClientFlags`, `ServerFlags`, `ClientConfigs`, `ServerConfigs` are plain data classes whose companions extend `StateHolder`.
 
@@ -1398,6 +1401,20 @@ It updates `appVersion`, `appVersionNumber` and `appServerVersion` in `build-log
 
 Always module-qualify tasks: several modules share the same unqualified task names.
 
+### Minimum App Version
+
+`ServerConfigs.minClientVersion` is the oldest app version the server answers. Any request with an older `X-App-Version` is refused with **426 Upgrade Required**, carrying the update link of the app's operating system (`X-Update-Link`).
+
+* **The whole app is blocked.** The refusal sets `RequiredUpdate`, which turns `Application.State` to `UPDATE_REQUIRED`: `UpdateRequiredScreen` replaces the navigation, and no request is sent until the app starts again.
+* **Queued jobs are kept.** The scheduler pauses, and a job the server refused for the version goes back to `PENDING` without spending an attempt.
+* **The button** opens the update link, one `ServerConfigs.updateLink*` per platform, and is hidden when it is empty. On the web it reloads the page, and the `Cache-Control: no-cache` header in `firebase.json` makes the browser check for the new version.
+* **What can be saved**: a minimum version no newer than the app saving it, and links that are empty or start with `https://`. The Configs screen and the server apply the same check.
+* A request without an app version is answered. A browser can't add headers to a WebSocket, but the ticket it needs is requested over HTTP, which is checked.
+* A device that is offline isn't checked until it reconnects.
+
+> [!WARNING]
+> Raise the minimum only once the new version can be downloaded on every platform.
+
 # Noteworthy Code
 
 Most of this repository is scaffolding for the app it builds, but some pieces are self-contained enough to publish as standalone libraries, or drop into another Kotlin project with little more than a package rename.
@@ -1442,6 +1459,7 @@ They follow the [platform convention](#platform-specific-code), which is why the
 ## API Routes
 
 Every route shares a global rate limit; those marked *rate-limited* have a stricter one.
+Every route refuses an app older than the [minimum version](#minimum-app-version) with `426`.
 Most groups are also gated by a `ServerFlags` flag, checked on every request; the flags/configs and `Registry` routes are installed unconditionally.
 Paths come from the shared `URL` registry.
 
@@ -1622,6 +1640,7 @@ Declarations that resolve to a distinct implementation per source set:
 * **platform**
     * `Platform`: Sealed snapshot of the current execution environment.
     * `Loop`: Suspending, non-blocking polling loop.
+    * `Version`: Validates and compares app versions.
     * `System`: Environment variables and system properties.
 * **location**
     * `Distance`: Distance between two places over the surface of the Earth.
@@ -1759,6 +1778,7 @@ Declarations that resolve to a distinct implementation per source set:
     * **plugin**: Ktor plugins.
     * `HttpClientFactory`, `HttpClientEngine`, `NoOpHttpClientEngine` (204 for everything).
     * `Network`: Network status helpers.
+    * `RequiredUpdate`: The update asked for by a server that refused the app version.
     * `Http`, `HttpResult`: Type-safe requests returning a sealed `Success`/`Error`.
 * **database**: `SqlDriver`, `NoOpSqlDriver`, `SqlIO` query helpers.
 * **storage**: `File` operations, `StorageFile`, and the `CoreFile` index.
@@ -1801,7 +1821,7 @@ Declarations that resolve to a distinct implementation per source set:
 
 **ui**
 
-* `App`: Top-level composable. Provides `LocalApplicationState`, `LocalRouter`, `LocalPermissionManager`, `LocalMusicPlayer`, `LocalSoundEffects`, `LocalCamera` and `LocalNfcController`.
+* `App`: Top-level composable. Provides `LocalApplicationState`, `LocalRouter`, `LocalPermissionManager`, `LocalMusicPlayer`, `LocalSoundEffects`, `LocalCamera` and `LocalNfcController`. The web entry point provides `LocalReloadApp`, which reloads the app.
 * **navigation**: The `Screen` sealed interface, the `Navigation` graph, and one sub-package per feature with its screens, their stores and its entry provider.
 * **component**: Pieces shared between screens, each a sub-package and one per feature for its list filters and link picker.
 

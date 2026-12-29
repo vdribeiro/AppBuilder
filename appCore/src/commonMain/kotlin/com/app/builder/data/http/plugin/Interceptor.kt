@@ -21,6 +21,7 @@ import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.device.getDeviceUuid
 import com.app.builder.data.http.Header
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.data.http.isInternetAvailable
 import com.app.builder.data.storage.CoreFile
 import com.app.builder.data.storage.file.DeviceFile
@@ -34,6 +35,7 @@ import com.app.builder.data.storage.file.DeviceFile
  * @throws NetworkDisabledException If network requests are globally disabled via feature flags.
  * @throws InternetDisabledException If no active internet connection is detected prior to the request.
  * @throws UnauthorizedException If the response yields a 401 Unauthorized status code.
+ * @throws UpdateRequiredException If the server refuses this app version.
  * @throws UnsuccessfulStatusException If the response yields a status code outside the 2xx success range, other than 101 Switching Protocols, which allows WebSocket upgrades through, and 304 Not Modified.
  */
 internal fun <T: HttpClientEngineConfig> HttpClientConfig<T>.installInterceptor(
@@ -42,6 +44,7 @@ internal fun <T: HttpClientEngineConfig> HttpClientConfig<T>.installInterceptor(
     install(plugin = createClientPlugin(name = "Interceptor") {
         onRequest { request, _ ->
             if (!ClientFlags.value.http) throw NetworkDisabledException()
+            if (RequiredUpdate.value != null) throw UpdateRequiredException()
             if (!isInternetAvailable()) throw InternetDisabledException()
 
             val now = now().toString()
@@ -62,6 +65,10 @@ internal fun <T: HttpClientEngineConfig> HttpClientConfig<T>.installInterceptor(
             val response = call.response
             if (response.status == HttpStatusCode.Unauthorized) throw UnauthorizedException()
             if (response.status == HttpStatusCode.Gone) throw GoneException()
+            if (response.status == HttpStatusCode.UpgradeRequired) {
+                RequiredUpdate.set { RequiredUpdate(link = response.headers[Header.UpdateLink.header]) }
+                throw UpdateRequiredException()
+            }
             if (response.status != HttpStatusCode.SwitchingProtocols && response.status.value !in (200 until 300) && response.status != HttpStatusCode.NotModified) throw UnsuccessfulStatusException(
                 status = response.status,
                 body = runSuspendCatching { response.bodyAsText() }.getOrDefault(defaultValue = "")
@@ -112,6 +119,9 @@ class UnauthorizedException: Throwable(message = "Unauthorized response")
 
 /** Thrown when the server responds with a 410 Gone status code. */
 class GoneException: Throwable(message = "Gone response")
+
+/** Thrown when the server responds with a 426 Upgrade Required status code. */
+class UpdateRequiredException: Throwable(message = "Update required response")
 
 /**
  * Thrown when the server responds with a status code outside the acceptable success range.

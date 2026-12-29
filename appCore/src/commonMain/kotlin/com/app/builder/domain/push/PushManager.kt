@@ -38,6 +38,7 @@ import com.app.builder.data.http.getInternetAvailabilityFlow
 import com.app.builder.data.http.plugin.GoneException
 import com.app.builder.data.http.plugin.UnauthorizedException
 import com.app.builder.data.http.plugin.UnsuccessfulStatusException
+import com.app.builder.data.http.plugin.UpdateRequiredException
 import com.app.builder.data.http.post
 import com.app.builder.data.http.webSocket
 import com.app.builder.data.serializer.decode
@@ -183,7 +184,7 @@ class PushManager(
      * @return `true` if the request can be repeated.
      */
     private fun Throwable.isTransient(): Boolean = when (this) {
-        is UnauthorizedException, is GoneException -> false
+        is UnauthorizedException, is GoneException, is UpdateRequiredException -> false
         is UnsuccessfulStatusException -> status.value >= 500 || status == HttpStatusCode.RequestTimeout || status == HttpStatusCode.TooManyRequests
         else -> true
     }

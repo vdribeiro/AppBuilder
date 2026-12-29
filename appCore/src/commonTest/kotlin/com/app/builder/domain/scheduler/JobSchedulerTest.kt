@@ -19,6 +19,7 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.data.http.plugin.InternetDisabledException
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.clock.ClockService
@@ -303,6 +304,32 @@ class JobSchedulerTest: TestCase() {
 
         assertEquals(expected = Job.State.PENDING, actual = saved.state)
         assertEquals(expected = job.attempt, actual = saved.attempt)
+    }
+
+    /** Verifies that a job refused for its app version stays pending without spending an attempt, and runs once no update is required. */
+    @Test
+    fun updateRequiredResultKeepsJobPendingUntilUpdated() = runUnitTest {
+        val jobStore = LocalJobStore()
+        val jobFactory = object: JobFactory {
+            var resolved = 0
+            override fun resolve(job: Job): suspend () -> JobResult = {
+                resolved++
+                if (resolved == 1) RequiredUpdate.set { RequiredUpdate(link = null) }
+                if (RequiredUpdate.value != null) JobResult.UpdateRequired else JobResult.Success
+            }
+        }
+        val scheduler = JobScheduler(jobStore = jobStore, jobFactory = jobFactory, clockService = FakeClockService())
+        val job = Job(userUuid = Uuid.NIL, entityType = EntityType.CLIENT_FLAG, type = Job.Type.GET)
+
+        scheduler.queue(job = job)
+        scheduler.start()
+        RequiredUpdate.flow.first { it != null }
+        val saved = jobStore.jobs.first { jobs -> jobs.any { it.uuid == job.uuid && it.state == Job.State.PENDING } }.first { it.uuid == job.uuid }
+        assertEquals(expected = 0, actual = saved.attempt)
+
+        RequiredUpdate.reset()
+        jobStore.jobs.first { jobs -> jobs.any { it.uuid == job.uuid && it.state == Job.State.COMPLETE } }
+        scheduler.stop()
     }
 
     /** Verifies an error job result fails the job. */

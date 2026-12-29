@@ -9,6 +9,7 @@ import com.app.builder.core.devicelocation.DeviceLocationProvider
 import com.app.builder.core.locale.Language
 import com.app.builder.core.nfc.NfcController
 import com.app.builder.core.nfc.TagProvider
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.data.storage.CoreFile
 import com.app.builder.data.storage.TestFile
 import com.app.builder.data.translation.TranslationCache
@@ -38,6 +39,7 @@ abstract class TestCase: PlatformTestCase() {
         PushProvider.reset()
         TagProvider.reset()
         DeepLink.reset()
+        RequiredUpdate.reset()
         CoreFile.all.forEach { it.reset() }
         TestFile.all.forEach { it.reset() }
         TranslationCache.reset()

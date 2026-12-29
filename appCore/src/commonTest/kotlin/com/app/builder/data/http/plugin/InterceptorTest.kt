@@ -24,6 +24,7 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.core.telemetry.TelemetryEngine
 import com.app.builder.data.http.Header
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.data.http.TestEngine
 import com.app.builder.data.http.baseUrl
 import com.app.builder.data.http.respondMock
@@ -110,6 +111,41 @@ class InterceptorTest: TestCase() {
         assertFailsWith<GoneException> {
             client.get(urlString = baseUrl)
         }
+    }
+
+    /** Verifies that a response refusing the app version sets the required update with its link, and that no request is sent after it. */
+    @Test
+    fun refusedAppVersionRequiresAnUpdate() = runUnitTest {
+        var requests = 0
+        val client = HttpClient(engine = TestEngine {
+            requests++
+            respond(
+                content = "",
+                status = HttpStatusCode.UpgradeRequired,
+                headers = headersOf(name = Header.UpdateLink.header, value = "https://example.com")
+            )
+        }) {
+            installInterceptor()
+        }
+
+        repeat(times = 2) {
+            assertFailsWith<UpdateRequiredException> { client.get(urlString = baseUrl) }
+        }
+
+        assertEquals(expected = RequiredUpdate(link = "https://example.com"), actual = RequiredUpdate.value)
+        assertEquals(expected = 1, actual = requests)
+    }
+
+    /** Verifies that a response refusing the app version without an update link still requires an update. */
+    @Test
+    fun refusedAppVersionWithoutALinkRequiresAnUpdate() = runUnitTest {
+        val client = HttpClient(engine = TestEngine { respondMock(status = HttpStatusCode.UpgradeRequired) }) {
+            installInterceptor()
+        }
+
+        assertFailsWith<UpdateRequiredException> { client.get(urlString = baseUrl) }
+
+        assertEquals(expected = RequiredUpdate(link = null), actual = RequiredUpdate.value)
     }
 
     /** Verifies an error response status causes an unsuccessful status exception to be thrown. */
