@@ -16,4 +16,9 @@ class FakeFileStorage: FileStorage {
     }
 
     override suspend fun read(uuid: Uuid): ByteReadChannel? = contents[uuid]?.let { ByteReadChannel(content = it) }
+
+    override suspend fun delete(uuid: Uuid): Boolean {
+        contents.remove(key = uuid)
+        return true
+    }
 }

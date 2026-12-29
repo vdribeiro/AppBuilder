@@ -57,7 +57,9 @@
       },
       "FILE": {
         "READ": "ALL",
-        "CREATE": "ALL"
+        "CREATE": "ALL",
+        "EDIT": "ALL",
+        "DELETE": "ALL"
       },
       "EQUIPMENT": {
         "READ": "ALL",

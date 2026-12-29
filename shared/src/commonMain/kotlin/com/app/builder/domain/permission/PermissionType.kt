@@ -54,7 +54,7 @@ enum class PermissionType {
                 PermissionAction.DELETE to all,
             )
 
-            TASK, TIME_PUNCH -> mapOf(
+            TASK, TIME_PUNCH, FILE -> mapOf(
                 PermissionAction.READ to both,
                 PermissionAction.CREATE to both,
                 PermissionAction.EDIT to both,
@@ -79,11 +79,6 @@ enum class PermissionType {
             CONFIG, TRANSLATION -> mapOf(
                 PermissionAction.READ to all,
                 PermissionAction.EDIT to all,
-            )
-
-            FILE -> mapOf(
-                PermissionAction.READ to all,
-                PermissionAction.CREATE to all,
             )
 
             PUSH -> mapOf(

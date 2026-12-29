@@ -11,17 +11,25 @@ import com.app.builder.core.security.uuid
  *
  * @property uuid The unique, immutable identifier for this file.
  * @property modifiedAt The timestamp indicating when this file was last updated.
+ * @property createdAt The timestamp indicating when this file was created, defaulting to [modifiedAt].
+ * @property receivedAt The timestamp at which the server last stored this file, set by the server and `null` until then.
  * @property deletedAt The timestamp indicating when this file was last deleted.
  * @property name The name of the file.
  * @property contentType The media type of the content.
- * @property size The size of the content, in bytes.
+ * @property size The size of the content, in bytes, set by the server and `null` until the content is uploaded.
+ * @property public Whether every user that reads files can read this file, rather than only its owner and the users that read all files.
+ * @property userUuid The unique identifier of the user that owns the file.
  */
 @Serializable
 data class FileMetadata(
     val uuid: Uuid = uuid(),
     val modifiedAt: Instant = now(),
+    val createdAt: Instant = modifiedAt,
+    val receivedAt: Instant? = null,
     val deletedAt: Instant? = null,
     val name: String = "",
     val contentType: String = "",
-    val size: Long = 0L
+    val size: Long? = null,
+    val public: Boolean = false,
+    val userUuid: Uuid
 )

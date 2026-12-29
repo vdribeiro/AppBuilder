@@ -3,11 +3,14 @@ package com.app.builder.domain.route.provider
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
+import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.request.HttpRequestBuilder
-import io.ktor.client.request.header
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
@@ -16,10 +19,19 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
+import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
+import com.app.builder.data.http.HttpRequest
+import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
+import com.app.builder.data.http.get
+import com.app.builder.data.http.post
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.file.FileMetadata
+import com.app.builder.domain.permission.PermissionAction
+import com.app.builder.domain.permission.PermissionScope
+import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -34,55 +46,45 @@ class FileTest: TestCase() {
         ServerFlags.set { it.copy(files = true) }
     }
 
-    /** Verifies that an uploaded file can be fetched as metadata and downloaded with its name and media type, and that the upload is recorded in the registry. */
+    /** The permissions of an account that creates, edits and deletes only its own files, and reads them and the public ones. */
+    private val ownFilePermissions = mapOf(PermissionType.FILE to PermissionType.FILE.full.mapValues { PermissionScope.MINE })
+
+    /** A file owned by the admin user. */
+    private val adminFile get() = FileMetadata(name = "notes.txt", contentType = "text/plain", userUuid = FakeData.adminUser.uuid)
+
+    /** Verifies that a file has no content until it is uploaded, that it is then downloaded with its name and media type, and that both writes are recorded in the registry. */
     @Test
     fun uploadAndDownload() = runServerTest {
         installRouting()
         val client = createClient(token = adminBearerToken.accessToken)
-        val uuid = uuid()
+        val file = adminFile.copy(name = "résumé.txt")
         val content = "file content".encodeToByteArray()
 
-        val upload = client.ktorPost(urlString = "${URL.Files.path}/$uuid") {
-            registryHeaders().forEach { [key, value] -> header(key = key.header, value = value) }
-            fileName(name = "notes.txt")
-            contentType(type = ContentType.Text.Plain)
-            setBody(body = content)
-        }
+        val response = client.post(request = HttpRequest(url = URL.Files), body = file.copy(size = 1L))
+        assertEquals(expected = HttpStatusCode.OK, actual = response.status)
+        assertEquals(expected = file, actual = response.body<FileMetadata>())
+        assertEquals(expected = HttpStatusCode.NotFound, actual = client.download(uuid = file.uuid).status)
+
+        val upload = client.upload(uuid = file.uuid, content = "file content")
+        val stored = file.copy(size = content.size.toLong())
         assertEquals(expected = HttpStatusCode.OK, actual = upload.status)
-        val file = upload.body<FileMetadata>()
-        assertEquals(expected = FileMetadata(uuid = uuid, modifiedAt = file.modifiedAt, name = "notes.txt", contentType = "text/plain", size = content.size.toLong()), actual = file)
+        assertEquals(expected = stored, actual = upload.body<FileMetadata>().unstamped())
+        assertEquals(expected = stored, actual = client.ktorGet(urlString = "${URL.Files.path}/${file.uuid}").body<FileMetadata>().unstamped())
 
-        assertEquals(expected = file, actual = client.ktorGet(urlString = "${URL.Files.path}/$uuid").body<FileMetadata>().unstamped())
-
-        val download = client.ktorGet(urlString = "${URL.Files.path}/$uuid/content")
+        val download = client.download(uuid = file.uuid)
         assertEquals(expected = HttpStatusCode.OK, actual = download.status)
         assertEquals(expected = ContentType.Text.Plain, actual = download.contentType()?.withoutParameters())
-        assertTrue(actual = download.headers[HttpHeaders.ContentDisposition].orEmpty().contains(other = "notes.txt"))
+        val disposition = ContentDisposition.parse(value = download.headers[HttpHeaders.ContentDisposition].orEmpty())
+        assertEquals(expected = "utf-8''r%C3%A9sum%C3%A9.txt", actual = disposition.parameter(name = ContentDisposition.Parameters.FileNameAsterisk))
         assertContentEquals(expected = content, actual = download.bodyAsBytes())
 
-        assertTrue(actual = dependency.get().useCases.registryUseCases.getAllRegistries().any { it.entityType == EntityType.FILE && it.entityUuid == uuid })
+        assertEquals(
+            expected = setOf(Registry.Change.CREATED, Registry.Change.UPDATED),
+            actual = dependency.get().useCases.registryUseCases.getAllRegistries().filter { it.entityType == EntityType.FILE && it.entityUuid == file.uuid }.map { it.change }.toSet()
+        )
     }
 
-    /** Verifies that the file name is read from a UTF-8 `filename*` or a plain `filename`, and sent back as `filename*` on download. */
-    @Test
-    fun fileName() = runServerTest {
-        installRouting()
-        val client = createClient(token = adminBearerToken.accessToken)
-
-        val unicodeUuid = uuid()
-        val unicode = client.ktorPost(urlString = "${URL.Files.path}/$unicodeUuid") { fileName(name = "résumé.pdf"); setBody(body = "content") }
-        assertEquals(expected = "résumé.pdf", actual = unicode.body<FileMetadata>().name)
-        val disposition = ContentDisposition.parse(value = client.ktorGet(urlString = "${URL.Files.path}/$unicodeUuid/content").headers[HttpHeaders.ContentDisposition].orEmpty())
-        assertEquals(expected = "utf-8''r%C3%A9sum%C3%A9.pdf", actual = disposition.parameter(name = ContentDisposition.Parameters.FileNameAsterisk))
-
-        val plain = client.ktorPost(urlString = "${URL.Files.path}/${uuid()}") {
-            header(key = HttpHeaders.ContentDisposition, value = ContentDisposition.Attachment.withParameter(key = ContentDisposition.Parameters.FileName, value = "notes.txt").toString())
-            setBody(body = "content")
-        }
-        assertEquals(expected = "notes.txt", actual = plain.body<FileMetadata>().name)
-    }
-
-    /** Verifies that an unknown file is not found and that an upload without a file name is rejected. */
+    /** Verifies that an unknown file is not found, neither to read nor to upload its content, and that metadata without a file name or that can't be read is rejected. */
     @Test
     fun invalidRequests() = runServerTest {
         installRouting()
@@ -90,37 +92,151 @@ class FileTest: TestCase() {
         val uuid = uuid()
 
         assertEquals(expected = HttpStatusCode.NotFound, actual = client.ktorGet(urlString = "${URL.Files.path}/$uuid").status)
-        assertEquals(expected = HttpStatusCode.NotFound, actual = client.ktorGet(urlString = "${URL.Files.path}/$uuid/content").status)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.ktorPost(urlString = "${URL.Files.path}/$uuid") { setBody(body = "content") }.status)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = client.download(uuid = uuid).status)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = client.upload(uuid = uuid).status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.ktorPost(urlString = "${URL.Files.path}/not-a-uuid/content") { setBody(body = "content") }.status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Files), body = adminFile.copy(name = " ")).status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Files), body = "invalid body").status)
     }
 
-    /** Verifies that downloading needs the file read permission and uploading the file create permission. */
+    /** Verifies that reading a file needs the file read permission, and that writing its metadata or its content needs more than that. */
     @Test
     fun permissions() = runServerTest {
         installRouting()
-        val uuid = uuid()
-        val uploadPath = "${URL.Files.path}/$uuid"
-        assertEquals(expected = HttpStatusCode.OK, actual = createClient(token = adminBearerToken.accessToken).ktorPost(urlString = uploadPath) { fileName(name = "notes.txt"); setBody(body = "content") }.status)
+        val request = HttpRequest(url = URL.Files)
+        val file = adminFile
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = file).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.upload(uuid = file.uuid).status)
 
         val noPermission = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "no_files", permissions = emptyMap())).bearer.accessToken)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = noPermission.ktorGet(urlString = "${URL.Files.path}/$uuid/content").status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = noPermission.ktorPost(urlString = uploadPath) { fileName(name = "notes.txt"); setBody(body = "content") }.status)
-
-        val reader = createClient(token = bearerToken.accessToken)
-        assertEquals(expected = HttpStatusCode.OK, actual = reader.ktorGet(urlString = "${URL.Files.path}/$uuid/content").status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = reader.ktorPost(urlString = uploadPath) { fileName(name = "notes.txt"); setBody(body = "content") }.status)
+        val reader = createClient(token = seedUser(registrationForm = FakeData.registrationForm(username = "file_reader", permissions = mapOf(PermissionType.FILE to PermissionType.FILE.readOnly))).bearer.accessToken)
+        listOf(noPermission to HttpStatusCode.Forbidden, reader to HttpStatusCode.OK).forEach { [client, status] ->
+            assertEquals(expected = status, actual = client.get(request = request).status)
+            assertEquals(expected = status, actual = client.ktorGet(urlString = "${URL.Files.path}/${file.uuid}").status)
+            assertEquals(expected = status, actual = client.download(uuid = file.uuid).status)
+            assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = request, body = file.copy(name = "renamed.txt")).status)
+            assertEquals(expected = HttpStatusCode.Forbidden, actual = client.upload(uuid = file.uuid).status)
+        }
+        assertEquals(expected = HttpStatusCode.Unauthorized, actual = createClient(token = null).get(request = request).status)
     }
 
-    /** Verifies that uploads follow [ServerConfigs.maxFileSize] in place of [ServerConfigs.maxBodySize]. */
+    /** Verifies that a user reading its own files gets them and the public files of other users, from the list, by UUID and as content, but not their private files. */
+    @Test
+    fun ownScopeReadsOwnAndPublicFiles() = runServerTest {
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val userAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_file_user", permissions = ownFilePermissions))
+        val userClient = createClient(token = userAuth.bearer.accessToken)
+        val request = HttpRequest(url = URL.Files)
+
+        val privateFile = adminFile.copy(name = "private.txt", size = 7L)
+        val publicFile = adminFile.copy(name = "public.txt", public = true, size = 7L)
+        val ownFile = FileMetadata(name = "own.txt", size = 7L, userUuid = userAuth.user.uuid)
+        listOf(adminClient to privateFile, adminClient to publicFile, userClient to ownFile).forEach { [client, file] ->
+            assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = file).status)
+            assertEquals(expected = HttpStatusCode.OK, actual = client.upload(uuid = file.uuid).status)
+        }
+
+        assertEquals(expected = setOf(publicFile, ownFile), actual = userClient.get(request = request).body<List<FileMetadata>>().unstamped().toSet())
+        assertEquals(expected = setOf(privateFile, publicFile, ownFile), actual = adminClient.get(request = request).body<List<FileMetadata>>().unstamped().toSet())
+        listOf(publicFile to HttpStatusCode.OK, ownFile to HttpStatusCode.OK, privateFile to HttpStatusCode.Forbidden).forEach { [file, status] ->
+            assertEquals(expected = status, actual = userClient.ktorGet(urlString = "${URL.Files.path}/${file.uuid}").status, message = file.name)
+            assertEquals(expected = status, actual = userClient.download(uuid = file.uuid).status, message = file.name)
+        }
+    }
+
+    /** Verifies that a user writing its own files creates, shares, deletes and restores them, but can't give one to another user, create one for another user, nor change, take, delete or replace a public file of another user. */
+    @Test
+    fun ownScopeWritesOnlyOwnFiles() = runServerTest {
+        installRouting()
+        val adminClient = createClient(token = adminBearerToken.accessToken)
+        val userAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_file_user", permissions = ownFilePermissions))
+        val userClient = createClient(token = userAuth.bearer.accessToken)
+        val request = HttpRequest(url = URL.Files)
+        val ownFile = FileMetadata(name = "own.txt", size = 7L, userUuid = userAuth.user.uuid)
+
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = ownFile).status)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.upload(uuid = ownFile.uuid).status)
+        val shared = ownFile.copy(name = "shared.txt", public = true, modifiedAt = now() + 1.seconds)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = shared).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = shared.copy(userUuid = FakeData.adminUser.uuid)).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = adminFile).status)
+
+        val deleted = shared.copy(deletedAt = now(), modifiedAt = now() + 2.seconds)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = deleted).status)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = userClient.download(uuid = ownFile.uuid).status)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = userClient.upload(uuid = ownFile.uuid).status)
+        val restored = deleted.copy(deletedAt = null, modifiedAt = now() + 3.seconds)
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = restored).status)
+        assertEquals(expected = restored, actual = adminClient.ktorGet(urlString = "${URL.Files.path}/${ownFile.uuid}").body<FileMetadata>().unstamped())
+        assertEquals(expected = HttpStatusCode.OK, actual = userClient.download(uuid = ownFile.uuid).status)
+
+        val publicFile = adminFile.copy(public = true)
+        assertEquals(expected = HttpStatusCode.OK, actual = adminClient.post(request = request, body = publicFile).status)
+        listOf(
+            publicFile.copy(name = "renamed.txt"),
+            publicFile.copy(userUuid = userAuth.user.uuid),
+            publicFile.copy(deletedAt = now())
+        ).forEach { assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.post(request = request, body = it).status) }
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = userClient.upload(uuid = publicFile.uuid).status)
+        assertEquals(expected = publicFile, actual = adminClient.ktorGet(urlString = "${URL.Files.path}/${publicFile.uuid}").body<FileMetadata>().unstamped())
+    }
+
+    /** Verifies that a user that only creates files can create one and send it again, but can't change its metadata nor replace its content. */
+    @Test
+    fun creatorSendsAFileAgain() = runServerTest {
+        installRouting()
+        val creatorAuth = seedUser(registrationForm = FakeData.registrationForm(username = "file_creator", permissions = mapOf(PermissionType.FILE to mapOf(PermissionAction.CREATE to PermissionScope.MINE))))
+        val client = createClient(token = creatorAuth.bearer.accessToken)
+        val request = HttpRequest(url = URL.Files)
+        val file = FileMetadata(name = "notes.txt", public = true, userUuid = creatorAuth.user.uuid)
+
+        repeat(times = 2) {
+            assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = file).status)
+            assertEquals(expected = HttpStatusCode.OK, actual = client.upload(uuid = file.uuid).status)
+        }
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = request, body = file.copy(name = "other.txt")).status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.upload(uuid = file.uuid, content = "longer content").status)
+    }
+
+    /** Verifies that listing files pages by the cursor, and answers 410 to a watermark older than the tombstone retention. */
+    @Test
+    fun getFiles() = runServerTest {
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+        val files = listOf(adminFile, adminFile)
+        files.forEach { client.post(request = HttpRequest(url = URL.Files), body = it) }
+
+        val firstPage = client.get(request = HttpRequest(url = URL.Files, queryMap = mapOf(Query.PageSize to "1"))).body<List<FileMetadata>>()
+        val secondPage = client.get(
+            request = HttpRequest(
+                url = URL.Files,
+                queryMap = mapOf(
+                    Query.PageSize to "1",
+                    Query.CursorUtc to firstPage.single().receivedAt.toString(),
+                    Query.CursorUuid to firstPage.single().uuid.toString()
+                )
+            )
+        ).body<List<FileMetadata>>()
+        assertEquals(expected = files.toSet(), actual = (firstPage + secondPage).unstamped().toSet())
+
+        val expired = now() - ServerConfigs.value.tombstoneRetention.milliseconds - 1.minutes
+        assertEquals(expected = HttpStatusCode.Gone, actual = client.get(request = HttpRequest(url = URL.Files, queryMap = mapOf(Query.LastSyncUtc to expired.toString()))).status)
+    }
+
+    /** Verifies that content uploads follow [ServerConfigs.maxFileSize], and file metadata [ServerConfigs.maxBodySize]. */
     @Test
     fun uploadFollowsMaxFileSize() = runServerTest {
         installRouting()
-        ServerConfigs.set { it.copy(maxBodySize = 8L, maxFileSize = 16L) }
         val client = createClient(token = adminBearerToken.accessToken)
-        val uploadPath = "${URL.Files.path}/${uuid()}"
+        val file = adminFile
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Files), body = file).status)
+        ServerConfigs.set { it.copy(maxBodySize = 8L, maxFileSize = 1_024L) }
 
-        assertEquals(expected = HttpStatusCode.OK, actual = client.ktorPost(urlString = uploadPath) { fileName(name = "notes.txt"); setBody(body = "a".repeat(n = 16)) }.status)
-        assertEquals(expected = HttpStatusCode.PayloadTooLarge, actual = client.ktorPost(urlString = uploadPath) { fileName(name = "notes.txt"); setBody(body = "a".repeat(n = 17)) }.status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.upload(uuid = file.uuid, content = "a".repeat(n = 1_024)).status)
+        assertEquals(expected = HttpStatusCode.PayloadTooLarge, actual = client.upload(uuid = file.uuid, content = "a".repeat(n = 1_025)).status)
+        assertEquals(expected = HttpStatusCode.PayloadTooLarge, actual = client.post(request = HttpRequest(url = URL.Files), body = file).status)
     }
 
     /** Verifies that the file routes are not served while the files flag is off. */
@@ -130,15 +246,24 @@ class FileTest: TestCase() {
         ServerFlags.set { it.copy(files = false) }
         val client = createClient(token = adminBearerToken.accessToken)
 
-        assertEquals(expected = HttpStatusCode.NotFound, actual = client.ktorGet(urlString = "${URL.Files.path}/${uuid()}").status)
+        assertEquals(expected = HttpStatusCode.NotFound, actual = client.get(request = HttpRequest(url = URL.Files)).status)
     }
 
     /**
-     * Names the uploaded file through a UTF-8 `filename*` in the `Content-Disposition` header.
+     * Uploads the content of a file.
      *
-     * @param name The file name.
+     * @param uuid The file's unique identifier.
+     * @param content The content of the file.
+     * @return The response of the upload.
      */
-    private fun HttpRequestBuilder.fileName(name: String) {
-        header(key = HttpHeaders.ContentDisposition, value = ContentDisposition.Attachment.withParameter(key = ContentDisposition.Parameters.FileNameAsterisk, value = name).toString())
-    }
+    private suspend fun HttpClient.upload(uuid: Uuid, content: String = "content"): HttpResponse =
+        ktorPost(urlString = "${URL.Files.path}/$uuid/content") { setBody(body = content) }
+
+    /**
+     * Downloads the content of a file.
+     *
+     * @param uuid The file's unique identifier.
+     * @return The response of the download.
+     */
+    private suspend fun HttpClient.download(uuid: Uuid): HttpResponse = ktorGet(urlString = "${URL.Files.path}/$uuid/content")
 }

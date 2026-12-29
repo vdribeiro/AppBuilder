@@ -46,7 +46,7 @@ data class ServerFlags(
     val buildingUsers: Boolean,
     /** Toggles equipment user CRUD routes. When false, they return 404. */
     val equipmentUsers: Boolean,
-    /** Toggles the file upload and download routes. When false, they return 404. */
+    /** Toggles the file routes. When false, they return 404. */
     val files: Boolean
 ) {
     /** Holds the server feature flags. */

@@ -3,21 +3,28 @@ package com.app.builder.domain.usecase.tombstone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import io.ktor.utils.io.ByteReadChannel
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
+import com.app.builder.domain.file.FileMetadata
+import com.app.builder.domain.file.FileStorage
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.role.Role
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
+import com.app.builder.test.successData
 
 class TombstoneUseCasesTest: TestCase() {
 
@@ -59,11 +66,48 @@ class TombstoneUseCasesTest: TestCase() {
             useCases.buildingMaterialUseCases.upsertBuildingMaterial(buildingMaterial = FakeData.buildingMaterial.copy(deletedAt = deletedAt)),
             useCases.buildingUserUseCases.upsertBuildingUser(buildingUser = FakeData.buildingUser.copy(deletedAt = deletedAt)),
             useCases.equipmentUserUseCases.upsertEquipmentUser(equipmentUser = FakeData.equipmentUser.copy(deletedAt = deletedAt)),
-            useCases.roleUseCases.upsertRole(role = Role(name = "Deleted", deletedAt = deletedAt))
+            useCases.roleUseCases.upsertRole(role = Role(name = "Deleted", deletedAt = deletedAt)),
+            useCases.fileUseCases.upsertFile(file = FileMetadata(name = "Deleted", deletedAt = deletedAt, userUuid = FakeData.user.uuid))
         ).forEach { assertIs<Outcome.Success<Unit>>(value = it) }
 
-        assertEquals(expected = Outcome.Success(data = 12), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
+        assertEquals(expected = Outcome.Success(data = 13), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
         assertEquals(expected = Outcome.Success(data = 0), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
+    }
+
+    /** Verifies that purging a deleted file also deletes its content, and leaves a file that is not deleted with its content. */
+    @Test
+    fun purgeDeletesTheContentOfAPurgedFile() = runServerTest {
+        val useCases = dependency.get().useCases
+        val live = FileMetadata(name = "live.txt", userUuid = FakeData.user.uuid)
+        val deleted = FileMetadata(name = "deleted.txt", deletedAt = now(), userUuid = FakeData.user.uuid)
+        listOf(live, deleted).forEach {
+            useCases.fileUseCases.upsertFile(file = it).successData()
+            useCases.fileUseCases.uploadContent(uuid = it.uuid, content = ByteReadChannel(text = "content")).successData()
+        }
+
+        assertEquals(expected = Outcome.Success(data = 1), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
+
+        assertEquals(expected = Outcome.NotFound, actual = useCases.fileUseCases.getFile(uuid = deleted.uuid))
+        assertNull(actual = fileStorage.read(uuid = deleted.uuid))
+        assertIs<Outcome.Success<*>>(value = useCases.fileUseCases.getFile(uuid = live.uuid))
+        assertNotNull(actual = fileStorage.read(uuid = live.uuid))
+    }
+
+    /** Verifies that a deleted file whose content can't be deleted is kept, so a later purge tries again. */
+    @Test
+    fun purgeKeepsAFileWhoseContentIsNotDeleted() = runServerTest {
+        val fileUseCases = dependency.get().useCases.fileUseCases
+        val deleted = FileMetadata(name = "deleted.txt", deletedAt = now(), userUuid = FakeData.user.uuid)
+        fileUseCases.upsertFile(file = deleted).successData()
+        val failingStorage = object: FileStorage by fileStorage {
+            override suspend fun delete(uuid: Uuid): Boolean = false
+        }
+
+        assertEquals(expected = Outcome.Success(data = 0), actual = TombstoneGateway(database = database.get(), fileStorage = failingStorage).purgeTombstones(before = now() + 1.minutes))
+        assertIs<Outcome.Success<*>>(value = fileUseCases.getFile(uuid = deleted.uuid))
+
+        assertEquals(expected = Outcome.Success(data = 1), actual = dependency.get().useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
+        assertEquals(expected = Outcome.NotFound, actual = fileUseCases.getFile(uuid = deleted.uuid))
     }
 
     /** Verifies that purging a deleted user also deletes its account, so the user can no longer log in. */
