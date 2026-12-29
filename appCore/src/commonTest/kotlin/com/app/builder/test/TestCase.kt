@@ -27,7 +27,8 @@ abstract class TestCase: PlatformTestCase() {
         App.setInfo(
             id = FakeData.APP_ID,
             name = FakeData.APP_NAME,
-            version = FakeData.APP_VERSION
+            version = FakeData.APP_VERSION,
+            versionNumber = FakeData.APP_VERSION_NUMBER
         )
     }
 

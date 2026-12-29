@@ -37,6 +37,7 @@ import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.plugin.UnauthorizedException
 import com.app.builder.data.http.plugin.UnsuccessfulStatusException
+import com.app.builder.data.http.plugin.UpdateRequiredException
 import com.app.builder.data.http.post
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.storage.AppFile
@@ -155,7 +156,7 @@ class AuthenticationGateway(
                         is UnsuccessfulStatusException if error.status == HttpStatusCode.Conflict -> LoginResult.PasswordChangeRequired
                         is UnsuccessfulStatusException if error.status == HttpStatusCode.MethodNotAllowed -> LoginResult.MethodNotAllowed
                         is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> LoginResult.TooManyAttempts
-                        is UnsuccessfulStatusException -> LoginResult.Failed
+                        is UnsuccessfulStatusException, is UpdateRequiredException -> LoginResult.Failed
                         else -> {
                             Telemetry.info(tag = TAG, message = "Trying offline login")
                             loginOffline(credentials = credentials, verifierMatch = verifierMatch)
@@ -189,7 +190,7 @@ class AuthenticationGateway(
                     is UnsuccessfulStatusException if error.status == HttpStatusCode.Forbidden -> LoginResult.AccountDisabled
                     is UnsuccessfulStatusException if error.status == HttpStatusCode.Conflict -> LoginResult.PasswordChangeRequired
                     is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> LoginResult.TooManyAttempts
-                    is UnsuccessfulStatusException -> LoginResult.Failed
+                    is UnsuccessfulStatusException, is UpdateRequiredException -> LoginResult.Failed
                     else -> {
                         Telemetry.info(tag = TAG, message = "Trying offline tag login")
                         loginOfflineWithTag(tagLogin = tagLogin)
@@ -222,7 +223,7 @@ class AuthenticationGateway(
                     is UnsuccessfulStatusException if error.status == HttpStatusCode.BadRequest -> decode<PasswordFailure>(value = error.body)?.let { LoginResult.PasswordRefused(failure = it) } ?: LoginResult.Failed
                     is UnsuccessfulStatusException if error.status == HttpStatusCode.Forbidden -> LoginResult.AccountDisabled
                     is UnsuccessfulStatusException if error.status == HttpStatusCode.TooManyRequests -> LoginResult.TooManyAttempts
-                    is UnsuccessfulStatusException -> LoginResult.Failed
+                    is UnsuccessfulStatusException, is UpdateRequiredException -> LoginResult.Failed
                     else -> LoginResult.NoConnection
                 }
             }

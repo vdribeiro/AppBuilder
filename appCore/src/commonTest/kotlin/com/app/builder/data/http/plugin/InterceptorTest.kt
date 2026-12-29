@@ -20,6 +20,7 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import com.app.builder.App
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.core.telemetry.TelemetryEngine
@@ -111,6 +112,23 @@ class InterceptorTest: TestCase() {
         assertFailsWith<GoneException> {
             client.get(urlString = baseUrl)
         }
+    }
+
+    /** Verifies that every request carries the app version and its number. */
+    @Test
+    fun sendsTheAppVersion() = runUnitTest {
+        var headers = headersOf()
+        val client = HttpClient(engine = TestEngine { request ->
+            headers = request.headers
+            respondMock(status = HttpStatusCode.OK)
+        }) {
+            installInterceptor()
+        }
+
+        client.get(urlString = baseUrl)
+
+        assertEquals(expected = App.version, actual = headers[Header.AppVersion.header])
+        assertEquals(expected = App.versionNumber.toString(), actual = headers[Header.AppVersionNumber.header])
     }
 
     /** Verifies that a response refusing the app version sets the required update with its link, and that no request is sent after it. */

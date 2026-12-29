@@ -11,6 +11,9 @@ object App {
     /** Application version. */
     var version: String = ""
         private set
+    /** Number of the application version. */
+    var versionNumber: Long = 0
+        private set
 
     /**
      * Sets the application identity.
@@ -18,10 +21,12 @@ object App {
      * @param id The application id.
      * @param name The application name.
      * @param version The application version.
+     * @param versionNumber The number of the application version.
      */
-    fun setInfo(id: String, name: String, version: String) {
+    fun setInfo(id: String, name: String, version: String, versionNumber: Long) {
         this.id = id
         this.name = name
         this.version = version
+        this.versionNumber = versionNumber
     }
 }

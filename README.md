@@ -1387,6 +1387,7 @@ Bump every version in one command:
 ./gradlew bumpVersion [-PnewVersion=x.y.z] [-PnewCode=x] [-PnewServerVersion=x.y.z]
 ```
 
+`newVersion` without `newCode` adds 1 to the current code, since the [minimum app version](#minimum-app-version) compares it.
 It updates `appVersion`, `appVersionNumber` and `appServerVersion` in `build-logic/convention/src/main/kotlin/Shared.kt`, and `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `iosApp/iosApp.xcodeproj/project.pbxproj`.
 
 | Target  | Command                                                           |
@@ -1403,13 +1404,13 @@ Always module-qualify tasks: several modules share the same unqualified task nam
 
 ### Minimum App Version
 
-`ServerConfigs.minClientVersion` is the oldest app version the server answers. Any request with an older `X-App-Version` is refused with **426 Upgrade Required**, carrying the update link of the app's operating system (`X-Update-Link`).
+`ServerConfigs.minClientVersion` is the number of the oldest app version the server answers. Any request with a smaller `X-App-Version-Number` is refused with **426 Upgrade Required**, carrying the update link of the app's operating system (`X-Update-Link`).
 
 * **The whole app is blocked.** The refusal sets `RequiredUpdate`, which turns `Application.State` to `UPDATE_REQUIRED`: `UpdateRequiredScreen` replaces the navigation, and no request is sent until the app starts again.
 * **Queued jobs are kept.** The scheduler pauses, and a job the server refused for the version goes back to `PENDING` without spending an attempt.
 * **The button** opens the update link, one `ServerConfigs.updateLink*` per platform, and is hidden when it is empty. On the web it reloads the page, and the `Cache-Control: no-cache` header in `firebase.json` makes the browser check for the new version.
 * **What can be saved**: a minimum version no newer than the app saving it, and links that are empty or start with `https://`. The Configs screen and the server apply the same check.
-* A request without an app version is answered. A browser can't add headers to a WebSocket, but the ticket it needs is requested over HTTP, which is checked.
+* A request without an app version number is answered. A browser can't add headers to a WebSocket, but the ticket it needs is requested over HTTP, which is checked.
 * A device that is offline isn't checked until it reconnects.
 
 > [!WARNING]
@@ -1640,7 +1641,6 @@ Declarations that resolve to a distinct implementation per source set:
 * **platform**
     * `Platform`: Sealed snapshot of the current execution environment.
     * `Loop`: Suspending, non-blocking polling loop.
-    * `Version`: Validates and compares app versions.
     * `System`: Environment variables and system properties.
 * **location**
     * `Distance`: Distance between two places over the surface of the Earth.

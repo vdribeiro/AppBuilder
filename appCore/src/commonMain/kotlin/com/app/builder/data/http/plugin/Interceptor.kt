@@ -54,6 +54,7 @@ internal fun <T: HttpClientEngineConfig> HttpClientConfig<T>.installInterceptor(
             request.headerIfAbsent(key = Header.RequestSentUtc, value = now)
             request.headerIfAbsent(key = Header.AppName, value = App.name)
             request.headerIfAbsent(key = Header.AppVersion, value = App.version)
+            request.headerIfAbsent(key = Header.AppVersionNumber, value = App.versionNumber.toString())
             request.headerIfAbsent(key = Header.Os, value = platform.os.toString())
             request.headerIfAbsent(key = Header.OsVersion, value = platform.osVersion)
             request.headerIfAbsent(key = Header.Brand, value = platform.brand)

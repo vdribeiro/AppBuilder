@@ -17,7 +17,7 @@ plugins {
 
 tasks.register("bumpVersion") {
     group = "release"
-    description = "Bumps the versions everywhere. Usage: ./gradlew bumpVersion [-PnewVersion=x.y.z] [-PnewCode=x] [-PnewServerVersion=x.y.z]"
+    description = "Bumps the versions everywhere. A new version without a new code adds 1 to the current code. Usage: ./gradlew bumpVersion [-PnewVersion=x.y.z] [-PnewCode=x] [-PnewServerVersion=x.y.z]"
 
     val newVersion = providers.gradleProperty("newVersion")
     val newCode = providers.gradleProperty("newCode")
@@ -34,7 +34,11 @@ tasks.register("bumpVersion") {
             require(version.matches(regex = regex)) { "newVersion must be x.y.z, got: $version" }
         }
 
+        var sharedText = sharedKt.readText()
+
+        val codeRegex = Regex(pattern = """val appVersionNumber: Long = (\d+)""")
         val code = newCode.orNull?.let { it.toLongOrNull() ?: error("newCode must be a number, got: $it") }
+            ?: version?.let { codeRegex.find(input = sharedText)?.groupValues?.get(index = 1)?.toLong()?.plus(1) ?: error("appVersionNumber not found") }
 
         val serverVersion = newServerVersion.orNull
         if (serverVersion != null) {
@@ -46,8 +50,6 @@ tasks.register("bumpVersion") {
             return@doLast
         }
 
-        var sharedText = sharedKt.readText()
-
         if (version != null) {
             sharedText = sharedText.replace(
                 regex = Regex(pattern = """val appVersion: String = "[^"]*""""),
@@ -56,7 +58,7 @@ tasks.register("bumpVersion") {
         }
         if (code != null) {
             sharedText = sharedText.replace(
-                regex = Regex(pattern = """val appVersionNumber: Long = \d+"""),
+                regex = codeRegex,
                 replacement = "val appVersionNumber: Long = $code"
             )
         }
