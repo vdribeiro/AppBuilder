@@ -28,6 +28,7 @@ import com.app.builder.data.database.NoOpSqlDriver
 import com.app.builder.data.database.createMockSqlDriver
 import com.app.builder.data.database.getTableNames
 import com.app.builder.data.http.NoOpHttpClientEngine
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.data.http.createMockHttpEngine
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
@@ -144,6 +145,18 @@ class ApplicationTest: TestCase() {
         }
 
         assertEquals(expected = Application.State.LOADING, actual = Application.state.value)
+    }
+
+    /** Verifies that the state is update required while the server refuses the app version. */
+    @Test
+    fun stateFollowsTheRequiredUpdate() = runUnitTest {
+        withApplication {
+            RequiredUpdate.set { RequiredUpdate(link = null) }
+            Application.state.first { it == Application.State.UPDATE_REQUIRED }
+
+            RequiredUpdate.reset()
+            Application.state.first { it == Application.State.UNAUTHENTICATED }
+        }
     }
 
     /** Verifies that starting on a device with a logged in user goes from loading to authenticated without ever being unauthenticated. */

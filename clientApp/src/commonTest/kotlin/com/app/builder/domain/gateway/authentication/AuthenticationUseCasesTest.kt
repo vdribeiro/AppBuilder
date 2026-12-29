@@ -29,6 +29,7 @@ import com.app.builder.data.http.LOCKED_CURRENT_PIN
 import com.app.builder.data.http.LOCKED_TAG_SECRET
 import com.app.builder.data.http.PIN_TAG_SECRET
 import com.app.builder.data.http.REFUSED_PIN
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.data.http.TAG_ONLY_USERNAME
 import com.app.builder.data.http.TAG_PIN
 import com.app.builder.data.http.TAG_SECRET
@@ -263,6 +264,21 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.login(credentials = FakeData.adminCredentials))
     }
 
+    /** Verifies that a login refused for the app version is not tried offline, even when the password matches the stored verifier. */
+    @Test
+    fun loginRefusedForTheAppVersionIsNotTriedOffline() = runUnitTest {
+        val authenticationUseCases = dependency.get()
+            .userGraph
+            .useCases
+            .authenticationUseCases
+
+        assertIs<LoginResult.Success>(value = authenticationUseCases.login(credentials = FakeData.adminCredentials))
+        awaitVerifier(userUuid = FakeData.adminUser.uuid)
+
+        RequiredUpdate.set { RequiredUpdate(link = null) }
+        assertEquals(expected = LoginResult.Failed, actual = authenticationUseCases.login(credentials = FakeData.adminCredentials))
+    }
+
     /** Verifies that a session without a verifier refuses an offline login, even with the right password. */
     @Test
     fun loginOfflineWithoutVerifier() = runUnitTest {
@@ -460,6 +476,20 @@ class AuthenticationUseCasesTest: TestCase() {
         assertEquals(expected = LoginResult.Success(user = FakeData.adminUser), actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
         assertEquals(expected = tagLogin.userUuid, actual = authenticationUseCases.observeCurrentUser().firstOrNull()?.uuid)
         assertEquals(expected = Job.State.CANCELED, actual = queuedJobs().single().state)
+    }
+
+    /** Verifies that a tag login refused for the app version is not tried offline, even when the tag matches the stored verifier. */
+    @Test
+    fun loginWithTagRefusedForTheAppVersionIsNotTriedOffline() = runUnitTest {
+        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
+        val tagLogin = TagLogin(userUuid = FakeData.adminUser.uuid, secret = TAG_SECRET)
+
+        assertIs<LoginResult.Success>(value = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
+        awaitSession(userUuid = tagLogin.userUuid) { it.tagVerifier != null }
+        allowTag()
+
+        RequiredUpdate.set { RequiredUpdate(link = null) }
+        assertEquals(expected = LoginResult.Failed, actual = authenticationUseCases.loginWithTag(tagLogin = tagLogin))
     }
 
     /** Verifies that, while registered codes are on, an offline tag login of an account with a registered tag stored on this device is refused from another tag and logs in from the registered one, also away from the place of the tag. */

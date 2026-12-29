@@ -35,7 +35,7 @@ fun ErrorScreen(store: Store<ErrorScreenState, Unit>) {
 
     val startScreen = remember(key1 = appState, key2 = flags) {
         when (appState) {
-            Application.State.INACTIVE, Application.State.LOADING -> loadingScreen
+            Application.State.INACTIVE, Application.State.UPDATE_REQUIRED, Application.State.LOADING -> loadingScreen
             Application.State.UNAUTHENTICATED -> unauthenticatedScreen
             Application.State.AUTHENTICATED -> authenticatedScreen
         }

@@ -34,6 +34,8 @@ enum class ConfigGroup(val translationKey: String) {
     REQUESTS(translationKey = "config_group_requests"),
     /** Purging deleted data. */
     CLEANUP(translationKey = "config_group_cleanup"),
+    /** The oldest app version accepted and where the app is updated from. */
+    UPDATES(translationKey = "config_group_updates"),
     /** Every entry without a topic of its own. */
     OTHER(translationKey = "config_group_other");
 
@@ -90,6 +92,7 @@ enum class ConfigGroup(val translationKey: String) {
             REQUESTS to listOf("pageSize", "maxPageSize", "maxBodySize", "maxFileSize"),
             CLEANUP to listOf("tombstoneRetention", "tombstonePurgeInterval"),
             HARDWARE to listOf("registeredCodeRadius"),
+            UPDATES to listOf("minClientVersion", "updateLinkAndroid", "updateLinkIos", "updateLinkMac", "updateLinkWindows", "updateLinkLinux"),
         )
 
         /**

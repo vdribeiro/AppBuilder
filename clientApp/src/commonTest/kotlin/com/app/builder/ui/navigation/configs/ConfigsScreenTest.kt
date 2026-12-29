@@ -198,6 +198,23 @@ class ConfigsScreenTest: TestCase() {
         assertEquals(expected = ClientConfigs.initialValue, actual = ClientConfigs.value)
     }
 
+    /** Verifies that an update link is persisted when it is an https address, and only displayed otherwise. */
+    @Test
+    fun updateLinkIsPersistedOnlyWhenValid() = runUITest { dispatcher ->
+        val configScreenStore = setUpScreen()
+        val name = "updateLinkAndroid"
+        val item = configScreenStore.item(configType = ConfigType.SERVER_CONFIG, name = name)
+        assertEquals(expected = ConfigValue.Form(value = ""), actual = item.value)
+
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.SERVER_CONFIG, item = item, value = ConfigValue.Form(value = "example.com")))
+        waitUntil { configScreenStore.item(configType = ConfigType.SERVER_CONFIG, name = name).value == ConfigValue.Form(value = "example.com") }
+        assertFalse(actual = configScreenStore.item(configType = ConfigType.SERVER_CONFIG, name = name).pending)
+
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.SERVER_CONFIG, item = item, value = ConfigValue.Form(value = "https://example.com")))
+        dispatcher.scheduler.advanceTimeBy(delayTime = (ClientConfigs.value.inputDebounceMillis + 1).milliseconds)
+        waitUntil { ServerConfigs.value.updateLinkAndroid == "https://example.com" }
+    }
+
     /** Verifies that a user who can only read configs gets every section, disabled and ignoring edits. */
     @Test
     fun configSectionsByPermission() = runUITest {

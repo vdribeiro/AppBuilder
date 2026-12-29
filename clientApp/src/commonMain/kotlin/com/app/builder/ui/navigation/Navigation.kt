@@ -191,6 +191,7 @@ fun DeepLinks() {
             }
 
             Application.State.INACTIVE,
+            Application.State.UPDATE_REQUIRED,
             Application.State.LOADING -> Unit
         }
     }
