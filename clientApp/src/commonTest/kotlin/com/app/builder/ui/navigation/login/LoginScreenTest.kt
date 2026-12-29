@@ -23,7 +23,6 @@ import androidx.compose.ui.test.performTextReplacement
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.data.http.LOCKED_TAG_SECRET
 import com.app.builder.data.http.PIN_TAG_SECRET
-import com.app.builder.data.http.ServerAddress
 import com.app.builder.data.http.TAG_PIN
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.data.http.TEMPORARY_PASSWORD
@@ -303,57 +302,5 @@ class LoginScreenTest: TestCase() {
             LoginScreenAction.UpdatePin(pin = "secret_2").toString(),
         )
         printed.forEach { text -> assertFalse(actual = text.contains(other = "secret_"), message = text) }
-    }
-
-    /** Verifies that five taps on the app name open the server dialog with the current address, that an invalid address shows why, that an available server asks to confirm, and that canceling keeps the server. */
-    @Test
-    fun serverDialog() = runUITest {
-        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
-        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
-        setUI { LoginScreen(store = store) }
-
-        repeat(times = 4) { onNodeWithTag(testTag = "app_name").performClick() }
-        waitForIdle()
-        assertNull(actual = store.state.serverDialog)
-        onNodeWithTag(testTag = "app_name").performClick()
-        waitUntil { store.state.serverDialog != null }
-        assertEquals(expected = ServerAddress.value, actual = store.state.serverDialog?.address)
-        onNodeWithTag(testTag = "server_dialog").assertIsDisplayed()
-
-        onNodeWithTag(testTag = "server_address").performTextReplacement(text = "not an address")
-        onNodeWithText(text = "login_server_save").performClick()
-        waitUntil { store.state.serverDialog?.error == "login_server_invalid" }
-        onNodeWithTag(testTag = "server_error").assertIsDisplayed()
-
-        onNodeWithTag(testTag = "server_default").performClick()
-        waitUntil { store.state.serverDialog?.address == ServerAddress.initialValue }
-
-        onNodeWithTag(testTag = "server_address").performTextReplacement(text = "other.example.com")
-        onNodeWithText(text = "login_server_save").performClick()
-        waitUntil(timeoutMillis = 10_000) { store.state.serverDialog?.unsentChanges != null }
-        assertEquals(expected = ServerDialogState(address = "https://other.example.com", unsentChanges = 0L), actual = store.state.serverDialog)
-        onNodeWithTag(testTag = "server_confirm_dialog").assertIsDisplayed()
-
-        onNodeWithText(text = "login_server_cancel").performClick()
-        waitUntil { store.state.serverDialog == null }
-        assertEquals(expected = ServerAddress.initialValue, actual = ServerAddress.value)
-    }
-
-    /** Verifies that a server that does not answer shows why and is not changed to, and that the address of the current server closes the dialog. */
-    @Test
-    fun unavailableServer() = runUnitTest {
-        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
-        val store = store { LoginScreenStore(state = LoginScreenState(), authenticationUseCases = authenticationUseCases) }
-        ClientFlags.set { it.copy(http = false) }
-
-        store.send(action = LoginScreenAction.OpenServerDialog)
-        store.send(action = LoginScreenAction.UpdateServerAddress(address = "other.example.com"))
-        store.send(action = LoginScreenAction.SaveServer)
-        store.stateFlow.first { it.serverDialog?.error == "login_server_unavailable" }
-        assertNull(actual = store.state.serverDialog?.unsentChanges)
-
-        store.send(action = LoginScreenAction.UseDefaultServer)
-        store.send(action = LoginScreenAction.SaveServer)
-        assertNull(actual = store.state.serverDialog)
     }
 }

@@ -30,7 +30,6 @@ import com.app.builder.data.http.LOCKED_TAG_SECRET
 import com.app.builder.data.http.PIN_TAG_SECRET
 import com.app.builder.data.http.REFUSED_PIN
 import com.app.builder.data.http.RequiredUpdate
-import com.app.builder.data.http.ServerProbe
 import com.app.builder.data.http.TAG_ONLY_USERNAME
 import com.app.builder.data.http.TAG_PIN
 import com.app.builder.data.http.TAG_SECRET
@@ -46,7 +45,6 @@ import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.gateway.registeredcode.toRegisteredCodeSchema
 import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.domain.scheduler.Job
-import com.app.builder.domain.scheduler.JobSchedulerStore
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 
@@ -417,37 +415,6 @@ class AuthenticationUseCasesTest: TestCase() {
         authenticationUseCases.logout(userUuid = FakeData.adminUser.uuid)
         assertNull(actual = authenticationUseCases.observeCurrentUser().firstOrNull())
         assertNull(actual = authenticationUseCases.observeCurrentAccount().firstOrNull())
-    }
-
-    /** Verifies that a server that answers is available, and unavailable while the http client flag is disabled. */
-    @Test
-    fun probeServer() = runUnitTest {
-        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
-
-        ClientFlags.set { it.copy(http = true) }
-        assertEquals(expected = ServerProbe.AVAILABLE, actual = authenticationUseCases.probeServer(address = "https://other.example.com"))
-
-        ClientFlags.set { it.copy(http = false) }
-        assertEquals(expected = ServerProbe.UNAVAILABLE, actual = authenticationUseCases.probeServer(address = "https://other.example.com"))
-    }
-
-    /** Verifies that the pending, running and failed changes of every user are counted, leaving out the finished ones and the downloads. */
-    @Test
-    fun getUnsentChangesCount() = runUnitTest {
-        val authenticationUseCases = dependency.get().userGraph.useCases.authenticationUseCases
-        val jobStore = JobSchedulerStore(database = dependency.get().database)
-        assertEquals(expected = 0L, actual = authenticationUseCases.getUnsentChangesCount())
-
-        listOf(
-            Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.POST),
-            Job(userUuid = FakeData.user.uuid, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.FAILED),
-            Job(userUuid = FakeData.user.uuid, entityType = EntityType.TASK, type = Job.Type.DELETE, state = Job.State.RUNNING),
-            Job(userUuid = FakeData.user.uuid, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.COMPLETE),
-            Job(userUuid = FakeData.user.uuid, entityType = EntityType.TASK, type = Job.Type.POST, state = Job.State.CANCELED),
-            Job(userUuid = FakeData.adminUser.uuid, entityType = EntityType.TASK, type = Job.Type.GET)
-        ).forEach { jobStore.upsertJob(job = it) }
-
-        assertEquals(expected = 3L, actual = authenticationUseCases.getUnsentChangesCount())
     }
 
     /**

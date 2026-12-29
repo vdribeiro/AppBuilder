@@ -1,9 +1,5 @@
 package com.app.builder.ui.feature.account
 
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,14 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -55,7 +48,6 @@ import com.app.builder.ui.getTranslation
  * @param onPinValueChange Callback invoked with the edited PIN when the user makes a change.
  * @param onPinCancel Callback invoked when the user goes back to the username and password.
  * @param onSubmit Callback invoked when the user submits the form.
- * @param onAppNameTaps Callback invoked when the user taps the app name [APP_NAME_TAPS] times in a row.
  */
 @Composable
 fun Login(
@@ -76,7 +68,6 @@ fun Login(
     onPinValueChange: (String) -> Unit = {},
     onPinCancel: () -> Unit = {},
     onSubmit: () -> Unit = {},
-    onAppNameTaps: () -> Unit = {},
 ) {
     val typography = LocalTypography.current
     val focusRequester = remember { FocusRequester() }
@@ -91,9 +82,6 @@ fun Login(
         verticalArrangement = Arrangement.spacedBy(space = 16.dp)
     ) {
         Text(
-            modifier = Modifier
-                .testTag(tag = "app_name")
-                .onTaps(count = APP_NAME_TAPS, onTaps = onAppNameTaps),
             text = getTranslation(key = "login_app_name"),
             style = typography.headlineMedium
         )
@@ -217,37 +205,6 @@ fun Login(
                 enabled = !loading && username.isNotBlank() && password.isNotBlank() && (!passwordChangeRequired || (newPassword.isNotBlank() && confirmPassword == newPassword)),
                 onClick = { onSubmit() }
             )
-        }
-    }
-}
-
-/** The number of taps on the app name that invoke its callback. */
-private const val APP_NAME_TAPS = 5
-
-/** The longest pause between two taps in a row. */
-private val tapTimeout = 2.seconds
-
-/**
- * Listens for taps in a row, with no more than [tapTimeout] between them.
- *
- * @param count The number of taps.
- * @param onTaps Callback invoked at the last tap, after which the count starts again.
- * @return The modified [Modifier].
- */
-@Composable
-private fun Modifier.onTaps(count: Int, onTaps: () -> Unit): Modifier {
-    val currentOnTaps by rememberUpdatedState(newValue = onTaps)
-    return pointerInput(key1 = count) {
-        var taps = 0
-        var lastTap: TimeMark? = null
-        detectTapGestures {
-            val inRow = lastTap?.let { mark -> mark.elapsedNow() <= tapTimeout } ?: false
-            taps = if (inRow) taps + 1 else 1
-            lastTap = TimeSource.Monotonic.markNow()
-            if (taps == count) {
-                taps = 0
-                currentOnTaps()
-            }
         }
     }
 }
