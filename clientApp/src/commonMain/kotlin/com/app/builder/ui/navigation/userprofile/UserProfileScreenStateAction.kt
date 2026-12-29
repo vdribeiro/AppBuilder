@@ -78,7 +78,7 @@ sealed interface UserProfileScreenAction {
  * @property pickedThemeMode The theme mode picked in the theme dialog.
  * @property logoutDialogOpen Whether the dialog asking to confirm the logout is open.
  * @property resetDialogOpen Whether the dialog asking to confirm the reset is open.
- * @property appVersion Current app version.
+ * @property appVersion Current app version, followed by its number.
  * @property nfcEnabled Whether the current user left NFC on for this device.
  * @property locationEnabled Whether the current user left the device location on for this device.
  */
@@ -99,7 +99,7 @@ data class UserProfileScreenState(
     val pickedThemeMode: ThemeMode = ThemeMode.SYSTEM,
     val logoutDialogOpen: Boolean = false,
     val resetDialogOpen: Boolean = false,
-    val appVersion: String = AppInfo.VERSION,
+    val appVersion: String = "${AppInfo.VERSION} (${AppInfo.VERSION_NUMBER})",
     val nfcEnabled: Boolean = true,
     val locationEnabled: Boolean = true,
 )

@@ -42,6 +42,8 @@ object FakeData {
 
     /** The application version the test suites run under. */
     const val APP_VERSION = "0.0.0"
+    /** The application version number the test suites run under. */
+    const val APP_VERSION_NUMBER = 1L
 
     val translations: List<Translation> = listOf(
         Translation(

@@ -142,7 +142,8 @@ object Application {
         App.setInfo(
             id = AppInfo.ID,
             name = AppInfo.NAME,
-            version = AppInfo.VERSION
+            version = AppInfo.VERSION,
+            versionNumber = AppInfo.VERSION_NUMBER
         )
     }
 

@@ -299,6 +299,8 @@ abstract class GenerateAppInfoValuesTask: DefaultTask() {
     @get:Input
     abstract val taskAppVersion: Property<String>
     @get:Input
+    abstract val taskAppVersionNumber: Property<Long>
+    @get:Input
     abstract val taskCopyright: Property<String>
     @get:Input
     abstract val taskPrivacyPolicy: Property<String>
@@ -310,6 +312,7 @@ abstract class GenerateAppInfoValuesTask: DefaultTask() {
         val packageId: String = taskAppId.get()
         val appName: String = taskAppName.get()
         val appVersion: String = taskAppVersion.get()
+        val appVersionNumber: Long = taskAppVersionNumber.get()
         val copyright = taskCopyright.get()
         val privacyPolicy = taskPrivacyPolicy.get()
         val objectName = "AppInfo"
@@ -326,6 +329,7 @@ abstract class GenerateAppInfoValuesTask: DefaultTask() {
                     const val ID: String = "$packageId"
                     const val NAME: String = "$appName"
                     const val VERSION: String = "$appVersion"
+                    const val VERSION_NUMBER: Long = $appVersionNumber
                     const val COPYRIGHT: String = "$copyright"
                     const val PRIVACY_POLICY: String = "$privacyPolicy"
                 }

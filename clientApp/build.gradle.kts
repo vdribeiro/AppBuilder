@@ -21,6 +21,7 @@ val generateAppInfoValues = tasks.register<GenerateAppInfoValuesTask>(name = "ge
     taskAppId.set(appId)
     taskAppName.set(appName)
     taskAppVersion.set(appVersion)
+    taskAppVersionNumber.set(appVersionNumber)
     taskCopyright.set(copyrightUrl)
     taskPrivacyPolicy.set(privacyPolicyUrl)
     taskOutputDir.set(outputDir)

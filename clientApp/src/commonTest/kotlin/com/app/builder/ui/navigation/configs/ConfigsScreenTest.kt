@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.app.builder.App
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
@@ -196,6 +197,23 @@ class ConfigsScreenTest: TestCase() {
         assertEquals(expected = ConfigValue.Form(value = "12a"), actual = updated.value)
         assertFalse(actual = updated.pending)
         assertEquals(expected = ClientConfigs.initialValue, actual = ClientConfigs.value)
+    }
+
+    /** Verifies that the minimum app version is only displayed when it is newer than this app, and persisted otherwise. */
+    @Test
+    fun minClientVersionIsPersistedOnlyWhenNotNewerThanTheApp() = runUITest { dispatcher ->
+        val configScreenStore = setUpScreen()
+        val name = "minClientVersion"
+        val item = configScreenStore.item(configType = ConfigType.SERVER_CONFIG, name = name)
+        val newer = ConfigValue.Form(value = (App.versionNumber + 1).toString())
+
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.SERVER_CONFIG, item = item, value = newer))
+        waitUntil { configScreenStore.item(configType = ConfigType.SERVER_CONFIG, name = name).value == newer }
+        assertFalse(actual = configScreenStore.item(configType = ConfigType.SERVER_CONFIG, name = name).pending)
+
+        configScreenStore.send(action = ConfigsScreenAction.UpdateValue(configType = ConfigType.SERVER_CONFIG, item = item, value = ConfigValue.Form(value = App.versionNumber.toString())))
+        dispatcher.scheduler.advanceTimeBy(delayTime = (ClientConfigs.value.inputDebounceMillis + 1).milliseconds)
+        waitUntil { ServerConfigs.value.minClientVersion == App.versionNumber }
     }
 
     /** Verifies that an update link is persisted when it is an https address, and only displayed otherwise. */
