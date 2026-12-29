@@ -4,12 +4,14 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLProtocol
 import io.ktor.http.content.TextContent
+import io.ktor.http.headersOf
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
@@ -61,7 +63,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
         URLProtocol.HTTP,
         URLProtocol.HTTPS -> when (request.method) {
             HttpMethod.Head -> when (path) {
-                URL.Probe.path -> respondMock()
+                URL.Probe.path -> respond(content = "", headers = headersOf(name = Header.ServerArriveUtc.header, value = now().toString()))
                 else -> notFound(request = request)
             }
 

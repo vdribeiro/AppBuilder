@@ -29,6 +29,7 @@ import com.app.builder.data.database.createMockSqlDriver
 import com.app.builder.data.database.getTableNames
 import com.app.builder.data.http.NoOpHttpClientEngine
 import com.app.builder.data.http.RequiredUpdate
+import com.app.builder.data.http.ServerAddress
 import com.app.builder.data.http.createMockHttpEngine
 import com.app.builder.data.storage.AppFile
 import com.app.builder.domain.EntityType
@@ -254,6 +255,28 @@ class ApplicationTest: TestCase() {
 
             assertSame(expected = dependency.get(), actual = Application.dependency.filterNotNull().first())
             assertNull(actual = Application.userDependency.value)
+        }
+    }
+
+    /** Verifies that resetting with a server address signs the user out and changes the server, that another reset keeps it, and that the address built into the app can be set again. */
+    @Test
+    fun resetChangesTheServer() = runUnitTest {
+        withApplication {
+            login()
+            Application.userDependency.filterNotNull().first()
+
+            Application.reset(serverAddress = "https://other.example.com")
+            Application.dependency.filterNotNull().first()
+            assertEquals(expected = "https://other.example.com", actual = ServerAddress.value)
+            assertNull(actual = Application.userDependency.value)
+
+            Application.reset()
+            Application.dependency.filterNotNull().first()
+            assertEquals(expected = "https://other.example.com", actual = ServerAddress.value)
+
+            Application.reset(serverAddress = ServerAddress.initialValue)
+            Application.dependency.filterNotNull().first()
+            assertEquals(expected = ServerAddress.initialValue, actual = ServerAddress.value)
         }
     }
 

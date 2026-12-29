@@ -99,7 +99,17 @@
     "login_tag_locked":               { "en": "Too many wrong PINs. Log in with your password, or ask an administrator to reset your PIN.", "pt": "Demasiados PINs errados. Inicie sessão com a palavra-passe, ou peça a um administrador para repor o seu PIN." },
     "login_tag_no_connection":        { "en": "No connection, and this NFC Tag doesn't match a saved session", "pt": "Sem ligação, e esta Tag NFC não corresponde a uma sessão guardada" },
     "login_tag_password_reset":       { "en": "Your password was reset. Log in with the temporary password.", "pt": "A sua palavra-passe foi reposta. Inicie sessão com a palavra-passe temporária." },
-    "login_method_not_allowed":       { "en": "This account can't log in with a password", "pt": "Esta conta não pode iniciar sessão com palavra-passe" }
+    "login_method_not_allowed":       { "en": "This account can't log in with a password", "pt": "Esta conta não pode iniciar sessão com palavra-passe" },
+    "login_server_title":             { "en": "Server address", "pt": "Endereço do servidor" },
+    "login_server_default":           { "en": "Use default", "pt": "Usar predefinição" },
+    "login_server_save":              { "en": "Save", "pt": "Guardar" },
+    "login_server_cancel":            { "en": "Cancel", "pt": "Cancelar" },
+    "login_server_invalid":           { "en": "Enter a valid address, such as https://example.com", "pt": "Introduza um endereço válido, como https://example.com" },
+    "login_server_unavailable":       { "en": "No server answered at this address", "pt": "Nenhum servidor respondeu neste endereço" },
+    "login_server_update_required":   { "en": "This server needs a newer version of the app", "pt": "Este servidor precisa de uma versão mais recente da app" },
+    "login_server_confirm_title":     { "en": "Change server?", "pt": "Mudar de servidor?" },
+    "login_server_confirm_text":      { "en": "The app will use %1$s. All data on this device is deleted, for every user, and it cannot be undone. Changes not sent to the current server that will be lost: %2$s", "pt": "A app vai usar %1$s. Todos os dados neste dispositivo são eliminados, para todos os utilizadores, e não pode ser anulado. Alterações não enviadas para o servidor atual que serão perdidas: %2$s" },
+    "login_server_confirm":           { "en": "Change", "pt": "Mudar" }
   },
   "profile": {
     "profile_account":          { "en": "Account", "pt": "Conta" },

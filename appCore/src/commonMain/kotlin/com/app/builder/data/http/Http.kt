@@ -17,17 +17,13 @@ import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
-import io.ktor.http.URLProtocol
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPath
 import io.ktor.http.encodeURLQueryComponent
 import io.ktor.sse.ServerSentEvent
 import io.ktor.websocket.Frame
-import com.app.builder.ServerConfig
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.coroutine.runSuspendCatching
-import com.app.builder.core.platform.developmentMode
-import com.app.builder.data.http.URL.Companion.DEV_HOST
 
 /**
  * Executes a type-safe HTTP HEAD request.
@@ -214,8 +210,10 @@ suspend inline fun <reified T: Frame> HttpClient.webSocket(
     }.getOrElse { HttpResult.Error(error = it) }
 }
 
-/** The active base URL evaluated at runtime. */
-val baseUrl: String = if (developmentMode) "${URLProtocol.HTTP.name}://$DEV_HOST" else "${URLProtocol.HTTPS.name}://${ServerConfig.HOST}"
+/** The base URL of requests, from the current [ServerAddress]. */
+@PublishedApi
+internal val baseUrl: String get() = ServerAddress.value
 
-/** The active base WebSocket URL evaluated at runtime. */
-val baseWSUrl: String = if (developmentMode) "${URLProtocol.WS.name}://$DEV_HOST" else "${URLProtocol.WSS.name}://${ServerConfig.HOST}"
+/** The base URL of WebSocket connections, from the current [ServerAddress]: `wss` for an HTTPS address and `ws` for an HTTP one. */
+@PublishedApi
+internal val baseWSUrl: String get() = ServerAddress.value.replaceFirst(oldValue = "http", newValue = "ws")
