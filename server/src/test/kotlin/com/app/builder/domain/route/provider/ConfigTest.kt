@@ -139,6 +139,19 @@ class ConfigTest: TestCase() {
         assertEquals(expected = configs, actual = ServerConfigs.value)
     }
 
+    /** Verifies that a minimum app version newer than the app saving it and an update link that is not an https address are refused, keeping the configs. */
+    @Test
+    fun invalidUpdateConfigsAreRefused() = runServerTest {
+        installRouting()
+        val client = createClient(token = adminBearerToken.accessToken)
+        val configs = ServerConfigs.value
+
+        listOf(configs.copy(minClientVersion = "1.0.1"), configs.copy(updateLinkIos = "http://example.com")).forEach {
+            assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.ServerConfigs), body = it).status)
+        }
+        assertEquals(expected = configs, actual = ServerConfigs.value)
+    }
+
     /** Verifies that unauthenticated requests to the protected server flags and configs endpoints are rejected. */
     @Test
     fun unauthenticatedServerConfigsAreRejected() = runServerTest {
