@@ -22,4 +22,12 @@ interface FileStorage {
      * @return The content, or null when there is none.
      */
     suspend fun read(uuid: Uuid): ByteReadChannel?
+
+    /**
+     * Deletes the content of the file with [uuid].
+     *
+     * @param uuid The file's unique identifier.
+     * @return `true` when no content is left, including when there was none, or `false` when it could not be deleted.
+     */
+    suspend fun delete(uuid: Uuid): Boolean
 }

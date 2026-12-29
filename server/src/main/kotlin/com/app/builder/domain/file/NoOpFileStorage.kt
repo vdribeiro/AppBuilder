@@ -7,4 +7,5 @@ import io.ktor.utils.io.ByteReadChannel
 object NoOpFileStorage: FileStorage {
     override suspend fun write(uuid: Uuid, content: ByteReadChannel): Long? = null
     override suspend fun read(uuid: Uuid): ByteReadChannel? = null
+    override suspend fun delete(uuid: Uuid): Boolean = true
 }
