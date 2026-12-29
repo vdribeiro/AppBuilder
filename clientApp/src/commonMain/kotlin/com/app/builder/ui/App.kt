@@ -18,6 +18,7 @@ import com.app.builder.core.media.Camera
 import com.app.builder.core.media.MusicPlayer
 import com.app.builder.core.media.SoundEffects
 import com.app.builder.core.nfc.NfcController
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.media.rememberCamera
 import com.app.builder.ui.media.rememberMusicPlayer
@@ -34,6 +35,7 @@ import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.navigation.loadingScreen
 import com.app.builder.ui.navigation.rememberRouter
 import com.app.builder.ui.navigation.unauthenticatedScreen
+import com.app.builder.ui.navigation.updaterequired.UpdateRequiredScreen
 import com.app.builder.ui.nfc.rememberNfcController
 import com.app.builder.ui.permission.LocalPermissionManager
 import com.app.builder.ui.permission.Permission
@@ -55,9 +57,12 @@ val LocalCamera: ProvidableCompositionLocal<Camera> = staticCompositionLocalOf {
 /** CompositionLocal providing the current [NfcController]. */
 val LocalNfcController: ProvidableCompositionLocal<NfcController> = staticCompositionLocalOf { NfcController() }
 
+/** CompositionLocal providing the action that reloads the app, or `null` when the platform has none. */
+val LocalReloadApp: ProvidableCompositionLocal<(() -> Unit)?> = staticCompositionLocalOf { null }
+
 /**
  * Root Composable for the application UI.
- * Applies the [AppTheme], injects CompositionLocals, and routes to [Navigation], or to [AppInUseScreen] while the app is in use by another running instance.
+ * Applies the [AppTheme], injects CompositionLocals, and routes to [Navigation], to [AppInUseScreen] while the app is in use by another running instance, or to [UpdateRequiredScreen] while the server refuses this app version.
  *
  * @param modifier Modifier to be applied to the layout.
  * @param compositionValues Platform-specific [ProvidedValue]s injected into the Compose tree.
@@ -71,10 +76,11 @@ fun App(
     val userDependency by Application.userDependency.collectAsState()
     val appState by Application.state.collectAsState()
     val account by Application.account.collectAsState()
+    val requiredUpdate by RequiredUpdate.flow.collectAsState()
 
     val userUuid = userDependency?.userUuid
     val router: Router = when (appState) {
-        Application.State.INACTIVE, Application.State.LOADING -> rememberRouter(initialStack = listOf(element = loadingScreen))
+        Application.State.INACTIVE, Application.State.UPDATE_REQUIRED, Application.State.LOADING -> rememberRouter(initialStack = listOf(element = loadingScreen))
         Application.State.UNAUTHENTICATED -> rememberRouter(initialStack = listOf(element = unauthenticatedScreen))
         Application.State.AUTHENTICATED -> key(userUuid) { rememberRouter(initialStack = listOf(element = authenticatedScreen)) }
     }
@@ -117,6 +123,7 @@ fun App(
 
             when (appState) {
                 Application.State.INACTIVE -> AppInUseScreen(onClick = Application::takeOwnership)
+                Application.State.UPDATE_REQUIRED -> UpdateRequiredScreen(link = requiredUpdate?.link)
                 Application.State.LOADING -> LoadingNavigation(modifier = modifier)
                 Application.State.UNAUTHENTICATED -> UnauthenticatedNavigation(modifier = modifier, useCases = dependency?.userGraph?.useCases)
                 Application.State.AUTHENTICATED -> AuthenticatedNavigation(modifier = modifier, useCases = userDependency?.useCases, account = account).also {

@@ -10,6 +10,8 @@ sealed class Header(val header: String) {
     data object ServerArriveUtc: Header(header = "X-Server-Arrive-Utc")
     /** The UTC timestamp of the server when the response was sent. */
     data object ServerSentUtc: Header(header = "X-Server-Sent-Utc")
+    /** The address the app is updated from, sent when the server refuses its version. */
+    data object UpdateLink: Header(header = "X-Update-Link")
 
     /** The request unique identifier. */
     data object RequestUuid: Header(header = "X-Request-UUID")
