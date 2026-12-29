@@ -3,6 +3,7 @@ package com.app.builder.core.platform
 import java.io.File
 import kotlin.concurrent.thread
 import com.app.builder.App
+import com.app.builder.core.kotlin.removeWhitespaces
 import com.app.builder.core.telemetry.Telemetry
 
 actual val appDataPath: String by lazy {
@@ -37,7 +38,7 @@ actual val appCachePath: String by lazy {
 private fun resolvePath(baseDir: String, folder: String?, label: String): String = runCatching {
     val appDir = App.name
         .lowercase()
-        .replace(regex = "\\s+".toRegex(), replacement = "")
+        .removeWhitespaces()
     File(baseDir, appDir)
         .let { if (folder != null) File(it, folder) else it }
         .also { if (!it.exists()) it.mkdirs() }

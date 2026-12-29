@@ -38,6 +38,7 @@ import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.coroutine.LazyData
 import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.devicelocation.DeviceLocationProvider
+import com.app.builder.core.kotlin.removeWhitespaces
 import com.app.builder.core.locale.DEFAULT_LANGUAGE
 import com.app.builder.core.locale.Language
 import com.app.builder.core.locale.getDeviceLanguage
@@ -155,7 +156,7 @@ object Application {
                 val sentryLogger = SentryLogger.init(
                     options = SentryLogger.Options(
                         dsn = SentryConfig.dsn.decodeToString(),
-                        release = "${AppInfo.NAME.lowercase().replace(regex = "\\s+".toRegex(), replacement = "")}@${AppInfo.VERSION}"
+                        release = "${AppInfo.NAME.lowercase().removeWhitespaces()}@${AppInfo.VERSION}"
                     )
                 )
                 add(element = sentryLogger)

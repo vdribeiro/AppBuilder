@@ -6,9 +6,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import com.app.builder.NfcInfo
-import com.app.builder.core.uri.hasUriScheme
-import com.app.builder.core.uri.isMimeType
-import com.app.builder.core.uri.isUri
+import com.app.builder.core.kotlin.hasUriScheme
+import com.app.builder.core.kotlin.isMimeType
+import com.app.builder.core.kotlin.isUri
 import com.app.builder.data.serializer.CompactHexSerializer
 import com.app.builder.data.serializer.CompactUuidSerializer
 import com.app.builder.data.serializer.decodeOrNull
