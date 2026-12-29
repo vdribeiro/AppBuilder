@@ -70,6 +70,7 @@ suspend fun SqlDriver.reset() = withContext(context = Dispatcher.IO) {
 
 /**
  * Recreates the database with [reset] when it is not marked with the fingerprint of [AppDatabase.Schema], as a database created from another version of the schema is.
+ * The changes it holds that were not sent to the server yet are lost, and their number is reported as an error.
  * A database whose mark cannot be read is left as it is.
  *
  * @return `true` if the database was recreated.
@@ -77,7 +78,11 @@ suspend fun SqlDriver.reset() = withContext(context = Dispatcher.IO) {
 suspend fun SqlDriver.resetIfOutdated(): Boolean = withContext(context = Dispatcher.IO) {
     runSuspendCatching {
         val outdated = getFingerprint() != schemaFingerprint().toLong()
-        if (outdated) reset()
+        if (outdated) {
+            val unsentChanges = runSuspendCatching { queryLong(sql = UNSENT_CHANGES_QUERY) }.getOrDefault(defaultValue = 0L)
+            if (unsentChanges > 0L) Telemetry.error(tag = TAG, message = "Recreating the database loses $unsentChanges changes that were not sent to the server")
+            reset()
+        }
         outdated
     }.onFailure {
         Telemetry.error(tag = TAG, message = "Unable to check the database schema", throwable = it)
@@ -89,17 +94,7 @@ suspend fun SqlDriver.resetIfOutdated(): Boolean = withContext(context = Dispatc
  *
  * @return The fingerprint, or `0` for a database that was never marked.
  */
-private suspend fun SqlDriver.getFingerprint(): Long = object: Query<Long>(mapper = { it.getLong(index = 0) ?: 0L }) {
-    override fun <R> execute(mapper: (SqlCursor) -> QueryResult<R>): QueryResult<R> = executeQuery(
-        identifier = null,
-        sql = FINGERPRINT_PRAGMA,
-        mapper = mapper,
-        parameters = 0
-    )
-
-    override fun addListener(listener: Listener) = Unit
-    override fun removeListener(listener: Listener) = Unit
-}.awaitAsOne()
+private suspend fun SqlDriver.getFingerprint(): Long = queryLong(sql = FINGERPRINT_PRAGMA)
 
 /**
  * Computes the fingerprint of [AppDatabase.Schema] from the statements that create it.
@@ -119,7 +114,28 @@ private suspend fun schemaFingerprint(): Int {
     return if (fingerprint == 0) 1 else fingerprint
 }
 
+/**
+ * Runs a query that answers one number.
+ *
+ * @param sql The query to run.
+ * @return The number in the first column of the first row, or `0` when it is null.
+ */
+private suspend fun SqlDriver.queryLong(sql: String): Long = object: Query<Long>(mapper = { it.getLong(index = 0) ?: 0L }) {
+    override fun <R> execute(mapper: (SqlCursor) -> QueryResult<R>): QueryResult<R> = executeQuery(
+        identifier = null,
+        sql = sql,
+        mapper = mapper,
+        parameters = 0
+    )
+
+    override fun addListener(listener: Listener) = Unit
+    override fun removeListener(listener: Listener) = Unit
+}.awaitAsOne()
+
 /** The SQLite setting the database is marked with the fingerprint of its schema in. */
 private const val FINGERPRINT_PRAGMA = "PRAGMA application_id"
+
+/** Counts the jobs that change the server and did not complete. */
+private const val UNSENT_CHANGES_QUERY = "SELECT COUNT(*) FROM Job WHERE type != 'GET' AND state IN ('PENDING', 'RUNNING', 'FAILED')"
 
 private const val TAG = "Database"
