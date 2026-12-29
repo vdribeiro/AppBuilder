@@ -80,8 +80,8 @@ data class ServerConfigs(
     val tombstonePurgeInterval: Long,
     /** Distance in meters a registered code that stays in a place may be read from that place. A code read farther away, or from an unknown place, fails the check of its instruction. */
     val registeredCodeRadius: Int,
-    /** Oldest app version the server answers. A request from an older one is refused with 426 Upgrade Required, and the app asks the user to update it. */
-    val minClientVersion: String,
+    /** Number of the oldest app version the server answers. A request from an older one is refused with 426 Upgrade Required, and the app asks the user to update it. */
+    val minClientVersion: Long,
     /** Address the Android app is updated from, or empty for none. */
     val updateLinkAndroid: String,
     /** Address the iOS app is updated from, or empty for none. */
@@ -133,7 +133,7 @@ data class ServerConfigs(
             tombstoneRetention = 7_776_000_000L,
             tombstonePurgeInterval = 86_400_000L,
             registeredCodeRadius = 100,
-            minClientVersion = "0.0.0",
+            minClientVersion = 0,
             updateLinkAndroid = "",
             updateLinkIos = "",
             updateLinkMac = "",

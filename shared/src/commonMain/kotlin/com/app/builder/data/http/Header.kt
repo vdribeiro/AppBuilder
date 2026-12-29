@@ -23,6 +23,8 @@ sealed class Header(val header: String) {
     data object AppName: Header(header = "X-App-Name")
     /** The client application version. */
     data object AppVersion: Header(header = "X-App-Version")
+    /** The number of the client application version. */
+    data object AppVersionNumber: Header(header = "X-App-Version-Number")
     /** The operating system family of the client device. */
     data object Os: Header(header = "X-OS")
     /** The operating system version of the client device. */
