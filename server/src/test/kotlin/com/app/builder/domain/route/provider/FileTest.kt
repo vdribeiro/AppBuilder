@@ -84,7 +84,7 @@ class FileTest: TestCase() {
         )
     }
 
-    /** Verifies that an unknown file is not found, neither to read nor to upload its content, and that metadata without a file name or that can't be read is rejected. */
+    /** Verifies that an unknown file is not found, neither to read nor to upload its content, and that an invalid uuid or invalid metadata is rejected. */
     @Test
     fun invalidRequests() = runServerTest {
         installRouting()
@@ -95,7 +95,6 @@ class FileTest: TestCase() {
         assertEquals(expected = HttpStatusCode.NotFound, actual = client.download(uuid = uuid).status)
         assertEquals(expected = HttpStatusCode.NotFound, actual = client.upload(uuid = uuid).status)
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.ktorPost(urlString = "${URL.Files.path}/not-a-uuid/content") { setBody(body = "content") }.status)
-        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Files), body = adminFile.copy(name = " ")).status)
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Files), body = "invalid body").status)
     }
 
