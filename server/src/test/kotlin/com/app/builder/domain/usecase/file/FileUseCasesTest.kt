@@ -11,9 +11,12 @@ import io.ktor.utils.io.toByteArray
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.now
+import com.app.builder.core.security.hash
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
+import com.app.builder.domain.file.FakeFileStorage
 import com.app.builder.domain.file.FileMetadata
+import com.app.builder.domain.file.FileStorage
 import com.app.builder.domain.file.NoOpFileStorage
 import com.app.builder.domain.usecase.Outcome
 import com.app.builder.test.FakeData
@@ -30,7 +33,7 @@ class FileUseCasesTest: TestCase() {
             .useCases
             .fileUseCases
         val content = "file content".encodeToByteArray()
-        val file = FileMetadata(name = "notes.txt", contentType = "text/plain", userUuid = FakeData.user.uuid)
+        val file = FileMetadata(name = "notes.txt", contentType = "text/plain", checksum = hash(content = "file content"), userUuid = FakeData.user.uuid)
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = fileUseCases.upsertFile(file = file.copy(size = 1L)))
         assertEquals(expected = file, actual = fileUseCases.getFile(uuid = file.uuid).successData().unstamped())
@@ -82,13 +85,69 @@ class FileUseCasesTest: TestCase() {
         val fileUseCases = dependency.get()
             .useCases
             .fileUseCases
-        val file = FileMetadata(name = "notes.txt", contentType = "text/plain", userUuid = FakeData.user.uuid)
+        val file = FileMetadata(name = "notes.txt", contentType = "text/plain", checksum = hash(content = "file content"), userUuid = FakeData.user.uuid)
         fileUseCases.upsertFile(file = file).successData()
         val stored = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "file content")).successData().unstamped()
         val updated = stored.copy(name = "renamed.txt", public = true, modifiedAt = now() + 1.seconds, deletedAt = now())
 
         assertEquals(expected = Outcome.Success(data = Unit), actual = fileUseCases.upsertFile(file = updated.copy(createdAt = now() + 1.seconds, size = 1L)))
         assertEquals(expected = updated, actual = fileUseCases.getFile(uuid = stored.uuid).successData().unstamped())
+    }
+
+    /** Verifies that content not matching the checksum is refused and deleted, and that the matching content can still be uploaded. */
+    @Test
+    fun uploadContentWithAnotherChecksum() = runServerTest {
+        val fileUseCases = dependency.get()
+            .useCases
+            .fileUseCases
+        val file = FileMetadata(name = "notes.txt", checksum = hash(content = "file content"), userUuid = FakeData.user.uuid)
+        fileUseCases.upsertFile(file = file).successData()
+
+        assertEquals(expected = Outcome.Invalid, actual = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "file c0ntent")))
+        assertEquals(expected = file, actual = fileUseCases.getFile(uuid = file.uuid).successData().unstamped())
+        assertEquals(expected = Outcome.NotFound, actual = fileUseCases.readFile(uuid = file.uuid))
+
+        assertEquals(expected = 12L, actual = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "file content")).successData().size)
+    }
+
+    /** Verifies that stored content is kept when content is uploaded again, and is replaced only after the checksum changes, which removes the size until the new content arrives. */
+    @Test
+    fun replaceContent() = runServerTest {
+        val fileUseCases = dependency.get()
+            .useCases
+            .fileUseCases
+        val file = FileMetadata(name = "notes.txt", checksum = hash(content = "first"), userUuid = FakeData.user.uuid)
+        val replaced = file.copy(checksum = hash(content = "second"), modifiedAt = now() + 1.seconds)
+        fileUseCases.upsertFile(file = file).successData()
+        val stored = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "first")).successData()
+
+        assertEquals(expected = Outcome.Success(data = stored), actual = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "second")))
+        assertContentEquals(expected = "first".encodeToByteArray(), actual = fileUseCases.readFile(uuid = file.uuid).successData().toByteArray())
+
+        fileUseCases.upsertFile(file = replaced).successData()
+        assertEquals(expected = replaced, actual = fileUseCases.getFile(uuid = file.uuid).successData().unstamped())
+        assertEquals(expected = replaced.copy(size = 6L), actual = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "second")).successData().unstamped())
+        assertContentEquals(expected = "second".encodeToByteArray(), actual = fileUseCases.readFile(uuid = file.uuid).successData().toByteArray())
+    }
+
+    /** Verifies that content whose checksum is replaced while it is being stored is a conflict, and is deleted. */
+    @Test
+    fun checksumChangesDuringTheUpload() = runServerTest {
+        val file = FileMetadata(name = "notes.txt", checksum = hash(content = "first"), userUuid = FakeData.user.uuid)
+        val replaced = file.copy(checksum = hash(content = "second"))
+        val storage = FakeFileStorage()
+        val changingStorage = object: FileStorage by storage {
+            override suspend fun write(uuid: Uuid, content: ByteReadChannel): Long? {
+                dependency.get().useCases.fileUseCases.upsertFile(file = replaced).successData()
+                return storage.write(uuid = uuid, content = content)
+            }
+        }
+        val fileUseCases = FileGateway(database = database.get(), fileStorage = changingStorage)
+        fileUseCases.upsertFile(file = file).successData()
+
+        assertEquals(expected = Outcome.Conflict, actual = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "first")))
+        assertEquals(expected = replaced, actual = fileUseCases.getFile(uuid = file.uuid).successData().unstamped())
+        assertEquals(expected = Outcome.NotFound, actual = fileUseCases.readFile(uuid = file.uuid))
     }
 
     /** Verifies that when the database fails, its reads and writes report [Outcome.Error] rather than an empty list or a missing file. */
@@ -112,7 +171,7 @@ class FileUseCasesTest: TestCase() {
     @Test
     fun uploadContentFails() = runServerTest {
         val fileUseCases = FileGateway(database = database.get(), fileStorage = NoOpFileStorage)
-        val file = FileMetadata(name = "notes.txt", contentType = "text/plain", userUuid = FakeData.user.uuid)
+        val file = FileMetadata(name = "notes.txt", contentType = "text/plain", checksum = hash(content = "file content"), userUuid = FakeData.user.uuid)
         fileUseCases.upsertFile(file = file).successData()
 
         assertEquals(expected = Outcome.Error, actual = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "file content")))

@@ -632,6 +632,7 @@ An `Idle`/`Scanning`/`Writing` state machine driven by `read(dispatch, onResult)
 Reads don't arrive on the controller's own `state`. Each call reports its outcome once through `onResult`, and a read with `dispatch = true` also sends the tag to the module-level `TagProvider.tags` flow.
 That flow exists because Android can hand a tag to the app while it is backgrounded, with no live controller to receive it.
 `TagManager` collects that flow and turns each tag's `NfcRecord`s into a deep link or a use case.
+While the [app version](#minimum-app-version) is refused it ignores every tag, and a notification asks the user to update the app.
 
 **Registered tags.** With the `registeredCodes` flags on, the NFC screen can register the tag it writes: its chip serial number, what its instruction does and, optionally, the coordinates of the place it stays in.
 Registrations are `RegisteredCode` rows, synced to every signed-in user, and generic over the kind of code so other kinds can be added next to NFC.
@@ -1517,8 +1518,9 @@ Disabled accounts are narrowed further, see [Account Deletion](#account-deletion
 (*2) The [scopes](#accounts--sessions): an action in the `ALL` scope covers every user's rows, and one in the `MINE` scope only the account's own. An account always fetches its own user and account.
 A row sent again unchanged counts as a `CREATE`.
 
-(*3) A file is created in two requests: its metadata first, then its content as the raw bytes of the body. The server sets `size` when the content arrives, so a file without one has no content yet and its download answers `404`.
-Uploading the first content takes `CREATE` and replacing it takes `EDIT`. The content of a deleted file can't be downloaded or uploaded, and stays stored until the [tombstone](#tombstones) is purged.
+(*3) A file is created in two requests: its metadata first, then its content as the raw bytes of the body. The device sets `checksum`, the SHA-256 of the content, and the server sets `size` once content matching it arrives. A file without a `size` has no content yet and its download answers `404`.
+Content that doesn't match is refused with `400`, and content sent again is accepted without being stored. Replacing the content starts by changing the `checksum`, which takes `EDIT` and removes the `size`. Uploading the content takes `CREATE` or `EDIT`.
+The content of a deleted file can't be downloaded or uploaded, and stays stored until the [tombstone](#tombstones) is purged.
 
 (*4) A user can change neither the permissions nor the disabled state of its own account. Such a request is refused with `403`.
 

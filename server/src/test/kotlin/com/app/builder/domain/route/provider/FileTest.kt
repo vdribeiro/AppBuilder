@@ -20,6 +20,7 @@ import io.ktor.http.contentType
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
+import com.app.builder.core.security.hash
 import com.app.builder.core.security.uuid
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.Query
@@ -49,15 +50,15 @@ class FileTest: TestCase() {
     /** The permissions of an account that creates, edits and deletes only its own files, and reads them and the public ones. */
     private val ownFilePermissions = mapOf(PermissionType.FILE to PermissionType.FILE.full.mapValues { PermissionScope.MINE })
 
-    /** A file owned by the admin user. */
-    private val adminFile get() = FileMetadata(name = "notes.txt", contentType = "text/plain", userUuid = FakeData.adminUser.uuid)
+    /** A file owned by the admin user, with the checksum of the content sent by [upload]. */
+    private val adminFile get() = FileMetadata(name = "notes.txt", contentType = "text/plain", checksum = hash(content = "content"), userUuid = FakeData.adminUser.uuid)
 
     /** Verifies that a file has no content until it is uploaded, that it is then downloaded with its name and media type, and that both writes are recorded in the registry. */
     @Test
     fun uploadAndDownload() = runServerTest {
         installRouting()
         val client = createClient(token = adminBearerToken.accessToken)
-        val file = adminFile.copy(name = "résumé.txt")
+        val file = adminFile.copy(name = "résumé.txt", checksum = hash(content = "file content"))
         val content = "file content".encodeToByteArray()
 
         val response = client.post(request = HttpRequest(url = URL.Files), body = file.copy(size = 1L))
@@ -84,7 +85,7 @@ class FileTest: TestCase() {
         )
     }
 
-    /** Verifies that an unknown file is not found, neither to read nor to upload its content, and that an invalid uuid or invalid metadata is rejected. */
+    /** Verifies that an unknown file is not found, neither to read nor to upload its content, and that an invalid uuid, invalid metadata or content not matching the checksum is rejected. */
     @Test
     fun invalidRequests() = runServerTest {
         installRouting()
@@ -96,6 +97,10 @@ class FileTest: TestCase() {
         assertEquals(expected = HttpStatusCode.NotFound, actual = client.upload(uuid = uuid).status)
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.ktorPost(urlString = "${URL.Files.path}/not-a-uuid/content") { setBody(body = "content") }.status)
         assertEquals(expected = HttpStatusCode.BadRequest, actual = client.post(request = HttpRequest(url = URL.Files), body = "invalid body").status)
+
+        val file = adminFile
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Files), body = file).status)
+        assertEquals(expected = HttpStatusCode.BadRequest, actual = client.upload(uuid = file.uuid, content = "other content").status)
     }
 
     /** Verifies that reading a file needs the file read permission, and that writing its metadata or its content needs more than that. */
@@ -131,7 +136,7 @@ class FileTest: TestCase() {
 
         val privateFile = adminFile.copy(name = "private.txt", size = 7L)
         val publicFile = adminFile.copy(name = "public.txt", public = true, size = 7L)
-        val ownFile = FileMetadata(name = "own.txt", size = 7L, userUuid = userAuth.user.uuid)
+        val ownFile = FileMetadata(name = "own.txt", checksum = hash(content = "content"), size = 7L, userUuid = userAuth.user.uuid)
         listOf(adminClient to privateFile, adminClient to publicFile, userClient to ownFile).forEach { [client, file] ->
             assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = file).status)
             assertEquals(expected = HttpStatusCode.OK, actual = client.upload(uuid = file.uuid).status)
@@ -153,7 +158,7 @@ class FileTest: TestCase() {
         val userAuth = seedUser(registrationForm = FakeData.registrationForm(username = "own_file_user", permissions = ownFilePermissions))
         val userClient = createClient(token = userAuth.bearer.accessToken)
         val request = HttpRequest(url = URL.Files)
-        val ownFile = FileMetadata(name = "own.txt", size = 7L, userUuid = userAuth.user.uuid)
+        val ownFile = FileMetadata(name = "own.txt", checksum = hash(content = "content"), size = 7L, userUuid = userAuth.user.uuid)
 
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.post(request = request, body = ownFile).status)
         assertEquals(expected = HttpStatusCode.OK, actual = userClient.upload(uuid = ownFile.uuid).status)
@@ -189,14 +194,14 @@ class FileTest: TestCase() {
         val creatorAuth = seedUser(registrationForm = FakeData.registrationForm(username = "file_creator", permissions = mapOf(PermissionType.FILE to mapOf(PermissionAction.CREATE to PermissionScope.MINE))))
         val client = createClient(token = creatorAuth.bearer.accessToken)
         val request = HttpRequest(url = URL.Files)
-        val file = FileMetadata(name = "notes.txt", public = true, userUuid = creatorAuth.user.uuid)
+        val file = FileMetadata(name = "notes.txt", checksum = hash(content = "content"), public = true, userUuid = creatorAuth.user.uuid)
 
         repeat(times = 2) {
             assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = file).status)
             assertEquals(expected = HttpStatusCode.OK, actual = client.upload(uuid = file.uuid).status)
         }
         assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = request, body = file.copy(name = "other.txt")).status)
-        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.upload(uuid = file.uuid, content = "longer content").status)
+        assertEquals(expected = HttpStatusCode.Forbidden, actual = client.post(request = request, body = file.copy(checksum = hash(content = "other content"))).status)
     }
 
     /** Verifies that listing files pages by the cursor, and answers 410 to a watermark older than the tombstone retention. */
@@ -229,12 +234,13 @@ class FileTest: TestCase() {
     fun uploadFollowsMaxFileSize() = runServerTest {
         installRouting()
         val client = createClient(token = adminBearerToken.accessToken)
-        val file = adminFile
+        val content = "a".repeat(n = 1_024)
+        val file = adminFile.copy(checksum = hash(content = content))
         assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = HttpRequest(url = URL.Files), body = file).status)
         ServerConfigs.set { it.copy(maxBodySize = 8L, maxFileSize = 1_024L) }
 
-        assertEquals(expected = HttpStatusCode.OK, actual = client.upload(uuid = file.uuid, content = "a".repeat(n = 1_024)).status)
-        assertEquals(expected = HttpStatusCode.PayloadTooLarge, actual = client.upload(uuid = file.uuid, content = "a".repeat(n = 1_025)).status)
+        assertEquals(expected = HttpStatusCode.PayloadTooLarge, actual = client.upload(uuid = file.uuid, content = "${content}a").status)
+        assertEquals(expected = HttpStatusCode.OK, actual = client.upload(uuid = file.uuid, content = content).status)
         assertEquals(expected = HttpStatusCode.PayloadTooLarge, actual = client.post(request = HttpRequest(url = URL.Files), body = file).status)
     }
 

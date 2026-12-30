@@ -317,7 +317,8 @@
     "update_required_title":       { "en": "Update required", "pt": "Atualização necessária" },
     "update_required_description": { "en": "This version of the app is no longer supported. Update it to keep using it.", "pt": "Esta versão da aplicação já não é suportada. Atualize-a para continuar a usá-la." },
     "update_required_update":      { "en": "Update", "pt": "Atualizar" },
-    "update_required_reload":      { "en": "Reload", "pt": "Recarregar" }
+    "update_required_reload":      { "en": "Reload", "pt": "Recarregar" },
+    "update_required_tag":         { "en": "Update the app to use this NFC Tag", "pt": "Atualize a aplicação para usar esta Tag NFC" }
   },
   "action_bar": {
     "action_bar_profile": { "en": "Profile", "pt": "Perfil" },

@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import io.ktor.utils.io.ByteReadChannel
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
+import com.app.builder.core.security.hash
 import com.app.builder.core.security.uuid
 import com.app.builder.data.database.reset
 import com.app.builder.domain.file.FileMetadata
@@ -78,8 +79,8 @@ class TombstoneUseCasesTest: TestCase() {
     @Test
     fun purgeDeletesTheContentOfAPurgedFile() = runServerTest {
         val useCases = dependency.get().useCases
-        val live = FileMetadata(name = "live.txt", userUuid = FakeData.user.uuid)
-        val deleted = FileMetadata(name = "deleted.txt", deletedAt = now(), userUuid = FakeData.user.uuid)
+        val live = FileMetadata(name = "live.txt", checksum = hash(content = "content"), userUuid = FakeData.user.uuid)
+        val deleted = FileMetadata(name = "deleted.txt", checksum = hash(content = "content"), deletedAt = now(), userUuid = FakeData.user.uuid)
         listOf(live, deleted).forEach {
             useCases.fileUseCases.upsertFile(file = it).successData()
             useCases.fileUseCases.uploadContent(uuid = it.uuid, content = ByteReadChannel(text = "content")).successData()
