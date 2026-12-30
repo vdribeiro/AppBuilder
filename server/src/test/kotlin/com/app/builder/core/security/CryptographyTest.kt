@@ -1,10 +1,17 @@
 package com.app.builder.core.security
 
+import java.io.IOException
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.toByteArray
+import io.ktor.utils.io.writeFully
 import com.app.builder.test.TestCase
 
 class CryptographyTest: TestCase() {
@@ -50,5 +57,27 @@ class CryptographyTest: TestCase() {
     @Test
     fun verifyPasswordReturnsFalseForMissingHash() = runServerTest {
         assertFalse(actual = verifyPassword(password = "password", hash = null))
+    }
+
+    /** Verifies that hashing a content while it is read returns the same hash as hashing its text, and leaves the content whole. */
+    @Test
+    fun hashContentWhileReading() = runServerTest {
+        val text = "0123456789".repeat(n = 5_000)
+
+        val [read, checksum] = hash(content = ByteReadChannel(text = text)) { it.toByteArray().decodeToString() }
+
+        assertEquals(expected = text, actual = read)
+        assertEquals(expected = hash(content = text), actual = checksum)
+    }
+
+    /** Verifies that hashing a content that fails before its end throws instead of returning a hash. */
+    @Test
+    fun hashFailedContent() = runServerTest {
+        val content = ByteChannel()
+        content.writeFully(value = "partial".encodeToByteArray())
+        content.flush()
+        content.cancel(cause = IOException("Connection lost"))
+
+        assertFailsWith<IOException> { hash(content = content) { it.toByteArray() } }
     }
 }

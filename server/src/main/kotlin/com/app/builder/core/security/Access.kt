@@ -1,6 +1,5 @@
 package com.app.builder.core.security
 
-import java.security.MessageDigest
 import java.security.SecureRandom
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.toJavaInstant
@@ -14,8 +13,6 @@ import com.auth0.jwt.JWTVerifier
 import com.auth0.jwt.algorithms.Algorithm
 import com.auth0.jwt.interfaces.Payload
 
-/** Hash algorithm of [hash]. */
-private const val DIGEST_ALGORITHM = "SHA-256"
 /** JWT signing algorithm. */
 private val jwtAlgorithm: Algorithm = Algorithm.HMAC512(Env.jwtSecret)
 
@@ -74,17 +71,6 @@ fun createRefreshToken(): String? = runCatching {
 }.onFailure {
     Telemetry.error(tag = TAG, message = "Unable to create refresh token", throwable = it)
 }.getOrNull()
-
-/**
- * Hashes a text.
- *
- * @param content The text to hash.
- * @return The hex-encoded SHA-256 hash of [content].
- */
-fun hash(content: String): String =
-    MessageDigest.getInstance(DIGEST_ALGORITHM)
-        .digest(content.encodeToByteArray())
-        .joinToString(separator = "") { "%02x".format(it) }
 
 /**
  * Hashes a refresh token.
