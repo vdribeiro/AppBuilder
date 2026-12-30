@@ -62,6 +62,7 @@ suspend fun SyncedTable.getRow(uuid: Uuid): ResultRow? = selectAll()
  * @param createdAt The time the row was created.
  * @param modifiedAt The time the row was last updated.
  * @param deletedAt The time the row was deleted, or `null`.
+ * @param onUpdateExclude The columns that keep their stored value when the row is updated.
  * @param body Sets the remaining columns.
  * @return `true` if a row was inserted or updated.
  */
@@ -70,8 +71,9 @@ suspend fun <T: SyncedTable> T.upsertStamped(
     createdAt: Instant,
     modifiedAt: Instant,
     deletedAt: Instant?,
+    onUpdateExclude: List<Column<*>> = listOf(this.createdAt),
     body: T.(UpsertStatement<Long>) -> Unit
-): Boolean = upsert(onUpdateExclude = listOf(this.createdAt)) {
+): Boolean = upsert(onUpdateExclude = onUpdateExclude) {
     it[this.uuid] = uuid
     it[this.createdAt] = createdAt
     it[this.modifiedAt] = modifiedAt

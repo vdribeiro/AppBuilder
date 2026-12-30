@@ -79,7 +79,7 @@ class Gateways(
     override val accountUseCases: AccountUseCases = AccountGateway(database = database)
     override val roleUseCases: RoleUseCases = RoleGateway(database = database)
     override val seedUseCases: SeedUseCases = SeedGateway(database = database, authenticationUseCases = authenticationUseCases, accountUseCases = accountUseCases)
-    override val tombstoneUseCases: TombstoneUseCases = TombstoneGateway(database = database)
+    override val tombstoneUseCases: TombstoneUseCases = TombstoneGateway(database = database, fileStorage = fileStorage)
     override val deviceLocationUseCases: DeviceLocationUseCases = DeviceLocationGateway(database = database)
     override val taskUseCases: TaskUseCases = TaskGateway(database = database)
     override val timePunchUseCases: TimePunchUseCases = TimePunchGateway(database = database)
