@@ -37,7 +37,7 @@ interface FileUseCases {
     suspend fun getFile(uuid: Uuid): Outcome<FileMetadata>
 
     /**
-     * Inserts the metadata of a new file or updates that of an existing one. The stored size is kept, and a new file has none.
+     * Inserts the metadata of a new file or updates that of an existing one. The stored size is kept while the checksum stays the same, and removed when it changes. A new file has none.
      *
      * @param file The [FileMetadata] to be inserted or updated.
      * @return [Outcome.Success] when persisted, or [Outcome.Error] when the operation failed.
@@ -45,11 +45,13 @@ interface FileUseCases {
     suspend fun upsertFile(file: FileMetadata): Outcome<Unit>
 
     /**
-     * Stores the [content] of a file, replacing any previous content, and updates the size in its metadata.
+     * Stores the [content] of a file and sets the size in its metadata. The content must match the checksum in the metadata, and is deleted when it does not.
+     * A file whose content is already stored keeps it, and [content] is not stored.
      *
      * @param uuid The file's unique identifier.
      * @param content The content of the file.
-     * @return [Outcome.Success] with the updated [FileMetadata], [Outcome.NotFound] when the file does not exist, or [Outcome.Error] when the operation failed.
+     * @return [Outcome.Success] with the updated [FileMetadata], [Outcome.Invalid] when the content does not match the checksum, [Outcome.Conflict] when the checksum changed during the upload,
+     * [Outcome.NotFound] when the file does not exist, or [Outcome.Error] when the operation failed.
      */
     suspend fun uploadContent(uuid: Uuid, content: ByteReadChannel): Outcome<FileMetadata>
 
