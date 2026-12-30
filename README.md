@@ -435,7 +435,7 @@ Accounts without `USER` `READ` fetch only their own user.
 
 A deleted row stays as a tombstone, with `deletedAt` set, so delta sync can tell other devices about the deletion and accounts with `EDIT` can restore it (`DELETE` for a type that has no `EDIT`, as device locations).
 
-* **Server purge**: every `ServerConfigs.tombstonePurgeInterval`, each instance deletes the tombstones whose `receivedAt` is older than `ServerConfigs.tombstoneRetention`. A purged user takes its account, sessions, device tokens, connections, tickets and notifications with it. After that, the row can't be restored.
+* **Server purge**: every `ServerConfigs.tombstonePurgeInterval`, each instance deletes the tombstones whose `receivedAt` is older than `ServerConfigs.tombstoneRetention`. A purged user takes its account, sessions, device tokens, connections, tickets and notifications with it, and a purged file its content. After that, the row can't be restored.
 * **Expired watermark**: a delta sync whose `last_sync_utc` is older than the retention may have missed purged tombstones, so the server answers **410 Gone**. The device then runs a full sync and deletes the local rows it didn't receive. Domains synced in the `MINE` scope only sweep the user's own rows.
 * **Device purge**: after every collection sync, the device deletes its local rows deleted longer than the retention ago.
 
@@ -1043,16 +1043,15 @@ Every protected route checks the action it performs, and `PermissionType.actions
 | `BUILDING`                    | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK` (equipments and materials) M/A, `LINK_USER` A |
 | `EQUIPMENT`                   | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK_USER` A                                        |
 | `MATERIAL`, `ACCOUNT`         | `READ`, `CREATE`, `EDIT`, `DELETE` A                                                                   |
-| `TASK`, `TIME_PUNCH`          | `READ`, `CREATE`, `EDIT`, `DELETE` M/A                                                                 |
+| `TASK`, `TIME_PUNCH`, `FILE`  | `READ`, `CREATE`, `EDIT`, `DELETE` M/A                                                                 |
 | `DEVICE_LOCATION`             | `READ` M/A, `CREATE` M, `DELETE` M/A                                                                   |
 | `REGISTRY`                    | `READ` M/A                                                                                             |
 | `USER`                        | `READ` A, `CREATE` A, `EDIT` M/A, `DELETE` A                                                           |
 | `CONFIG`, `TRANSLATION`       | `READ` A, `EDIT` A                                                                                     |
-| `FILE`                        | `READ` A, `CREATE` A                                                                                   |
 | `PUSH`                        | `SEND` A, `BROADCAST` A                                                                                |
 | `NFC`, `DESIGN`               | `USE` A                                                                                                |
 
-* **Scopes.** `ALL` covers every row and includes `MINE`. `MINE` covers the rows that hold the account's user (tasks, time punches, device locations, registries, the user itself) and the buildings and equipments linked to that user.
+* **Scopes.** `ALL` covers every row and includes `MINE`. `MINE` covers the rows that hold the account's user (tasks, time punches, device locations, registries, files, the user itself) and the buildings and equipments linked to that user. Reading files in `MINE` also covers every public file.
 * **Links grant nothing by themselves.** A building user or equipment user link only says who is in a building or uses an equipment; a permission may use it as its `MINE` scope. Linking users is `ALL` only, since it decides who sees the row.
 A link between a building and an equipment or material takes `LINK` on the building and `READ` on the other side.
 * **Creating under `MINE`.** An account that reads only its own buildings or equipments is linked to the ones it creates, so it keeps seeing them.
@@ -1506,8 +1505,9 @@ Paths come from the shared `URL` registry.
 | `POST /api/time-punches`                                   | Upsert a time punch (*2)                                | JWT, `TIME_PUNCH` action by scope      | `timePunches`                            |
 | `GET /api/registered-code` · `/api/registered-code/{uuid}` | Delta-sync registered codes / fetch one                 | JWT                                    | `registeredCodes`                        |
 | `POST /api/registered-code`                                | Register or unregister a code (*5)                      | JWT, `NFC` `USE`                       | `registeredCodes`                        |
-| `GET /api/files/{uuid}` · `/api/files/{uuid}/content`      | Fetch a file's metadata / download its content (*3)     | JWT, `FILE` `READ`                     | `files`                                  |
-| `POST /api/files/{uuid}`                                   | Upload a file (*3)                                      | JWT, `FILE` `CREATE`                   | `files`                                  |
+| `GET /api/files` · `/api/files/{uuid}`                     | Delta-sync file metadata / fetch one (*3)               | JWT, `FILE` `READ` by scope            | `files`                                  |
+| `GET`/`POST /api/files/{uuid}/content`                     | Download / upload the content of a file (*3)            | JWT, `FILE` action by scope            | `files`                                  |
+| `POST /api/files`                                          | Upsert file metadata (*3)                               | JWT, `FILE` action by scope            | `files`                                  |
 | `GET /api/[entity]` · `/api/[entity]/{uuid}`               | Delta-sync a entity / fetch one                         | JWT, `ENTITY` `READ` by scope          | Feature flag                             |
 | `POST /api/[entity]`                                       | Upsert a feature entity                                 | JWT, `ENTITY` action by scope          | Feature flag                             |
 
@@ -1517,7 +1517,8 @@ Disabled accounts are narrowed further, see [Account Deletion](#account-deletion
 (*2) The [scopes](#accounts--sessions): an action in the `ALL` scope covers every user's rows, and one in the `MINE` scope only the account's own. An account always fetches its own user and account.
 A row sent again unchanged counts as a `CREATE`.
 
-(*3) An upload sends the raw bytes as the request body, with the file name in `Content-Disposition` and the type in `Content-Type`.
+(*3) A file is created in two requests: its metadata first, then its content as the raw bytes of the body. The server sets `size` when the content arrives, so a file without one has no content yet and its download answers `404`.
+Uploading the first content takes `CREATE` and replacing it takes `EDIT`. The content of a deleted file can't be downloaded or uploaded, and stays stored until the [tombstone](#tombstones) is purged.
 
 (*4) A user can change neither the permissions nor the disabled state of its own account. Such a request is refused with `403`.
 
