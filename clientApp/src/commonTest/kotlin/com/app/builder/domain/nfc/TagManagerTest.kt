@@ -8,15 +8,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.nfc.NfcRecord
 import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.security.uuid
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.deeplink.DeepLink
 import com.app.builder.domain.gateway.UseCases
@@ -39,6 +42,9 @@ class TagManagerTest: TestCase() {
 
     /** The notifications the manager under test showed. */
     private val notifications = mutableListOf<PushPayload>()
+
+    /** The number of [notifications]. */
+    private val shown = MutableStateFlow(value = 0)
 
     /** A location of this device. */
     private val location = DeviceLocationFix(
@@ -64,7 +70,7 @@ class TagManagerTest: TestCase() {
         appGraph = dependency.get(),
         tags = tags.receiveAsFlow(),
         lastKnownLocation = { lastKnownLocation },
-        showNotification = { notifications.add(element = it) }
+        showNotification = { notifications.add(element = it).also { shown.update { count -> count + 1 } } }
     )
 
     /**
@@ -338,6 +344,34 @@ class TagManagerTest: TestCase() {
         tagManager.stop()
 
         assertEquals(expected = listOf(uuid), actual = tasks.map { it.uuid })
+    }
+
+    /** Verifies that, while an update is required, tags open and create nothing, and each one notifies the user to update the app. */
+    @Test
+    fun requiredUpdateIgnoresTags() = runUnitTest {
+        val useCases = loggedInUseCases()
+        val uuid = Uuid.random()
+        val tagManager = tagManager()
+        RequiredUpdate.set { RequiredUpdate(link = null) }
+
+        tagManager.start()
+        sendTag(record = NfcRecord.Upsert(entityType = EntityType.TASK, entityUuid = Uuid.random()))
+        sendTag(record = NfcRecord.Open(entityType = EntityType.TASK, entityUuid = Uuid.random()))
+        sendTag(record = NfcRecord.Login(userUuid = Uuid.random(), secret = "secret"))
+        shown.first { it == 3 }
+        assertNull(actual = DeepLink.deepLink.value)
+
+        RequiredUpdate.reset()
+        sendTag(record = NfcRecord.Open(entityType = EntityType.TASK, entityUuid = uuid))
+        val deepLink = DeepLink.deepLink.filterNotNull().first()
+        tagManager.stop()
+
+        assertEquals(expected = DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TASK), actual = deepLink)
+        assertTrue(actual = useCases.taskUseCases.observeTasks().first().isEmpty())
+        assertEquals(
+            expected = List(size = 3) { "update_required_title" to "update_required_tag" },
+            actual = notifications.map { it as PushPayload.Notification }.map { it.title to it.description }
+        )
     }
 
     /** Verifies that starting twice keeps a single collector, so each tag is processed once. */

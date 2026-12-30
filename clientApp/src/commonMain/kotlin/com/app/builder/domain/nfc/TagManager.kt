@@ -23,6 +23,7 @@ import com.app.builder.core.nfc.NfcTag
 import com.app.builder.core.nfc.TagProvider
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.building.Building
 import com.app.builder.domain.deeplink.DeepLink
@@ -98,6 +99,12 @@ class TagManager(
      */
     private suspend fun handleTag(tag: NfcTag) = withContext(context = Dispatcher.IO) {
         runSuspendCatching {
+            if (RequiredUpdate.value != null) {
+                Telemetry.info(tag = TAG, message = "Ignoring tag ${tag.id}, an update is required")
+                showNotification(PushPayload.Notification(title = "update_required_title", description = "update_required_tag"))
+                return@runSuspendCatching
+            }
+
             tag.records.forEach { record ->
                 when (record) {
                     is NfcRecord.Open -> {
