@@ -62,7 +62,7 @@ suspend fun SyncedTable.getRow(uuid: Uuid): ResultRow? = selectAll()
  * @param createdAt The time the row was created.
  * @param modifiedAt The time the row was last updated.
  * @param deletedAt The time the row was deleted, or `null`.
- * @param onUpdateExclude The columns that keep their stored value when the row is updated.
+ * @param onUpdateExclude The columns that keep their stored value when the row is updated. `createdAt` by default.
  * @param body Sets the remaining columns.
  * @return `true` if a row was inserted or updated.
  */

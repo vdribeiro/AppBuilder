@@ -1,12 +1,32 @@
 package com.app.builder.domain.usecase.file
 
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import io.ktor.utils.io.ByteReadChannel
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.usecase.Outcome
 
 /** Defines the business workflows for managing files. */
 interface FileUseCases {
+
+    /**
+     * Gets a page of the metadata of files updated after the given timestamp, newest first.
+     *
+     * @param userUuid When set, only the files owned by this user and the public files are returned. `null` returns every file.
+     * @param lastSyncUtc The fixed lower bound below which results are already synced.
+     * @param cursorUtc The `receivedAt` of the last file consumed in the previous page, for descending cursor continuation.
+     * @param cursorUuid The UUID of the last file consumed in the previous page, tie-breaking [cursorUtc].
+     * @param pageSize The maximum number of entries to return, clamped to [ServerConfigs.maxPageSize].
+     * @return [Outcome.Success] with the [FileMetadata] objects, or [Outcome.Error] when the operation failed.
+     */
+    suspend fun getFiles(
+        userUuid: Uuid?,
+        lastSyncUtc: Instant,
+        cursorUtc: Instant?,
+        cursorUuid: Uuid?,
+        pageSize: Int
+    ): Outcome<List<FileMetadata>>
 
     /**
      * Gets the metadata of a single file by UUID.
@@ -17,13 +37,21 @@ interface FileUseCases {
     suspend fun getFile(uuid: Uuid): Outcome<FileMetadata>
 
     /**
-     * Stores the [content] of a file and inserts or updates its metadata, with the size of the stored content.
+     * Inserts the metadata of a new file or updates that of an existing one. The stored size is kept, and a new file has none.
      *
      * @param file The [FileMetadata] to be inserted or updated.
-     * @param content The content of the file.
-     * @return [Outcome.Success] with the stored [FileMetadata], or [Outcome.Error] when the operation failed.
+     * @return [Outcome.Success] when persisted, or [Outcome.Error] when the operation failed.
      */
-    suspend fun uploadFile(file: FileMetadata, content: ByteReadChannel): Outcome<FileMetadata>
+    suspend fun upsertFile(file: FileMetadata): Outcome<Unit>
+
+    /**
+     * Stores the [content] of a file, replacing any previous content, and updates the size in its metadata.
+     *
+     * @param uuid The file's unique identifier.
+     * @param content The content of the file.
+     * @return [Outcome.Success] with the updated [FileMetadata], [Outcome.NotFound] when the file does not exist, or [Outcome.Error] when the operation failed.
+     */
+    suspend fun uploadContent(uuid: Uuid, content: ByteReadChannel): Outcome<FileMetadata>
 
     /**
      * Reads the content of a file by UUID.
