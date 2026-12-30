@@ -16,7 +16,8 @@ import com.app.builder.core.security.uuid
  * @property deletedAt The timestamp indicating when this file was last deleted.
  * @property name The name of the file.
  * @property contentType The media type of the content.
- * @property size The size of the content, in bytes, set by the server and `null` until the content is uploaded.
+ * @property checksum The SHA-256 of the content, as lowercase hex, set by the device before the content is uploaded.
+ * @property size The size of the content, in bytes, set by the server and `null` until the content matching [checksum] is uploaded.
  * @property public Whether every user that reads files can read this file, rather than only its owner and the users that read all files.
  * @property userUuid The unique identifier of the user that owns the file.
  */
@@ -29,6 +30,7 @@ data class FileMetadata(
     val deletedAt: Instant? = null,
     val name: String = "",
     val contentType: String = "",
+    val checksum: String = "",
     val size: Long? = null,
     val public: Boolean = false,
     val userUuid: Uuid
