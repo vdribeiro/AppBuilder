@@ -3,6 +3,8 @@ package com.app.builder.data.database.table
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.Column
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -14,6 +16,7 @@ import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.statements.UpsertStatement
 import org.jetbrains.exposed.v1.datetime.timestamp
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
+import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.update
 import org.jetbrains.exposed.v1.r2dbc.upsert
@@ -94,10 +97,31 @@ suspend fun <T: SyncedTable> T.restamp(where: T.() -> Op<Boolean>): Int = update
 }
 
 /**
- * Deletes the rows whose `deletedAt` is set and whose `receivedAt` is before [before]. Must run inside a transaction.
+ * The condition met by the rows a purge deletes: their `deletedAt` is set and their `receivedAt` is before [before].
+ *
+ * @receiver The table to purge.
+ * @param before The `receivedAt` before which deleted rows are purged.
+ * @return The condition.
+ */
+fun SyncedTable.isPurgeable(before: Instant): Op<Boolean> = deletedAt.isNotNull() and (receivedAt less before)
+
+/**
+ * Selects the UUIDs of the rows that meet [isPurgeable]. Must run inside a transaction.
+ *
+ * @receiver The table to select from.
+ * @param before The `receivedAt` before which deleted rows are purged.
+ * @return The UUIDs of the rows.
+ */
+suspend fun SyncedTable.getPurgeableUuids(before: Instant): List<Uuid> = select(uuid)
+    .where { isPurgeable(before = before) }
+    .map { it[uuid] }
+    .toList()
+
+/**
+ * Deletes the rows that meet [isPurgeable]. Must run inside a transaction.
  *
  * @receiver The table to purge.
  * @param before The `receivedAt` before which deleted rows are purged.
  * @return The number of deleted rows.
  */
-suspend fun SyncedTable.purge(before: Instant): Int = deleteWhere { deletedAt.isNotNull() and (receivedAt less before) }
+suspend fun SyncedTable.purge(before: Instant): Int = deleteWhere { isPurgeable(before = before) }

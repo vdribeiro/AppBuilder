@@ -111,6 +111,28 @@ class TombstoneUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.NotFound, actual = fileUseCases.getFile(uuid = deleted.uuid))
     }
 
+    /** Verifies that a deleted file that lost its content in a purge but kept its row has no size once restored, and that its content can be uploaded again. */
+    @Test
+    fun restoredFileWithoutContentIsUploadedAgain() = runServerTest {
+        val fileUseCases = dependency.get().useCases.fileUseCases
+        val file = FileMetadata(name = "deleted.txt", checksum = hash(content = "content"), userUuid = FakeData.user.uuid)
+        fileUseCases.upsertFile(file = file).successData()
+        fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "content")).successData()
+        fileUseCases.upsertFile(file = file.copy(deletedAt = now())).successData()
+        val failingStorage = object: FileStorage by fileStorage {
+            override suspend fun delete(uuid: Uuid): Boolean {
+                fileStorage.delete(uuid = uuid)
+                return false
+            }
+        }
+        assertEquals(expected = Outcome.Success(data = 0), actual = TombstoneGateway(database = database.get(), fileStorage = failingStorage).purgeTombstones(before = now() + 1.minutes))
+
+        fileUseCases.upsertFile(file = file).successData()
+        assertNull(actual = fileUseCases.getFile(uuid = file.uuid).successData().size)
+        assertEquals(expected = 7L, actual = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "content")).successData().size)
+        assertNotNull(actual = fileStorage.read(uuid = file.uuid))
+    }
+
     /** Verifies that purging a deleted user also deletes its account, so the user can no longer log in. */
     @Test
     fun purgeDeletesTheAccountOfAPurgedUser() = runServerTest {
