@@ -10,6 +10,7 @@ import com.app.builder.domain.gateway.config.ConfigRepository
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationRepository
 import com.app.builder.domain.gateway.equipment.EquipmentRepository
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserRepository
+import com.app.builder.domain.gateway.file.FileRepository
 import com.app.builder.domain.gateway.material.MaterialRepository
 import com.app.builder.domain.gateway.push.PushRepository
 import com.app.builder.domain.gateway.registeredcode.RegisteredCodeRepository
@@ -44,6 +45,8 @@ interface Repositories {
     val roleRepository: RoleRepository
     /**The repository for managing tasks. */
     val taskRepository: TaskRepository
+    /** The repository for managing files. */
+    val fileRepository: FileRepository
     /** The repository for managing time punches. */
     val timePunchRepository: TimePunchRepository
     /**The repository for managing equipments. */

@@ -104,6 +104,7 @@ class PayloadManager(
             EntityType.ACCOUNT -> appGraph.getRepositories(payload = payload).accountRepository.syncAccount(userUuid = entityUuid)
             EntityType.ROLE -> appGraph.getRepositories(payload = payload).roleRepository.syncRole(uuid = entityUuid)
             EntityType.TASK -> appGraph.getRepositories(payload = payload).taskRepository.syncTask(uuid = entityUuid)
+            EntityType.FILE -> appGraph.getRepositories(payload = payload).fileRepository.syncFile(uuid = entityUuid)
             EntityType.TIME_PUNCH -> appGraph.getRepositories(payload = payload).timePunchRepository.syncTimePunch(uuid = entityUuid)
             EntityType.DEVICE_LOCATION -> appGraph.getRepositories(payload = payload).deviceLocationRepository.syncDeviceLocation(uuid = entityUuid)
             EntityType.REGISTERED_CODE -> appGraph.getRepositories(payload = payload).registeredCodeRepository.syncRegisteredCode(uuid = entityUuid)
@@ -120,8 +121,7 @@ class PayloadManager(
             EntityType.SERVER_FLAG,
             EntityType.SERVER_CONFIG,
             EntityType.REGISTRY,
-            EntityType.TRANSLATION,
-            EntityType.FILE -> Unit
+            EntityType.TRANSLATION -> Unit
         }
     }
 

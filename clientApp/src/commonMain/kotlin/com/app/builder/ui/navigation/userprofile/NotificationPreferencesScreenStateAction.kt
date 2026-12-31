@@ -29,6 +29,7 @@ data class NotificationPreferencesScreenState(
 internal val notificationEntityTypes: List<EntityType> = listOf(
     EntityType.ACCOUNT,
     EntityType.TASK,
+    EntityType.FILE,
     EntityType.TIME_PUNCH,
     EntityType.DEVICE_LOCATION,
     EntityType.BUILDING,
@@ -48,6 +49,7 @@ internal val notificationEntityTypes: List<EntityType> = listOf(
  */
 internal fun EntityType.available(flags: ClientFlags): Boolean = when (this) {
     EntityType.TASK -> flags.tasks
+    EntityType.FILE -> flags.files
     EntityType.TIME_PUNCH -> flags.timePunches
     EntityType.DEVICE_LOCATION -> flags.deviceLocations
     EntityType.BUILDING -> flags.buildings

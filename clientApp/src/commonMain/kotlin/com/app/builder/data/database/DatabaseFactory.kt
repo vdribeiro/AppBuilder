@@ -14,6 +14,7 @@ import database.BuildingUser
 import database.DeviceLocation
 import database.Equipment
 import database.EquipmentUser
+import database.FileMetadata
 import database.Job
 import database.Material
 import database.RegisteredCode
@@ -98,6 +99,13 @@ class DatabaseFactory(driver: SqlDriver) {
             createdAtAdapter = InstantColumnAdapter,
             deletedAtAdapter = InstantColumnAdapter,
             stateAdapter = EnumColumnAdapter(),
+            userUuidAdapter = UuidColumnAdapter
+        ),
+        FileMetadataAdapter = FileMetadata.Adapter(
+            uuidAdapter = UuidColumnAdapter,
+            modifiedAtAdapter = InstantColumnAdapter,
+            createdAtAdapter = InstantColumnAdapter,
+            deletedAtAdapter = InstantColumnAdapter,
             userUuidAdapter = UuidColumnAdapter
         ),
         TimePunchAdapter = TimePunch.Adapter(

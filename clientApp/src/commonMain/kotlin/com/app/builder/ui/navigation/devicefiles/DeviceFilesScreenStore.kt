@@ -12,6 +12,7 @@ import com.app.builder.data.storage.DeviceFile
 import com.app.builder.data.storage.deleteCacheFile
 import com.app.builder.data.storage.listFiles
 import com.app.builder.data.storage.openFile
+import com.app.builder.domain.file.toReadableSize
 import com.app.builder.ui.component.list.DeviceFileItem
 import com.app.builder.ui.store.Store
 
@@ -104,26 +105,7 @@ class DeviceFilesScreenStore(
         modifiedAt = modifiedAt?.toInstant()?.toString()
     )
 
-    /**
-     * Formats a size in bytes into the largest unit that keeps it readable.
-     *
-     * @return The formatted size, such as `1.2 MB`.
-     */
-    private fun Long.toReadableSize(): String {
-        var size = this.toDouble()
-        var unit = 0
-        while (size >= 1024 && unit < UNITS.lastIndex) {
-            size /= 1024
-            unit++
-        }
-        val rounded = (size * 10).toLong() / 10.0
-        return "$rounded ${UNITS[unit]}"
-    }
-
     companion object {
         private const val TAG = "DeviceFilesScreenStore"
-
-        /** Size units, from bytes upwards, each one 1024 times the previous. */
-        private val UNITS = listOf("B", "KB", "MB", "GB")
     }
 }

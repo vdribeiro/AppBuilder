@@ -27,6 +27,7 @@ import com.app.builder.ui.navigation.devicelocation.deviceLocationProvider
 import com.app.builder.ui.navigation.easteregg.easterEggProvider
 import com.app.builder.ui.navigation.equipment.equipmentProvider
 import com.app.builder.ui.navigation.error.errorProvider
+import com.app.builder.ui.navigation.file.fileProvider
 import com.app.builder.ui.navigation.help.helpProvider
 import com.app.builder.ui.navigation.job.jobsProvider
 import com.app.builder.ui.navigation.home.homeProvider
@@ -149,6 +150,7 @@ fun AuthenticatedNavigation(
                 if (NavigationRoute.NOTIFICATION.enabled(flags)) pushProvider(useCases = useCases)
                 if (NavigationRoute.REGISTRY.enabled(flags)) registryProvider(useCases = useCases, reports = flags.registryReports)
                 if (NavigationRoute.TASK.enabled(flags)) taskProvider(useCases = useCases)
+                if (NavigationRoute.FILE.enabled(flags)) fileProvider(useCases = useCases)
                 if (NavigationRoute.TIME_PUNCH.enabled(flags)) timePunchProvider(useCases = useCases, reports = flags.timePunchReports)
                 if (NavigationRoute.BUILDING.enabled(flags)) buildingProvider(useCases = useCases)
                 if (NavigationRoute.EQUIPMENT.enabled(flags)) equipmentProvider(useCases = useCases)
@@ -221,7 +223,7 @@ private fun toBackStack(
     EntityType.DEVICE_LOCATION -> buildList { add(Screen.DeviceLocationList); entityUuid?.let { add(Screen.DeviceLocationDetail(uuid = it.toString())) } }
     EntityType.TIME_PUNCH -> buildList { add(Screen.TimePunchList); entityUuid?.let { add(Screen.TimePunchDetail(uuid = it.toString())) } }
     EntityType.TASK -> buildList { add(Screen.TaskList); entityUuid?.let { add(Screen.TaskDetail(uuid = it.toString())) } }
-    EntityType.FILE -> emptyList()
+    EntityType.FILE -> buildList { add(Screen.FileList); entityUuid?.let { add(Screen.FileDetail(uuid = it.toString())) } }
     EntityType.REGISTERED_CODE -> listOf(Screen.NFC)
     EntityType.BUILDING -> buildList { add(Screen.BuildingList); entityUuid?.let { add(Screen.BuildingDetail(uuid = it.toString())) } }
     EntityType.EQUIPMENT -> buildList { add(Screen.EquipmentList); entityUuid?.let { add(Screen.EquipmentDetail(uuid = it.toString())) } }

@@ -503,6 +503,7 @@ object Application {
         if (flags.notifications && previous?.notifications != true) repositories.pushRepository.syncNotificationPreferences()
         if (flags.registries && previous?.registries != true) repositories.registryRepository.syncRegistries()
         if (flags.tasks && previous?.tasks != true) repositories.taskRepository.syncTasks()
+        if (flags.files && previous?.files != true) repositories.fileRepository.syncFiles()
         if (flags.timePunches && previous?.timePunches != true) repositories.timePunchRepository.syncTimePunches()
         if (flags.deviceLocations && previous?.deviceLocations != true) repositories.deviceLocationRepository.syncDeviceLocations()
         if (flags.registeredCodes && previous?.registeredCodes != true) repositories.registeredCodeRepository.syncRegisteredCodes()

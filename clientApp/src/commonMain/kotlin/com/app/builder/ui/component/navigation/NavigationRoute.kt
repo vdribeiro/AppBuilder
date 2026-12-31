@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Colorize
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.FilePresent
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FontDownload
 import androidx.compose.material.icons.filled.FormatShapes
@@ -70,6 +71,7 @@ enum class NavigationRoute(
     EQUIPMENT(text = "navigation_equipment", icon = Icons.Filled.Build, screen = Screen.EquipmentList, section = NavigationSection.MAIN, permissionType = PermissionType.EQUIPMENT, enabled = { it.equipments }),
     BUILDING(text = "navigation_building", icon = Icons.Filled.Apartment, screen = Screen.BuildingList, section = NavigationSection.MAIN, permissionType = PermissionType.BUILDING, enabled = { it.buildings }),
     TASK(text = "navigation_task", icon = Icons.Filled.Task, screen = Screen.TaskList, section = NavigationSection.MAIN, permissionType = PermissionType.TASK, enabled = { it.tasks }),
+    FILE(text = "navigation_file", icon = Icons.Filled.FilePresent, screen = Screen.FileList, section = NavigationSection.MAIN, permissionType = PermissionType.FILE, enabled = { it.files }),
     DEVICE_LOCATION(text = "navigation_device_location", icon = Icons.Filled.GpsFixed, screen = Screen.DeviceLocationList, section = NavigationSection.MAIN, permissionType = PermissionType.DEVICE_LOCATION, enabled = { it.deviceLocations }),
     USER(text = "navigation_user", icon = Icons.Filled.AccountCircle, screen = Screen.UserList, section = NavigationSection.MAIN, permissionType = PermissionType.USER, enabled = { true }),
     REGISTRY(text = "navigation_registry", icon = Icons.Filled.AppRegistration, screen = Screen.RegistryList, section = NavigationSection.MAIN, permissionType = PermissionType.REGISTRY, enabled = { it.registries }),

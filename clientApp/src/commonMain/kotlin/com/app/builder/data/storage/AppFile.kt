@@ -45,6 +45,8 @@ object AppFile: FileIndex() {
     val deviceLocationPreferences: ActionBarFile = register(file = ActionBarFile(path = "device_location_preferences", currentUserKey = currentUser))
     /** Task preferences. */
     val taskPreferences: ActionBarFile = register(file = ActionBarFile(path = "task_preferences", currentUserKey = currentUser))
+    /** File preferences. */
+    val filePreferences: ActionBarFile = register(file = ActionBarFile(path = "file_preferences", currentUserKey = currentUser))
     /** Building preferences. */
     val buildingPreferences: ActionBarFile = register(file = ActionBarFile(path = "building_preferences", currentUserKey = currentUser))
     /** Equipment preferences. */

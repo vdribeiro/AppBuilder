@@ -34,6 +34,9 @@ import com.app.builder.domain.gateway.equipment.EquipmentUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserGateway
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserRepository
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
+import com.app.builder.domain.gateway.file.FileGateway
+import com.app.builder.domain.gateway.file.FileRepository
+import com.app.builder.domain.gateway.file.FileUseCases
 import com.app.builder.domain.gateway.job.JobGateway
 import com.app.builder.domain.gateway.job.JobUseCases
 import com.app.builder.domain.gateway.material.MaterialGateway
@@ -196,6 +199,15 @@ class Gateways(
     )
     override val taskUseCases: TaskUseCases = taskGateway
     override val taskRepository: TaskRepository = taskGateway
+
+    private val fileGateway: FileGateway = FileGateway(
+        currentAccount = currentAccount,
+        database = database,
+        httpClient = httpClient,
+        scheduler = scheduler
+    )
+    override val fileUseCases: FileUseCases = fileGateway
+    override val fileRepository: FileRepository = fileGateway
 
     private val timePunchGateway: TimePunchGateway = TimePunchGateway(
         currentAccount = currentAccount,

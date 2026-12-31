@@ -19,6 +19,7 @@ import database.BuildingUser
 import database.DeviceLocation
 import database.Equipment
 import database.EquipmentUser
+import database.FileMetadata
 import database.Job
 import database.Material
 import database.RegisteredCode
@@ -41,6 +42,7 @@ typealias RoleSchema = Role
 typealias DeviceLocationSchema = DeviceLocation
 typealias RegisteredCodeSchema = RegisteredCode
 typealias TaskSchema = Task
+typealias FileMetadataSchema = FileMetadata
 typealias TimePunchSchema = TimePunch
 typealias EquipmentSchema = Equipment
 typealias BuildingSchema = Building
