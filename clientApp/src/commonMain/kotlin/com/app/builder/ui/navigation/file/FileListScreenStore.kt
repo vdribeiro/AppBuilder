@@ -27,7 +27,7 @@ import com.app.builder.ui.store.Store
  *
  * @param state Initial file list state.
  * @property router The router used for navigation.
- * @property fileUseCases Use cases used to observe and sync the files.
+ * @property fileUseCases Use cases used to observe, sync and add the files.
  * @property userUseCases Use cases used to observe the users owning the files.
  * @property authenticationUseCases Use cases used to observe the current user.
  */
@@ -47,6 +47,8 @@ class FileListScreenStore(
         when (action) {
             is FileListScreenAction.SelectFile -> selectFile(action = action)
             FileListScreenAction.SyncFiles -> syncFiles()
+            is FileListScreenAction.AddFile -> addPickedFile(state = state, action = action)
+            FileListScreenAction.DismissMessage -> updateState { it.copy(message = null) }
         }
     }
 
@@ -104,6 +106,22 @@ class FileListScreenStore(
      */
     private fun selectFile(action: FileListScreenAction.SelectFile): Job = launch(id = "selectFile") {
         router.navigate(screen = Screen.FileDetail(uuid = action.fileUuid), option = Router.NavOption.REPLACE_LAST)
+    }
+
+    /**
+     * Adds the picked file and opens its detail screen, or tells why it was not added. Does nothing while another file is being added.
+     *
+     * @param state The state when the file was picked.
+     * @param action Action carrying the picked file.
+     * @return The [Job] representing this execution, or `null` while another file is being added.
+     */
+    private fun addPickedFile(state: FileListScreenState, action: FileListScreenAction.AddFile): Job? {
+        if (state.adding) return null
+        return launch(id = "addFile") {
+            updateState { it.copy(adding = true) }
+            val message = addFile(file = action.file, fileUseCases = fileUseCases, router = router)
+            updateState { it.copy(adding = false, message = message) }
+        }
     }
 
     /**

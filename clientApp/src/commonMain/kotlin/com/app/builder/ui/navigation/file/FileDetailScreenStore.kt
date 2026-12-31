@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.firstOrNull
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.storage.ExportResult
+import com.app.builder.data.storage.exportContent
+import com.app.builder.data.storage.openFile
 import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
 import com.app.builder.domain.gateway.file.FileUseCases
@@ -16,11 +19,11 @@ import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the File Detail Screen, observing the file and the usernames while viewing it, and applying, saving and discarding edits while editing it.
+ * Store backing the File Detail Screen, observing the file and the usernames while viewing it, applying, saving and discarding edits while editing it, and opening and downloading its content.
  *
  * @param state Initial File Detail Screen state.
  * @property router The router used for navigation.
- * @property fileUseCases Use cases used to observe and save the file.
+ * @property fileUseCases Use cases used to observe and save the file, get its content and add other files.
  * @property userUseCases Use cases used to observe the users that can own the file.
  * @property authenticationUseCases Use cases used to observe the current user.
  * @property fileUuid UUID of the file being displayed.
@@ -60,7 +63,8 @@ class FileDetailScreenStore(
         }
 
         fileUseCases.observeFile(uuid = uuid).observe(id = "file") { file ->
-            updateState { if (it.editing) it else it.withFile(file = file) }
+            val available = file != null && fileUseCases.hasContent(file = file)
+            updateState { (if (it.editing) it else it.withFile(file = file)).copy(available = available) }
         }
 
         Telemetry.info(tag = TAG, message = "Setup complete")
@@ -76,6 +80,10 @@ class FileDetailScreenStore(
             FileDetailScreenAction.Cancel -> cancel(state = state)
             FileDetailScreenAction.Delete -> delete(state = state)
             FileDetailScreenAction.Restore -> restore(state = state)
+            FileDetailScreenAction.Open -> open(state = state)
+            FileDetailScreenAction.Download -> download(state = state)
+            is FileDetailScreenAction.AddFile -> addPickedFile(state = state, action = action)
+            FileDetailScreenAction.DismissMessage -> updateState { it.copy(message = null) }
         }
     }
 
@@ -126,6 +134,64 @@ class FileDetailScreenStore(
         val file = state.item?.file?.copy(deletedAt = null, modifiedAt = now()) ?: return@launch
         fileUseCases.upsertFile(file = file)
         updateState { it.withFile(file = file) }
+    }
+
+    /**
+     * Gets the content of the file and opens it in another app, telling when either fails. Does nothing while the content is being opened or downloaded.
+     *
+     * @param state File Detail Screen state at the time the open was requested.
+     * @return The [Job] representing this execution, or `null` when there is nothing to do.
+     */
+    private fun open(state: FileDetailScreenState): Job? {
+        val file = state.item?.file
+        if (file == null || state.opening || state.downloading) return null
+        return launch(id = "open") {
+            updateState { it.copy(opening = true) }
+            val path = fileUseCases.getContent(file = file)
+            val message = when {
+                path == null -> "file_unable_to_download"
+                !openFile(path = path) -> "file_unable_to_open"
+                else -> null
+            }
+            updateState { it.copy(opening = false, message = message) }
+        }
+    }
+
+    /**
+     * Gets the content of the file and saves a copy of it outside the application, telling how it went unless the system does. Does nothing while the content is being opened or downloaded.
+     *
+     * @param state File Detail Screen state at the time the download was requested.
+     * @return The [Job] representing this execution, or `null` when there is nothing to do.
+     */
+    private fun download(state: FileDetailScreenState): Job? {
+        val file = state.item?.file
+        if (file == null || state.opening || state.downloading) return null
+        return launch(id = "download") {
+            updateState { it.copy(downloading = true) }
+            val result = fileUseCases.getContent(file = file)?.let { exportContent(path = it, contentType = file.contentType) }
+            val message = when (result) {
+                ExportResult.SAVED -> "file_downloaded"
+                ExportResult.HANDED_OVER -> null
+                ExportResult.FAILED, null -> "file_unable_to_download"
+            }
+            updateState { it.copy(downloading = false, message = message) }
+        }
+    }
+
+    /**
+     * Adds the picked file and opens its detail screen, or tells why it was not added. Does nothing while another file is being added.
+     *
+     * @param state The state when the file was picked.
+     * @param action Action carrying the picked file.
+     * @return The [Job] representing this execution, or `null` while another file is being added.
+     */
+    private fun addPickedFile(state: FileDetailScreenState, action: FileDetailScreenAction.AddFile): Job? {
+        if (state.adding) return null
+        return launch(id = "addFile") {
+            updateState { it.copy(adding = true) }
+            val message = addFile(file = action.file, fileUseCases = fileUseCases, router = router)
+            updateState { it.copy(adding = false, message = message) }
+        }
     }
 
     /**

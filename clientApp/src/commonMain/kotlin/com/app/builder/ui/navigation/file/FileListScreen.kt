@@ -13,8 +13,11 @@ import com.app.builder.ui.component.filters.FiltersAction
 import com.app.builder.ui.component.filters.FiltersState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
+import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.file.FileList
+import com.app.builder.ui.file.rememberFilePicker
+import com.app.builder.ui.getTranslation
 import com.app.builder.ui.navigation.LocalRouter
 import com.app.builder.ui.navigation.authenticatedScreen
 import com.app.builder.ui.screen.Screen
@@ -38,6 +41,8 @@ fun FileListScreen(
 
     val router = LocalRouter.current
 
+    val pickFile = rememberFilePicker { store.send(action = FileListScreenAction.AddFile(file = it)) }
+
     LaunchedEffect(Unit) { store.send(action = FileListScreenAction.SyncFiles) }
 
     Screen(
@@ -47,9 +52,15 @@ fun FileListScreen(
                 sessionStore = sessionStore,
                 filtersStore = filtersStore,
                 entityType = EntityType.FILE,
+                onAddClick = pickFile.takeUnless { state.adding },
             )
         },
         bottomBar = { Navigation(sessionStore = sessionStore, selected = NavigationRoute.FILE) },
+        snackbarHost = {
+            state.message?.let {
+                Snackbar(message = getTranslation(key = it), onDismiss = { store.send(action = FileListScreenAction.DismissMessage) })
+            }
+        },
     ) {
         FileList(
             items = state.files,
