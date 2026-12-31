@@ -24,6 +24,7 @@ import com.app.builder.ui.showcase.feature.building.BuildingShowcase
 import com.app.builder.ui.showcase.feature.config.ConfigShowcase
 import com.app.builder.ui.showcase.feature.devicelocation.DeviceLocationShowcase
 import com.app.builder.ui.showcase.feature.equipment.EquipmentShowcase
+import com.app.builder.ui.showcase.feature.file.FileShowcase
 import com.app.builder.ui.showcase.feature.material.MaterialShowcase
 import com.app.builder.ui.showcase.feature.push.PushShowcase
 import com.app.builder.ui.showcase.feature.registry.RegistryShowcase
@@ -71,7 +72,7 @@ class DesignFeaturesScreenTest: DesignScreenTestCase() {
         setShowcase { DesignFeaturesScreen(sessionStore = sessionStore) }
         waitForIdle()
 
-        listOf("Task", "Time Punch", "Material", "Equipment", "Building", "User").forEach { text ->
+        listOf("Task", "File", "Time Punch", "Material", "Equipment", "Building", "User").forEach { text ->
             onAllNodesWithText(text = text).onFirst().assertExists()
         }
     }
@@ -81,6 +82,17 @@ class DesignFeaturesScreenTest: DesignScreenTestCase() {
     fun taskShowcase() = runUITest {
         setShowcase {
             Column(modifier = Modifier.verticalScroll(state = rememberScrollState())) { TaskShowcase() }
+        }
+        waitForIdle()
+
+        onNodeWithText(text = "Editable card").assertExists()
+    }
+
+    /** Verifies that the File showcase renders down to its last section. */
+    @Test
+    fun fileShowcase() = runUITest {
+        setShowcase {
+            Column(modifier = Modifier.verticalScroll(state = rememberScrollState())) { FileShowcase() }
         }
         waitForIdle()
 

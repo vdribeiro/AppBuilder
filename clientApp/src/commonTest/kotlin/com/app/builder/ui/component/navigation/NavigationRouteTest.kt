@@ -15,7 +15,7 @@ class NavigationRouteTest: TestCase() {
 
     override suspend fun beforeTest() {
         super.beforeTest()
-        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true, tasks = true, timePunches = true, registries = true, home = true, design = true, translations = true) }
+        ClientFlags.set { it.copy(buildings = true, equipments = true, materials = true, tasks = true, files = true, timePunches = true, registries = true, home = true, design = true, translations = true) }
     }
 
     /** Verifies that without an account no route can be opened. */
@@ -30,7 +30,7 @@ class NavigationRouteTest: TestCase() {
         val account = FakeData.adminAccount
 
         assertEquals(
-            expected = listOf(NavigationRoute.HOME, NavigationRoute.TIME_PUNCH, NavigationRoute.MATERIAL, NavigationRoute.EQUIPMENT, NavigationRoute.BUILDING, NavigationRoute.TASK, NavigationRoute.USER, NavigationRoute.REGISTRY),
+            expected = listOf(NavigationRoute.HOME, NavigationRoute.TIME_PUNCH, NavigationRoute.MATERIAL, NavigationRoute.EQUIPMENT, NavigationRoute.BUILDING, NavigationRoute.TASK, NavigationRoute.FILE, NavigationRoute.USER, NavigationRoute.REGISTRY),
             actual = NavigationRoute.entries.filter { it.section == NavigationSection.MAIN && it.permits(account = account, flags = ClientFlags.value) }
         )
         assertTrue(actual = NavigationRoute.CONFIG.permits(account = account, flags = ClientFlags.value))
@@ -94,10 +94,11 @@ class NavigationRouteTest: TestCase() {
     /** Verifies that a route whose client feature flag is off cannot be opened, even with the permission. */
     @Test
     fun featureFlagOff() = runUnitTest {
-        ClientFlags.set { it.copy(tasks = false, timePunches = false, equipments = false, materials = false, buildings = false, design = false) }
+        ClientFlags.set { it.copy(tasks = false, files = false, timePunches = false, equipments = false, materials = false, buildings = false, design = false) }
         val account = FakeData.adminAccount
 
         assertFalse(actual = NavigationRoute.TASK.permits(account = account, flags = ClientFlags.value))
+        assertFalse(actual = NavigationRoute.FILE.permits(account = account, flags = ClientFlags.value))
         assertFalse(actual = NavigationRoute.TIME_PUNCH.permits(account = account, flags = ClientFlags.value))
         assertFalse(actual = NavigationRoute.EQUIPMENT.permits(account = account, flags = ClientFlags.value))
         assertFalse(actual = NavigationRoute.MATERIAL.permits(account = account, flags = ClientFlags.value))

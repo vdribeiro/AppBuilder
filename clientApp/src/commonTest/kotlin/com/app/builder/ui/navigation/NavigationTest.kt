@@ -59,6 +59,7 @@ class NavigationTest: TestCase() {
                 notifications = true,
                 registries = true,
                 tasks = true,
+                files = true,
                 timePunches = true,
                 translations = true
             )
@@ -220,6 +221,8 @@ class NavigationTest: TestCase() {
             Screen.Push,
             Screen.TaskList,
             Screen.TaskDetail(uuid = FakeData.task.uuid.toString()),
+            Screen.FileList,
+            Screen.FileDetail(uuid = FakeData.file.uuid.toString()),
         )
         router.navigate(screen = screens.first())
 
@@ -705,9 +708,10 @@ class NavigationTest: TestCase() {
             DeepLink.Entity(entityUuid = uuid, entityType = EntityType.DEVICE_LOCATION) to listOf(Screen.DeviceLocationList, Screen.DeviceLocationDetail(uuid = uuid.toString())),
             DeepLink.Entity(entityUuid = null, entityType = EntityType.TASK) to listOf(Screen.TaskList),
             DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TASK) to listOf(Screen.TaskList, Screen.TaskDetail(uuid = uuid.toString())),
+            DeepLink.Entity(entityUuid = null, entityType = EntityType.FILE) to listOf(Screen.FileList),
+            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.FILE) to listOf(Screen.FileList, Screen.FileDetail(uuid = uuid.toString())),
             DeepLink.Entity(entityUuid = null, entityType = EntityType.TIME_PUNCH) to listOf(Screen.TimePunchList),
             DeepLink.Entity(entityUuid = uuid, entityType = EntityType.TIME_PUNCH) to listOf(Screen.TimePunchList, Screen.TimePunchDetail(uuid = uuid.toString())),
-            DeepLink.Entity(entityUuid = uuid, entityType = EntityType.FILE) to listOf(Screen.Home),
             DeepLink.Entity(entityUuid = null, entityType = EntityType.BUILDING) to listOf(Screen.BuildingList),
             DeepLink.Entity(entityUuid = uuid, entityType = EntityType.BUILDING) to listOf(Screen.BuildingList, Screen.BuildingDetail(uuid = uuid.toString())),
             DeepLink.Entity(entityUuid = null, entityType = EntityType.EQUIPMENT) to listOf(Screen.EquipmentList),

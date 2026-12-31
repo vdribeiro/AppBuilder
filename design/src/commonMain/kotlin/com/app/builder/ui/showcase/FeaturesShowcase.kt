@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.AppRegistration
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.FilePresent
 import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Key
@@ -33,6 +34,7 @@ import com.app.builder.ui.showcase.feature.building.BuildingShowcase
 import com.app.builder.ui.showcase.feature.config.ConfigShowcase
 import com.app.builder.ui.showcase.feature.devicelocation.DeviceLocationShowcase
 import com.app.builder.ui.showcase.feature.equipment.EquipmentShowcase
+import com.app.builder.ui.showcase.feature.file.FileShowcase
 import com.app.builder.ui.showcase.feature.material.MaterialShowcase
 import com.app.builder.ui.showcase.feature.push.PushShowcase
 import com.app.builder.ui.showcase.feature.registry.RegistryShowcase
@@ -44,6 +46,7 @@ import com.app.builder.ui.showcase.feature.user.UserShowcase
 /** The items for the rail's destinations and the scrollable content beside it, one per feature, in display order. */
 private val railSections: List<Triple<String, ImageVector, @Composable () -> Unit>> = listOf(
     Triple("Task", Icons.Default.Task, { TaskShowcase() }),
+    Triple("File", Icons.Default.FilePresent, { FileShowcase() }),
     Triple("Time Punch", Icons.Default.Timer, { TimePunchShowcase() }),
     Triple("Material", Icons.Default.Inventory2, { MaterialShowcase() }),
     Triple("Equipment", Icons.Default.Build, { EquipmentShowcase() }),

@@ -10,6 +10,7 @@ import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.material.Material
 import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.push.PushPayload
@@ -31,6 +32,7 @@ import com.app.builder.domain.user.User
  * @property registries The rows of [URL.Registries].
  * @property users The rows of [URL.Users].
  * @property tasks The rows of [URL.Tasks].
+ * @property files The rows of [URL.Files].
  * @property deviceLocations The rows of [URL.DeviceLocations].
  * @property registeredCodes The rows of [URL.RegisteredCodes].
  * @property timePunches The rows of [URL.TimePunches].
@@ -53,6 +55,7 @@ class MockServer {
     var registries: List<Registry> = emptyList()
     var users: List<User> = emptyList()
     var tasks: List<Task> = emptyList()
+    var files: List<FileMetadata> = emptyList()
     var deviceLocations: List<DeviceLocation> = emptyList()
     var registeredCodes: List<RegisteredCode> = emptyList()
     var timePunches: List<TimePunch> = emptyList()

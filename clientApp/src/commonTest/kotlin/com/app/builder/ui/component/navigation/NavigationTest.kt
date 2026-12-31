@@ -23,6 +23,7 @@ class NavigationTest: TestCase() {
             it.copy(
                 home = true,
                 tasks = true,
+                files = true,
                 timePunches = true,
                 equipments = true,
                 materials = true,
@@ -60,6 +61,7 @@ class NavigationTest: TestCase() {
         val screens = mapOf(
             "navigation_home" to Screen.Home,
             "navigation_task" to Screen.TaskList,
+            "navigation_file" to Screen.FileList,
             "navigation_time_punch" to Screen.TimePunchList,
             "navigation_equipment" to Screen.EquipmentList,
             "navigation_material" to Screen.MaterialList,

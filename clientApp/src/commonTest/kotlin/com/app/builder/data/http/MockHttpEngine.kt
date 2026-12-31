@@ -34,6 +34,7 @@ import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.material.Material
 import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.registeredcode.RegisteredCode
@@ -80,6 +81,8 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 path == URL.Users.path -> respondMock(content = encode(value = mockServer.users.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.Tasks) -> respondItem(request = request, rows = mockServer.tasks.map { it.copy(receivedAt = now()) }) { it.uuid }
                 path == URL.Tasks.path -> respondMock(content = encode(value = mockServer.tasks.map { it.copy(receivedAt = now()) }))
+                path.isItemOf(url = URL.Files) -> respondItem(request = request, rows = mockServer.files.map { it.copy(receivedAt = now()) }) { it.uuid }
+                path == URL.Files.path -> respondMock(content = encode(value = mockServer.files.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.DeviceLocations) -> respondItem(request = request, rows = mockServer.deviceLocations.map { it.copy(receivedAt = now()) }) { it.uuid }
                 path == URL.DeviceLocations.path -> respondMock(content = encode(value = mockServer.deviceLocations.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.RegisteredCodes) -> respondItem(request = request, rows = mockServer.registeredCodes.map { it.copy(receivedAt = now()) }) { it.uuid }
@@ -253,6 +256,11 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 URL.Tasks.path -> {
                     val task = request.decodeBody<Task>() ?: return@TestEngine badRequest(request = request)
                     respondMock(content = encode(value = task))
+                }
+
+                URL.Files.path -> {
+                    val file = request.decodeBody<FileMetadata>() ?: return@TestEngine badRequest(request = request)
+                    respondMock(content = encode(value = file))
                 }
 
                 URL.DeviceLocations.path -> {

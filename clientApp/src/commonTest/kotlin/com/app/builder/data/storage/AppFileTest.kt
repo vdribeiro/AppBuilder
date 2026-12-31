@@ -31,6 +31,7 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "client_configs", actual = AppFile.clientConfigs.path)
         assertEquals(expected = "registry_preferences", actual = AppFile.registryPreferences.path)
         assertEquals(expected = "task_preferences", actual = AppFile.taskPreferences.path)
+        assertEquals(expected = "file_preferences", actual = AppFile.filePreferences.path)
         assertEquals(expected = "time_punch_preferences", actual = AppFile.timePunchPreferences.path)
         assertEquals(expected = "device_location_preferences", actual = AppFile.deviceLocationPreferences.path)
         assertEquals(expected = "equipment_preferences", actual = AppFile.equipmentPreferences.path)
@@ -43,9 +44,9 @@ class AppFileTest: TestCase() {
         assertEquals(expected = "notification_preferences", actual = AppFile.notificationPreferences.path)
         assertEquals(expected = "games", actual = AppFile.games.path)
 
-        assertEquals(expected = 17, actual = AppFile.all.size)
+        assertEquals(expected = 18, actual = AppFile.all.size)
         assertEquals(expected = AppFile.all.size, actual = AppFile.all.map { it.path }.distinct().size)
-        assertEquals(expected = 9, actual = AppFile.actionBarFiles.size)
+        assertEquals(expected = 10, actual = AppFile.actionBarFiles.size)
     }
 
     /** Verifies that the latest receipt time is the latest among the earlier one and the page's items, ignoring items without one. */

@@ -49,6 +49,7 @@ class JobProviderTest: TestCase() {
             guestJob(type = Job.Type.GET, entityType = EntityType.USER),
             guestJob(type = Job.Type.GET, entityType = EntityType.ACCOUNT),
             guestJob(type = Job.Type.GET, entityType = EntityType.TASK),
+            guestJob(type = Job.Type.GET, entityType = EntityType.FILE),
             guestJob(type = Job.Type.GET, entityType = EntityType.TIME_PUNCH),
             guestJob(type = Job.Type.GET, entityType = EntityType.EQUIPMENT),
             guestJob(type = Job.Type.GET, entityType = EntityType.BUILDING),
@@ -60,6 +61,7 @@ class JobProviderTest: TestCase() {
             guestJob(type = Job.Type.GET, entityType = EntityType.USER, entityUuid = Uuid.random()),
             guestJob(type = Job.Type.GET, entityType = EntityType.ACCOUNT, entityUuid = Uuid.random()),
             guestJob(type = Job.Type.GET, entityType = EntityType.TASK, entityUuid = Uuid.random()),
+            guestJob(type = Job.Type.GET, entityType = EntityType.FILE, entityUuid = Uuid.random()),
             guestJob(type = Job.Type.GET, entityType = EntityType.TIME_PUNCH, entityUuid = Uuid.random()),
             guestJob(type = Job.Type.GET, entityType = EntityType.DEVICE_LOCATION, entityUuid = Uuid.random()),
             guestJob(type = Job.Type.GET, entityType = EntityType.EQUIPMENT, entityUuid = Uuid.random()),
@@ -73,6 +75,7 @@ class JobProviderTest: TestCase() {
             guestJob(type = Job.Type.POST, entityType = EntityType.NOTIFICATION),
             guestJob(type = Job.Type.POST, entityType = EntityType.USER),
             guestJob(type = Job.Type.POST, entityType = EntityType.TASK),
+            guestJob(type = Job.Type.POST, entityType = EntityType.FILE),
             guestJob(type = Job.Type.POST, entityType = EntityType.TIME_PUNCH),
             guestJob(type = Job.Type.POST, entityType = EntityType.DEVICE_LOCATION),
             guestJob(type = Job.Type.POST, entityType = EntityType.EQUIPMENT),
@@ -111,7 +114,6 @@ class JobProviderTest: TestCase() {
     @Test
     fun unhandledJobsAreNoOps() = runUnitTest {
         val jobs = listOf(
-            guestJob(type = Job.Type.GET, entityType = EntityType.FILE),
             guestJob(type = Job.Type.GET, entityType = EntityType.REGISTRY, entityUuid = Uuid.random()),
             guestJob(type = Job.Type.POST, entityType = EntityType.REGISTRY),
             guestJob(type = Job.Type.POST, entityType = EntityType.ACCOUNT),

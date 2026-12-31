@@ -22,6 +22,9 @@ import com.app.builder.ui.navigation.devicelocation.DeviceLocationListScreenStor
 import com.app.builder.ui.navigation.equipment.EquipmentListScreenAction
 import com.app.builder.ui.navigation.equipment.EquipmentListScreenState
 import com.app.builder.ui.navigation.equipment.EquipmentListScreenStore
+import com.app.builder.ui.navigation.file.FileListScreenAction
+import com.app.builder.ui.navigation.file.FileListScreenState
+import com.app.builder.ui.navigation.file.FileListScreenStore
 import com.app.builder.ui.navigation.material.MaterialListScreenAction
 import com.app.builder.ui.navigation.material.MaterialListScreenState
 import com.app.builder.ui.navigation.material.MaterialListScreenStore
@@ -85,6 +88,10 @@ class SyncOnShowTest: TestCase() {
         SyncingScreen(name = "Task", entityTypes = setOf(EntityType.TASK)) { useCases ->
             store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = useCases.taskUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases) }
                 .send(action = TaskListScreenAction.SyncTasks)
+        },
+        SyncingScreen(name = "File", entityTypes = setOf(EntityType.FILE)) { useCases ->
+            store { FileListScreenStore(state = FileListScreenState(), router = router, fileUseCases = useCases.fileUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases) }
+                .send(action = FileListScreenAction.SyncFiles)
         },
         SyncingScreen(name = "TimePunch", entityTypes = setOf(EntityType.TIME_PUNCH)) { useCases ->
             store { TimePunchListScreenStore(state = TimePunchListScreenState(), router = router, timePunchUseCases = useCases.timePunchUseCases, deviceLocationUseCases = useCases.deviceLocationUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases) }
