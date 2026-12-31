@@ -34,4 +34,19 @@ data class FileMetadata(
     val size: Long? = null,
     val public: Boolean = false,
     val userUuid: Uuid
-)
+) {
+    /** Enumerates the [FileMetadata] fields that map to a localized display label. */
+    @Serializable
+    enum class Property {
+        UUID,
+        CREATED_AT,
+        MODIFIED_AT,
+        DELETED_AT,
+        NAME,
+        CONTENT_TYPE,
+        SIZE,
+        PUBLIC,
+        USER_UUID,
+        USER_NAME
+    }
+}

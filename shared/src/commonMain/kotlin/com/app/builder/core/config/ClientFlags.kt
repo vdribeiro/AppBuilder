@@ -62,6 +62,8 @@ data class ClientFlags(
     val registryReports: Boolean,
     /** Toggles the task screens and whether task entities are queued for background sync. When false, task screens fall back to the error screen and task data is excluded from sync even if the user has permission to read it. */
     val tasks: Boolean,
+    /** Toggles the file screens and whether file entities are queued for background sync. When false, file screens fall back to the error screen, their navigation item is hidden, and file data is excluded from sync even if the user has permission to read it. */
+    val files: Boolean,
     /** Toggles the time punch screens and whether time punch entities are queued for background sync. When false, time punch screens fall back to the error screen, their navigation item is hidden, and time punch data is excluded from sync. */
     val timePunches: Boolean,
     /** Toggles the working hours report. When false, the report screen falls back to the error screen and the report button of the time punch screens is hidden. */
@@ -116,6 +118,7 @@ data class ClientFlags(
             registries = true,
             registryReports = true,
             tasks = true,
+            files = true,
             timePunches = true,
             timePunchReports = true,
             deviceLocations = true,
@@ -164,6 +167,7 @@ data class ClientFlags(
                 registries = false,
                 registryReports = false,
                 tasks = false,
+                files = false,
                 timePunches = false,
                 timePunchReports = false,
                 deviceLocations = false,
