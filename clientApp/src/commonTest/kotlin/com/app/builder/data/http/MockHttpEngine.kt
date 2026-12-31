@@ -4,6 +4,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
@@ -16,6 +18,7 @@ import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.locale.toInstant
+import com.app.builder.core.security.toUuid
 import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.account.Account
@@ -81,6 +84,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 path == URL.Users.path -> respondMock(content = encode(value = mockServer.users.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.Tasks) -> respondItem(request = request, rows = mockServer.tasks.map { it.copy(receivedAt = now()) }) { it.uuid }
                 path == URL.Tasks.path -> respondMock(content = encode(value = mockServer.tasks.map { it.copy(receivedAt = now()) }))
+                path.isFileContent() -> mockServer.fileContents[path.fileContentUuid()]?.let { respond(content = it) } ?: notFound(request = request)
                 path.isItemOf(url = URL.Files) -> respondItem(request = request, rows = mockServer.files.map { it.copy(receivedAt = now()) }) { it.uuid }
                 path == URL.Files.path -> respondMock(content = encode(value = mockServer.files.map { it.copy(receivedAt = now()) }))
                 path.isItemOf(url = URL.DeviceLocations) -> respondItem(request = request, rows = mockServer.deviceLocations.map { it.copy(receivedAt = now()) }) { it.uuid }
@@ -323,7 +327,12 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                     respondMock(content = encode(value = user))
                 }
 
-                else -> notFound(request = request)
+                else -> {
+                    val file = mockServer.files.firstOrNull { path.isFileContent() && it.uuid == path.fileContentUuid() } ?: return@TestEngine notFound(request = request)
+                    val content = request.body.toByteArray()
+                    mockServer.fileContents += file.uuid to content
+                    respondMock(content = encode(value = file.copy(size = content.size.toLong())))
+                }
             }
 
             else -> badRequest(request = request)
@@ -339,6 +348,22 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
  * @return The decoded body, or null if the body is not JSON text or fails to decode.
  */
 private inline fun <reified T> HttpRequestData.decodeBody(): T? = (body as? TextContent)?.text?.let { decode<T>(value = it) }
+
+/**
+ * Checks whether this path is the content of a file.
+ *
+ * @receiver The path of a request.
+ * @return `true` if the path addresses the content of a file.
+ */
+private fun String.isFileContent(): Boolean = endsWith(suffix = "/content") && removeSuffix(suffix = "/content").isItemOf(url = URL.Files)
+
+/**
+ * Gets the UUID of the file whose content this path addresses.
+ *
+ * @receiver The path of a request.
+ * @return The UUID, or `null` when the path has none.
+ */
+private fun String.fileContentUuid(): Uuid? = removeSuffix(suffix = "/content").substringAfterLast(delimiter = '/').toUuid()
 
 /**
  * Checks whether this request asks for a delta sync from a watermark older than [ServerConfigs.tombstoneRetention], which the server refuses with 410 Gone.

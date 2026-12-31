@@ -18,6 +18,7 @@ import com.app.builder.App
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.platform.machineId
+import com.app.builder.data.storage.readContent
 import com.app.builder.data.storage.withFileLock
 import com.app.builder.data.storage.writeAtomically
 
@@ -118,6 +119,12 @@ private suspend fun loadSecretKey(alias: String): SecretKeySpec = withContext(co
 }
 
 internal actual suspend fun sha256(content: String): ByteArray = MessageDigest.getInstance(HASH_ALGORITHM).digest(content.encodeToByteArray())
+
+internal actual suspend fun sha256Content(path: String): ByteArray {
+    val digest = MessageDigest.getInstance(HASH_ALGORITHM)
+    readContent(path = path) { digest.update(it) }
+    return digest.digest()
+}
 
 internal actual suspend fun pbkdf2(password: String, salt: String, rounds: Int, size: Int): ByteArray {
     val spec = PBEKeySpec(password.toCharArray(), salt.encodeToByteArray(), rounds, size)

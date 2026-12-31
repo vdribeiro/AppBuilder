@@ -6,6 +6,8 @@ import kotlin.test.assertFailsWith
 import kotlinx.coroutines.delay
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import com.app.builder.core.config.ClientConfigs
@@ -53,6 +55,28 @@ class HttpTimeoutTest: TestCase() {
             assertFailsWith<HttpRequestTimeoutException> {
                 client.get(urlString = "$baseUrl/slow")
             }
+        } finally {
+            ClientConfigs.reset()
+        }
+    }
+
+    /** Verifies that a request with its own request timeout is not cut off by the configured one. */
+    @Test
+    fun keepsTheTimeoutOfTheRequest() = runUnitTest {
+        ClientConfigs.set { it.copy(httpRequestTimeoutMillis = 50L) }
+        try {
+            val client = HttpClient(engine = TestEngine {
+                delay(timeMillis = 200L)
+                respondMock()
+            }) {
+                installHttpTimeout()
+            }
+
+            val response = client.get(urlString = "$baseUrl/slow") {
+                timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
+            }
+
+            assertEquals(expected = HttpStatusCode.OK, actual = response.status)
         } finally {
             ClientConfigs.reset()
         }

@@ -1,5 +1,6 @@
 package com.app.builder.data.http
 
+import kotlin.uuid.Uuid
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.authentication.Authentication
 import com.app.builder.domain.authentication.UserCredentials
@@ -33,6 +34,7 @@ import com.app.builder.domain.user.User
  * @property users The rows of [URL.Users].
  * @property tasks The rows of [URL.Tasks].
  * @property files The rows of [URL.Files].
+ * @property fileContents The content of the files, by the UUID of the file. An upload adds to it.
  * @property deviceLocations The rows of [URL.DeviceLocations].
  * @property registeredCodes The rows of [URL.RegisteredCodes].
  * @property timePunches The rows of [URL.TimePunches].
@@ -56,6 +58,7 @@ class MockServer {
     var users: List<User> = emptyList()
     var tasks: List<Task> = emptyList()
     var files: List<FileMetadata> = emptyList()
+    var fileContents: Map<Uuid, ByteArray> = emptyMap()
     var deviceLocations: List<DeviceLocation> = emptyList()
     var registeredCodes: List<RegisteredCode> = emptyList()
     var timePunches: List<TimePunch> = emptyList()

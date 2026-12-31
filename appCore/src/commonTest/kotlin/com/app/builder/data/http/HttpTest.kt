@@ -14,9 +14,12 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
+import io.ktor.utils.io.toByteArray
+import io.ktor.utils.io.writeFully
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import com.app.builder.data.http.plugin.installContentNegotiation
@@ -344,5 +347,53 @@ class HttpTest: TestCase() {
 
         assertIs<HttpResult.Error<Unit>>(value = result)
         assertTrue(actual = !onPageInvoked)
+    }
+
+    /** Verifies that [HttpClient.getContent] requests the content of the entity and hands it over. */
+    @Test
+    fun getContentReadsTheContentOfTheEntity() = runUnitTest {
+        var capturedPath: String? = null
+        val client = HttpClient(engine = TestEngine { request ->
+            capturedPath = request.url.encodedPath
+            respond(content = "abc")
+        })
+
+        val result = client.getContent(request = HttpRequest(url = URL.Files), uuid = Uuid.NIL) { it.toByteArray().decodeToString() }
+
+        assertIs<HttpResult.Success<String>>(value = result)
+        assertEquals(expected = "abc", actual = result.data)
+        assertEquals(expected = "${URL.Files.path}/${Uuid.NIL}/content", actual = capturedPath)
+    }
+
+    /** Verifies that [HttpClient.postContent] sends the bytes and their size to the content of the entity, and returns the answer. */
+    @Test
+    fun postContentSendsTheBytes() = runUnitTest {
+        var capturedPath: String? = null
+        var capturedLength: Long? = null
+        var capturedBody: String? = null
+        val client = HttpClient(engine = TestEngine { request ->
+            capturedPath = request.url.encodedPath
+            capturedLength = request.body.contentLength
+            capturedBody = request.body.toByteArray().decodeToString()
+            respond(
+                content = encode(value = translation).orEmpty(),
+                headers = headersOf(HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()))
+            )
+        }) {
+            installContentNegotiation()
+        }
+
+        val result = client.postContent<Translation>(
+            request = HttpRequest(url = URL.Files),
+            uuid = Uuid.NIL,
+            size = 3,
+            onSend = { it.writeFully(value = "abc".encodeToByteArray()) }
+        )
+
+        assertIs<HttpResult.Success<Translation>>(value = result)
+        assertEquals(expected = translation, actual = result.data)
+        assertEquals(expected = "${URL.Files.path}/${Uuid.NIL}/content", actual = capturedPath)
+        assertEquals(expected = 3L, actual = capturedLength)
+        assertEquals(expected = "abc", actual = capturedBody)
     }
 }

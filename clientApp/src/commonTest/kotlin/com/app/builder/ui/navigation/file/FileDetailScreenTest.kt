@@ -356,4 +356,34 @@ class FileDetailScreenTest: TestCase() {
         assertTrue(actual = store.state.editing)
         assertEquals(expected = FakeData.file.name, actual = useCases.fileUseCases.observeFile(uuid = FakeData.file.uuid).first()?.name)
     }
+
+    /** Verifies that a file without a content shows neither content button. */
+    @Test
+    fun contentButtonsHiddenWithoutContent() = runUITest {
+        val [store, _] = setFileDetailScreen(useCases = storedFileUseCases())
+
+        waitUntil { store.state.item != null }
+        waitForIdle()
+        onNodeWithTag(testTag = "file_open").assertDoesNotExist()
+        onNodeWithTag(testTag = "file_download").assertDoesNotExist()
+    }
+
+    /** Verifies that an uploaded file shows both content buttons, hides them while it is edited, and that each tells when the content cannot be downloaded. */
+    @Test
+    fun contentButtonsOfAnUploadedFile() = runUITest {
+        val [store, _] = setFileDetailScreen(useCases = storedFileUseCases(file = FakeData.file.copy(size = 3)))
+
+        waitUntil { store.state.available }
+        listOf("file_open", "file_download").forEach { tag ->
+            onNodeWithTag(testTag = tag).performScrollTo().performClick()
+            waitUntil { store.state.message == "file_unable_to_download" }
+            store.send(action = FileDetailScreenAction.DismissMessage)
+            waitUntil { store.state.message == null && !store.state.opening && !store.state.downloading }
+        }
+
+        onNodeWithTag(testTag = "action_edit").performClick()
+        waitUntil { store.state.editing }
+        onNodeWithTag(testTag = "file_open").assertDoesNotExist()
+        onNodeWithTag(testTag = "file_download").assertDoesNotExist()
+    }
 }

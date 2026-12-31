@@ -33,7 +33,7 @@ class FileListScreenTest: TestCase() {
         ClientFlags.set { it.copy(http = true, scheduler = true, files = true) }
     }
 
-    /** Verifies that the file list displays a seeded file without an add action, and that tapping its card navigates to its detail screen. */
+    /** Verifies that the file list displays a seeded file and an add action, and that tapping its card navigates to its detail screen. */
     @Test
     fun fileScreen() = runUITest {
         val authenticatedUseCases = dependency.get()
@@ -74,7 +74,7 @@ class FileListScreenTest: TestCase() {
 
         onNodeWithTag(testTag = "action_bar").assertIsDisplayed()
         onNodeWithTag(testTag = "navigation_bar").assertIsDisplayed()
-        onNodeWithTag(testTag = "action_add").assertDoesNotExist()
+        onNodeWithTag(testTag = "action_add").assertIsDisplayed()
         onNodeWithText(text = "navigation_file").assertIsSelected()
 
         onNodeWithTag(testTag = "file_list").assertIsDisplayed()

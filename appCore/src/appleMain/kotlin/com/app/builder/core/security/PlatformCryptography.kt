@@ -2,7 +2,9 @@ package com.app.builder.core.security
 
 import kotlin.io.encoding.Base64
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.free
 import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.nativeHeap
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.refTo
 import kotlinx.cinterop.value
@@ -13,7 +15,11 @@ import platform.CoreCrypto.CCCrypt
 import platform.CoreCrypto.CCHmac
 import platform.CoreCrypto.CCKeyDerivationPBKDF
 import platform.CoreCrypto.CC_SHA256
+import platform.CoreCrypto.CC_SHA256_CTX
 import platform.CoreCrypto.CC_SHA256_DIGEST_LENGTH
+import platform.CoreCrypto.CC_SHA256_Final
+import platform.CoreCrypto.CC_SHA256_Init
+import platform.CoreCrypto.CC_SHA256_Update
 import platform.CoreCrypto.kCCAlgorithmAES
 import platform.CoreCrypto.kCCBlockSizeAES128
 import platform.CoreCrypto.kCCDecrypt
@@ -28,6 +34,7 @@ import platform.posix.arc4random_buf
 import platform.posix.size_tVar
 import com.app.builder.App
 import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.data.storage.readContent
 
 internal actual suspend fun encryptContent(content: String): String {
     val secretKey = getSecretKey()
@@ -157,6 +164,19 @@ internal actual suspend fun sha256(content: String): ByteArray = memScoped {
         md = hash.refTo(index = 0)
     )
     hash.asByteArray()
+}
+
+internal actual suspend fun sha256Content(path: String): ByteArray {
+    val context = nativeHeap.alloc<CC_SHA256_CTX>()
+    try {
+        CC_SHA256_Init(c = context.ptr)
+        readContent(path = path) { chunk -> if (chunk.isNotEmpty()) CC_SHA256_Update(c = context.ptr, data = chunk.refTo(index = 0), len = chunk.size.toUInt()) }
+        val hash = UByteArray(size = CC_SHA256_DIGEST_LENGTH)
+        CC_SHA256_Final(md = hash.refTo(index = 0), c = context.ptr)
+        return hash.asByteArray()
+    } finally {
+        nativeHeap.free(pointed = context)
+    }
 }
 
 internal actual suspend fun pbkdf2(password: String, salt: String, rounds: Int, size: Int): ByteArray = memScoped {

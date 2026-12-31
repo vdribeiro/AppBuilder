@@ -30,6 +30,14 @@ suspend fun decrypt(content: String): String? = runCryptography(operation = "dec
 suspend fun hash(content: String): String? = runCryptography(operation = "hash") { sha256(content = content).toHexString() }
 
 /**
+ * Generates a cryptographic hash of a content held on the device.
+ *
+ * @param path The absolute path of the content, or its storage key on platforms without a file system.
+ * @return The generated hash as a lowercase hex string, or null if there is no content at [path] or hashing fails.
+ */
+suspend fun hashContent(path: String): String? = runCryptography(operation = "hash content") { sha256Content(path = path).toHexString() }
+
+/**
  * Derives a key from a password using PBKDF2-HMAC-SHA256.
  *
  * @param password The password to derive from.

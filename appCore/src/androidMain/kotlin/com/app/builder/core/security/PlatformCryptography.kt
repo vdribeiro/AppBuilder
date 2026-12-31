@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import android.security.keystore.KeyProperties
 import com.app.builder.App
 import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.data.storage.readContent
 
 internal actual suspend fun encryptContent(content: String): String {
     val cipher = Cipher.getInstance(SPEC)
@@ -48,6 +49,12 @@ private suspend fun getSecretKey(): SecretKey = withContext(context = Dispatcher
 }
 
 internal actual suspend fun sha256(content: String): ByteArray = MessageDigest.getInstance(HASH_ALGORITHM).digest(content.encodeToByteArray())
+
+internal actual suspend fun sha256Content(path: String): ByteArray {
+    val digest = MessageDigest.getInstance(HASH_ALGORITHM)
+    readContent(path = path) { digest.update(it) }
+    return digest.digest()
+}
 
 internal actual suspend fun pbkdf2(password: String, salt: String, rounds: Int, size: Int): ByteArray {
     val spec = PBEKeySpec(password.toCharArray(), salt.encodeToByteArray(), rounds, size)

@@ -25,6 +25,14 @@ internal expect suspend fun decryptContent(content: String): String
 internal expect suspend fun sha256(content: String): ByteArray
 
 /**
+ * Computes the SHA-256 digest of a content held on the device.
+ *
+ * @param path The absolute path of the content, or its storage key on platforms without a file system.
+ * @return The digest bytes, or throw on error.
+ */
+internal expect suspend fun sha256Content(path: String): ByteArray
+
+/**
  * Derives a key from [password] with PBKDF2-HMAC-SHA256.
  *
  * @param password The password to derive from.

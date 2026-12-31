@@ -2,12 +2,20 @@ package com.app.builder.ui.navigation.file
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import com.app.builder.Dependency.getUserDependency
 import com.app.builder.core.config.ClientFlags
+import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.platform.appDataPath
+import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.FakePickedFile
+import com.app.builder.data.storage.deleteContent
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.file.FileMetadata.Property
@@ -212,5 +220,28 @@ class FileListScreenStoreTest: TestCase() {
         val state = store.stateFlow.first { it.selectedFileUuid != null }
 
         assertEquals(expected = alpha.uuid.toString(), actual = state.selectedFileUuid)
+    }
+
+    /** Verifies that adding a picked file opens its detail screen, and that one over the size limit only shows a message. */
+    @Test
+    fun addsAPickedFile() = runUnitTest {
+        val useCases = dependency.get()
+            .getUserDependency(account = FakeData.adminAccount)
+            .useCases
+        useCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
+        val store = store { FileListScreenStore(state = FileListScreenState(), router = router, fileUseCases = useCases.fileUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases) }
+
+        ServerConfigs.set { it.copy(maxFileSize = 2) }
+        store.send(action = FileListScreenAction.AddFile(file = FakePickedFile()))
+        store.stateFlow.first { it.message == "file_too_large" && !it.adding }
+        assertTrue(actual = router.backStack.isEmpty())
+
+        ServerConfigs.reset()
+        store.send(action = FileListScreenAction.AddFile(file = FakePickedFile()))
+        store.stateFlow.first { it.message == null && !it.adding }
+        val screen = assertIs<Screen.FileDetail>(value = router.backStack.single())
+        val uuid = assertNotNull(actual = screen.uuid.toUuid())
+        assertEquals(expected = "Plan.pdf", actual = useCases.fileUseCases.observeFile(uuid = uuid).first()?.name)
+        deleteContent(path = "$appDataPath/uploads/$uuid")
     }
 }

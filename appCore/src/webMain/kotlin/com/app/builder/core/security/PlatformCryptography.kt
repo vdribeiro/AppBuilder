@@ -2,6 +2,7 @@ package com.app.builder.core.security
 
 import kotlin.js.Promise
 import kotlinx.coroutines.await
+import com.app.builder.data.storage.getBlob
 
 internal actual suspend fun encryptContent(content: String): String = encryptJs(content = content).await().toString()
 
@@ -152,6 +153,20 @@ internal actual suspend fun sha256(content: String): ByteArray = sha256Js(conten
 )
 private external fun sha256Js(content: String): Promise<JsAny>
 
+internal actual suspend fun sha256Content(path: String): ByteArray {
+    val blob = getBlob(path = path) ?: error(message = "Content does not exist")
+    return sha256BlobJs(blob = blob).await<JsAny>().toByteArray()
+}
+
+/**
+ * Computes the SHA-256 hash of a `Blob` using the Web Crypto API, which needs the whole `Blob` in memory.
+ *
+ * @param blob The `Blob` to hash.
+ * @return A [Promise] resolving to a `Uint8Array` with the digest bytes.
+ */
+@JsFun(code = "async (blob) => new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))")
+private external fun sha256BlobJs(blob: JsAny): Promise<JsAny>
+
 internal actual suspend fun pbkdf2(password: String, salt: String, rounds: Int, size: Int): ByteArray =
     pbkdf2Js(password = password, salt = salt, rounds = rounds, size = size).await<JsAny>().toByteArray()
 
@@ -185,7 +200,7 @@ private external fun pbkdf2Js(password: String, salt: String, rounds: Int, size:
  *
  * @return The bytes of this `Uint8Array`.
  */
-private fun JsAny.toByteArray(): ByteArray = ByteArray(size = byteCount(bytes = this)) { byteAt(bytes = this, index = it).toByte() }
+internal fun JsAny.toByteArray(): ByteArray = ByteArray(size = byteCount(bytes = this)) { byteAt(bytes = this, index = it).toByte() }
 
 /**
  * Reads the length of a `Uint8Array`.
