@@ -178,7 +178,8 @@ fun Application.installRouting(dependency: Dependency) {
             fileRoutes(
                 permissionService = permissionService,
                 fileUseCases = useCases.fileUseCases,
-                registryUseCases = useCases.registryUseCases
+                registryUseCases = useCases.registryUseCases,
+                notificationsUseCases = useCases.notificationsUseCases
             )
         }
         flag(enabled = { it.equipments }) {

@@ -46,6 +46,7 @@ class SeedUseCasesTest: TestCase() {
         users = listOf(element = seedUser),
         registrations = listOf(element = seedRegistration),
         tasks = listOf(element = FakeData.task),
+        files = listOf(element = FakeData.file),
         timePunches = listOf(element = FakeData.timePunch.copy(deviceLocationUuid = FakeData.deviceLocation.uuid, warning = TimePunch.Warning.OUT_OF_PLACE)),
         deviceLocations = listOf(element = FakeData.deviceLocation),
         equipments = listOf(element = FakeData.equipment),
@@ -188,6 +189,7 @@ class SeedUseCasesTest: TestCase() {
         assertEquals(expected = seedRegistration.account, actual = useCases.accountUseCases.getAccount(userUuid = seedRegistration.user.uuid).successData().unstamped())
         assertEquals(expected = seedRegistration.account, actual = useCases.authenticationUseCases.login(credentials = seedRegistration.credentials).authentication().account)
         assertEquals(expected = FakeData.task, actual = useCases.taskUseCases.getTask(uuid = FakeData.task.uuid).successData().unstamped())
+        assertEquals(expected = FakeData.file, actual = useCases.fileUseCases.getFile(uuid = FakeData.file.uuid).successData().unstamped())
         assertEquals(expected = seed.timePunches.single(), actual = useCases.timePunchUseCases.getTimePunch(uuid = FakeData.timePunch.uuid).successData().unstamped())
         assertEquals(expected = FakeData.deviceLocation, actual = useCases.deviceLocationUseCases.getDeviceLocation(uuid = FakeData.deviceLocation.uuid).successData().unstamped())
         assertEquals(expected = FakeData.equipment, actual = useCases.equipmentUseCases.getEquipment(uuid = FakeData.equipment.uuid).successData().unstamped())

@@ -11,6 +11,7 @@ import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.material.Material
 import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.registeredcode.RegisteredCode
@@ -26,6 +27,7 @@ import com.app.builder.domain.user.User
  * @property users The users without an account.
  * @property registrations The users with an account, each with the account and its login password.
  * @property tasks The tasks.
+ * @property files The files, without their content.
  * @property timePunches The time punches.
  * @property deviceLocations The device location fixes.
  * @property equipments The equipments.
@@ -45,6 +47,7 @@ data class Seed(
     val users: List<User> = emptyList(),
     val registrations: List<RegistrationForm> = emptyList(),
     val tasks: List<Task> = emptyList(),
+    val files: List<FileMetadata> = emptyList(),
     val timePunches: List<TimePunch> = emptyList(),
     val deviceLocations: List<DeviceLocation> = emptyList(),
     val equipments: List<Equipment> = emptyList(),

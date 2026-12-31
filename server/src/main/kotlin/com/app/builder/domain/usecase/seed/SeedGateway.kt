@@ -27,6 +27,7 @@ import com.app.builder.data.database.table.BuildingUserTable
 import com.app.builder.data.database.table.DeviceLocationTable
 import com.app.builder.data.database.table.EquipmentTable
 import com.app.builder.data.database.table.EquipmentUserTable
+import com.app.builder.data.database.table.FileTable
 import com.app.builder.data.database.table.MaterialTable
 import com.app.builder.data.database.table.NotificationPreferenceTable
 import com.app.builder.data.database.table.RegisteredCodeTable
@@ -48,6 +49,7 @@ import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.material.Material
 import com.app.builder.domain.notification.NotificationPreference
 import com.app.builder.domain.permission.fullPermissions
@@ -215,6 +217,7 @@ class SeedGateway(
             insertMissingUsers(users = seed.users + seed.registrations.map { it.user })
             insertMissingAccounts(registrations = seed.registrations, passwordHashes = passwordHashes)
             insertMissingTasks(tasks = seed.tasks)
+            insertMissingFiles(files = seed.files)
             insertMissingTimePunches(timePunches = seed.timePunches)
             insertMissingDeviceLocations(deviceLocations = seed.deviceLocations)
             insertMissingEquipments(equipments = seed.equipments)
@@ -362,6 +365,27 @@ class SeedGateway(
             this[TaskTable.description] = task.description
             this[TaskTable.state] = task.state.name
             this[TaskTable.userUuid] = task.userUuid
+        }
+    }
+
+    /**
+     * Inserts the files whose UUID is not stored yet, keeping the first of the files that share an UUID.
+     *
+     * @param files The files to insert.
+     */
+    private suspend fun insertMissingFiles(files: List<FileMetadata>) {
+        FileTable.insertMissing(uuid = FileTable.uuid, entities = files, uuidOf = { it.uuid }) { file ->
+            this[FileTable.uuid] = file.uuid
+            this[FileTable.createdAt] = file.createdAt
+            this[FileTable.modifiedAt] = file.modifiedAt
+            this[FileTable.receivedAt] = now()
+            this[FileTable.deletedAt] = file.deletedAt
+            this[FileTable.name] = file.name
+            this[FileTable.contentType] = file.contentType
+            this[FileTable.checksum] = file.checksum
+            this[FileTable.size] = file.size
+            this[FileTable.public] = file.public
+            this[FileTable.userUuid] = file.userUuid
         }
     }
 

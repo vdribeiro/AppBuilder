@@ -3,6 +3,7 @@ package com.app.builder.domain.route.provider
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -22,6 +23,7 @@ import com.app.builder.core.config.ServerFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.hash
 import com.app.builder.core.security.uuid
+import com.app.builder.data.http.Header
 import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
@@ -33,6 +35,7 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.registry.Registry
+import com.app.builder.domain.usecase.notification.getEntityNotifications
 import com.app.builder.domain.usecase.registry.getAllRegistries
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
@@ -242,6 +245,24 @@ class FileTest: TestCase() {
         assertEquals(expected = HttpStatusCode.PayloadTooLarge, actual = client.upload(uuid = file.uuid, content = "${content}a").status)
         assertEquals(expected = HttpStatusCode.OK, actual = client.upload(uuid = file.uuid, content = content).status)
         assertEquals(expected = HttpStatusCode.PayloadTooLarge, actual = client.post(request = HttpRequest(url = URL.Files), body = file).status)
+    }
+
+    /** Verifies that upserting a file saves a notification for its owner, carrying the device that made the change, and for no other user that reads only its own files. */
+    @Test
+    fun upsertFileNotifiesItsOwner() = runServerTest {
+        ServerFlags.set { it.copy(pushSocket = true) }
+        installRouting()
+        val deviceUuid = uuid()
+        val notificationsUseCases = dependency.get().useCases.notificationsUseCases
+        val owner = seedUser(registrationForm = FakeData.registrationForm(username = "file_owner", permissions = ownFilePermissions))
+        val other = seedUser(registrationForm = FakeData.registrationForm(username = "other_file_user", permissions = ownFilePermissions))
+
+        val client = createClient(token = adminBearerToken.accessToken)
+        val request = HttpRequest(url = URL.Files, headerMap = mapOf(Header.DeviceUuid to deviceUuid.toString()))
+        assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = adminFile.copy(userUuid = owner.user.uuid)).status)
+
+        assertEquals(expected = deviceUuid, actual = notificationsUseCases.getEntityNotifications(userUuid = owner.user.uuid, entityType = EntityType.FILE).single().authorDeviceUuid)
+        assertTrue(actual = notificationsUseCases.getEntityNotifications(userUuid = other.user.uuid, entityType = EntityType.FILE).isEmpty())
     }
 
     /** Verifies that the file routes are not served while the files flag is off. */

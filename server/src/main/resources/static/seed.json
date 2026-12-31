@@ -383,6 +383,7 @@
           "DEVICE_LOCATION": { "READ": "ALL" },
           "TASK": { "READ": "ALL", "CREATE": "ALL", "EDIT": "ALL", "DELETE": "ALL" },
           "TIME_PUNCH": { "READ": "ALL" },
+          "FILE": { "READ": "ALL", "CREATE": "ALL", "EDIT": "ALL", "DELETE": "ALL" },
           "EQUIPMENT": { "READ": "ALL", "CREATE": "ALL", "EDIT": "ALL", "DELETE": "ALL", "LINK_USER": "ALL" },
           "BUILDING": { "READ": "ALL", "CREATE": "ALL", "EDIT": "ALL", "DELETE": "ALL", "LINK": "ALL", "LINK_USER": "ALL" },
           "MATERIAL": { "READ": "ALL", "CREATE": "ALL", "EDIT": "ALL", "DELETE": "ALL" }
@@ -469,6 +470,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -491,6 +493,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -513,6 +516,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -535,6 +539,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -557,6 +562,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -579,6 +585,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -601,6 +608,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -623,6 +631,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -645,6 +654,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -670,6 +680,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -695,6 +706,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -780,6 +792,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -802,6 +815,7 @@
           "NFC": { "USE": "ALL" },
           "TASK": { "READ": "MINE", "EDIT": "MINE" },
           "TIME_PUNCH": { "READ": "MINE", "CREATE": "MINE" },
+          "FILE": { "READ": "MINE", "CREATE": "MINE", "EDIT": "MINE", "DELETE": "MINE" },
           "EQUIPMENT": { "READ": "MINE" },
           "BUILDING": { "READ": "MINE" },
           "MATERIAL": { "READ": "ALL" }
@@ -2493,6 +2507,73 @@
       "description": "Scenario: open task of Cardiff Service Centre, assigned to Peter EditsOwn.",
       "state": "TODO",
       "userUuid": "5eed0000-0000-4000-8000-000100000038"
+    }
+  ],
+  "files": [
+    {
+      "uuid": "5eed0000-0000-4000-8000-001700000001",
+      "modifiedAt": "2026-12-08T10:12:00Z",
+      "name": "Cracked window at Birmingham Depot (photo).jpg",
+      "contentType": "image/jpeg",
+      "checksum": "4f204219f86c75e3f03547e2c0a013003424c39519ab8cae3aa03e36b17c9fba",
+      "public": false,
+      "userUuid": "5eed0000-0000-4000-8000-000100000026"
+    },
+    {
+      "uuid": "5eed0000-0000-4000-8000-001700000002",
+      "modifiedAt": "2026-12-08T11:35:00Z",
+      "name": "Noisy lift at Liverpool Depot (video, public).mp4",
+      "contentType": "video/mp4",
+      "checksum": "41e0ce496dde818a64f5a6544500591bf4714e1a063ed3ed200d36598c2fc5f5",
+      "public": true,
+      "userUuid": "5eed0000-0000-4000-8000-000100000030"
+    },
+    {
+      "uuid": "5eed0000-0000-4000-8000-001700000003",
+      "modifiedAt": "2026-12-09T09:20:00Z",
+      "name": "Rattling compressor at Newcastle Depot (audio).m4a",
+      "contentType": "audio/mp4",
+      "checksum": "a3b467145247a55503e04edac351f79bdd808ff635a3079dccced1f4e8f65364",
+      "public": false,
+      "userUuid": "5eed0000-0000-4000-8000-000100000032"
+    },
+    {
+      "uuid": "5eed0000-0000-4000-8000-001700000004",
+      "modifiedAt": "2026-12-07T15:10:00Z",
+      "name": "Fire safety plan (PDF, public).pdf",
+      "contentType": "application/pdf",
+      "checksum": "3bf8eb477317729b40ccbb5d2db9b98244568cbab3818daa83a960aa34aed85d",
+      "public": true,
+      "userUuid": "5eed0000-0000-4000-8000-000100000022"
+    },
+    {
+      "uuid": "5eed0000-0000-4000-8000-001700000005",
+      "modifiedAt": "2026-12-10T08:45:00Z",
+      "name": "Meter readings at Glasgow Depot (text).txt",
+      "contentType": "text/plain",
+      "checksum": "b35b58593518f1f2a191fbda946da5089cacf10fa4b31344d0bbc87a0c0266ba",
+      "public": false,
+      "userUuid": "5eed0000-0000-4000-8000-000100000028"
+    },
+    {
+      "uuid": "5eed0000-0000-4000-8000-001700000006",
+      "modifiedAt": "2026-12-09T14:05:00Z",
+      "name": "Depot floor plan (other type).dwg",
+      "contentType": "application/octet-stream",
+      "checksum": "f091b13ef8ef379e70ce7777dcc23fd39de2642cd1e473371a480c6b3a507437",
+      "public": false,
+      "userUuid": "5eed0000-0000-4000-8000-000100000021"
+    },
+    {
+      "uuid": "5eed0000-0000-4000-8000-001700000007",
+      "modifiedAt": "2026-12-10T10:30:00Z",
+      "createdAt": "2026-12-07T15:25:00Z",
+      "deletedAt": "2026-12-10T10:30:00Z",
+      "name": "Old opening hours (PDF, deleted).pdf",
+      "contentType": "application/pdf",
+      "checksum": "a8962082717305b0d4b20511e1c791bfe396a12ec9e7ce8df7ed2c416844e1bf",
+      "public": false,
+      "userUuid": "5eed0000-0000-4000-8000-000100000022"
     }
   ],
   "timePunches": [
@@ -18276,7 +18357,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000022",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000022\",\"modifiedAt\":\"2026-11-16T08:30:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"hannah\",\"permissions\":{\"REGISTRY\":{\"READ\":\"ALL\"},\"USER\":{\"READ\":\"ALL\"},\"DEVICE_LOCATION\":{\"READ\":\"ALL\"},\"TASK\":{\"READ\":\"ALL\",\"CREATE\":\"ALL\",\"EDIT\":\"ALL\",\"DELETE\":\"ALL\"},\"TIME_PUNCH\":{\"READ\":\"ALL\"},\"EQUIPMENT\":{\"READ\":\"ALL\",\"CREATE\":\"ALL\",\"EDIT\":\"ALL\",\"DELETE\":\"ALL\",\"LINK_USER\":\"ALL\"},\"BUILDING\":{\"READ\":\"ALL\",\"CREATE\":\"ALL\",\"EDIT\":\"ALL\",\"DELETE\":\"ALL\",\"LINK\":\"ALL\",\"LINK_USER\":\"ALL\"},\"MATERIAL\":{\"READ\":\"ALL\",\"CREATE\":\"ALL\",\"EDIT\":\"ALL\",\"DELETE\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000022\",\"modifiedAt\":\"2026-11-16T08:30:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"hannah\",\"permissions\":{\"REGISTRY\":{\"READ\":\"ALL\"},\"USER\":{\"READ\":\"ALL\"},\"DEVICE_LOCATION\":{\"READ\":\"ALL\"},\"TASK\":{\"READ\":\"ALL\",\"CREATE\":\"ALL\",\"EDIT\":\"ALL\",\"DELETE\":\"ALL\"},\"TIME_PUNCH\":{\"READ\":\"ALL\"},\"FILE\":{\"READ\":\"ALL\",\"CREATE\":\"ALL\",\"EDIT\":\"ALL\",\"DELETE\":\"ALL\"},\"EQUIPMENT\":{\"READ\":\"ALL\",\"CREATE\":\"ALL\",\"EDIT\":\"ALL\",\"DELETE\":\"ALL\",\"LINK_USER\":\"ALL\"},\"BUILDING\":{\"READ\":\"ALL\",\"CREATE\":\"ALL\",\"EDIT\":\"ALL\",\"DELETE\":\"ALL\",\"LINK\":\"ALL\",\"LINK_USER\":\"ALL\"},\"MATERIAL\":{\"READ\":\"ALL\",\"CREATE\":\"ALL\",\"EDIT\":\"ALL\",\"DELETE\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18370,7 +18451,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000026",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000026\",\"modifiedAt\":\"2026-11-16T09:00:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"ben\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000026\",\"modifiedAt\":\"2026-11-16T09:00:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"ben\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18389,7 +18470,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000027",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000027\",\"modifiedAt\":\"2026-11-16T09:05:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"chloe\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000027\",\"modifiedAt\":\"2026-11-16T09:05:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"chloe\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18408,7 +18489,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000028",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000028\",\"modifiedAt\":\"2026-11-16T09:10:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"dylan\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000028\",\"modifiedAt\":\"2026-11-16T09:10:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"dylan\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18427,7 +18508,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000029",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000029\",\"modifiedAt\":\"2026-11-16T09:15:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"ella\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000029\",\"modifiedAt\":\"2026-11-16T09:15:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"ella\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18446,7 +18527,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000030",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000030\",\"modifiedAt\":\"2026-11-16T09:20:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"finn\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000030\",\"modifiedAt\":\"2026-11-16T09:20:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"finn\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18465,7 +18546,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000031",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000031\",\"modifiedAt\":\"2026-11-16T09:25:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"gina\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000031\",\"modifiedAt\":\"2026-11-16T09:25:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"gina\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18484,7 +18565,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000032",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000032\",\"modifiedAt\":\"2026-11-16T09:30:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"harry\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000032\",\"modifiedAt\":\"2026-11-16T09:30:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"harry\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18503,7 +18584,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000033",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000033\",\"modifiedAt\":\"2026-11-16T09:35:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"isla\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000033\",\"modifiedAt\":\"2026-11-16T09:35:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"isla\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18522,7 +18603,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000034",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000034\",\"modifiedAt\":\"2026-11-16T10:00:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"isaac\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000034\",\"modifiedAt\":\"2026-11-16T10:00:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"isaac\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18541,7 +18622,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000035",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000035\",\"modifiedAt\":\"2026-11-16T10:04:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"julia\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000035\",\"modifiedAt\":\"2026-11-16T10:04:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"julia\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18560,7 +18641,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000036",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000036\",\"modifiedAt\":\"2026-11-16T10:08:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"kevin\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"PIN\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000036\",\"modifiedAt\":\"2026-11-16T10:08:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"kevin\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"PIN\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18636,7 +18717,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000040",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000040\",\"modifiedAt\":\"2026-11-16T10:24:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"quinn\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000040\",\"modifiedAt\":\"2026-11-16T10:24:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"quinn\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -18655,7 +18736,7 @@
       "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
       "entityUuid": "5eed0000-0000-4000-8000-000100000041",
       "entityType": "ACCOUNT",
-      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000041\",\"modifiedAt\":\"2026-11-16T10:28:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"simon\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
+      "payload": "{\"userUuid\":\"5eed0000-0000-4000-8000-000100000041\",\"modifiedAt\":\"2026-11-16T10:28:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"username\":\"simon\",\"permissions\":{\"DEVICE_LOCATION\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"NFC\":{\"USE\":\"ALL\"},\"TASK\":{\"READ\":\"MINE\",\"EDIT\":\"MINE\"},\"TIME_PUNCH\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\"},\"FILE\":{\"READ\":\"MINE\",\"CREATE\":\"MINE\",\"EDIT\":\"MINE\",\"DELETE\":\"MINE\"},\"EQUIPMENT\":{\"READ\":\"MINE\"},\"BUILDING\":{\"READ\":\"MINE\"},\"MATERIAL\":{\"READ\":\"ALL\"}},\"loginMethods\":[\"PASSWORD\",\"TAG\"],\"minTagLoginTier\":\"TAG\",\"tagCreatedAt\":null,\"pinSetAt\":null}",
       "change": "CREATED"
     },
     {
@@ -40285,6 +40366,158 @@
       "entityType": "TIME_PUNCH",
       "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001300000353\",\"modifiedAt\":\"2026-12-11T08:48:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"userUuid\":\"5eed0000-0000-4000-8000-000100000033\",\"time\":\"2026-12-11T08:48:00Z\",\"source\":\"MANUAL\",\"deviceLocationUuid\":\"5eed0000-0000-4000-8000-001400000332\",\"warning\":null}",
       "change": "CREATED"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600001479",
+      "requestType": "POST",
+      "requestUtc": "2026-12-08T10:12:00Z",
+      "requestSentUtc": "2026-12-08T10:12:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000026",
+      "appVersion": "1.2.0",
+      "os": {
+        "type": "android"
+      },
+      "osVersion": "15",
+      "brand": "Google",
+      "model": "Pixel 8a",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000015",
+      "entityUuid": "5eed0000-0000-4000-8000-001700000001",
+      "entityType": "FILE",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001700000001\",\"modifiedAt\":\"2026-12-08T10:12:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Cracked window at Birmingham Depot (photo).jpg\",\"contentType\":\"image/jpeg\",\"checksum\":\"4f204219f86c75e3f03547e2c0a013003424c39519ab8cae3aa03e36b17c9fba\",\"size\":null,\"public\":false,\"userUuid\":\"5eed0000-0000-4000-8000-000100000026\"}",
+      "change": "CREATED"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600001480",
+      "requestType": "POST",
+      "requestUtc": "2026-12-08T11:35:00Z",
+      "requestSentUtc": "2026-12-08T11:35:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000030",
+      "appVersion": "1.2.0",
+      "os": {
+        "type": "android"
+      },
+      "osVersion": "14",
+      "brand": "Samsung",
+      "model": "Galaxy A55",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000019",
+      "entityUuid": "5eed0000-0000-4000-8000-001700000002",
+      "entityType": "FILE",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001700000002\",\"modifiedAt\":\"2026-12-08T11:35:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Noisy lift at Liverpool Depot (video, public).mp4\",\"contentType\":\"video/mp4\",\"checksum\":\"41e0ce496dde818a64f5a6544500591bf4714e1a063ed3ed200d36598c2fc5f5\",\"size\":null,\"public\":true,\"userUuid\":\"5eed0000-0000-4000-8000-000100000030\"}",
+      "change": "CREATED"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600001481",
+      "requestType": "POST",
+      "requestUtc": "2026-12-09T09:20:00Z",
+      "requestSentUtc": "2026-12-09T09:20:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000032",
+      "appVersion": "1.2.0",
+      "os": {
+        "type": "ios"
+      },
+      "osVersion": "17.6",
+      "brand": "Apple",
+      "model": "iPhone 14",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000021",
+      "entityUuid": "5eed0000-0000-4000-8000-001700000003",
+      "entityType": "FILE",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001700000003\",\"modifiedAt\":\"2026-12-09T09:20:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Rattling compressor at Newcastle Depot (audio).m4a\",\"contentType\":\"audio/mp4\",\"checksum\":\"a3b467145247a55503e04edac351f79bdd808ff635a3079dccced1f4e8f65364\",\"size\":null,\"public\":false,\"userUuid\":\"5eed0000-0000-4000-8000-000100000032\"}",
+      "change": "CREATED"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600001482",
+      "requestType": "POST",
+      "requestUtc": "2026-12-07T15:10:00Z",
+      "requestSentUtc": "2026-12-07T15:10:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000022",
+      "appVersion": "1.2.0",
+      "os": {
+        "type": "mac"
+      },
+      "osVersion": "15.2",
+      "brand": "Apple",
+      "model": "MacBook Pro",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000010",
+      "entityUuid": "5eed0000-0000-4000-8000-001700000004",
+      "entityType": "FILE",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001700000004\",\"modifiedAt\":\"2026-12-07T15:10:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Fire safety plan (PDF, public).pdf\",\"contentType\":\"application/pdf\",\"checksum\":\"3bf8eb477317729b40ccbb5d2db9b98244568cbab3818daa83a960aa34aed85d\",\"size\":null,\"public\":true,\"userUuid\":\"5eed0000-0000-4000-8000-000100000022\"}",
+      "change": "CREATED"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600001483",
+      "requestType": "POST",
+      "requestUtc": "2026-12-10T08:45:00Z",
+      "requestSentUtc": "2026-12-10T08:45:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000028",
+      "appVersion": "1.2.0",
+      "os": {
+        "type": "android"
+      },
+      "osVersion": "14",
+      "brand": "Samsung",
+      "model": "Galaxy S24",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000017",
+      "entityUuid": "5eed0000-0000-4000-8000-001700000005",
+      "entityType": "FILE",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001700000005\",\"modifiedAt\":\"2026-12-10T08:45:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Meter readings at Glasgow Depot (text).txt\",\"contentType\":\"text/plain\",\"checksum\":\"b35b58593518f1f2a191fbda946da5089cacf10fa4b31344d0bbc87a0c0266ba\",\"size\":null,\"public\":false,\"userUuid\":\"5eed0000-0000-4000-8000-000100000028\"}",
+      "change": "CREATED"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600001484",
+      "requestType": "POST",
+      "requestUtc": "2026-12-09T14:05:00Z",
+      "requestSentUtc": "2026-12-09T14:05:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000021",
+      "appVersion": "1.2.0",
+      "os": {
+        "type": "mac"
+      },
+      "osVersion": "15.2",
+      "brand": "Apple",
+      "model": "MacBook Air",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000008",
+      "entityUuid": "5eed0000-0000-4000-8000-001700000006",
+      "entityType": "FILE",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001700000006\",\"modifiedAt\":\"2026-12-09T14:05:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Depot floor plan (other type).dwg\",\"contentType\":\"application/octet-stream\",\"checksum\":\"f091b13ef8ef379e70ce7777dcc23fd39de2642cd1e473371a480c6b3a507437\",\"size\":null,\"public\":false,\"userUuid\":\"5eed0000-0000-4000-8000-000100000021\"}",
+      "change": "CREATED"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600001485",
+      "requestType": "POST",
+      "requestUtc": "2026-12-07T15:25:00Z",
+      "requestSentUtc": "2026-12-07T15:25:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000022",
+      "appVersion": "1.2.0",
+      "os": {
+        "type": "mac"
+      },
+      "osVersion": "15.2",
+      "brand": "Apple",
+      "model": "MacBook Pro",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000010",
+      "entityUuid": "5eed0000-0000-4000-8000-001700000007",
+      "entityType": "FILE",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001700000007\",\"modifiedAt\":\"2026-12-07T15:25:00Z\",\"receivedAt\":null,\"deletedAt\":null,\"name\":\"Old opening hours (PDF, deleted).pdf\",\"contentType\":\"application/pdf\",\"checksum\":\"a8962082717305b0d4b20511e1c791bfe396a12ec9e7ce8df7ed2c416844e1bf\",\"size\":null,\"public\":false,\"userUuid\":\"5eed0000-0000-4000-8000-000100000022\"}",
+      "change": "CREATED"
+    },
+    {
+      "requestUuid": "5eed0000-0000-4000-8000-000600001486",
+      "requestType": "POST",
+      "requestUtc": "2026-12-10T10:30:00Z",
+      "requestSentUtc": "2026-12-10T10:30:01Z",
+      "userUuid": "5eed0000-0000-4000-8000-000100000022",
+      "appVersion": "1.2.0",
+      "os": {
+        "type": "mac"
+      },
+      "osVersion": "15.2",
+      "brand": "Apple",
+      "model": "MacBook Pro",
+      "deviceUuid": "5eed0000-0000-4000-8000-000700000010",
+      "entityUuid": "5eed0000-0000-4000-8000-001700000007",
+      "entityType": "FILE",
+      "payload": "{\"uuid\":\"5eed0000-0000-4000-8000-001700000007\",\"modifiedAt\":\"2026-12-10T10:30:00Z\",\"createdAt\":\"2026-12-07T15:25:00Z\",\"receivedAt\":null,\"deletedAt\":\"2026-12-10T10:30:00Z\",\"name\":\"Old opening hours (PDF, deleted).pdf\",\"contentType\":\"application/pdf\",\"checksum\":\"a8962082717305b0d4b20511e1c791bfe396a12ec9e7ce8df7ed2c416844e1bf\",\"size\":null,\"public\":false,\"userUuid\":\"5eed0000-0000-4000-8000-000100000022\"}",
+      "change": "DELETED"
     }
   ],
   "registeredCodes": [

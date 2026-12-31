@@ -49,13 +49,14 @@ class ResourceTest: TestCase() {
         val deviceLocations = seed.deviceLocations.map { it.uuid }
 
         listOf(
-            seed.users, seed.registrations, seed.tasks, seed.timePunches, seed.deviceLocations, seed.equipments, seed.buildings, seed.materials,
+            seed.users, seed.registrations, seed.tasks, seed.files, seed.timePunches, seed.deviceLocations, seed.equipments, seed.buildings, seed.materials,
             seed.buildingEquipments, seed.buildingMaterials, seed.buildingUsers, seed.equipmentUsers, seed.registries, seed.registeredCodes,
             seed.notificationPreferences.values.flatten()
         ).forEach { assertTrue(actual = it.isNotEmpty()) }
         listOf(
             users, buildings, equipments, materials, deviceLocations,
             seed.tasks.map { it.uuid },
+            seed.files.map { it.uuid },
             seed.timePunches.map { it.uuid },
             seed.buildingEquipments.map { it.uuid },
             seed.buildingMaterials.map { it.uuid },
@@ -69,6 +70,7 @@ class ResourceTest: TestCase() {
         ).forEach { assertEquals(expected = it.distinct(), actual = it) }
 
         seed.registrations.forEach { assertEquals(expected = it.user.uuid, actual = it.account.userUuid, message = it.account.username) }
+        seed.files.forEach { assertTrue(actual = it.userUuid in users, message = it.toString()) }
         seed.timePunches.forEach { assertTrue(actual = it.userUuid in users && (it.deviceLocationUuid == null || it.deviceLocationUuid in deviceLocations), message = it.toString()) }
         seed.deviceLocations.forEach { assertTrue(actual = it.userUuid in users, message = it.toString()) }
         seed.buildingEquipments.forEach { assertTrue(actual = it.buildingUuid in buildings && it.equipmentUuid in equipments, message = it.toString()) }
