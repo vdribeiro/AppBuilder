@@ -14,35 +14,6 @@ import com.app.builder.core.telemetry.Telemetry
 import org.springframework.security.crypto.bcrypt.BCrypt
 
 /**
- * Hashes a plaintext password securely.
- *
- * @param password The plaintext password to be hashed.
- * @return The securely hashed string containing the mathematically embedded random salt, or null if an error occurs.
- */
-suspend fun hashPassword(password: String): String? = withContext(context = Dispatcher.Default) {
-    runCatching {
-        BCrypt.hashpw(password, BCrypt.gensalt())
-    }.onFailure {
-        Telemetry.error(tag = TAG, message = "Unable to hash password", throwable = it)
-    }.getOrNull()
-}
-
-/**
- * Verifies a plaintext password against a securely stored hash.
- *
- * @param password The plaintext password provided during authentication.
- * @param hash The securely stored hash retrieved from the database to check against, or null to check against [placeholderHash] instead.
- * @return `true` if the password matches the hash, `false` otherwise, if the hash is malformed or if it is null.
- */
-suspend fun verifyPassword(password: String, hash: String?): Boolean = withContext(context = Dispatcher.Default) {
-    runCatching {
-        BCrypt.checkpw(password, hash ?: placeholderHash) && hash != null
-    }.onFailure {
-        Telemetry.error(tag = TAG, message = "Unable to verify password hash", throwable = it)
-    }.getOrDefault(defaultValue = false)
-}
-
-/**
  * Hashes a text.
  *
  * @param content The text to hash.
@@ -82,6 +53,35 @@ suspend fun <T> hash(content: ByteReadChannel, read: suspend (ByteReadChannel) -
 }
 
 /**
+ * Hashes a plaintext password securely.
+ *
+ * @param password The plaintext password to be hashed.
+ * @return The securely hashed string containing the mathematically embedded random salt, or null if an error occurs.
+ */
+suspend fun hashPassword(password: String): String? = withContext(context = Dispatcher.Default) {
+    runCatching {
+        BCrypt.hashpw(password, BCrypt.gensalt())
+    }.onFailure {
+        Telemetry.error(tag = TAG, message = "Unable to hash password", throwable = it)
+    }.getOrNull()
+}
+
+/**
+ * Verifies a plaintext password against a securely stored hash.
+ *
+ * @param password The plaintext password provided during authentication.
+ * @param hash The securely stored hash retrieved from the database to check against, or null to check against [placeholderHash] instead.
+ * @return `true` if the password matches the hash, `false` otherwise, if the hash is malformed or if it is null.
+ */
+suspend fun verifyPassword(password: String, hash: String?): Boolean = withContext(context = Dispatcher.Default) {
+    runCatching {
+        BCrypt.checkpw(password, hash ?: placeholderHash) && hash != null
+    }.onFailure {
+        Telemetry.error(tag = TAG, message = "Unable to verify password hash", throwable = it)
+    }.getOrDefault(defaultValue = false)
+}
+
+/**
  * Generates a random password of [length] characters, drawn with [SecureRandom] from letters and digits that cannot be mistaken for one another when read out.
  *
  * @param length The number of characters.
@@ -102,6 +102,20 @@ fun createTemporaryPin(length: Int): String {
     val random = SecureRandom()
     return String(chars = CharArray(size = length) { '0' + random.nextInt(10) })
 }
+
+/**
+ * Generates [size] random bytes with [SecureRandom] and encodes them as a hex string, two characters per byte.
+ *
+ * @param size The number of random bytes.
+ * @return The hex-encoded string, or `null` if its creation fails.
+ */
+fun createHexString(size: Int): String? = runCatching {
+    val bytes = ByteArray(size = size)
+    SecureRandom().nextBytes(bytes)
+    bytes.toHexString()
+}.onFailure {
+    Telemetry.error(tag = TAG, message = "Unable to create hex string", throwable = it)
+}.getOrNull()
 
 /** The hash of a random password, made with the same salt settings as [hashPassword]. */
 private val placeholderHash: String by lazy { BCrypt.hashpw(uuid().toString(), BCrypt.gensalt()) }

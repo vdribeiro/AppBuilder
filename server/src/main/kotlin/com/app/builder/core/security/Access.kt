@@ -1,6 +1,5 @@
 package com.app.builder.core.security
 
-import java.security.SecureRandom
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.toJavaInstant
 import kotlin.uuid.Uuid
@@ -59,18 +58,11 @@ fun createAccessToken(userUuid: Uuid, claimName: String, claimValue: String): St
 fun Payload.getClaimValue(claimName: String): String? = getClaim(claimName).asString()
 
 /**
- * Generates a securely random refresh token.
- * Uses [SecureRandom] to generate 32 bytes of random data and encodes it as a hex string.
+ * Generates a securely random refresh token of 32 bytes.
  *
  * @return A hex-encoded random string if successful, or `null` if the token creation fails.
  */
-fun createRefreshToken(): String? = runCatching {
-    val bytes = ByteArray(32)
-    SecureRandom().nextBytes(bytes)
-    bytes.joinToString(separator = "") { "%02x".format(it) }
-}.onFailure {
-    Telemetry.error(tag = TAG, message = "Unable to create refresh token", throwable = it)
-}.getOrNull()
+fun createRefreshToken(): String? = createHexString(size = 32)
 
 /**
  * Hashes a refresh token.
@@ -81,18 +73,11 @@ fun createRefreshToken(): String? = runCatching {
 fun hashRefreshToken(refreshToken: String): String = hash(content = refreshToken)
 
 /**
- * Generates a securely random tag secret.
- * Uses [SecureRandom] to generate 16 bytes of random data and encodes it as a hex string, short enough to fit a small tag.
+ * Generates a securely random tag secret of 16 bytes.
  *
  * @return A hex-encoded random string if successful, or `null` if the secret creation fails.
  */
-fun createTagSecret(): String? = runCatching {
-    val bytes = ByteArray(16)
-    SecureRandom().nextBytes(bytes)
-    bytes.joinToString(separator = "") { "%02x".format(it) }
-}.onFailure {
-    Telemetry.error(tag = TAG, message = "Unable to create tag secret", throwable = it)
-}.getOrNull()
+fun createTagSecret(): String? = createHexString(size = 16)
 
 /**
  * Hashes a tag secret.
