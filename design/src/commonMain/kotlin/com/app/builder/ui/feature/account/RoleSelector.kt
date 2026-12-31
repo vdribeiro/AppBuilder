@@ -14,7 +14,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,20 +36,6 @@ import com.app.builder.ui.core.overlay.Dialog
 import com.app.builder.ui.core.text.Input
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
-
-/**
- * A role: a named set of permissions.
- *
- * @property id Identifier of the role.
- * @property name The name of the role, as it was saved.
- * @property description What the role is for, as it was saved, or empty when it has none.
- */
-@Immutable
-data class RoleItem(
-    val id: String = "",
-    val name: String = "",
-    val description: String = "",
-)
 
 /**
  * A dropdown of roles with a save and a delete button beside it, and the description of the selected role below.

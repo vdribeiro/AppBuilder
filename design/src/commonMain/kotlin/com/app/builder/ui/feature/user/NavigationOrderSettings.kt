@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -32,18 +31,6 @@ import com.app.builder.ui.core.list.ListItem
 import com.app.builder.ui.core.list.ReorderableColumn
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
-
-/**
- * A route row of the [NavigationOrderSettings].
- *
- * @property name The translation key of the route's name, also the test tag of its row.
- * @property icon The icon of the route.
- */
-@Immutable
-data class NavigationOrderItem(
-    val name: String,
-    val icon: ImageVector,
-)
 
 /**
  * A group of route rows of the [NavigationOrderSettings], reordered only among themselves.

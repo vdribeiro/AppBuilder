@@ -247,7 +247,7 @@ class FileTest: TestCase() {
         assertEquals(expected = HttpStatusCode.PayloadTooLarge, actual = client.post(request = HttpRequest(url = URL.Files), body = file).status)
     }
 
-    /** Verifies that upserting a file saves a notification for its owner, carrying the device that made the change, and for no other user that reads only its own files. */
+    /** Verifies that upserting a file saves a notification for its owner and for the user that made the change, whose notification carries its device, and for no other user that reads only its own files. */
     @Test
     fun upsertFileNotifiesItsOwner() = runServerTest {
         ServerFlags.set { it.copy(pushSocket = true) }
@@ -261,7 +261,8 @@ class FileTest: TestCase() {
         val request = HttpRequest(url = URL.Files, headerMap = mapOf(Header.DeviceUuid to deviceUuid.toString()))
         assertEquals(expected = HttpStatusCode.OK, actual = client.post(request = request, body = adminFile.copy(userUuid = owner.user.uuid)).status)
 
-        assertEquals(expected = deviceUuid, actual = notificationsUseCases.getEntityNotifications(userUuid = owner.user.uuid, entityType = EntityType.FILE).single().authorDeviceUuid)
+        assertEquals(expected = 1, actual = notificationsUseCases.getEntityNotifications(userUuid = owner.user.uuid, entityType = EntityType.FILE).size)
+        assertEquals(expected = deviceUuid, actual = notificationsUseCases.getEntityNotifications(userUuid = FakeData.adminUser.uuid, entityType = EntityType.FILE).single().authorDeviceUuid)
         assertTrue(actual = notificationsUseCases.getEntityNotifications(userUuid = other.user.uuid, entityType = EntityType.FILE).isEmpty())
     }
 

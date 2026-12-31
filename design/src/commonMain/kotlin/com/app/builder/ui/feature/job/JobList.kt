@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -43,32 +42,6 @@ enum class JobItemState {
     /** Never sent: it failed for good. */
     FAILED,
 }
-
-/**
- * A background job row of the [JobList].
- *
- * @property uuid The unique identifier of the job, also the key of its row.
- * @property action The shown request type, such as `POST` or `DELETE`.
- * @property entityType The type of the entity the job changes.
- * @property entityName The name of the entity the job changes, or `null` when it has none.
- * @property utc When the job was created.
- * @property state The state of the job.
- * @property attempt The number of failed attempts.
- * @property nextAttemptAt When the job is tried again, or `null` when it is not waiting for a retry.
- * @property retriable Whether the job failed after its last allowed attempt, so it can be run again.
- */
-@Immutable
-data class JobItem(
-    val uuid: Uuid,
-    val action: String,
-    val entityType: EntityType,
-    val entityName: String? = null,
-    val utc: Instant,
-    val state: JobItemState = JobItemState.PENDING,
-    val attempt: Int = 0,
-    val nextAttemptAt: Instant? = null,
-    val retriable: Boolean = false,
-)
 
 /**
  * The current user's background jobs on this device: a section with the jobs waiting or being sent, and a section with the jobs that failed.

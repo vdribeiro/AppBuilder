@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -24,18 +23,6 @@ import com.app.builder.ui.core.image.Icon
 import com.app.builder.ui.core.text.Input
 import com.app.builder.ui.core.text.Text
 import com.app.builder.ui.getTranslation
-
-/**
- * A group of flag or config entries about one topic.
- *
- * @property name The translation key of the topic. It is the test tag of the group.
- * @property items The entries of the group.
- */
-@Stable
-data class ConfigGroupItem(
-    val name: String,
-    val items: ImmutableList<ConfigItem> = persistentListOf(),
-)
 
 /**
  * A search field above flag or config entries grouped by topic, each group under a header that expands and collapses it.

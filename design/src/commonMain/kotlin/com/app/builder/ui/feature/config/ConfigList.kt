@@ -18,33 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.core.security.uuid
 import com.app.builder.ui.Preview
 import com.app.builder.ui.core.button.Switch
 import com.app.builder.ui.core.list.ListItem
 import com.app.builder.ui.core.progress.ProgressIndicator
 import com.app.builder.ui.core.text.Input
 import com.app.builder.ui.getTranslation
-
-/**
- * A config entry.
- *
- * @property uuid A unique identifier of the config. Defaults to a random UUID.
- * @property name The name of the config entry.
- * @property description A human-readable explanation of what the entry controls.
- * @property translationKey The translation key of the entry's displayed name, and with a `_description` suffix of its displayed description, or an empty key to show [name] as a label and [description] as given.
- * @property pending Whether an edit to this entry is currently being persisted.
- * @property value The current [ConfigValue].
- */
-@Stable
-data class ConfigItem(
-    val uuid: String = uuid().toString(),
-    val name: String = "",
-    val description: String = "",
-    val translationKey: String = "",
-    val pending: Boolean = false,
-    val value: ConfigValue = ConfigValue.Toggle(value = false),
-)
 
 /** A config value that is either a boolean or a free-form value. */
 @Stable

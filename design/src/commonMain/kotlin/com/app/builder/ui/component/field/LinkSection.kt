@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.app.builder.core.security.uuid
 import com.app.builder.ui.DELETED_ALPHA
 import com.app.builder.ui.InjectTranslations
 import com.app.builder.ui.LocalTypography
@@ -46,24 +45,6 @@ sealed interface LinkExtra {
         val error: Boolean = false,
     ): LinkExtra
 }
-
-/**
- * An entity linked to the one being shown.
- *
- * @property uuid A unique identifier of the linked entity. Defaults to a random UUID.
- * @property name The name of the linked entity, shown as given.
- * @property deleted Whether the linked entity is deleted, which dims its row.
- * @property extra The value the link carries, or `null` when it carries none.
- * @property locked Whether the link cannot be changed, which hides its remove button and keeps its [extra] read-only while editing.
- */
-@Stable
-data class LinkItem(
-    val uuid: String = uuid().toString(),
-    val name: String = "",
-    val deleted: Boolean = false,
-    val extra: LinkExtra? = null,
-    val locked: Boolean = false,
-)
 
 /**
  * The entities linked to the one being shown, in a [Section] that starts expanded, and stays expanded when not [collapsible].
