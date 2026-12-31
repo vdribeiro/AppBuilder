@@ -10,6 +10,7 @@ import com.app.builder.domain.gateway.config.ConfigUseCases
 import com.app.builder.domain.gateway.devicelocation.DeviceLocationUseCases
 import com.app.builder.domain.gateway.equipment.EquipmentUseCases
 import com.app.builder.domain.gateway.equipmentuser.EquipmentUserUseCases
+import com.app.builder.domain.gateway.file.FileUseCases
 import com.app.builder.domain.gateway.job.JobUseCases
 import com.app.builder.domain.gateway.material.MaterialUseCases
 import com.app.builder.domain.gateway.push.PushUseCases
@@ -44,6 +45,8 @@ interface UseCases {
     val roleUseCases: RoleUseCases
     /** The use cases for managing tasks. */
     val taskUseCases: TaskUseCases
+    /** The use cases for managing files. */
+    val fileUseCases: FileUseCases
     /** The use cases for managing time punches. */
     val timePunchUseCases: TimePunchUseCases
     /** The use cases for managing device locations. */

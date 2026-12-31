@@ -18,6 +18,7 @@ internal val Screen.permissionType: PermissionType?
         Screen.Configs -> PermissionType.CONFIG
         Screen.NFC -> PermissionType.NFC
         Screen.TaskList, is Screen.TaskDetail -> PermissionType.TASK
+        Screen.FileList, is Screen.FileDetail -> PermissionType.FILE
         Screen.EquipmentList, is Screen.EquipmentDetail -> PermissionType.EQUIPMENT
         Screen.BuildingList, is Screen.BuildingDetail -> PermissionType.BUILDING
         Screen.MaterialList, is Screen.MaterialDetail -> PermissionType.MATERIAL
