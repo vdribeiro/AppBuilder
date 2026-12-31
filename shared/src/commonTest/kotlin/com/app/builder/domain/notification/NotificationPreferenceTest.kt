@@ -31,6 +31,7 @@ class NotificationPreferenceTest: TestCase() {
         val shown = setOf(
             EntityType.ACCOUNT,
             EntityType.TASK,
+            EntityType.FILE,
             EntityType.TIME_PUNCH,
             EntityType.DEVICE_LOCATION,
             EntityType.BUILDING,

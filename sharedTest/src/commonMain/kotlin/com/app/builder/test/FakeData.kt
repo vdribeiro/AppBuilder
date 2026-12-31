@@ -18,6 +18,7 @@ import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.domain.devicelocation.DeviceLocation
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.equipmentuser.EquipmentUser
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.material.Material
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.Permissions
@@ -181,6 +182,13 @@ object FakeData {
     val task: Task = Task(
         title = "Task Title",
         description = "Task Description",
+        userUuid = user.uuid
+    )
+
+    val file: FileMetadata = FileMetadata(
+        name = "File Name.pdf",
+        contentType = "application/pdf",
+        checksum = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
         userUuid = user.uuid
     )
 
