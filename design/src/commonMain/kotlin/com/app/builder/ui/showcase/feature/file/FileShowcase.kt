@@ -63,11 +63,11 @@ private fun FileListPreview() {
     )
 }
 
-/** The file card showing a file read-only. */
+/** The file card showing a file read-only, with its content buttons. */
 @Composable
 private fun FileCardPreview() {
     val items = rememberFileItems()
-    FileCard(item = items[0])
+    FileCard(item = items[0], onOpenClick = {}, onDownloadClick = {})
 }
 
 /** The file card in edit mode, with typed text and the public switch changing the shown file. */
