@@ -3,6 +3,7 @@ package com.app.builder.data.http.plugin
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.timeout
 import com.app.builder.core.config.ClientConfigs
@@ -18,10 +19,11 @@ internal fun <T: HttpClientEngineConfig> HttpClientConfig<T>.installHttpTimeout(
     install(plugin = createClientPlugin(name = "HttpTimeoutConfigs") {
         onRequest { request, _ ->
             val configs = ClientConfigs.value
+            val timeout = request.getCapabilityOrNull(key = HttpTimeoutCapability)
             request.timeout {
-                connectTimeoutMillis = configs.httpConnectTimeoutMillis
-                socketTimeoutMillis = configs.httpSocketTimeoutMillis
-                requestTimeoutMillis = configs.httpRequestTimeoutMillis
+                connectTimeoutMillis = timeout?.connectTimeoutMillis ?: configs.httpConnectTimeoutMillis
+                socketTimeoutMillis = timeout?.socketTimeoutMillis ?: configs.httpSocketTimeoutMillis
+                requestTimeoutMillis = timeout?.requestTimeoutMillis ?: configs.httpRequestTimeoutMillis
             }
         }
     })
