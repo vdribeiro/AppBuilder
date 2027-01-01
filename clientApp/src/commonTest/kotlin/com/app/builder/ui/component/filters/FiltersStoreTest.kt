@@ -38,9 +38,9 @@ class FiltersStoreTest: TestCase() {
      *
      * @return The [FiltersStore] instance.
      */
-    private fun taskFiltersStore(): FiltersStore = store { FiltersStore(state = FiltersState(), storageFile = AppFile.taskPreferences, defaults = defaults) }
+    private fun taskFiltersStore(): FiltersStore = store { FiltersStore(state = FiltersState(), actionBarFile = AppFile.taskPreferences, defaults = defaults) }
 
-    /** Verifies that with nothing persisted yet, the defaults are both applied to the state and written to the storage file. */
+    /** Verifies that with nothing persisted yet, the defaults are both applied to the state and written to the action bar file. */
     @Test
     fun seedDefaults() = runUnitTest {
         val store = taskFiltersStore()
@@ -57,7 +57,7 @@ class FiltersStoreTest: TestCase() {
     @Test
     fun getWithVisibleProperties() = runUnitTest {
         val properties = persistentMapOf("UUID" to "task_uuid", "TITLE" to "task_title", "DELETED_AT" to "task_deleted_at")
-        val store = FiltersStore.get(properties = properties, storageFile = AppFile.taskPreferences, sortProperty = "TITLE", sortAscending = true, visibleProperties = listOf("TITLE"))
+        val store = FiltersStore.get(properties = properties, actionBarFile = AppFile.taskPreferences, sortProperty = "TITLE", sortAscending = true, visibleProperties = listOf("TITLE"))
         testScheduler.advanceUntilIdle()
 
         assertEquals(expected = listOf("UUID", "TITLE", "DELETED_AT"), actual = store.state.searchableProperties)
@@ -102,7 +102,7 @@ class FiltersStoreTest: TestCase() {
         assertEquals(expected = persisted.visibleProperties, actual = store.state.visibleProperties)
     }
 
-    /** Verifies that searching, sorting, toggling properties, showing only the items of the current user and showing deleted items update the state and persist every change to the storage file. */
+    /** Verifies that searching, sorting, toggling properties, showing only the items of the current user and showing deleted items update the state and persist every change to the action bar file. */
     @Test
     fun persistChanges() = runUnitTest {
         val store = taskFiltersStore()
@@ -199,7 +199,7 @@ class FiltersStoreTest: TestCase() {
         assertEquals(expected = "", actual = store.state.search)
     }
 
-    /** Verifies that the count the list saves in the storage file reaches the state. */
+    /** Verifies that the count the list saves in the action bar file reaches the state. */
     @Test
     fun countFollowsFile() = runUnitTest {
         val store = taskFiltersStore()
@@ -212,7 +212,7 @@ class FiltersStoreTest: TestCase() {
         assertEquals(expected = 3, actual = store.state.count)
     }
 
-    /** Verifies that without a storage file the sorting and property filters still apply to the state. */
+    /** Verifies that without an action bar file the sorting and property filters still apply to the state. */
     @Test
     fun inMemory() = runUnitTest {
         val store = store { FiltersStore(state = FiltersState(visibleProperties = persistentListOf("TITLE"))) }

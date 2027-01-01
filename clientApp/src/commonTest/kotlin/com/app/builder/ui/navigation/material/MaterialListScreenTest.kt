@@ -54,7 +54,7 @@ class MaterialListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.materialPreferences,
+                actionBarFile = AppFile.materialPreferences,
                 defaults = defaults
             )
         }
@@ -107,7 +107,7 @@ class MaterialListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.materialPreferences,
+                actionBarFile = AppFile.materialPreferences,
                 defaults = defaults
             )
         }
@@ -164,7 +164,7 @@ class MaterialListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.materialPreferences,
+                actionBarFile = AppFile.materialPreferences,
                 defaults = defaults
             )
         }

@@ -67,7 +67,7 @@ class TranslationsScreenTest: TestCase() {
      *
      * @return The [FiltersStore].
      */
-    private fun filtersStore(): FiltersStore = store { FiltersStore(state = FiltersState(), storageFile = AppFile.translationPreferences) }
+    private fun filtersStore(): FiltersStore = store { FiltersStore(state = FiltersState(), actionBarFile = AppFile.translationPreferences) }
 
     /** Verifies that the screen shows a tab per language over the translations of the selected one, and that selecting a tab lists its language. */
     @Test

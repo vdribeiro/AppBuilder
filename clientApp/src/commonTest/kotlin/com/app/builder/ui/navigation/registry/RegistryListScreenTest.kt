@@ -82,7 +82,7 @@ class RegistryListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.registryPreferences,
+                actionBarFile = AppFile.registryPreferences,
                 defaults = defaults
             )
         }

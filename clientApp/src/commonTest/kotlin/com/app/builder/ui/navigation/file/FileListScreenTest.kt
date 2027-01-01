@@ -55,7 +55,7 @@ class FileListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.filePreferences,
+                actionBarFile = AppFile.filePreferences,
                 defaults = defaults
             )
         }
@@ -114,7 +114,7 @@ class FileListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.filePreferences,
+                actionBarFile = AppFile.filePreferences,
                 defaults = defaults
             )
         }

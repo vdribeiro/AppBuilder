@@ -81,7 +81,7 @@ class DeviceLocationListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.deviceLocationPreferences,
+                actionBarFile = AppFile.deviceLocationPreferences,
                 defaults = defaults
             )
         }

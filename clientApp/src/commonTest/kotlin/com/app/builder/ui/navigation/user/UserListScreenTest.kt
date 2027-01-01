@@ -69,7 +69,7 @@ class UserListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.userPreferences,
+                actionBarFile = AppFile.userPreferences,
                 defaults = defaults
             )
         }

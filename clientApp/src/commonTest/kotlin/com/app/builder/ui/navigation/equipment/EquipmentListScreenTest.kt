@@ -56,7 +56,7 @@ class EquipmentListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.equipmentPreferences,
+                actionBarFile = AppFile.equipmentPreferences,
                 defaults = defaults
             )
         }
@@ -110,7 +110,7 @@ class EquipmentListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.equipmentPreferences,
+                actionBarFile = AppFile.equipmentPreferences,
                 defaults = defaults
             )
         }
@@ -167,7 +167,7 @@ class EquipmentListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.equipmentPreferences,
+                actionBarFile = AppFile.equipmentPreferences,
                 defaults = defaults
             )
         }

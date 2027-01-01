@@ -60,7 +60,7 @@ class TaskListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.taskPreferences,
+                actionBarFile = AppFile.taskPreferences,
                 defaults = defaults
             )
         }
@@ -118,7 +118,7 @@ class TaskListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.taskPreferences,
+                actionBarFile = AppFile.taskPreferences,
                 defaults = defaults
             )
         }
@@ -175,7 +175,7 @@ class TaskListScreenTest: TestCase() {
         val filtersStore = store {
             FiltersStore(
                 state = FiltersState(visibleProperties = properties, searchableProperties = properties),
-                storageFile = AppFile.taskPreferences,
+                actionBarFile = AppFile.taskPreferences,
                 defaults = defaults
             )
         }
