@@ -8,6 +8,7 @@ import app.cash.sqldelight.db.AfterVersion
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
+import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.deleteFile
 import com.app.builder.test.TestCase
@@ -72,7 +73,7 @@ class SqlDriverTest: TestCase() {
             block(driver)
         } finally {
             driver.close()
-            listOf("", "-wal", "-shm").forEach { deleteFile(path = name + it) }
+            listOf("", "-wal", "-shm").forEach { deleteFile(path = "$appDataPath/$name$it") }
         }
     }
 

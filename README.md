@@ -670,7 +670,7 @@ Backed by real platform keystores, never a bundled key. Strings in and out: Base
 **Desktop** has no keystore of its own, so rather than ship a hardcoded password for `security.p12`, it unlocks it with a random secret held by the OS for the current user: DPAPI on Windows, the login keychain on macOS, the Secret Service via `secret-tool` on Linux.
 Without a secret store it falls back to the machine identity (`machine-id`, `MachineGuid` or `IOPlatformUUID`), and a keystore opened that way is re-locked under the stored secret once one exists.
 
-This is the layer [`StorageFile`](#persisted-storage) builds on to make encryption at rest a per-file boolean.
+This is the layer [`JsonFile`](#persisted-storage) builds on to make encryption at rest a per-file boolean.
 
 **[Offline login](#offline-login)** uses `deriveKey`, a PBKDF2-HMAC-SHA256 derivation. The local `Session` table stores a `username`, a random per-session `salt` and an encrypted `verifier = deriveKey(password, salt)`; offline login decrypts it and compares it in constant time.
 The verifier is derived after the session is saved and stored only if the session still has the salt it was derived for, so a logout, a new login or a password change in the meantime discards it.
@@ -680,13 +680,31 @@ The same row keeps the session's access and refresh tokens, encrypted with `encr
 
 ## Persisted Storage
 
-A `StorageFile<T>` declares a file as a typed object: path, serializer, `encrypted`, and `cache`. `save` and `load` serialize, encrypt and touch the file system in one step.
+A `JsonFile<T>` declares a file of the app's own small data as a typed object: path, serializer, `encrypted`, and `cache`. `save` and `load` turn the payload into JSON, encrypt and touch the file system in one step.
 
 * With `encrypted = true`, the default, the payload is encrypted with [`encrypt`](#cryptography) before it is written and decrypted when read, so the file is unreadable without this device's key. A payload that fails to decrypt reads as absent. Use `encrypted = false` only for files that hold nothing sensitive.
 * With `cache = true`, it lazily hydrates a mutex-guarded `StateFlow` and rolls the cached value back if a disk write fails, so the cache never holds a payload the file system rejected. Use `cache = false` for files that are read rarely or written from outside the app.
 * **Saving `null` deletes the file** so absence has one representation on disk and `reset()` and "save null" converge.
 
 **Web database**: on web, the local database is stored in the browser's Origin Private File System, by the official SQLite WASM build running in a worker. The page asks the browser to keep that storage when space runs low.
+
+### User Files
+
+The files users add, like photos and documents, never go through `JsonFile`, which holds its whole payload in memory. `readContent` and `writeContent` move them in chunks, so a large video doesn't fill the memory.
+
+* **Adding** a file copies it from the picker, `rememberFilePicker`, to the data directory and computes its SHA-256 checksum. The file and its content are then sent in one `POST` job, and the copy is deleted once the server has the content.
+* **Opening or downloading** a file first fetches it to the cache directory, where it is used again while it matches the file's checksum.
+* **Open** hands the file to another app. `isOpenable` lists the extensions it accepts, so a program or a script is never launched.
+* **Download** saves a copy outside the app with `exportContent`.
+
+Their content is not encrypted by the app, unlike a `JsonFile`.
+
+| Platform | Kept in                 | Download saves to                         |
+|----------|-------------------------|-------------------------------------------|
+| Android  | App data and cache dirs | The Downloads folder, on Android 10 or up |
+| iOS      | App data and cache dirs | The place the user picks                  |
+| Desktop  | App data and cache dirs | The Downloads folder                      |
+| Web      | IndexedDB               | The browser's downloads                   |
 
 ## Backup Exclusion
 
@@ -793,7 +811,7 @@ Adding something is a compile-time change in one known place, and removing it br
 | Feature toggle    | `ClientFlags` and `ServerFlags`                                                                                      |
 | Tunable value     | `ClientConfigs` and `ServerConfigs`                                                                                  |
 | Translation       | A new key in `server/src/main/resources/static/translations.json`                                                    |
-| Persisted file    | A `StorageFile` in `CoreFile` (`appCore`) or `AppFile` (`clientApp`), plus that index's `all` list                   |
+| Persisted file    | A `JsonFile` in `CoreFile` (`appCore`) or `AppFile` (`clientApp`), plus that index's `all` list                      |
 | Screen            | `ui/navigation/Screen` with a stable `@SerialName`, an entry in `ui/navigation/{feature}` and the `Navigation` graph |
 | Background job    | `domain/scheduler/JobProvider`                                                                                       |
 | Permission        | `ui/permission/Permission`, then each platform's `PermissionManager`                                                 |
@@ -1439,7 +1457,7 @@ They follow the [platform convention](#platform-specific-code), which is why the
 | [NFC](#nfc)                                       | `appCore/.../core/nfc/NfcController.kt`                             | NDEF read and write, including tags delivered while backgrounded.              |
 | [Device location](#device-location)               | `appCore/.../core/devicelocation/`                                  | Location fixes answered instantly from a warm cache.                           |
 | [Cryptography](#cryptography)                     | `appCore/.../core/security/Cryptography.kt`                         | Encryption backed by real platform keystores.                                  |
-| [Persisted storage](#persisted-storage)           | `appCore/.../data/storage/`                                         | Typed, optionally encrypted and cached files.                                  |
+| [Persisted storage](#persisted-storage)           | `appCore/.../data/storage/`                                         | Typed JSON files, optionally encrypted and cached.                             |
 | [HTTP stack](#http-stack)                         | `appCore/.../data/http/` · `shared/.../data/http/`                  | A Ktor client whose interceptor ordering is load-bearing.                      |
 | [Telemetry hub](#telemetry-hub)                   | `shared/.../core/telemetry/`                                        | One logging API over pluggable engines.                                        |
 
@@ -1507,8 +1525,8 @@ Paths come from the shared `URL` registry.
 | `GET /api/registered-code` · `/api/registered-code/{uuid}` | Delta-sync registered codes / fetch one                 | JWT                                    | `registeredCodes`                        |
 | `POST /api/registered-code`                                | Register or unregister a code (*5)                      | JWT, `NFC` `USE`                       | `registeredCodes`                        |
 | `GET /api/files` · `/api/files/{uuid}`                     | Delta-sync file metadata / fetch one (*3)               | JWT, `FILE` `READ` by scope            | `files`                                  |
-| `GET`/`POST /api/files/{uuid}/content`                     | Download / upload the content of a file (*3)            | JWT, `FILE` action by scope            | `files`                                  |
-| `POST /api/files`                                          | Upsert file metadata (*3)                               | JWT, `FILE` action by scope            | `files`                                  |
+| `GET /api/files/{uuid}/content`                            | Download the content of a file (*3)                     | JWT, `FILE` `READ` by scope            | `files`                                  |
+| `POST /api/files`                                          | Upsert a file, with its content when it is new (*3)     | JWT, `FILE` action by scope            | `files`                                  |
 | `GET /api/[entity]` · `/api/[entity]/{uuid}`               | Delta-sync a entity / fetch one                         | JWT, `ENTITY` `READ` by scope          | Feature flag                             |
 | `POST /api/[entity]`                                       | Upsert a feature entity                                 | JWT, `ENTITY` action by scope          | Feature flag                             |
 
@@ -1518,9 +1536,10 @@ Disabled accounts are narrowed further, see [Account Deletion](#account-deletion
 (*2) The [scopes](#accounts--sessions): an action in the `ALL` scope covers every user's rows, and one in the `MINE` scope only the account's own. An account always fetches its own user and account.
 A row sent again unchanged counts as a `CREATE`.
 
-(*3) A file is created in two requests: its metadata first, then its content as the raw bytes of the body. The device sets `checksum`, the SHA-256 of the content, and the server sets `size` once content matching it arrives. A file without a `size` has no content yet and its download answers `404`.
-Content that doesn't match is refused with `400`, and content sent again is accepted without being stored. Replacing the content starts by changing the `checksum`, which takes `EDIT` and removes the `size`. Uploading the content takes `CREATE` or `EDIT`.
-The content of a deleted file can't be downloaded or uploaded, and stays stored until the [tombstone](#tombstones) is purged.
+(*3) A file is sent as JSON, or with its content as `multipart/form-data`: the JSON in the first part, the bytes in the second. A new file must come with its content, and a later change sends only the JSON.
+The device sets `checksum`, the SHA-256 of the content, and the server sets `size`. Content that is missing or doesn't match is refused with `400` and changes nothing, and content the server already has is ignored.
+Replacing the content takes `EDIT`, with the new `checksum` and the new content in the same request.
+The content of a deleted file can't be downloaded, and stays stored until the [tombstone](#tombstones) is purged.
 
 (*4) A user can change neither the permissions nor the disabled state of its own account. Such a request is refused with `403`.
 
@@ -1536,7 +1555,8 @@ Declarations that resolve to a distinct implementation per source set:
 | `HttpClientEngine`         | Ktor HTTP engine                                                |
 | `NetworkClientEngine`      | Ktor engine for the design module's image loader                |
 | `Network`                  | Connectivity check plus a `Flow<Boolean>` of changes            |
-| `File`                     | Local filesystem IO                                             |
+| `File`                     | Reading, saving, listing, opening and exporting files           |
+| `FilePicker`               | The system's file picker                                        |
 | `AppPath`                  | Absolute data and cache directory paths                         |
 | `Development`              | Debug mode flag                                                 |
 | `Cryptography`             | Encrypt, decrypt, hash and key derivation                       |
@@ -1782,11 +1802,16 @@ Declarations that resolve to a distinct implementation per source set:
     * `RequiredUpdate`: The update asked for by a server that refused the app version.
     * `Http`, `HttpResult`: Type-safe requests returning a sealed `Success`/`Error`.
 * **database**: `SqlDriver`, `NoOpSqlDriver`, `SqlIO` query helpers.
-* **storage**: `File` operations, `StorageFile`, and the `CoreFile` index.
+* **storage**
+    * `File`: File models and file functions, with what the platforms with a file system share.
+    * `PlatformFile`: The part of the file functions that depends on the platform.
+    * `JsonFile`: Typed file with optional encryption and cache.
+    * `CoreFile`: Index of the module's files.
 
 **ui**
 
 * **devicelocation**, **media**, **nfc**: Composable providers with registered lifecycles, plus `CameraPreview`.
+* **file** `FilePicker`: Remembers a function that opens the system's file picker.
 * **lifecycle** `Lifecycle`: Foreground/background callbacks with an optional recomposition key.
 * **modifier**: `PointerListener` (taps and clicks), `KeyListener` (keys and key sequences).
 * **navigation**: `Router`, `Navigator`, `NoOpRouter`, `Routing` (provides `LocalRouter`), and **scene** strategies like `ListDetailScene`.

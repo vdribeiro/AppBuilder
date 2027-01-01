@@ -138,13 +138,13 @@ class FileTest: TestCase() {
     @Test
     fun missingContent() = runUnitTest {
         writeContent(path = path, content = ByteReadChannel(content = "abc".encodeToByteArray()))
-        assertTrue(actual = deleteContent(path = path))
+        assertTrue(actual = deleteFile(path = path))
 
         assertNull(actual = getContentSize(path = path))
         assertNull(actual = hashContent(path = path))
         assertFalse(actual = copyContent(source = path, destination = copyPath))
         assertFailsWith<Throwable> { readContent(path = path) {} }
-        assertTrue(actual = deleteContent(path = path))
+        assertTrue(actual = deleteFile(path = path))
     }
 
     /** Verifies that [hashContent] is the SHA-256 of the content. */
@@ -170,6 +170,6 @@ class FileTest: TestCase() {
 
         assertFalse(actual = openFile(path = path))
 
-        deleteContent(path = path)
+        deleteFile(path = path)
     }
 }

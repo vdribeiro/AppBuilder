@@ -7,6 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.KSerializer
+import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.security.decrypt
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.file.DeviceInfoFile
@@ -93,8 +94,8 @@ class JsonFileTest: TestCase() {
         TestFile.Plain.save { document }
         TestFile.Secret.save { document }
 
-        assertEquals(expected = plainJson, actual = loadText(path = TestFile.Plain.path))
-        assertEquals(expected = plainJson, actual = loadText(path = TestFile.Secret.path)?.let { decrypt(content = it) })
+        assertEquals(expected = plainJson, actual = loadText(path = "$appDataPath/${TestFile.Plain.path}"))
+        assertEquals(expected = plainJson, actual = loadText(path = "$appDataPath/${TestFile.Secret.path}")?.let { decrypt(content = it) })
     }
 
     /** Verifies that the first [JsonFile.cache] read of a file that already exists on disk hydrates the cache from it. */
@@ -104,12 +105,12 @@ class JsonFileTest: TestCase() {
         val file = object: JsonFile<TestFile.Document>(path = "test-hydrate", encrypted = false) {
             override val serializer: KSerializer<TestFile.Document> = TestFile.Document.serializer()
         }
-        saveText(path = file.path, content = assertNotNull(actual = encode(serializer = TestFile.Document.serializer(), value = document)))
+        saveText(path = "$appDataPath/${file.path}", content = assertNotNull(actual = encode(serializer = TestFile.Document.serializer(), value = document)))
 
         try {
             assertEquals(expected = document, actual = file.cache().value)
         } finally {
-            deleteFile(path = file.path)
+            deleteFile(path = "$appDataPath/${file.path}")
         }
     }
 

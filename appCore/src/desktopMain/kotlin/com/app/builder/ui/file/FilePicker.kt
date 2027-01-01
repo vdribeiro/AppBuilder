@@ -4,9 +4,10 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.nio.file.Files
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.PickedFile
 import com.app.builder.data.storage.copyContent
@@ -40,7 +41,9 @@ private class DesktopPickedFile(private val file: File): PickedFile(
     contentType = runCatching { Files.probeContentType(file.toPath()) }.getOrNull() ?: UNKNOWN_CONTENT_TYPE,
     size = file.length()
 ) {
-    override suspend fun copyTo(path: String): Boolean = copyContent(source = file.absolutePath, destination = path)
+    override suspend fun copyTo(path: String): Boolean = withContext(context = Dispatcher.IO) {
+        copyContent(source = file.absolutePath, destination = path)
+    }
 }
 
 private const val TAG = "FilePicker"

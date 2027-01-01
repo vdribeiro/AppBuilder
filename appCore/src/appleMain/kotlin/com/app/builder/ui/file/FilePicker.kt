@@ -1,5 +1,6 @@
 package com.app.builder.ui.file
 
+import kotlinx.coroutines.withContext
 import platform.Foundation.NSURL
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
@@ -7,9 +8,9 @@ import platform.UniformTypeIdentifiers.UTType
 import platform.UniformTypeIdentifiers.UTTypeItem
 import platform.darwin.NSObject
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.PickedFile
 import com.app.builder.data.storage.copyContent
@@ -52,7 +53,9 @@ private class ApplePickedFile(private val url: NSURL): PickedFile(
     contentType = url.pathExtension?.let { UTType.typeWithFilenameExtension(filenameExtension = it) }?.preferredMIMEType ?: UNKNOWN_CONTENT_TYPE,
     size = null
 ) {
-    override suspend fun copyTo(path: String): Boolean = url.path?.let { copyContent(source = it, destination = path) } == true
+    override suspend fun copyTo(path: String): Boolean = withContext(context = Dispatcher.IO) {
+        url.path?.let { copyContent(source = it, destination = path) } == true
+    }
 }
 
 private const val TAG = "FilePicker"
