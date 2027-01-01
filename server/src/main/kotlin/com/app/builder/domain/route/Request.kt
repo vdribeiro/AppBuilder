@@ -3,8 +3,11 @@ package com.app.builder.domain.route
 import java.util.TreeMap
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.header
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.receive
 import com.app.builder.core.config.ServerConfigs
@@ -75,6 +78,15 @@ fun ApplicationCall.getHeaderMap(): Map<String, String> = runCatching {
 }.onFailure {
     Telemetry.error(tag = TAG, message = "Unable to get header map", throwable = it)
 }.getOrDefault(defaultValue = emptyMap())
+
+/**
+ * Checks whether the request body is `multipart/form-data`.
+ *
+ * @receiver [ApplicationCall] The context of the call.
+ * @return `true` if the body has parts, `false` otherwise.
+ */
+fun ApplicationCall.isMultipart(): Boolean =
+    request.header(name = HttpHeaders.ContentType).orEmpty().startsWith(prefix = ContentType.MultiPart.FormData.toString(), ignoreCase = true)
 
 /**
  * Validates the request time against the server time.

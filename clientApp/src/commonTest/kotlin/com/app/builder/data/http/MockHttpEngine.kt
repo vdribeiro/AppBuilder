@@ -263,8 +263,9 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                 }
 
                 URL.Files.path -> {
-                    val file = request.decodeBody<FileMetadata>() ?: return@TestEngine badRequest(request = request)
-                    respondMock(content = encode(value = file))
+                    val [file, content] = request.decodeFile() ?: return@TestEngine badRequest(request = request)
+                    content?.let { mockServer.fileContents += file.uuid to it }
+                    respondMock(content = encode(value = if (content != null) file.copy(size = content.size.toLong()) else file))
                 }
 
                 URL.DeviceLocations.path -> {
@@ -327,12 +328,7 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
                     respondMock(content = encode(value = user))
                 }
 
-                else -> {
-                    val file = mockServer.files.firstOrNull { path.isFileContent() && it.uuid == path.fileContentUuid() } ?: return@TestEngine notFound(request = request)
-                    val content = request.body.toByteArray()
-                    mockServer.fileContents += file.uuid to content
-                    respondMock(content = encode(value = file.copy(size = content.size.toLong())))
-                }
+                else -> notFound(request = request)
             }
 
             else -> badRequest(request = request)
@@ -348,6 +344,22 @@ fun createMockHttpEngine(mockServer: MockServer = MockServer()): MockEngine = Te
  * @return The decoded body, or null if the body is not JSON text or fails to decode.
  */
 private inline fun <reified T> HttpRequestData.decodeBody(): T? = (body as? TextContent)?.text?.let { decode<T>(value = it) }
+
+/**
+ * Decodes the file of this request, sent alone as JSON or followed by its content in a multipart body. The content must be text.
+ *
+ * @receiver The request.
+ * @return The file and its content, which is `null` when it was not sent, or `null` when the file fails to decode.
+ */
+private suspend fun HttpRequestData.decodeFile(): Pair<FileMetadata, ByteArray?>? {
+    val boundary = body.contentType?.parameter(name = "boundary") ?: return decodeBody<FileMetadata>()?.let { it to null }
+    val [metadata, content] = body.toByteArray()
+        .decodeToString()
+        .split("--$boundary")
+        .drop(n = 1)
+        .map { it.substringAfter(delimiter = "\r\n\r\n").removeSuffix(suffix = "\r\n") }
+    return decode<FileMetadata>(value = metadata)?.let { it to content.encodeToByteArray() }
+}
 
 /**
  * Checks whether this path is the content of a file.

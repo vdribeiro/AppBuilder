@@ -86,7 +86,6 @@ class JobProviderTest: TestCase() {
             guestJob(type = Job.Type.POST, entityType = EntityType.BUILDING_USER),
             guestJob(type = Job.Type.POST, entityType = EntityType.EQUIPMENT_USER),
             guestJob(type = Job.Type.DELETE, entityType = EntityType.ACCOUNT),
-            guestJob(type = Job.Type.UPLOAD, entityType = EntityType.FILE),
         )
 
         jobs.forEach { job ->
