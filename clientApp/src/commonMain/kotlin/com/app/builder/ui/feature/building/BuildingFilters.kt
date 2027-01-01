@@ -28,10 +28,10 @@ internal val buildingVisibleProperties = listOf(
  * @return The building filters store.
  */
 @Composable
-internal fun buildingFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.buildingPreferences)) {
+internal fun buildingFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.buildingPreferences)) {
     FiltersStore.get(
         properties = buildingProperties,
-        storageFile = AppFile.buildingPreferences,
+        actionBarFile = AppFile.buildingPreferences,
         sortProperty = Property.MODIFIED_AT.name,
         sortAscending = false,
         showMineToggle = true,

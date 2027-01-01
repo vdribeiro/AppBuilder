@@ -2,6 +2,7 @@ package com.app.builder.ui.file
 
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSURL
+import platform.UIKit.UIApplication
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UniformTypeIdentifiers.UTType
@@ -15,7 +16,6 @@ import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.storage.PickedFile
 import com.app.builder.data.storage.copyContent
-import com.app.builder.data.storage.topViewController
 
 @Composable
 actual fun rememberFilePicker(onPick: (PickedFile) -> Unit): () -> Unit {
@@ -25,7 +25,7 @@ actual fun rememberFilePicker(onPick: (PickedFile) -> Unit): () -> Unit {
         runCatching {
             val controller = UIDocumentPickerViewController(forOpeningContentTypes = listOf(element = UTTypeItem), asCopy = true)
             controller.delegate = delegate
-            val presenter = topViewController() ?: error(message = "No view controller")
+            val presenter = generateSequence(seed = UIApplication.sharedApplication.keyWindow?.rootViewController) { it.presentedViewController }.lastOrNull() ?: error(message = "No view controller")
             presenter.presentViewController(viewControllerToPresent = controller, animated = true, completion = null)
         }.onFailure {
             Telemetry.error(tag = TAG, message = "Unable to open the file picker", throwable = it)
