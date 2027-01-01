@@ -7,7 +7,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.builtins.nullable
 import com.app.builder.core.security.decrypt
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.file.DeviceInfoFile
@@ -102,8 +101,8 @@ class JsonFileTest: TestCase() {
     @Test
     fun cacheHydratesFromAFileAlreadyOnDisk() = runUnitTest {
         val document = TestFile.Document(name = "disk", count = 4)
-        val file = object: JsonFile<TestFile.Document?>(path = "test-hydrate", encrypted = false) {
-            override val serializer: KSerializer<TestFile.Document?> = TestFile.Document.serializer().nullable
+        val file = object: JsonFile<TestFile.Document>(path = "test-hydrate", encrypted = false) {
+            override val serializer: KSerializer<TestFile.Document> = TestFile.Document.serializer()
         }
         saveText(path = file.path, content = assertNotNull(actual = encode(serializer = TestFile.Document.serializer(), value = document)))
 

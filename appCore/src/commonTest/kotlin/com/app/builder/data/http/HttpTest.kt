@@ -365,16 +365,18 @@ class HttpTest: TestCase() {
         assertEquals(expected = "${URL.Files.path}/${Uuid.NIL}/content", actual = capturedPath)
     }
 
-    /** Verifies that [HttpClient.postContent] sends the bytes and their size to the content of the entity, and returns the answer. */
+    /** Verifies that [HttpClient.postContent] sends the JSON of the body and then the bytes of the content as two parts, declares their exact size, and returns the answer. */
     @Test
-    fun postContentSendsTheBytes() = runUnitTest {
+    fun postContentSendsTheBodyAndTheContent() = runUnitTest {
         var capturedPath: String? = null
         var capturedLength: Long? = null
-        var capturedBody: String? = null
+        var capturedBoundary: String? = null
+        var capturedBody: ByteArray = byteArrayOf()
         val client = HttpClient(engine = TestEngine { request ->
             capturedPath = request.url.encodedPath
             capturedLength = request.body.contentLength
-            capturedBody = request.body.toByteArray().decodeToString()
+            capturedBoundary = request.body.contentType?.parameter(name = "boundary")
+            capturedBody = request.body.toByteArray()
             respond(
                 content = encode(value = translation).orEmpty(),
                 headers = headersOf(HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()))
@@ -383,17 +385,19 @@ class HttpTest: TestCase() {
             installContentNegotiation()
         }
 
-        val result = client.postContent<Translation>(
+        val result = client.postContent<Translation, Translation>(
             request = HttpRequest(url = URL.Files),
-            uuid = Uuid.NIL,
+            body = translation,
             size = 3,
             onSend = { it.writeFully(value = "abc".encodeToByteArray()) }
         )
 
         assertIs<HttpResult.Success<Translation>>(value = result)
         assertEquals(expected = translation, actual = result.data)
-        assertEquals(expected = "${URL.Files.path}/${Uuid.NIL}/content", actual = capturedPath)
-        assertEquals(expected = 3L, actual = capturedLength)
-        assertEquals(expected = "abc", actual = capturedBody)
+        assertEquals(expected = URL.Files.path, actual = capturedPath)
+        assertEquals(expected = capturedBody.size.toLong(), actual = capturedLength)
+        val [metadata, content] = capturedBody.decodeToString().split("--$capturedBoundary").drop(n = 1)
+        assertEquals(expected = encode(value = translation), actual = metadata.substringAfter(delimiter = "\r\n\r\n").removeSuffix(suffix = "\r\n"))
+        assertEquals(expected = "abc", actual = content.substringAfter(delimiter = "\r\n\r\n").removeSuffix(suffix = "\r\n"))
     }
 }

@@ -3,7 +3,6 @@ package com.app.builder.data.storage
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 
 /** Files registered solely by the storage test suite. */
@@ -28,18 +27,18 @@ object TestFile {
     }
 
     /** An encrypted document fixture. */
-    data object Secret: JsonFile<Document?>(path = "test-secret") {
-        override val serializer: KSerializer<Document?> = Document.serializer().nullable
+    data object Secret: JsonFile<Document>(path = "test-secret") {
+        override val serializer: KSerializer<Document> = Document.serializer()
     }
 
     /** An unencrypted document fixture without a cache layer. */
-    data object Plain: JsonFile<Document?>(path = "test-plain", cache = false, encrypted = false) {
-        override val serializer: KSerializer<Document?> = Document.serializer().nullable
+    data object Plain: JsonFile<Document>(path = "test-plain", cache = false, encrypted = false) {
+        override val serializer: KSerializer<Document> = Document.serializer()
     }
 
     /** An encrypted number fixture, able to hold values such as NaN that JSON cannot encode. */
-    data object Number: JsonFile<Double?>(path = "test-number") {
-        override val serializer: KSerializer<Double?> = Double.serializer().nullable
+    data object Number: JsonFile<Double>(path = "test-number") {
+        override val serializer: KSerializer<Double> = Double.serializer()
     }
 
     /** Every file registered by the test suite. */
