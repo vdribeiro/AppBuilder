@@ -31,6 +31,7 @@ import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.WebSocketExtension
 import io.ktor.websocket.WebSocketSession
+import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.security.toUuid
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.authentication.PasswordFailure
@@ -41,7 +42,12 @@ import com.app.builder.domain.push.PushPayload
  *
  * @param handler The [MockRequestHandler] that handles every request sent through the engine.
  */
-class TestEngine(handler: MockRequestHandler): MockEngine(config = MockEngineConfig().apply { addHandler(handler = handler) }) {
+class TestEngine(handler: MockRequestHandler): MockEngine(
+    config = MockEngineConfig().apply {
+        dispatcher = Dispatcher.IO
+        addHandler(handler = handler)
+    }
+) {
     override val supportedCapabilities: Set<HttpClientEngineCapability<out Any>> = setOf(
         HttpTimeoutCapability,
         WebSocketCapability,
