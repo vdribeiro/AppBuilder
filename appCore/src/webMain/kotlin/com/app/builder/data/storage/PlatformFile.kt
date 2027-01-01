@@ -91,7 +91,7 @@ internal actual suspend fun clearPlatformCache(): Boolean {
  *
  * @param prefix The start of the paths.
  */
-internal suspend fun deleteContents(prefix: String) {
+private suspend fun deleteContents(prefix: String) {
     contentStore(operation = "clear", path = prefix, blob = null).await()
 }
 

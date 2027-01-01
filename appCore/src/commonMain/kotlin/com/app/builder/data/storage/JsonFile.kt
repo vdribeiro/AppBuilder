@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.security.decrypt
 import com.app.builder.core.security.encrypt
 import com.app.builder.data.serializer.decode
@@ -31,6 +32,9 @@ abstract class JsonFile<T>(
 ) {
     /** The strategy describing how to read and write the payload. */
     abstract val serializer: KSerializer<T>
+
+    /** The absolute path of the file in the application data directory. */
+    private val filePath: String get() = "$appDataPath/$path"
 
     /** Mutex guarding cache creation to ensure instance uniqueness. */
     private val mutex = Mutex()
@@ -60,7 +64,7 @@ abstract class JsonFile<T>(
                 _cacheFlow.update { null }
                 hydrated = true
             }
-            deleteFile(path = path)
+            deleteFile(path = filePath)
         }
     }
 
@@ -80,7 +84,7 @@ abstract class JsonFile<T>(
             } else readFromDisk()
 
             val value = if (cache) _cacheFlow.updateAndGet(function = function) else function(previous)
-            (if (value == null) deleteFile(path) else writeToDisk(value = value)).also { success -> if (cache && !success) _cacheFlow.update { previous } }
+            (if (value == null) deleteFile(path = filePath) else writeToDisk(value = value)).also { success -> if (cache && !success) _cacheFlow.update { previous } }
         }
     }
 
@@ -122,7 +126,7 @@ abstract class JsonFile<T>(
     private suspend fun writeToDisk(value: T): Boolean =
         encode(serializer = serializer, value = value)
             ?.let { if (encrypted) encrypt(content = it) else it }
-            ?.let { saveText(path = path, content = it) }
+            ?.let { saveText(path = filePath, content = it) }
             ?: false
 
     /**
@@ -131,7 +135,7 @@ abstract class JsonFile<T>(
      * @return The persisted payload, or `null` if the file is absent or unreadable.
      */
     private suspend fun readFromDisk(): T? =
-        loadText(path = path)
+        loadText(path = filePath)
             ?.let { if (encrypted) decrypt(content = it) else it }
             ?.let { decode(serializer = serializer, value = it) }
 

@@ -6,6 +6,7 @@ import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
