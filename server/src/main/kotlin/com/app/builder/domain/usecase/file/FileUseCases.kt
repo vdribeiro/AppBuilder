@@ -37,23 +37,15 @@ interface FileUseCases {
     suspend fun getFile(uuid: Uuid): Outcome<FileMetadata>
 
     /**
-     * Inserts the metadata of a new file or updates that of an existing one. The stored size is kept while the checksum stays the same, and removed when it changes. A new file has none.
+     * Inserts a new file or updates an existing one, with its [content] when it is new or changed.
+     * The content is checked against the checksum of the file before it is stored, so a wrong one changes nothing. It is ignored when content with the same checksum is already stored.
      *
-     * @param file The [FileMetadata] to be inserted or updated.
-     * @return [Outcome.Success] when persisted, or [Outcome.Error] when the operation failed.
+     * @param file The [FileMetadata] to be inserted or updated. Its size is ignored.
+     * @param content The content of the file, or `null` when only the metadata changes.
+     * @return [Outcome.Success] with the file and the size of its stored content, [Outcome.Invalid] when the content does not match the checksum, or is missing for a file that is new or has another checksum, unless the file is deleted,
+     * [Outcome.TooLarge] when the content is bigger than [ServerConfigs.maxFileSize], or [Outcome.Error] when the operation failed.
      */
-    suspend fun upsertFile(file: FileMetadata): Outcome<Unit>
-
-    /**
-     * Stores the [content] of a file and sets the size in its metadata. The content must match the checksum in the metadata, and is deleted when it does not.
-     * A file whose content is already stored keeps it, and [content] is not stored.
-     *
-     * @param uuid The file's unique identifier.
-     * @param content The content of the file.
-     * @return [Outcome.Success] with the updated [FileMetadata], [Outcome.Invalid] when the content does not match the checksum, [Outcome.Conflict] when the checksum changed during the upload,
-     * [Outcome.NotFound] when the file does not exist, or [Outcome.Error] when the operation failed.
-     */
-    suspend fun uploadContent(uuid: Uuid, content: ByteReadChannel): Outcome<FileMetadata>
+    suspend fun upsertFile(file: FileMetadata, content: ByteReadChannel? = null): Outcome<FileMetadata>
 
     /**
      * Reads the content of a file by UUID.

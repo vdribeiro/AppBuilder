@@ -7,11 +7,11 @@ import io.ktor.utils.io.ByteReadChannel
 interface FileStorage {
 
     /**
-     * Writes the content of the file with [uuid], replacing any previous content.
+     * Writes the content of the file with [uuid], replacing any previous content only once the new one is stored whole.
      *
      * @param uuid The file's unique identifier.
      * @param content The content to write.
-     * @return The number of bytes written, or null when the content could not be stored.
+     * @return The number of bytes written, or null when the content could not be stored and any previous one was kept.
      */
     suspend fun write(uuid: Uuid, content: ByteReadChannel): Long?
 

@@ -1,21 +1,22 @@
 package com.app.builder.domain.usecase.file
 
+import java.io.File
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
-import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
-import org.jetbrains.exposed.v1.r2dbc.update
 import io.ktor.server.plugins.PayloadTooLargeException
+import io.ktor.util.cio.readChannel
 import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.cancel
 import io.ktor.utils.io.discard
+import io.ktor.utils.io.readAvailable
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.coroutine.runSuspendCatching
-import com.app.builder.core.locale.now
 import com.app.builder.core.security.hash
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.safeTransaction
@@ -26,7 +27,6 @@ import com.app.builder.data.database.table.upsertStamped
 import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.file.FileStorage
 import com.app.builder.domain.usecase.Outcome
-import com.app.builder.domain.usecase.toOutcome
 
 /**
  * Gateway implementation for file use cases.
@@ -76,73 +76,30 @@ class FileGateway(
         }
     }
 
-    override suspend fun upsertFile(file: FileMetadata): Outcome<Unit> = withContext(context = Dispatcher.IO) {
-        database.safeTransaction {
-            val checksumChanged = FileTable.getRow(uuid = file.uuid)?.let { it[FileTable.checksum] != file.checksum } == true
-            FileTable.upsertStamped(
-                uuid = file.uuid,
-                createdAt = file.createdAt,
-                modifiedAt = file.modifiedAt,
-                deletedAt = file.deletedAt,
-                onUpdateExclude = if (checksumChanged) listOf(FileTable.createdAt) else listOf(FileTable.createdAt, FileTable.size)
-            ) {
-                it[FileTable.name] = file.name
-                it[FileTable.contentType] = file.contentType
-                it[FileTable.checksum] = file.checksum
-                it[FileTable.size] = null
-                it[FileTable.public] = file.public
-                it[FileTable.userUuid] = file.userUuid
-            }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to upsert file ${file.uuid}", throwable = it)
-        }.getOrDefault(defaultValue = false).toOutcome()
-    }
-
-    override suspend fun uploadContent(uuid: Uuid, content: ByteReadChannel): Outcome<FileMetadata> = withContext(context = Dispatcher.IO) {
-        val file = when (val outcome = getFile(uuid = uuid)) {
+    override suspend fun upsertFile(file: FileMetadata, content: ByteReadChannel?): Outcome<FileMetadata> = withContext(context = Dispatcher.IO) {
+        val stored = when (val outcome = getFile(uuid = file.uuid)) {
             is Outcome.Success -> outcome.data
+            Outcome.NotFound -> null
             is Outcome.Failure -> return@withContext outcome
         }
-        if (file.size != null) {
-            content.discard()
-            return@withContext Outcome.Success(data = file)
-        }
+        val sameContent = stored != null && stored.checksum == file.checksum
+        val size = if (sameContent) stored.size else null
+        if (size == null && content != null) return@withContext upsertFileWithContent(file = file, content = content, replaces = stored?.size != null)
 
-        val [size, checksum] = runSuspendCatching {
-            hash(content = content) { fileStorage.write(uuid = uuid, content = it) }
-        }.getOrElse {
-            if (it is PayloadTooLargeException) throw it
-            Telemetry.error(tag = TAG, message = "Unable to store the content of file $uuid", throwable = it)
-            return@withContext Outcome.Error
-        }
-        if (size == null) {
-            Telemetry.error(tag = TAG, message = "Unable to store the content of file $uuid")
-            return@withContext Outcome.Error
-        }
-        if (checksum != file.checksum) {
-            deleteContent(uuid = uuid)
+        content?.discard()
+        if (!sameContent && file.deletedAt == null) {
+            Telemetry.error(tag = TAG, message = "The content of file ${file.uuid} is missing")
             return@withContext Outcome.Invalid
         }
-
-        val outcome: Outcome<FileMetadata> = database.safeTransaction {
-            val updated = FileTable.update(where = { (FileTable.uuid eq uuid) and (FileTable.checksum eq checksum) }) {
-                it[FileTable.size] = size
-                it[FileTable.receivedAt] = now()
+        database.safeTransaction {
+            upsertRow(file = file.copy(size = size), keepSize = sameContent)
+        }.fold(
+            onSuccess = { Outcome.Success(data = file.copy(size = size)) },
+            onFailure = {
+                Telemetry.error(tag = TAG, message = "Unable to upsert file ${file.uuid}", throwable = it)
+                Outcome.Error
             }
-            val stored = FileTable
-                .getRow(uuid = uuid)
-                ?.toFileMetadata()
-            when {
-                stored == null -> Outcome.NotFound
-                updated == 0 -> Outcome.Conflict
-                else -> Outcome.Success(data = stored)
-            }
-        }.getOrElse {
-            Telemetry.error(tag = TAG, message = "Unable to update the size of file $uuid", throwable = it)
-            Outcome.Error
-        }
-        if (outcome == Outcome.NotFound || outcome == Outcome.Conflict) deleteContent(uuid = uuid)
-        outcome
+        )
     }
 
     override suspend fun readFile(uuid: Uuid): Outcome<ByteReadChannel> = withContext(context = Dispatcher.IO) {
@@ -155,19 +112,107 @@ class FileGateway(
     }
 
     /**
-     * Deletes the content of a file from the [fileStorage], and the size from its metadata.
+     * Saves a file and its content. The content is received in a temporary file, and goes to the [fileStorage] only once it matches the checksum of [file].
+     *
+     * @param file The file.
+     * @param content The content of the file.
+     * @param replaces Whether the file already has another content, which is kept when this one can't be saved.
+     * @return The outcome of [upsertFile].
+     */
+    private suspend fun upsertFileWithContent(file: FileMetadata, content: ByteReadChannel, replaces: Boolean): Outcome<FileMetadata> {
+        var temporary: File? = null
+        try {
+            val [received, checksum] = runSuspendCatching {
+                val destination = File.createTempFile("upload", null).also { temporary = it }
+                hash(content = content) { it.copyTo(file = destination) to destination }
+            }.getOrElse {
+                // The body limit of the server fails the read of a request that is too large
+                if (it is PayloadTooLargeException) return Outcome.TooLarge
+                Telemetry.error(tag = TAG, message = "Unable to receive the content of file ${file.uuid}", throwable = it)
+                return Outcome.Error
+            }
+            val [size, source] = received
+            if (size == null) {
+                Telemetry.error(tag = TAG, message = "The content of file ${file.uuid} is too large")
+                return Outcome.TooLarge
+            }
+            if (checksum != file.checksum) {
+                Telemetry.error(tag = TAG, message = "The content of file ${file.uuid} does not match its checksum")
+                return Outcome.Invalid
+            }
+
+            val saved = file.copy(size = size)
+            return database.safeTransaction {
+                upsertRow(file = saved, keepSize = false)
+                val channel = source.readChannel()
+                try {
+                    if (fileStorage.write(uuid = file.uuid, content = channel) != size) error(message = "The content was not stored")
+                } finally {
+                    channel.cancel()
+                }
+            }.fold(
+                onSuccess = { Outcome.Success(data = saved) },
+                onFailure = {
+                    Telemetry.error(tag = TAG, message = "Unable to save file ${file.uuid} with its content", throwable = it)
+                    if (!replaces) deleteContent(uuid = file.uuid)
+                    Outcome.Error
+                }
+            )
+        } finally {
+            temporary?.delete()
+        }
+    }
+
+    /**
+     * Writes this content to [file], up to [ServerConfigs.maxFileSize].
+     *
+     * @receiver The content.
+     * @param file The file to write to.
+     * @return The size of the content, in bytes, or `null` when it is bigger, which stops the writing.
+     */
+    private suspend fun ByteReadChannel.copyTo(file: File): Long? = file.outputStream().use { stream ->
+        val limit = ServerConfigs.value.maxFileSize
+        val buffer = ByteArray(size = BUFFER_SIZE)
+        var size = 0L
+        var count = readAvailable(buffer = buffer)
+        while (count >= 0) {
+            size += count
+            if (size > limit) return@use null
+            stream.write(buffer, 0, count)
+            count = readAvailable(buffer = buffer)
+        }
+        size
+    }
+
+    /**
+     * Inserts or updates the row of a file. Must run inside a transaction.
+     *
+     * @param file The file.
+     * @param keepSize Whether an existing row keeps its size, rather than taking the one of [file].
+     */
+    private suspend fun upsertRow(file: FileMetadata, keepSize: Boolean) {
+        FileTable.upsertStamped(
+            uuid = file.uuid,
+            createdAt = file.createdAt,
+            modifiedAt = file.modifiedAt,
+            deletedAt = file.deletedAt,
+            onUpdateExclude = if (keepSize) listOf(FileTable.createdAt, FileTable.size) else listOf(FileTable.createdAt)
+        ) {
+            it[FileTable.name] = file.name
+            it[FileTable.contentType] = file.contentType
+            it[FileTable.checksum] = file.checksum
+            it[FileTable.size] = file.size
+            it[FileTable.public] = file.public
+            it[FileTable.userUuid] = file.userUuid
+        }
+    }
+
+    /**
+     * Deletes the content of a file from the [fileStorage].
      *
      * @param uuid The file's unique identifier.
      */
     private suspend fun deleteContent(uuid: Uuid) {
-        database.safeTransaction {
-            FileTable.update(where = { (FileTable.uuid eq uuid) and FileTable.size.isNotNull() }) {
-                it[FileTable.size] = null
-                it[FileTable.receivedAt] = now()
-            }
-        }.onFailure {
-            Telemetry.error(tag = TAG, message = "Unable to remove the size of file $uuid", throwable = it)
-        }
         runSuspendCatching {
             fileStorage.delete(uuid = uuid)
         }.onFailure {
@@ -197,5 +242,7 @@ class FileGateway(
 
     companion object {
         private const val TAG = "FileGateway"
+        /** The size, in bytes, of the chunks a content is received in. */
+        private const val BUFFER_SIZE = 64 * 1024
     }
 }

@@ -2,12 +2,19 @@ package com.app.builder.domain.route.provider
 
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.supervisorScope
+import kotlinx.io.readString
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.cio.MultipartEvent
+import io.ktor.http.cio.parseMultipart
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
+import io.ktor.server.request.header
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytesWriter
@@ -15,14 +22,18 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.copyAndClose
+import io.ktor.utils.io.readBuffer
 import com.app.builder.core.config.ServerConfigs
+import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.locale.UNIX_EPOCH
 import com.app.builder.core.locale.toInstant
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
+import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.file.FileMetadata
@@ -30,15 +41,14 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
-import com.app.builder.domain.permission.grants
 import com.app.builder.domain.registry.Registry
-import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
 import com.app.builder.domain.route.getParameters
 import com.app.builder.domain.route.getQueryMap
 import com.app.builder.domain.route.getReadScope
 import com.app.builder.domain.route.getStored
 import com.app.builder.domain.route.getUserUuid
+import com.app.builder.domain.route.isMultipart
 import com.app.builder.domain.route.receive
 import com.app.builder.domain.route.respondSafely
 import com.app.builder.domain.route.sameAs
@@ -145,97 +155,104 @@ fun Route.fileRoutes(
                 if (!call.validateRegistryHeaders()) return@post
                 if (!call.validateTime()) return@post
                 val userUuid = call.getUserUuid() ?: return@post
-                val received = call.receive<FileMetadata>() ?: return@post
-                val stored = call.getStored(outcome = fileUseCases.getFile(uuid = received.uuid), error = "Error getting file ${received.uuid}") { return@post }
-                val file = received.copy(size = stored?.size?.takeIf { stored.checksum == received.checksum })
-                val authorized = call.validateWrite(
-                    permissionService = permissionService,
-                    permissionType = PermissionType.FILE,
-                    stored = stored != null,
-                    unchanged = stored?.sameAs(other = file) == true,
-                    storedDeleted = stored?.deletedAt != null,
-                    deleted = file.deletedAt != null,
-                    // A file is the user's own when that user owns it, both as stored and as received
-                    mine = file.userUuid == userUuid && (stored == null || stored.userUuid == userUuid)
-                )
-                if (!authorized) return@post
 
-                call.getOrRespond(outcome = fileUseCases.upsertFile(file = file), error = "Error upserting file") ?: return@post
-
-                call.respondSafely(status = HttpStatusCode.OK, message = file)
-                Telemetry.info(tag = TAG, message = "Upserted file ${file.uuid} for user $userUuid")
-
-                call.saveNotification(
-                    notificationsUseCases = notificationsUseCases,
-                    entityType = EntityType.FILE,
-                    entityUuid = file.uuid,
-                    ownerUuid = file.userUuid
-                )
-
-                call.toRegistry(
-                    entityType = EntityType.FILE,
-                    entityUuid = file.uuid,
-                    payload = encode(value = file),
-                    change = Registry.Change.of(
+                call.receiveFile { received, content ->
+                    val stored = call.getStored(outcome = fileUseCases.getFile(uuid = received.uuid), error = "Error getting file ${received.uuid}") { return@receiveFile }
+                    val file = received.copy(size = stored?.size?.takeIf { stored.checksum == received.checksum })
+                    val authorized = call.validateWrite(
+                        permissionService = permissionService,
+                        permissionType = PermissionType.FILE,
                         stored = stored != null,
+                        unchanged = stored?.sameAs(other = file) == true,
                         storedDeleted = stored?.deletedAt != null,
-                        deleted = file.deletedAt != null
+                        deleted = file.deletedAt != null,
+                        // A file is the user's own when that user owns it, both as stored and as received
+                        mine = file.userUuid == userUuid && (stored == null || stored.userUuid == userUuid)
                     )
-                )?.let { registryUseCases.upsertRegistry(registry = it) }
-            }
+                    if (!authorized) return@receiveFile
 
-            post(path = "/{uuid}/content") {
-                if (!call.validateRegistryHeaders()) return@post
-                if (!call.validateTime()) return@post
-                val userUuid = call.getUserUuid() ?: return@post
+                    val saved = call.getOrRespond(
+                        outcome = fileUseCases.upsertFile(file = file, content = content),
+                        invalid = "The content is missing or does not match the checksum of the file",
+                        error = "Error upserting file"
+                    ) ?: return@receiveFile
 
-                val uuid = call.getParameters()["uuid"]?.toUuid() ?: run {
-                    call.respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid file uuid")
-                    return@post
+                    call.respondSafely(status = HttpStatusCode.OK, message = saved)
+                    Telemetry.info(tag = TAG, message = "Upserted file ${saved.uuid} for user $userUuid")
+
+                    call.saveNotification(
+                        notificationsUseCases = notificationsUseCases,
+                        entityType = EntityType.FILE,
+                        entityUuid = saved.uuid,
+                        ownerUuid = saved.userUuid
+                    )
+
+                    call.toRegistry(
+                        entityType = EntityType.FILE,
+                        entityUuid = saved.uuid,
+                        payload = encode(value = saved),
+                        change = Registry.Change.of(
+                            stored = stored != null,
+                            storedDeleted = stored?.deletedAt != null,
+                            deleted = saved.deletedAt != null
+                        )
+                    )?.let { registryUseCases.upsertRegistry(registry = it) }
                 }
-
-                val stored = call.getOrRespond(
-                    outcome = fileUseCases.getFile(uuid = uuid),
-                    notFound = "File not found",
-                    error = "Error getting file"
-                ) ?: return@post
-                val mine = stored.userUuid == userUuid
-                val access = call.getAccess(permissionService = permissionService) ?: return@post
-                val scope = if (mine) PermissionScope.MINE else PermissionScope.ALL
-                // The content must match the checksum of an authorized write, so creating or editing is enough
-                val edits = access.permissions.grants(permissionType = PermissionType.FILE, action = PermissionAction.EDIT, scope = scope)
-                val authorized = call.validatePermission(
-                    permissionService = permissionService,
-                    permissionType = PermissionType.FILE,
-                    action = if (edits) PermissionAction.EDIT else PermissionAction.CREATE,
-                    mine = mine
-                )
-                if (!authorized) return@post
-                if (stored.deletedAt != null) {
-                    call.respondSafely(status = HttpStatusCode.NotFound, message = "File is deleted")
-                    return@post
-                }
-
-                val file = call.getOrRespond(
-                    outcome = fileUseCases.uploadContent(uuid = uuid, content = call.receiveChannel()),
-                    invalid = "The content does not match the checksum of the file",
-                    notFound = "File not found",
-                    conflict = "The file changed during the upload",
-                    error = "Error uploading file"
-                ) ?: return@post
-
-                call.respondSafely(status = HttpStatusCode.OK, message = file)
-                Telemetry.info(tag = TAG, message = "Uploaded file $uuid of ${file.size} bytes for user $userUuid")
-
-                call.toRegistry(
-                    entityType = EntityType.FILE,
-                    entityUuid = file.uuid,
-                    payload = encode(value = file),
-                    change = Registry.Change.UPDATED
-                )?.let { registryUseCases.upsertRegistry(registry = it) }
             }
         }
     }
+}
+
+/**
+ * Receives a file, sent alone as JSON or followed by its content in a multipart body: the JSON in the first part, the bytes in the second.
+ * Responds with a 400 Bad Request when the file can't be read.
+ *
+ * @receiver [ApplicationCall] The context of the call.
+ * @param block Handles the file and its content, which is `null` when it was not sent and can only be read while [block] runs.
+ */
+private suspend fun ApplicationCall.receiveFile(block: suspend (FileMetadata, ByteReadChannel?) -> Unit) {
+    if (!isMultipart()) {
+        receive<FileMetadata>()?.let { block(it, null) }
+        return
+    }
+
+    supervisorScope {
+        try {
+            val [file, content] = runSuspendCatching {
+                val parts = parseMultipart(
+                    input = receiveChannel(),
+                    contentType = request.header(name = HttpHeaders.ContentType).orEmpty(),
+                    contentLength = null
+                )
+                val metadata = parts.receivePart() ?: error(message = "The file is missing")
+                val json = metadata.body.readBuffer(max = ServerConfigs.value.maxBodySize).readString()
+                metadata.releaseSuspend()
+                val file = decode<FileMetadata>(value = json) ?: error(message = "The file is invalid")
+                file to parts.receivePart()?.body
+            }.getOrElse {
+                Telemetry.error(tag = TAG, message = "Unable to process the parts of a file")
+                respondSafely(status = HttpStatusCode.BadRequest, message = "Invalid request payload")
+                return@supervisorScope
+            }
+            block(file, content)
+        } finally {
+            coroutineContext.cancelChildren()
+        }
+    }
+}
+
+/**
+ * Receives the next part of a multipart body, skipping what is around the parts.
+ *
+ * @receiver The events of the body.
+ * @return The part, or `null` when there are no more.
+ */
+private suspend fun ReceiveChannel<MultipartEvent>.receivePart(): MultipartEvent.MultipartPart? {
+    for (event in this) {
+        if (event is MultipartEvent.MultipartPart) return event
+        event.releaseSuspend()
+    }
+    return null
 }
 
 /**
