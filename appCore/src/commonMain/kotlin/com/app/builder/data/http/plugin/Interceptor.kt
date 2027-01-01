@@ -24,7 +24,7 @@ import com.app.builder.data.http.Header
 import com.app.builder.data.http.RequiredUpdate
 import com.app.builder.data.http.isInternetAvailable
 import com.app.builder.data.storage.CoreFile
-import com.app.builder.data.storage.file.DeviceFile
+import com.app.builder.data.storage.file.DeviceInfoFile
 
 /**
  * Configures a plugin to inject headers and validate outgoing and incoming network requests.
@@ -104,7 +104,7 @@ private suspend fun HttpResponse.handleTimeSynchronization(): Boolean = runSuspe
 
     val now = now()
     val offset = ((serverArriveUtc - clientSentUtc) + (serverSentUtc - now)) / 2
-    return CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.CLOCK_OFFSET to offset.toString())) }
+    return CoreFile.deviceInfo.save { it.orEmpty().plus(pair = (DeviceInfoFile.Key.CLOCK_OFFSET to offset.toString())) }
 }.onFailure {
     Telemetry.error(tag = TAG, message = "Failed to synchronize clock", throwable = it)
 }.getOrDefault(defaultValue = false)
