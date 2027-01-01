@@ -22,10 +22,10 @@ internal val translationProperties = Property.entries.associate { entry -> entry
  * @return The translation filters store.
  */
 @Composable
-internal fun translationFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.translationPreferences)) {
+internal fun translationFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.translationPreferences)) {
     FiltersStore.get(
         properties = translationProperties,
-        storageFile = AppFile.translationPreferences,
+        actionBarFile = AppFile.translationPreferences,
         sortProperty = Property.KEY.name,
         sortAscending = true,
         showDeletedToggle = false

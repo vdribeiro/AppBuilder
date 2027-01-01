@@ -9,11 +9,11 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import com.app.builder.core.coroutine.Dispatcher
-import com.app.builder.data.storage.StorageFile
+import com.app.builder.data.storage.JsonFile
 import com.app.builder.domain.notification.NotificationPreference
 
 /** The notification preferences of each user, keyed by user UUID. */
-class NotificationPreferencesFile: StorageFile<Map<String, List<NotificationPreference>>>(path = "notification_preferences") {
+class NotificationPreferencesFile: JsonFile<Map<String, List<NotificationPreference>>>(path = "notification_preferences") {
     override val serializer: KSerializer<Map<String, List<NotificationPreference>>> =
         MapSerializer(keySerializer = String.serializer(), valueSerializer = ListSerializer(elementSerializer = NotificationPreference.serializer()))
 

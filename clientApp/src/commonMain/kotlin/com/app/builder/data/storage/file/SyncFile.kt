@@ -10,10 +10,10 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.coroutine.Dispatcher
-import com.app.builder.data.storage.StorageFile
+import com.app.builder.data.storage.JsonFile
 
 /** Watermarks recording when each entity type was last synchronized with the server, by [name]. */
-class SyncFile: StorageFile<Map<String, String>>(path = "sync") {
+class SyncFile: JsonFile<Map<String, String>>(path = "sync") {
 
     @Serializable
     enum class Key {

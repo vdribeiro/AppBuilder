@@ -26,10 +26,10 @@ internal val materialVisibleProperties = listOf(
  * @return The material filters store.
  */
 @Composable
-internal fun materialFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.materialPreferences)) {
+internal fun materialFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.materialPreferences)) {
     FiltersStore.get(
         properties = materialProperties,
-        storageFile = AppFile.materialPreferences,
+        actionBarFile = AppFile.materialPreferences,
         sortProperty = Property.MODIFIED_AT.name,
         sortAscending = false,
         visibleProperties = materialVisibleProperties

@@ -30,10 +30,10 @@ internal val timePunchVisibleProperties = listOf(
  * @return The time punch filters store.
  */
 @Composable
-internal fun timePunchFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.timePunchPreferences)) {
+internal fun timePunchFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.timePunchPreferences)) {
     FiltersStore.get(
         properties = timePunchProperties,
-        storageFile = AppFile.timePunchPreferences,
+        actionBarFile = AppFile.timePunchPreferences,
         sortProperty = Property.TIME.name,
         sortAscending = false,
         showMineToggle = true,

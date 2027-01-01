@@ -43,10 +43,10 @@ internal val registryVisibleProperties = listOf(
  * @return The registry filters store.
  */
 @Composable
-internal fun registryFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.registryPreferences)) {
+internal fun registryFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.registryPreferences)) {
     FiltersStore.get(
         properties = registryProperties,
-        storageFile = AppFile.registryPreferences,
+        actionBarFile = AppFile.registryPreferences,
         sortProperty = Property.REQUEST_UTC.name,
         sortAscending = false,
         showMineToggle = true,

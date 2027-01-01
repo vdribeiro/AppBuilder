@@ -30,10 +30,10 @@ internal val userVisibleProperties = listOf(
  * @return The user filters store.
  */
 @Composable
-internal fun userFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.userPreferences)) {
+internal fun userFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.userPreferences)) {
     FiltersStore.get(
         properties = userProperties,
-        storageFile = AppFile.userPreferences,
+        actionBarFile = AppFile.userPreferences,
         sortProperty = Property.NAME.name,
         sortAscending = true,
         showMineToggle = true,

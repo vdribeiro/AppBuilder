@@ -31,10 +31,10 @@ internal val taskVisibleProperties = listOf(
  * @return The task filters store.
  */
 @Composable
-internal fun taskFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.taskPreferences)) {
+internal fun taskFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.taskPreferences)) {
     FiltersStore.get(
         properties = taskProperties,
-        storageFile = AppFile.taskPreferences,
+        actionBarFile = AppFile.taskPreferences,
         sortProperty = Property.MODIFIED_AT.name,
         sortAscending = false,
         showMineToggle = true,
