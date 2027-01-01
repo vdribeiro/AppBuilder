@@ -3,7 +3,7 @@ package com.app.builder.ui.navigation.easteregg
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Job
 import com.app.builder.data.storage.AppFile
-import com.app.builder.data.storage.StorageFile
+import com.app.builder.data.storage.JsonFile
 import com.app.builder.data.storage.file.GamesFile
 import com.app.builder.ui.store.Store
 
@@ -15,7 +15,7 @@ import com.app.builder.ui.store.Store
  */
 class EasterEggScreenStore(
     state: EasterEggScreenState = EasterEggScreenState(),
-    private val gamesFile: StorageFile<GamesFile.Data> = AppFile.games,
+    private val gamesFile: JsonFile<GamesFile.Data> = AppFile.games,
 ): Store<EasterEggScreenState, Unit>(initialState = state) {
     init {
         setup()

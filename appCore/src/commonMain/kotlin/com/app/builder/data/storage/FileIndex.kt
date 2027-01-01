@@ -4,8 +4,8 @@ package com.app.builder.data.storage
 abstract class FileIndex {
 
     /** Every file in this index. */
-    val all: List<StorageFile<*>>
-        field = mutableListOf<StorageFile<*>>()
+    val all: List<JsonFile<*>>
+        field = mutableListOf<JsonFile<*>>()
 
     /**
      * Registers a file in [all].
@@ -13,5 +13,5 @@ abstract class FileIndex {
      * @param file The file to register.
      * @return The [file].
      */
-    protected fun <F: StorageFile<*>> register(file: F): F = file.also { all += it }
+    protected fun <F: JsonFile<*>> register(file: F): F = file.also { all += it }
 }

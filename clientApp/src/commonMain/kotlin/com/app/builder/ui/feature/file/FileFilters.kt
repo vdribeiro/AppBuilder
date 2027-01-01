@@ -32,10 +32,10 @@ internal val fileVisibleProperties = listOf(
  * @return The file filters store.
  */
 @Composable
-internal fun fileFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.filePreferences)) {
+internal fun fileFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.filePreferences)) {
     FiltersStore.get(
         properties = fileProperties,
-        storageFile = AppFile.filePreferences,
+        actionBarFile = AppFile.filePreferences,
         sortProperty = Property.MODIFIED_AT.name,
         sortAscending = false,
         showMineToggle = true,

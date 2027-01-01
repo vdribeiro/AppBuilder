@@ -32,10 +32,10 @@ internal val deviceLocationVisibleProperties = listOf(
  * @return The device location filters store.
  */
 @Composable
-internal fun deviceLocationFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.deviceLocationPreferences)) {
+internal fun deviceLocationFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.deviceLocationPreferences)) {
     FiltersStore.get(
         properties = deviceLocationProperties,
-        storageFile = AppFile.deviceLocationPreferences,
+        actionBarFile = AppFile.deviceLocationPreferences,
         sortProperty = Property.DEVICE_TIME.name,
         sortAscending = false,
         showMineToggle = true,

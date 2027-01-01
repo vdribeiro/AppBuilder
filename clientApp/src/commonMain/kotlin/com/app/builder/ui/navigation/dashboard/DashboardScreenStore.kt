@@ -70,9 +70,9 @@ class DashboardScreenStore(
     override fun reducer(state: DashboardScreenState, action: DashboardScreenAction) {
         super.reducer(state = state, action = action)
         when (action) {
-            DashboardScreenAction.OpenTimePunches -> openMine(storageFile = AppFile.timePunchPreferences, defaults = timePunchFilterDefaults, screen = Screen.TimePunchList)
-            DashboardScreenAction.OpenTasks -> openMine(storageFile = AppFile.taskPreferences, defaults = taskFilterDefaults, screen = Screen.TaskList)
-            DashboardScreenAction.OpenEquipments -> openMine(storageFile = AppFile.equipmentPreferences, defaults = equipmentFilterDefaults, screen = Screen.EquipmentList)
+            DashboardScreenAction.OpenTimePunches -> openMine(actionBarFile = AppFile.timePunchPreferences, defaults = timePunchFilterDefaults, screen = Screen.TimePunchList)
+            DashboardScreenAction.OpenTasks -> openMine(actionBarFile = AppFile.taskPreferences, defaults = taskFilterDefaults, screen = Screen.TaskList)
+            DashboardScreenAction.OpenEquipments -> openMine(actionBarFile = AppFile.equipmentPreferences, defaults = equipmentFilterDefaults, screen = Screen.EquipmentList)
             DashboardScreenAction.OpenJobs -> router.navigate(screen = Screen.Jobs)
         }
     }
@@ -160,13 +160,13 @@ class DashboardScreenStore(
     /**
      * Turns on the toggle for the items of the current user in the list's filters, then opens the list.
      *
-     * @param storageFile The file the list's filters are persisted to.
-     * @param defaults The list's filters used when [storageFile] holds nothing yet.
+     * @param actionBarFile The file the list's filters are persisted to.
+     * @param defaults The list's filters used when [actionBarFile] holds nothing yet.
      * @param screen The list screen.
      * @return The [Job] representing this execution.
      */
-    private fun openMine(storageFile: ActionBarFile, defaults: ActionBarFile.Data, screen: Screen): Job = launch(id = "openMine") {
-        storageFile.save { (it ?: defaults).copy(showMine = true) }
+    private fun openMine(actionBarFile: ActionBarFile, defaults: ActionBarFile.Data, screen: Screen): Job = launch(id = "openMine") {
+        actionBarFile.save { (it ?: defaults).copy(showMine = true) }
         router.navigate(screen = screen)
     }
 

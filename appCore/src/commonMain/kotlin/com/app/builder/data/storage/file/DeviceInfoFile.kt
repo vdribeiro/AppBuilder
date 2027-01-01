@@ -4,10 +4,10 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import com.app.builder.data.storage.StorageFile
+import com.app.builder.data.storage.JsonFile
 
 /** Device scoped identity, clock bookkeeping and app language. */
-class DeviceInfoFile: StorageFile<Map<DeviceInfoFile.Key, String>>(path = "device") {
+class DeviceInfoFile: JsonFile<Map<DeviceInfoFile.Key, String>>(path = "device") {
 
     @Serializable
     enum class Key {

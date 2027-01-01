@@ -16,7 +16,7 @@ import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 
 /**
- * A file holding a payload of type [T], with an optional cache layer.
+ * A file holding a payload of type [T] as JSON, with an optional cache layer.
  *
  * @param T The payload type held by this file.
  * @property path The filename assigned to this file, resolved relative to the platform application data directory.
@@ -24,7 +24,7 @@ import com.app.builder.data.serializer.encode
  * @property encrypted Whether the payload is encrypted at rest. Enabled by default.
  * @property serializer The strategy describing how to read and write the payload.
  */
-abstract class StorageFile<T>(
+abstract class JsonFile<T>(
     val path: String,
     val cache: Boolean = true,
     val encrypted: Boolean = true
@@ -122,7 +122,7 @@ abstract class StorageFile<T>(
     private suspend fun writeToDisk(value: T): Boolean =
         encode(serializer = serializer, value = value)
             ?.let { if (encrypted) encrypt(content = it) else it }
-            ?.let { saveFile(path = path, content = it) }
+            ?.let { saveText(path = path, content = it) }
             ?: false
 
     /**
@@ -131,7 +131,7 @@ abstract class StorageFile<T>(
      * @return The persisted payload, or `null` if the file is absent or unreadable.
      */
     private suspend fun readFromDisk(): T? =
-        loadFile(path = path)
+        loadText(path = path)
             ?.let { if (encrypted) decrypt(content = it) else it }
             ?.let { decode(serializer = serializer, value = it) }
 

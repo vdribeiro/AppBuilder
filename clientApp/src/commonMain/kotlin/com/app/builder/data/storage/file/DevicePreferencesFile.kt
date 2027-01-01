@@ -12,7 +12,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.data.storage.CurrentUserKey
-import com.app.builder.data.storage.StorageFile
+import com.app.builder.data.storage.JsonFile
 
 /**
  * The preferences each user set on this device, kept for every user in one file and read and written for the current user, or under an empty key for the guest.
@@ -22,7 +22,7 @@ import com.app.builder.data.storage.StorageFile
  */
 class DevicePreferencesFile(
     private val currentUserKey: CurrentUserKey
-): StorageFile<Map<String, DevicePreferencesFile.Data>>(path = "device_preferences") {
+): JsonFile<Map<String, DevicePreferencesFile.Data>>(path = "device_preferences") {
 
     /**
      * The preferences of one user on this device.

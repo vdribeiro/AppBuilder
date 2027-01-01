@@ -19,7 +19,7 @@ object TestFile {
     data class Document(val name: String, val count: Int)
 
     /** A key-value fixture with its own key set. */
-    data object Keys: StorageFile<Map<Keys.Key, String>>(path = "test-keys") {
+    data object Keys: JsonFile<Map<Keys.Key, String>>(path = "test-keys") {
         @Serializable
         enum class Key { ALPHA, BETA }
 
@@ -28,20 +28,20 @@ object TestFile {
     }
 
     /** An encrypted document fixture. */
-    data object Secret: StorageFile<Document?>(path = "test-secret") {
+    data object Secret: JsonFile<Document?>(path = "test-secret") {
         override val serializer: KSerializer<Document?> = Document.serializer().nullable
     }
 
     /** An unencrypted document fixture without a cache layer. */
-    data object Plain: StorageFile<Document?>(path = "test-plain", cache = false, encrypted = false) {
+    data object Plain: JsonFile<Document?>(path = "test-plain", cache = false, encrypted = false) {
         override val serializer: KSerializer<Document?> = Document.serializer().nullable
     }
 
     /** An encrypted number fixture, able to hold values such as NaN that JSON cannot encode. */
-    data object Number: StorageFile<Double?>(path = "test-number") {
+    data object Number: JsonFile<Double?>(path = "test-number") {
         override val serializer: KSerializer<Double?> = Double.serializer().nullable
     }
 
     /** Every file registered by the test suite. */
-    val all: List<StorageFile<*>> = listOf(Keys, Secret, Plain, Number)
+    val all: List<JsonFile<*>> = listOf(Keys, Secret, Plain, Number)
 }

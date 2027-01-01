@@ -28,10 +28,10 @@ internal val equipmentVisibleProperties = listOf(
  * @return The equipment filters store.
  */
 @Composable
-internal fun equipmentFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(storageFile = AppFile.equipmentPreferences)) {
+internal fun equipmentFiltersStore(): FiltersStore = hostViewModel(key = FiltersStore.key(actionBarFile = AppFile.equipmentPreferences)) {
     FiltersStore.get(
         properties = equipmentProperties,
-        storageFile = AppFile.equipmentPreferences,
+        actionBarFile = AppFile.equipmentPreferences,
         sortProperty = Property.MODIFIED_AT.name,
         sortAscending = false,
         showMineToggle = true,

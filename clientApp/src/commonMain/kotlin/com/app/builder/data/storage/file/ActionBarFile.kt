@@ -10,7 +10,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.data.storage.CurrentUserKey
-import com.app.builder.data.storage.StorageFile
+import com.app.builder.data.storage.JsonFile
 
 /**
  * The list preferences of a screen, kept for every user in one file and read and written for the current user, or under an empty key for the guest.
@@ -52,7 +52,7 @@ class ActionBarFile(
     )
 
     /** The file holding the list preferences of every user, by user UUID. */
-    val file: StorageFile<Map<String, Data>> = object: StorageFile<Map<String, Data>>(path = path) {
+    val file: JsonFile<Map<String, Data>> = object: JsonFile<Map<String, Data>>(path = path) {
         override val serializer: KSerializer<Map<String, Data>> =
             MapSerializer(keySerializer = String.serializer(), valueSerializer = Data.serializer())
     }

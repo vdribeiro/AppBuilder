@@ -13,7 +13,7 @@ import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.file.DeviceInfoFile
 import com.app.builder.test.TestCase
 
-class StorageFileTest: TestCase() {
+class JsonFileTest: TestCase() {
 
     /** Verifies that [CoreFile] entries expose their expected paths. */
     @Test
@@ -21,7 +21,7 @@ class StorageFileTest: TestCase() {
         assertEquals(expected = "device", actual = CoreFile.deviceInfo.path)
     }
 
-    /** Verifies that a value saved through [StorageFile.save] can be read back unchanged through [StorageFile.load]. */
+    /** Verifies that a value saved through [JsonFile.save] can be read back unchanged through [JsonFile.load]. */
     @Test
     fun saveThenLoadRoundTripsTheValue() = runUnitTest {
         val document = TestFile.Document(name = "doc", count = 3)
@@ -31,7 +31,7 @@ class StorageFileTest: TestCase() {
         assertEquals(expected = document, actual = TestFile.Secret.load())
     }
 
-    /** Verifies that reading through [StorageFile.cache] after a save serves the saved value from the in-memory cache. */
+    /** Verifies that reading through [JsonFile.cache] after a save serves the saved value from the in-memory cache. */
     @Test
     fun cacheServesTheSavedValue() = runUnitTest {
         val document = TestFile.Document(name = "cached", count = 1)
@@ -52,7 +52,7 @@ class StorageFileTest: TestCase() {
         assertNull(actual = TestFile.Secret.load())
     }
 
-    /** Verifies that a key-value backed [StorageFile] round trips through save and load as well. */
+    /** Verifies that a key-value backed [JsonFile] round trips through save and load as well. */
     @Test
     fun keyValueFileRoundTripsThroughSaveAndLoad() = runUnitTest {
         assertTrue(actual = TestFile.Keys.save { mapOf(TestFile.Keys.Key.ALPHA to "1") })
@@ -62,7 +62,7 @@ class StorageFileTest: TestCase() {
         assertEquals(expected = "1", actual = loaded?.get(TestFile.Keys.Key.ALPHA))
     }
 
-    /** Verifies that [StorageFile.save] merges into the previously cached value rather than replacing it wholesale. */
+    /** Verifies that [JsonFile.save] merges into the previously cached value rather than replacing it wholesale. */
     @Test
     fun saveMergesOntoThePreviousCachedValue() = runUnitTest {
         TestFile.Keys.save { mapOf(TestFile.Keys.Key.ALPHA to "1") }
@@ -74,7 +74,7 @@ class StorageFileTest: TestCase() {
         assertEquals(expected = "2", actual = loaded?.get(TestFile.Keys.Key.BETA))
     }
 
-    /** Verifies that [StorageFile.reset] deletes the file and clears the cache. */
+    /** Verifies that [JsonFile.reset] deletes the file and clears the cache. */
     @Test
     fun resetDeletesTheFileAndClearsTheCache() = runUnitTest {
         TestFile.Secret.save { TestFile.Document(name = "temp", count = 1) }
@@ -94,18 +94,18 @@ class StorageFileTest: TestCase() {
         TestFile.Plain.save { document }
         TestFile.Secret.save { document }
 
-        assertEquals(expected = plainJson, actual = loadFile(path = TestFile.Plain.path))
-        assertEquals(expected = plainJson, actual = loadFile(path = TestFile.Secret.path)?.let { decrypt(content = it) })
+        assertEquals(expected = plainJson, actual = loadText(path = TestFile.Plain.path))
+        assertEquals(expected = plainJson, actual = loadText(path = TestFile.Secret.path)?.let { decrypt(content = it) })
     }
 
-    /** Verifies that the first [StorageFile.cache] read of a file that already exists on disk hydrates the cache from it. */
+    /** Verifies that the first [JsonFile.cache] read of a file that already exists on disk hydrates the cache from it. */
     @Test
     fun cacheHydratesFromAFileAlreadyOnDisk() = runUnitTest {
         val document = TestFile.Document(name = "disk", count = 4)
-        val file = object: StorageFile<TestFile.Document?>(path = "test-hydrate", encrypted = false) {
+        val file = object: JsonFile<TestFile.Document?>(path = "test-hydrate", encrypted = false) {
             override val serializer: KSerializer<TestFile.Document?> = TestFile.Document.serializer().nullable
         }
-        saveFile(path = file.path, content = assertNotNull(actual = encode(serializer = TestFile.Document.serializer(), value = document)))
+        saveText(path = file.path, content = assertNotNull(actual = encode(serializer = TestFile.Document.serializer(), value = document)))
 
         try {
             assertEquals(expected = document, actual = file.cache().value)
@@ -114,7 +114,7 @@ class StorageFileTest: TestCase() {
         }
     }
 
-    /** Verifies that a file without a cache layer hands the value currently on disk to [StorageFile.save] and reads it back through [StorageFile.load]. */
+    /** Verifies that a file without a cache layer hands the value currently on disk to [JsonFile.save] and reads it back through [JsonFile.load]. */
     @Test
     fun uncachedFileReadsThePreviousValueFromDisk() = runUnitTest {
         TestFile.Plain.save { TestFile.Document(name = "doc", count = 1) }
@@ -124,7 +124,7 @@ class StorageFileTest: TestCase() {
         assertEquals(expected = TestFile.Document(name = "doc", count = 2), actual = TestFile.Plain.load())
     }
 
-    /** Verifies that [StorageFile.cacheFlow] holds nothing until the cache is hydrated, then the saved value without suspending. */
+    /** Verifies that [JsonFile.cacheFlow] holds nothing until the cache is hydrated, then the saved value without suspending. */
     @Test
     fun cacheFlowFollowsTheHydratedCache() = runUnitTest {
         val document = TestFile.Document(name = "value", count = 2)
@@ -136,7 +136,7 @@ class StorageFileTest: TestCase() {
         assertNull(actual = TestFile.Plain.cacheFlow.value)
     }
 
-    /** Verifies that a file without a cache layer never hydrates its cache flow, so [StorageFile.cache] holds null even with a value on disk. */
+    /** Verifies that a file without a cache layer never hydrates its cache flow, so [JsonFile.cache] holds null even with a value on disk. */
     @Test
     fun uncachedFileDoesNotHydrateItsCacheFlow() = runUnitTest {
         TestFile.Plain.save { TestFile.Document(name = "doc", count = 1) }
