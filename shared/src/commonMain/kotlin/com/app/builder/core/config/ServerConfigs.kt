@@ -72,7 +72,7 @@ data class ServerConfigs(
     val maxPageSize: Int,
     /** Largest request body accepted, in bytes. A bigger body is refused with 413 Payload Too Large. */
     val maxBodySize: Long,
-    /** Largest file accepted by the file upload route, in bytes, in place of [maxBodySize]. A bigger file is refused with 413 Payload Too Large. */
+    /** Largest content accepted in a file upload, in bytes, which [maxBodySize] does not count. A bigger file is refused with 413 Payload Too Large. */
     val maxFileSize: Long,
     /** Time in milliseconds a deleted row is kept after the server stored its deletion. Older deleted rows are purged and can't be restored, and a delta sync whose watermark is older is refused with 410 Gone. */
     val tombstoneRetention: Long,

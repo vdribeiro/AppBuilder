@@ -82,8 +82,7 @@ class TombstoneUseCasesTest: TestCase() {
         val live = FileMetadata(name = "live.txt", checksum = hash(content = "content"), userUuid = FakeData.user.uuid)
         val deleted = FileMetadata(name = "deleted.txt", checksum = hash(content = "content"), deletedAt = now(), userUuid = FakeData.user.uuid)
         listOf(live, deleted).forEach {
-            useCases.fileUseCases.upsertFile(file = it).successData()
-            useCases.fileUseCases.uploadContent(uuid = it.uuid, content = ByteReadChannel(text = "content")).successData()
+            useCases.fileUseCases.upsertFile(file = it, content = ByteReadChannel(text = "content")).successData()
         }
 
         assertEquals(expected = Outcome.Success(data = 1), actual = useCases.tombstoneUseCases.purgeTombstones(before = now() + 1.minutes))
@@ -111,13 +110,12 @@ class TombstoneUseCasesTest: TestCase() {
         assertEquals(expected = Outcome.NotFound, actual = fileUseCases.getFile(uuid = deleted.uuid))
     }
 
-    /** Verifies that a deleted file that lost its content in a purge but kept its row has no size once restored, and that its content can be uploaded again. */
+    /** Verifies that a deleted file that lost its content in a purge but kept its row has no size once restored, and that its content can be sent again. */
     @Test
     fun restoredFileWithoutContentIsUploadedAgain() = runServerTest {
         val fileUseCases = dependency.get().useCases.fileUseCases
         val file = FileMetadata(name = "deleted.txt", checksum = hash(content = "content"), userUuid = FakeData.user.uuid)
-        fileUseCases.upsertFile(file = file).successData()
-        fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "content")).successData()
+        fileUseCases.upsertFile(file = file, content = ByteReadChannel(text = "content")).successData()
         fileUseCases.upsertFile(file = file.copy(deletedAt = now())).successData()
         val failingStorage = object: FileStorage by fileStorage {
             override suspend fun delete(uuid: Uuid): Boolean {
@@ -127,9 +125,8 @@ class TombstoneUseCasesTest: TestCase() {
         }
         assertEquals(expected = Outcome.Success(data = 0), actual = TombstoneGateway(database = database.get(), fileStorage = failingStorage).purgeTombstones(before = now() + 1.minutes))
 
-        fileUseCases.upsertFile(file = file).successData()
-        assertNull(actual = fileUseCases.getFile(uuid = file.uuid).successData().size)
-        assertEquals(expected = 7L, actual = fileUseCases.uploadContent(uuid = file.uuid, content = ByteReadChannel(text = "content")).successData().size)
+        assertNull(actual = fileUseCases.upsertFile(file = file).successData().size)
+        assertEquals(expected = 7L, actual = fileUseCases.upsertFile(file = file, content = ByteReadChannel(text = "content")).successData().size)
         assertNotNull(actual = fileStorage.read(uuid = file.uuid))
     }
 
