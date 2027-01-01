@@ -386,4 +386,14 @@ class FileDetailScreenTest: TestCase() {
         onNodeWithTag(testTag = "file_open").assertDoesNotExist()
         onNodeWithTag(testTag = "file_download").assertDoesNotExist()
     }
+
+    /** Verifies that an uploaded file of a type that is not openable can only be downloaded. */
+    @Test
+    fun openButtonHiddenForOtherTypes() = runUITest {
+        val [store, _] = setFileDetailScreen(useCases = storedFileUseCases(file = FakeData.file.copy(name = "Setup.exe", size = 3)))
+
+        waitUntil { store.state.available }
+        onNodeWithTag(testTag = "file_download").assertExists()
+        onNodeWithTag(testTag = "file_open").assertDoesNotExist()
+    }
 }
