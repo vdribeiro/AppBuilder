@@ -14,7 +14,7 @@ import com.app.builder.data.http.HttpClientFactory
 import com.app.builder.data.http.TestEngine
 import com.app.builder.data.http.respondMock
 import com.app.builder.data.storage.CoreFile
-import com.app.builder.data.storage.file.DeviceFile
+import com.app.builder.data.storage.file.DeviceInfoFile
 import com.app.builder.test.TestCase
 
 class ClockServiceTest: TestCase() {
@@ -42,7 +42,7 @@ class ClockServiceTest: TestCase() {
         val clockService = clockService()
 
         clockService.start()
-        CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.CLOCK_OFFSET to 1_000.milliseconds.toString())) }
+        CoreFile.deviceInfo.save { it.orEmpty().plus(pair = (DeviceInfoFile.Key.CLOCK_OFFSET to 1_000.milliseconds.toString())) }
         assertTrue(actual = clockService.trusted.value)
         clockService.stop()
     }
@@ -53,7 +53,7 @@ class ClockServiceTest: TestCase() {
         val clockService = clockService()
 
         clockService.start()
-        CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.CLOCK_OFFSET to 120_000.milliseconds.toString())) }
+        CoreFile.deviceInfo.save { it.orEmpty().plus(pair = (DeviceInfoFile.Key.CLOCK_OFFSET to 120_000.milliseconds.toString())) }
         assertFalse(actual = clockService.trusted.value)
         clockService.stop()
     }
@@ -64,10 +64,10 @@ class ClockServiceTest: TestCase() {
         val clockService = clockService()
 
         clockService.start()
-        CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.CLOCK_OFFSET to 120_000.milliseconds.toString())) }
+        CoreFile.deviceInfo.save { it.orEmpty().plus(pair = (DeviceInfoFile.Key.CLOCK_OFFSET to 120_000.milliseconds.toString())) }
         assertFalse(actual = clockService.trusted.value)
 
-        CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.CLOCK_OFFSET to 1_000.milliseconds.toString())) }
+        CoreFile.deviceInfo.save { it.orEmpty().plus(pair = (DeviceInfoFile.Key.CLOCK_OFFSET to 1_000.milliseconds.toString())) }
         assertTrue(actual = clockService.trusted.value)
         clockService.stop()
     }
@@ -104,10 +104,10 @@ class ClockServiceTest: TestCase() {
         val clockService = clockService()
 
         clockService.start()
-        CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.CLOCK_OFFSET to 1_000.milliseconds.toString())) }
+        CoreFile.deviceInfo.save { it.orEmpty().plus(pair = (DeviceInfoFile.Key.CLOCK_OFFSET to 1_000.milliseconds.toString())) }
         assertTrue(actual = clockService.trusted.value)
 
-        CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.CLOCK_OFFSET to "corrupted")) }
+        CoreFile.deviceInfo.save { it.orEmpty().plus(pair = (DeviceInfoFile.Key.CLOCK_OFFSET to "corrupted")) }
         assertFalse(actual = clockService.trusted.value)
         clockService.stop()
     }
@@ -118,7 +118,7 @@ class ClockServiceTest: TestCase() {
         val probes = MutableStateFlow(value = 0)
         val clockService = clockService(onProbe = {
             probes.update { it + 1 }
-            CoreFile.device.save { it.orEmpty().plus(pair = (DeviceFile.Key.CLOCK_OFFSET to 0.milliseconds.toString())) }
+            CoreFile.deviceInfo.save { it.orEmpty().plus(pair = (DeviceInfoFile.Key.CLOCK_OFFSET to 0.milliseconds.toString())) }
         })
 
         clockService.start()

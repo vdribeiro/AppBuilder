@@ -6,6 +6,7 @@ import kotlin.test.assertFailsWith
 import kotlinx.coroutines.delay
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
@@ -60,12 +61,14 @@ class HttpTimeoutTest: TestCase() {
         }
     }
 
-    /** Verifies that a request with its own request timeout is not cut off by the configured one. */
+    /** Verifies that a request keeps the limits it sets, so a configured one does not cut it off, and takes the others from the configs. */
     @Test
-    fun keepsTheTimeoutOfTheRequest() = runUnitTest {
+    fun keepsTheTimeoutsOfTheRequest() = runUnitTest {
         ClientConfigs.set { it.copy(httpRequestTimeoutMillis = 50L) }
         try {
-            val client = HttpClient(engine = TestEngine {
+            var sent: HttpTimeoutConfig? = null
+            val client = HttpClient(engine = TestEngine { request ->
+                sent = request.getCapabilityOrNull(key = HttpTimeoutCapability)
                 delay(timeMillis = 200L)
                 respondMock()
             }) {
@@ -73,10 +76,16 @@ class HttpTimeoutTest: TestCase() {
             }
 
             val response = client.get(urlString = "$baseUrl/slow") {
-                timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
+                timeout {
+                    socketTimeoutMillis = 10L
+                    requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                }
             }
 
             assertEquals(expected = HttpStatusCode.OK, actual = response.status)
+            assertEquals(expected = 10L, actual = sent?.socketTimeoutMillis)
+            assertEquals(expected = HttpTimeoutConfig.INFINITE_TIMEOUT_MS, actual = sent?.requestTimeoutMillis)
+            assertEquals(expected = ClientConfigs.value.httpConnectTimeoutMillis, actual = sent?.connectTimeoutMillis)
         } finally {
             ClientConfigs.reset()
         }

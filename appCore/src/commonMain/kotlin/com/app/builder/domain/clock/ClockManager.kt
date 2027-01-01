@@ -27,7 +27,7 @@ import com.app.builder.data.http.HttpRequest
 import com.app.builder.data.http.URL
 import com.app.builder.data.http.head
 import com.app.builder.data.storage.CoreFile
-import com.app.builder.data.storage.file.DeviceFile
+import com.app.builder.data.storage.file.DeviceInfoFile
 
 /**
  * Manager that uses these signals to feed into the clock's trust state:
@@ -86,8 +86,8 @@ class ClockManager(
      */
     private fun startOffsetJob() {
         if (offsetJob?.isActive != true) offsetJob = scope.launch(context = Dispatcher.IO) {
-            CoreFile.device.cache()
-                .map { cache -> cache.orEmpty()[DeviceFile.Key.CLOCK_OFFSET] }
+            CoreFile.deviceInfo.cache()
+                .map { cache -> cache.orEmpty()[DeviceInfoFile.Key.CLOCK_OFFSET] }
                 .distinctUntilChanged()
                 .collectLatest {
                     val offset = it?.let { Duration.parseOrNull(value = it) }

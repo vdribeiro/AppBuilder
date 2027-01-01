@@ -65,7 +65,7 @@ import com.app.builder.data.resource.loadResource
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.CoreFile
 import com.app.builder.data.storage.clearCache
-import com.app.builder.data.storage.file.DeviceFile
+import com.app.builder.data.storage.file.DeviceInfoFile
 import com.app.builder.data.storage.files
 import com.app.builder.data.storage.logFiles
 import com.app.builder.data.theme.CustomTheme
@@ -280,7 +280,7 @@ object Application {
         val translations = loadResource(json = JsonResource.Translations)
             ?.let { decodeTranslations(value = it) }
             .orEmpty()
-        val languageIso = CoreFile.device.cache().value.orEmpty()[DeviceFile.Key.LANGUAGE] ?: getDeviceLanguage()
+        val languageIso = CoreFile.deviceInfo.cache().value.orEmpty()[DeviceInfoFile.Key.LANGUAGE] ?: getDeviceLanguage()
         val translationMap = translations.filter { it.languageIso == languageIso }
             .ifEmpty { translations.filter { it.languageIso == DEFAULT_LANGUAGE } }
             .associate { it.key to it.value }
@@ -321,7 +321,7 @@ object Application {
             val customTheme = AppFile.theme.cacheFlow.value ?: CustomTheme()
             ThemeCache.set { customTheme }
             Telemetry.info(tag = TAG, message = "Setting language")
-            val language = CoreFile.device.cacheFlow.value.orEmpty()[DeviceFile.Key.LANGUAGE]
+            val language = CoreFile.deviceInfo.cacheFlow.value.orEmpty()[DeviceInfoFile.Key.LANGUAGE]
             Language.set { language }
             Telemetry.info(tag = TAG, message = "Setting NFC switch")
             AppFile.devicePreferences.nfc()

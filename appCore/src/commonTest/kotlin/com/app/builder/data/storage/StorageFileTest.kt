@@ -10,7 +10,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.nullable
 import com.app.builder.core.security.decrypt
 import com.app.builder.data.serializer.encode
-import com.app.builder.data.storage.file.DeviceFile
+import com.app.builder.data.storage.file.DeviceInfoFile
 import com.app.builder.test.TestCase
 
 class StorageFileTest: TestCase() {
@@ -18,7 +18,7 @@ class StorageFileTest: TestCase() {
     /** Verifies that [CoreFile] entries expose their expected paths. */
     @Test
     fun coreFilePaths() = runUnitTest {
-        assertEquals(expected = "device", actual = CoreFile.device.path)
+        assertEquals(expected = "device", actual = CoreFile.deviceInfo.path)
     }
 
     /** Verifies that a value saved through [StorageFile.save] can be read back unchanged through [StorageFile.load]. */
@@ -155,13 +155,13 @@ class StorageFileTest: TestCase() {
         assertEquals(expected = 1.0, actual = TestFile.Number.load())
     }
 
-    /** Verifies that [CoreFile.device] round trips every one of its keys through disk. */
+    /** Verifies that [CoreFile.deviceInfo] round trips every one of its keys through disk. */
     @Test
     fun coreDeviceFileRoundTripsItsKeys() = runUnitTest {
-        val values = mapOf(DeviceFile.Key.UUID to "uuid", DeviceFile.Key.CLOCK_OFFSET to "1s")
+        val values = mapOf(DeviceInfoFile.Key.UUID to "uuid", DeviceInfoFile.Key.CLOCK_OFFSET to "1s")
 
-        assertTrue(actual = CoreFile.device.save { values })
+        assertTrue(actual = CoreFile.deviceInfo.save { values })
 
-        assertEquals(expected = values, actual = CoreFile.device.load())
+        assertEquals(expected = values, actual = CoreFile.deviceInfo.load())
     }
 }

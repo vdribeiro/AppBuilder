@@ -7,7 +7,7 @@ import kotlinx.serialization.builtins.serializer
 import com.app.builder.data.storage.StorageFile
 
 /** Device scoped identity, clock bookkeeping and app language. */
-class DeviceFile: StorageFile<Map<DeviceFile.Key, String>>(path = "device") {
+class DeviceInfoFile: StorageFile<Map<DeviceInfoFile.Key, String>>(path = "device") {
 
     @Serializable
     enum class Key {
