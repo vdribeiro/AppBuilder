@@ -15,16 +15,16 @@ import com.app.builder.ui.store.Store
  * It starts from the file's cached value when there is one, so the filters show as persisted from the first frame.
  *
  * @param state Initial filters state.
- * @property storageFile File the filters are persisted to, or `null` to keep them in memory only.
- * @property defaults Filters used when [storageFile] holds nothing yet.
+ * @property actionBarFile File the filters are persisted to, or `null` to keep them in memory only.
+ * @property defaults Filters used when [actionBarFile] holds nothing yet.
  */
 class FiltersStore(
     state: FiltersState,
-    private val storageFile: ActionBarFile? = null,
+    private val actionBarFile: ActionBarFile? = null,
     private val defaults: ActionBarFile.Data = ActionBarFile.Data(),
 ): Store<FiltersState, FiltersAction>(initialState = state) {
     init {
-        storageFile?.cachedValue?.let { persisted -> updateState { it.withData(data = persisted.withDefaults()) } }
+        actionBarFile?.cachedValue?.let { persisted -> updateState { it.withData(data = persisted.withDefaults()) } }
         setup()
     }
 
@@ -51,7 +51,7 @@ class FiltersStore(
     private fun setup(): Job = launch(id = "setup") {
         Telemetry.info(tag = TAG, message = "Setup")
 
-        storageFile?.run {
+        actionBarFile?.run {
             val persisted = load()
             val data = persisted.withDefaults()
             if (data != persisted) save { data }
@@ -106,7 +106,7 @@ class FiltersStore(
      */
     private fun expandFilters(action: FiltersAction.ExpandFilters): Job = launch(id = "expandFilters") {
         updateState { it.copy(filtersExpanded = action.expanded) }
-        storageFile?.save { (it ?: defaults).copy(filtersExpanded = action.expanded) }
+        actionBarFile?.save { (it ?: defaults).copy(filtersExpanded = action.expanded) }
     }
 
     /**
@@ -117,7 +117,7 @@ class FiltersStore(
      */
     private fun expandSearch(action: FiltersAction.ExpandSearch): Job = launch(id = "expandSearch") {
         updateState { it.copy(searchExpanded = action.expanded) }
-        storageFile?.save { (it ?: defaults).copy(searchExpanded = action.expanded) }
+        actionBarFile?.save { (it ?: defaults).copy(searchExpanded = action.expanded) }
     }
 
     /**
@@ -128,7 +128,7 @@ class FiltersStore(
      */
     private fun search(action: FiltersAction.Search): Job = launch(id = "search") {
         updateState { it.copy(search = action.search) }
-        storageFile?.save { (it ?: defaults).copy(search = action.search) }
+        actionBarFile?.save { (it ?: defaults).copy(search = action.search) }
     }
 
     /**
@@ -141,7 +141,7 @@ class FiltersStore(
     private fun toggleSearchableProperty(state: FiltersState, action: FiltersAction.ToggleSearchableProperty): Job = launch(id = "toggleSearchableProperty") {
         val searchableProperties = state.searchableProperties.toggled(element = action.property).toPersistentList()
         updateState { it.copy(searchableProperties = searchableProperties) }
-        storageFile?.save { (it ?: defaults).copy(searchableProperties = searchableProperties) }
+        actionBarFile?.save { (it ?: defaults).copy(searchableProperties = searchableProperties) }
     }
 
     /**
@@ -152,7 +152,7 @@ class FiltersStore(
      */
     private fun selectSortOrder(action: FiltersAction.SelectSortOrder): Job = launch(id = "selectSortOrder") {
         updateState { it.copy(sortAscending = action.ascending) }
-        storageFile?.save { (it ?: defaults).copy(sortAscending = action.ascending) }
+        actionBarFile?.save { (it ?: defaults).copy(sortAscending = action.ascending) }
     }
 
     /**
@@ -163,7 +163,7 @@ class FiltersStore(
      */
     private fun selectSortProperty(action: FiltersAction.SelectSortProperty): Job = launch(id = "selectSortProperty") {
         updateState { it.copy(sortProperty = action.property) }
-        storageFile?.save { (it ?: defaults).copy(sortProperty = action.property) }
+        actionBarFile?.save { (it ?: defaults).copy(sortProperty = action.property) }
     }
 
     /**
@@ -176,7 +176,7 @@ class FiltersStore(
     private fun toggleVisibleProperty(state: FiltersState, action: FiltersAction.ToggleVisibleProperty): Job = launch(id = "toggleVisibleProperty") {
         val visibleProperties = state.visibleProperties.toggled(element = action.property).toPersistentList()
         updateState { it.copy(visibleProperties = visibleProperties) }
-        storageFile?.save { (it ?: defaults).copy(visibleProperties = visibleProperties) }
+        actionBarFile?.save { (it ?: defaults).copy(visibleProperties = visibleProperties) }
     }
 
     /**
@@ -187,7 +187,7 @@ class FiltersStore(
      */
     private fun showMine(action: FiltersAction.ShowMine): Job = launch(id = "showMine") {
         updateState { it.copy(showMine = action.showMine) }
-        storageFile?.save { (it ?: defaults).copy(showMine = action.showMine) }
+        actionBarFile?.save { (it ?: defaults).copy(showMine = action.showMine) }
     }
 
     /**
@@ -198,25 +198,25 @@ class FiltersStore(
      */
     private fun showDeleted(action: FiltersAction.ShowDeleted): Job = launch(id = "showDeleted") {
         updateState { it.copy(showDeleted = action.showDeleted) }
-        storageFile?.save { (it ?: defaults).copy(showDeleted = action.showDeleted) }
+        actionBarFile?.save { (it ?: defaults).copy(showDeleted = action.showDeleted) }
     }
 
     companion object {
         private const val TAG = "FiltersStore"
 
         /**
-         * Gets the key of the filters store persisted to [storageFile] among the stores shared by the navigation host.
+         * Gets the key of the filters store persisted to [actionBarFile] among the stores shared by the navigation host.
          *
-         * @param storageFile File the filters are persisted to.
+         * @param actionBarFile File the filters are persisted to.
          * @return The key, unique per file.
          */
-        fun key(storageFile: ActionBarFile): String = "filters_${storageFile.path}"
+        fun key(actionBarFile: ActionBarFile): String = "filters_${actionBarFile.path}"
 
         /**
          * Creates a filters store over [properties], searching all of them by default.
          *
          * @param properties Map of property keys to their display labels as translation keys.
-         * @param storageFile File the filters are persisted to.
+         * @param actionBarFile File the filters are persisted to.
          * @param sortProperty Key of the property the list is sorted by default.
          * @param sortAscending Whether the list is sorted in ascending order by default.
          * @param showMineToggle Whether the filters offer the toggle showing only the items of the current user.
@@ -226,7 +226,7 @@ class FiltersStore(
          */
         fun get(
             properties: ImmutableMap<String, String>,
-            storageFile: ActionBarFile,
+            actionBarFile: ActionBarFile,
             sortProperty: String,
             sortAscending: Boolean,
             showMineToggle: Boolean = false,
@@ -245,7 +245,7 @@ class FiltersStore(
                     showMineToggle = showMineToggle,
                     showDeletedToggle = showDeletedToggle,
                 ),
-                storageFile = storageFile,
+                actionBarFile = actionBarFile,
                 defaults = ActionBarFile.Data(
                     search = "",
                     searchableProperties = keys,

@@ -1,7 +1,7 @@
 package com.app.builder.data.storage
 
 /** Every file in the application. */
-val files: List<StorageFile<*>> = CoreFile.all + AppFile.all
+val files: List<JsonFile<*>> = CoreFile.all + AppFile.all
 
 /**
  * Logs a string with the registered files.

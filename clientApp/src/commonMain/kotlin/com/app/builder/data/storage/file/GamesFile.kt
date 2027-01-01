@@ -2,10 +2,10 @@ package com.app.builder.data.storage.file
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import com.app.builder.data.storage.StorageFile
+import com.app.builder.data.storage.JsonFile
 
 /** The mini-game data on this device. */
-class GamesFile: StorageFile<GamesFile.Data>(path = "games") {
+class GamesFile: JsonFile<GamesFile.Data>(path = "games") {
 
     /**
      * The mini-game data on this device.
