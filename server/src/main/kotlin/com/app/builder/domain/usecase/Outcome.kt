@@ -28,6 +28,9 @@ sealed interface Outcome<out T> {
     /** It clashes with an existing entity. */
     data object Conflict: Failure
 
+    /** The input is bigger than allowed. */
+    data object TooLarge: Failure
+
     /** It failed on the server's side. */
     data object Error: Failure
 }

@@ -57,6 +57,7 @@ suspend inline fun <reified T: Any> ApplicationCall.respondRevalidated(message: 
  * @param rejected The response body for 401 Unauthorized [Outcome.Rejected].
  * @param notFound The response body for 404 Not Found [Outcome.NotFound].
  * @param conflict The response body for 409 Conflict [Outcome.Conflict].
+ * @param tooLarge The response body for 413 Payload Too Large [Outcome.TooLarge].
  * @param error The response body for 500 Internal Server Error [Outcome.Error].
  * @return The data of a successful [outcome], or `null` once the failure was responded to.
  */
@@ -66,6 +67,7 @@ suspend fun <T: Any> ApplicationCall.getOrRespond(
     rejected: String = "Unauthorized",
     notFound: String = "Not found",
     conflict: String = "Conflict",
+    tooLarge: String = "Payload too large",
     error: String = "Internal server error",
 ): T? {
     when (outcome) {
@@ -74,6 +76,7 @@ suspend fun <T: Any> ApplicationCall.getOrRespond(
         Outcome.Rejected -> respondFailure(status = HttpStatusCode.Unauthorized, message = rejected)
         Outcome.NotFound -> respondFailure(status = HttpStatusCode.NotFound, message = notFound)
         Outcome.Conflict -> respondFailure(status = HttpStatusCode.Conflict, message = conflict)
+        Outcome.TooLarge -> respondFailure(status = HttpStatusCode.PayloadTooLarge, message = tooLarge)
         Outcome.Error -> respondFailure(status = HttpStatusCode.InternalServerError, message = error)
     }
     return null
