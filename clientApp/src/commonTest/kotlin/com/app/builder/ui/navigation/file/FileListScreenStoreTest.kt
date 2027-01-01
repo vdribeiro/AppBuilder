@@ -15,7 +15,7 @@ import com.app.builder.core.security.toUuid
 import com.app.builder.core.security.uuid
 import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.FakePickedFile
-import com.app.builder.data.storage.deleteContent
+import com.app.builder.data.storage.deleteFile
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.file.FileMetadata.Property
@@ -242,6 +242,6 @@ class FileListScreenStoreTest: TestCase() {
         val screen = assertIs<Screen.FileDetail>(value = router.backStack.single())
         val uuid = assertNotNull(actual = screen.uuid.toUuid())
         assertEquals(expected = "Plan.pdf", actual = useCases.fileUseCases.observeFile(uuid = uuid).first()?.name)
-        deleteContent(path = "$appDataPath/uploads/$uuid")
+        deleteFile(path = "$appDataPath/uploads/$uuid")
     }
 }

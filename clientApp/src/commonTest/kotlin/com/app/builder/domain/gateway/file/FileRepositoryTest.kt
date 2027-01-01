@@ -1,7 +1,9 @@
 package com.app.builder.domain.gateway.file
 
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -10,6 +12,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
@@ -18,14 +21,19 @@ import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.locale.now
+import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.security.uuid
 import com.app.builder.data.http.Query
 import com.app.builder.data.http.URL
 import com.app.builder.data.serializer.encode
 import com.app.builder.data.storage.AppFile
+import com.app.builder.data.storage.FakePickedFile
+import com.app.builder.data.storage.deleteFile
 import com.app.builder.data.storage.file.SyncFile
+import com.app.builder.data.storage.listFiles
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
+import com.app.builder.domain.file.FileMetadata
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.scheduler.Job
@@ -36,10 +44,19 @@ import com.app.builder.test.TestCase
 
 class FileRepositoryTest: TestCase() {
 
+    /** The content of [FakePickedFile], which [FakeData.file] has the checksum of. */
+    private val content = "abc".encodeToByteArray()
+
     override suspend fun beforeTest() {
         super.beforeTest()
+        deleteUploads()
         ClientFlags.set { it.copy(http = true, scheduler = true) }
         mockServer.files = listOf(FakeData.file)
+    }
+
+    override suspend fun afterTest() {
+        deleteUploads()
+        super.afterTest()
     }
 
     /** Verifies that executing a files sync job succeeds, records the last sync timestamp, and populates the file list. */
@@ -186,6 +203,74 @@ class FileRepositoryTest: TestCase() {
         )
         val jobResult = fileRepository.executeUpsertFile(job = job)
         assertTrue(actual = jobResult is JobResult.Error)
+    }
+
+    /** Deletes the contents waiting for their upload. */
+    private suspend fun deleteUploads() = uploads().forEach { deleteFile(path = it) }
+
+    /**
+     * Lists the contents waiting for their upload.
+     *
+     * @return The path of each content.
+     */
+    private suspend fun uploads(): List<String> = listFiles(path = "$appDataPath/uploads").map { it.path }
+
+    /**
+     * Adds a [FakePickedFile] and gets its metadata.
+     *
+     * @param fileUseCases The use cases adding it.
+     * @return The added file.
+     */
+    private suspend fun addedFile(fileUseCases: FileUseCases): FileMetadata {
+        val result = assertIs<AddFileResult.Added>(value = fileUseCases.addFile(file = FakePickedFile()))
+        return assertNotNull(actual = fileUseCases.observeFile(uuid = result.uuid).first())
+    }
+
+    /**
+     * Builds the job that posts [file].
+     *
+     * @param file The file.
+     * @return The job.
+     */
+    private fun job(file: FileMetadata): Job =
+        Job(userUuid = FakeData.adminUser.uuid, entityUuid = file.uuid, entityType = EntityType.FILE, type = Job.Type.POST, payload = encode(value = file))
+
+    /** Verifies that posting a file sends its content along, saves the size and deletes the copy kept for it, and that a later change sends only the metadata. */
+    @Test
+    fun contentGoesAlongWithTheFile() = runUnitTest {
+        val userDependency = dependency.get().getUserDependency(account = FakeData.adminAccount)
+        val fileUseCases = userDependency.useCases.fileUseCases
+        val fileRepository = userDependency.repositories.fileRepository
+        val file = addedFile(fileUseCases = fileUseCases)
+
+        assertEquals(expected = JobResult.Success, actual = fileRepository.executeUpsertFile(job = job(file = file)))
+
+        assertContentEquals(expected = content, actual = mockServer.fileContents[file.uuid])
+        val stored = assertNotNull(actual = fileUseCases.observeFile(uuid = file.uuid).first())
+        assertEquals(expected = 3L, actual = stored.size)
+        assertTrue(actual = uploads().isEmpty())
+
+        mockServer.fileContents = emptyMap()
+        assertEquals(expected = JobResult.Success, actual = fileRepository.executeUpsertFile(job = job(file = stored.copy(name = "Renamed.pdf", modifiedAt = now()))))
+        assertTrue(actual = mockServer.fileContents.isEmpty())
+    }
+
+    /** Verifies that a failed request keeps the content, and that a deleted file is posted without its content but keeps it for a restore. */
+    @Test
+    fun contentIsKeptUntilUploaded() = runUnitTest {
+        val userDependency = dependency.get().getUserDependency(account = FakeData.adminAccount)
+        val fileUseCases = userDependency.useCases.fileUseCases
+        val fileRepository = userDependency.repositories.fileRepository
+        val file = addedFile(fileUseCases = fileUseCases)
+
+        ClientFlags.set { it.copy(http = false) }
+        assertIs<JobResult.Error>(value = fileRepository.executeUpsertFile(job = job(file = file)))
+        assertEquals(expected = 1, actual = uploads().size)
+
+        ClientFlags.set { it.copy(http = true) }
+        assertEquals(expected = JobResult.Success, actual = fileRepository.executeUpsertFile(job = job(file = file.copy(modifiedAt = now(), deletedAt = now()))))
+        assertTrue(actual = mockServer.fileContents.isEmpty())
+        assertEquals(expected = 1, actual = uploads().size)
     }
 
     /** An account without any permission, so every file operation is refused. */

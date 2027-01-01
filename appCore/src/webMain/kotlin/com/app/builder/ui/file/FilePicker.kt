@@ -1,6 +1,7 @@
 package com.app.builder.ui.file
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.coroutine.runCatchingWithContext
@@ -19,7 +20,7 @@ actual fun rememberFilePicker(onPick: (PickedFile) -> Unit): () -> Unit {
  *
  * @property file The `File`, which is a `Blob`.
  */
-private class WebPickedFile(private val file: JsAny, name: String, contentType: String): PickedFile(name = name, contentType = contentType, size = blobSize(blob = file).toLong()) {
+private class WebPickedFile(private val file: JsAny, name: String, contentType: String): PickedFile(name = name, contentType = contentType, size = blobSize(blob = file)) {
     override suspend fun copyTo(path: String): Boolean = runCatchingWithContext(context = Dispatcher.IO, tag = TAG, message = "Unable to copy the picked file", default = false) {
         putBlob(path = path, blob = file)
         true
