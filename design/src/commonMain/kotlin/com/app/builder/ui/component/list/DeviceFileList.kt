@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.runtime.Composable
@@ -76,7 +76,7 @@ fun DeviceFileList(
 private val DeviceFileKind.icon: ImageVector
     get() = when (this) {
         DeviceFileKind.FILE -> Icons.AutoMirrored.Filled.InsertDriveFile
-        DeviceFileKind.CACHE -> Icons.Filled.Download
+        DeviceFileKind.CACHE -> Icons.Filled.Layers
         DeviceFileKind.SYSTEM -> Icons.Filled.Settings
     }
 
