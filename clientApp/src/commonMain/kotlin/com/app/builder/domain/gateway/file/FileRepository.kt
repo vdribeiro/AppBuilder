@@ -43,6 +43,7 @@ interface FileRepository {
 
     /**
      * Executes the background job to upsert a file, handling synchronization with the remote server.
+     * The content goes along while the device holds the copy kept for the upload, which is deleted once the server has it.
      *
      * @param job The persistent background [Job] responsible for the upsert execution.
      * @return The [JobResult].

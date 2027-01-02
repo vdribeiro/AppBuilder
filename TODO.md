@@ -37,6 +37,8 @@ Planned work, grouped by area.
 - **Split screen without list.** Detail and report screens opened without their list show the list's filters and add button on wide windows.
 - **New list defaults for saved filters.** New default visible properties reach users who already saved their list filters.
 - **Design components.** A FAB menu, a split button and a typography review.
+- **Global design changes.** Color, shape and later typography changes apply to every user, not only to the device they were made on.
+- **Hardware screens.** A system screen for every piece of hardware: a device location provider screen with its status and availability, and a sensors screen (accelerometer, magnetometer and others).
 - **Files screen.** List, upload, share and download files, compressing photos and videos before the upload.
 - **Task attachments.** Attach files to a task and show them on its detail screen.
 - **File previews.** Small photo and video previews in the files list.
