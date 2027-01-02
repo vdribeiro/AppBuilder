@@ -14,8 +14,6 @@ import io.ktor.client.HttpClient
 import io.ktor.utils.io.writeFully
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.app.builder.core.coroutine.Dispatcher
-import com.app.builder.core.platform.appCachePath
-import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.security.hashContent
 import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
@@ -29,6 +27,7 @@ import com.app.builder.data.http.getContent
 import com.app.builder.data.http.post
 import com.app.builder.data.http.postContent
 import com.app.builder.data.serializer.encode
+import com.app.builder.data.storage.AppDirectory
 import com.app.builder.data.storage.PickedFile
 import com.app.builder.data.storage.copyContent
 import com.app.builder.data.storage.deleteFile
@@ -165,7 +164,7 @@ class FileGateway(
     override suspend fun getContent(file: FileMetadata): String? = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, permissionType = PermissionType.FILE, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext null }
 
-        val path = "$appCachePath/files/${file.uuid}/${file.name.toSafeFileName()}"
+        val path = "${AppDirectory.files}/${file.uuid}/${file.name.toSafeFileName()}"
         if (getContentSize(path = path) != null && hashContent(path = path) == file.checksum) return@withContext path
 
         val uploadPath = getUploadPath(uuid = file.uuid)
@@ -294,9 +293,9 @@ class FileGateway(
      * Gets the path of the copy kept until the content of a file is uploaded.
      *
      * @param uuid The unique identifier of the file.
-     * @return The path, in the data directory.
+     * @return The path, in [AppDirectory.uploads].
      */
-    private fun getUploadPath(uuid: Uuid): String = "$appDataPath/uploads/$uuid"
+    private fun getUploadPath(uuid: Uuid): String = "${AppDirectory.uploads}/$uuid"
 
     /**
      * Saves the files that have no local row, or that are not older than it.

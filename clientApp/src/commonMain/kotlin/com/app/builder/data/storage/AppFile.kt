@@ -1,5 +1,7 @@
 package com.app.builder.data.storage
 
+import com.app.builder.core.platform.appCachePath
+import com.app.builder.core.platform.appDataPath
 import com.app.builder.data.storage.file.ActionBarFile
 import com.app.builder.data.storage.file.ClientConfigsFile
 import com.app.builder.data.storage.file.ClientFlagsFile
@@ -64,4 +66,12 @@ object AppFile: FileIndex() {
         actionBarFiles += it
         register(file = it.file)
     }
+}
+
+/** The index of every directory this module keeps files in, apart from the files of [AppFile]. */
+object AppDirectory {
+    /** The absolute path of the directory, in the data directory, holding the copy of each file's content kept until it is uploaded. */
+    val uploads: String get() = "$appDataPath/uploads"
+    /** The absolute path of the directory, in the cache directory, holding the content of the files opened or downloaded on this device. */
+    val files: String get() = "$appCachePath/files"
 }
