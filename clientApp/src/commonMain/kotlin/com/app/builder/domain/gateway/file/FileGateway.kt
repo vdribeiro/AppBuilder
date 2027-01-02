@@ -1,6 +1,7 @@
 package com.app.builder.domain.gateway.file
 
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -10,15 +11,32 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
+import io.ktor.utils.io.writeFully
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.coroutine.Dispatcher
+import com.app.builder.core.platform.appCachePath
+import com.app.builder.core.platform.appDataPath
+import com.app.builder.core.security.hashContent
+import com.app.builder.core.security.uuid
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.data.database.FileMetadataSchema
 import com.app.builder.data.database.asFlow
 import com.app.builder.data.database.safeTransaction
+import com.app.builder.data.http.HttpRequest
+import com.app.builder.data.http.HttpResult
 import com.app.builder.data.http.URL
+import com.app.builder.data.http.getContent
+import com.app.builder.data.http.post
+import com.app.builder.data.http.postContent
 import com.app.builder.data.serializer.encode
+import com.app.builder.data.storage.PickedFile
+import com.app.builder.data.storage.copyContent
+import com.app.builder.data.storage.deleteFile
 import com.app.builder.data.storage.file.SyncFile
+import com.app.builder.data.storage.getContentSize
+import com.app.builder.data.storage.readContent
+import com.app.builder.data.storage.writeContent
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.file.FileMetadata
@@ -120,6 +138,49 @@ class FileGateway(
         scheduler.queue(job = job)
     }
 
+    override suspend fun addFile(file: PickedFile): AddFileResult = withContext(context = Dispatcher.IO) {
+        account.validateWrite(tag = TAG, permissionType = PermissionType.FILE, stored = false, deleted = false, storedDeleted = false, mine = true)?.let { return@withContext AddFileResult.Failed }
+        if (file.size.isTooLarge()) return@withContext AddFileResult.TooLarge
+
+        val uuid = uuid()
+        val path = getUploadPath(uuid = uuid)
+        var added = false
+        try {
+            if (!file.copyTo(path = path)) return@withContext AddFileResult.Failed
+            if (getContentSize(path = path).isTooLarge()) return@withContext AddFileResult.TooLarge
+            val checksum = hashContent(path = path) ?: return@withContext AddFileResult.Failed
+            upsertFile(file = file.toFileMetadata(uuid = uuid, checksum = checksum, userUuid = account.userUuid))
+            added = true
+            AddFileResult.Added(uuid = uuid)
+        } finally {
+            if (!added) withContext(context = NonCancellable) { deleteFile(path = path) }
+        }
+    }
+
+    override suspend fun hasContent(file: FileMetadata): Boolean = withContext(context = Dispatcher.IO) {
+        file.deletedAt == null && (file.size != null || getContentSize(path = getUploadPath(uuid = file.uuid)) != null)
+    }
+
+    override suspend fun getContent(file: FileMetadata): String? = withContext(context = Dispatcher.IO) {
+        account.validatePermission(tag = TAG, permissionType = PermissionType.FILE, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext null }
+
+        val path = "$appCachePath/files/${file.uuid}/${file.name.toFileName()}"
+        if (getContentSize(path = path) != null && hashContent(path = path) == file.checksum) return@withContext path
+
+        val uploadPath = getUploadPath(uuid = file.uuid)
+        val saved = when {
+            getContentSize(path = uploadPath) != null -> copyContent(source = uploadPath, destination = path)
+            else -> downloadContent(uuid = file.uuid, path = path)
+        }
+        if (!saved) return@withContext null
+        if (hashContent(path = path) != file.checksum) {
+            Telemetry.error(tag = TAG, message = "The content of file ${file.uuid} does not match its checksum")
+            deleteFile(path = path)
+            return@withContext null
+        }
+        path
+    }
+
     override suspend fun syncFiles() = withContext(context = Dispatcher.IO) {
         if (!canReadOwnFiles) return@withContext
 
@@ -179,15 +240,82 @@ class FileGateway(
     override suspend fun executeUpsertFile(job: Job): JobResult = withContext(context = Dispatcher.IO) {
         account.validateAnyPermission(tag = TAG, permissionType = PermissionType.FILE)?.let { return@withContext it.toJobResult() }
 
-        httpClient.postItem<FileMetadata>(
+        var stored: FileMetadata? = null
+        val result = httpClient.postItem<FileMetadata>(
             tag = TAG,
             name = "file",
             job = job,
             database = database,
             url = URL.Files,
-            save = { syncFilesInDatabase(files = listOf(it)) }
+            send = ::postFile,
+            save = {
+                syncFilesInDatabase(files = listOf(it))
+                stored = it
+            }
         )
+        if (result is JobResult.Success) stored?.takeIf { it.size != null }?.let { deleteFile(path = getUploadPath(uuid = it.uuid)) }
+        result
     }
+
+    /**
+     * Posts a file, with its content when the file is not deleted and this device still holds the copy kept for the upload.
+     *
+     * @param request The request data.
+     * @param file The file.
+     * @return The file as stored on the server, or the failure.
+     */
+    private suspend fun postFile(request: HttpRequest, file: FileMetadata): HttpResult<FileMetadata> {
+        val path = getUploadPath(uuid = file.uuid)
+        val size = if (file.deletedAt == null) getContentSize(path = path) else null
+        return when (size) {
+            null -> httpClient.post(request = request, body = file)
+            else -> httpClient.postContent(request = request, body = file, size = size, onSend = { channel -> readContent(path = path) { channel.writeFully(value = it) } })
+        }
+    }
+
+    /**
+     * Downloads the content of a file.
+     *
+     * @param uuid The unique identifier of the file.
+     * @param path The path the content is saved to.
+     * @return `true` if the whole content was saved, `false` otherwise.
+     */
+    private suspend fun downloadContent(uuid: Uuid, path: String): Boolean =
+        when (val result = httpClient.getContent(request = HttpRequest(url = URL.Files), uuid = uuid) { writeContent(path = path, content = it) }) {
+            is HttpResult.Success -> result.data
+            is HttpResult.Error -> {
+                Telemetry.error(tag = TAG, message = "Unable to download file $uuid", throwable = result.error)
+                false
+            }
+        }
+
+    /**
+     * Gets the path of the copy kept until the content of a file is uploaded.
+     *
+     * @param uuid The unique identifier of the file.
+     * @return The path, in the data directory.
+     */
+    private fun getUploadPath(uuid: Uuid): String = "$appDataPath/uploads/$uuid"
+
+    /**
+     * Checks a size against [ServerConfigs.maxFileSize].
+     *
+     * @receiver The size in bytes, or `null` when it is unknown.
+     * @return `true` if the server refuses a content of this size.
+     */
+    private fun Long?.isTooLarge(): Boolean = this != null && this > ServerConfigs.value.maxFileSize
+
+    /**
+     * Turns the name of a file into one that is safe to save on every platform and stays inside its directory, keeping its extension.
+     *
+     * @receiver The name of the file.
+     * @return The safe name.
+     */
+    private fun String.toFileName(): String = map { if (it.isISOControl() || it in RESERVED_CHARACTERS) '_' else it }
+        .joinToString(separator = "")
+        .takeLast(n = MAX_NAME_LENGTH)
+        .trim { it == '.' || it.isWhitespace() }
+        .ifEmpty { "file" }
 
     /**
      * Saves the files that have no local row, or that are not older than it.
@@ -213,5 +341,10 @@ class FileGateway(
 
     companion object {
         private const val TAG = "FileGateway"
+
+        /** The characters some file system does not allow in a name. */
+        private const val RESERVED_CHARACTERS = "/\\:*?\"<>|"
+        /** The most characters kept of the name of a file. */
+        private const val MAX_NAME_LENGTH = 80
     }
 }
