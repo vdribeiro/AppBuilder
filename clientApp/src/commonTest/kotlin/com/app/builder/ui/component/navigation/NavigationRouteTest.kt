@@ -121,16 +121,30 @@ class NavigationRouteTest: TestCase() {
         assertTrue(actual = routes.none { it.permits(account = use, flags = ClientFlags.value) })
     }
 
-    /** Verifies that the camera, audio and device files routes need only their client feature flags. */
+    /** Verifies that the device files route is opened only when the device files flag is on and the account is granted the use action on the device files permission. */
+    @Test
+    fun deviceFilesRouteNeedsTheDeviceFilesPermission() = runUnitTest {
+        val without = FakeData.account.copy(permissions = emptyMap())
+        val use = FakeData.account.copy(permissions = mapOf(PermissionType.DEVICE_FILE to mapOf(PermissionAction.USE to PermissionScope.ALL)))
+
+        ClientFlags.set { it.copy(deviceFiles = true) }
+        assertFalse(actual = NavigationRoute.DEVICE_FILE.permits(account = without, flags = ClientFlags.value))
+        assertTrue(actual = NavigationRoute.DEVICE_FILE.permits(account = use, flags = ClientFlags.value))
+
+        ClientFlags.set { it.copy(deviceFiles = false) }
+        assertFalse(actual = NavigationRoute.DEVICE_FILE.permits(account = use, flags = ClientFlags.value))
+    }
+
+    /** Verifies that the camera and audio routes need only their client feature flags. */
     @Test
     fun hardwareRoutesNeedNoPermission() = runUnitTest {
         val account = FakeData.account.copy(permissions = emptyMap())
-        val routes = listOf(NavigationRoute.CAMERA, NavigationRoute.AUDIO, NavigationRoute.DEVICE_FILE)
+        val routes = listOf(NavigationRoute.CAMERA, NavigationRoute.AUDIO)
 
-        ClientFlags.set { it.copy(camera = true, audio = true, deviceFiles = true) }
+        ClientFlags.set { it.copy(camera = true, audio = true) }
         routes.forEach { assertTrue(actual = it.permits(account = account, flags = ClientFlags.value), message = it.name) }
 
-        ClientFlags.set { it.copy(camera = false, audio = false, deviceFiles = false) }
+        ClientFlags.set { it.copy(camera = false, audio = false) }
         routes.forEach { assertFalse(actual = it.permits(account = account, flags = ClientFlags.value), message = it.name) }
     }
 

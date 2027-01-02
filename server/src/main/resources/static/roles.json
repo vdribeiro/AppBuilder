@@ -12,6 +12,9 @@
       "DESIGN": {
         "USE": "ALL"
       },
+      "DEVICE_FILE": {
+        "USE": "ALL"
+      },
       "REGISTRY": {
         "READ": "ALL"
       },
@@ -243,13 +246,16 @@
     "uuid": "5eed0000-0000-4000-8000-001500000006",
     "modifiedAt": "2026-12-18T09:00:00Z",
     "name": "Developer",
-    "description": "Edits configurations and translations, opens the Design screen and reads the registry. No business data.",
+    "description": "Edits configurations and translations, opens the Design and Device Files screens and reads the registry. No business data.",
     "permissions": {
       "CONFIG": {
         "READ": "ALL",
         "EDIT": "ALL"
       },
       "DESIGN": {
+        "USE": "ALL"
+      },
+      "DEVICE_FILE": {
         "USE": "ALL"
       },
       "REGISTRY": {

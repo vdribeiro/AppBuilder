@@ -394,6 +394,7 @@
     "permission_action_use":       { "en": "Use", "pt": "Utilizar" },
     "permission_config":           { "en": "Configurations", "pt": "Configurações" },
     "permission_design":           { "en": "Design", "pt": "Design" },
+    "permission_device_file":      { "en": "Device Files", "pt": "Ficheiros do Dispositivo" },
     "permission_registry":         { "en": "Registry", "pt": "Registos" },
     "permission_push":             { "en": "Push Notifications", "pt": "Notificações Push" },
     "permission_translation":      { "en": "Translations", "pt": "Traduções" },
@@ -883,8 +884,6 @@
   "device_file": {
     "device_file_unable_to_open":        { "en": "Unable to open this file", "pt": "Não foi possível abrir este ficheiro" },
     "device_file_unable_to_delete":      { "en": "Unable to delete this file", "pt": "Não foi possível eliminar este ficheiro" },
-    "device_file_tab_files":             { "en": "Files", "pt": "Ficheiros" },
-    "device_file_tab_system":            { "en": "System", "pt": "Sistema" },
     "device_file_delete_dialog_title":   { "en": "Delete this file?", "pt": "Eliminar este ficheiro?" },
     "device_file_delete_dialog_confirm": { "en": "Delete", "pt": "Eliminar" },
     "device_file_delete_dialog_cancel":  { "en": "Cancel", "pt": "Cancelar" }

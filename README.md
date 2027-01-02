@@ -692,12 +692,20 @@ A `JsonFile<T>` declares a file of the app's own small data as a typed object: p
 
 The files users add, like photos and documents, never go through `JsonFile`, which holds its whole payload in memory. `readContent` and `writeContent` move them in chunks, so a large video doesn't fill the memory.
 
-* **Adding** a file copies it from the picker, `rememberFilePicker`, to the data directory and computes its SHA-256 checksum. The file and its content are then sent in one `POST` job, and the copy is deleted once the server has the content.
-* **Opening or downloading** a file first fetches it to the cache directory, where it is used again while it matches the file's checksum.
+* **Adding** a file copies it from the picker, `rememberFilePicker`, to `AppDirectory.uploads` in the data directory and computes its SHA-256 checksum. The file and its content are then sent in one `POST` job, and the copy is deleted once the server has the content.
+* **Opening or downloading** a file first fetches it to `AppDirectory.files` in the cache directory, where it is used again while it matches the file's checksum.
 * **Open** hands the file to another app. `isOpenable` lists the extensions it accepts, so a program or a script is never launched.
 * **Download** saves a copy outside the app with `exportContent`.
 
 Their content is not encrypted by the app, unlike a `JsonFile`.
+
+The **Device Files** screen lists every file of the data and cache directories, each with an icon for its kind:
+
+* **File**: a file in `AppDirectory.uploads`.
+* **Cache file**: any file of the cache directory.
+* **System file**: the rest of the data directory, like the `JsonFile`s and, on desktop, the database. It cannot be opened or deleted.
+
+The screen shows the files of every user of the device, so besides the `deviceFiles` client flag an account needs `USE` on the `DEVICE_FILE` permission to open it.
 
 | Platform | Kept in                 | Download saves to                         |
 |----------|-------------------------|-------------------------------------------|
@@ -1057,18 +1065,18 @@ An account change that would leave no active account able to edit accounts is re
 Authorization is a matrix: for each `PermissionType`, an account holds the scope each `PermissionAction` is granted in, and an action that isn't listed isn't granted.
 Every protected route checks the action it performs, and `PermissionType.actions` is the one table of what can be granted, which draws the account screen and makes the server refuse anything else.
 
-| Permission type               | Actions (`M` = mine, `A` = all)                                                                        |
-|-------------------------------|--------------------------------------------------------------------------------------------------------|
-| `BUILDING`                    | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK` (equipments and materials) M/A, `LINK_USER` A |
-| `EQUIPMENT`                   | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK_USER` A                                        |
-| `MATERIAL`, `ACCOUNT`         | `READ`, `CREATE`, `EDIT`, `DELETE` A                                                                   |
-| `TASK`, `TIME_PUNCH`, `FILE`  | `READ`, `CREATE`, `EDIT`, `DELETE` M/A                                                                 |
-| `DEVICE_LOCATION`             | `READ` M/A, `CREATE` M, `DELETE` M/A                                                                   |
-| `REGISTRY`                    | `READ` M/A                                                                                             |
-| `USER`                        | `READ` A, `CREATE` A, `EDIT` M/A, `DELETE` A                                                           |
-| `CONFIG`, `TRANSLATION`       | `READ` A, `EDIT` A                                                                                     |
-| `PUSH`                        | `SEND` A, `BROADCAST` A                                                                                |
-| `NFC`, `DESIGN`               | `USE` A                                                                                                |
+| Permission type                | Actions (`M` = mine, `A` = all)                                                                        |
+|--------------------------------|--------------------------------------------------------------------------------------------------------|
+| `BUILDING`                     | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK` (equipments and materials) M/A, `LINK_USER` A |
+| `EQUIPMENT`                    | `READ` M/A, `CREATE` A, `EDIT` M/A, `DELETE` M/A, `LINK_USER` A                                        |
+| `MATERIAL`, `ACCOUNT`          | `READ`, `CREATE`, `EDIT`, `DELETE` A                                                                   |
+| `TASK`, `TIME_PUNCH`, `FILE`   | `READ`, `CREATE`, `EDIT`, `DELETE` M/A                                                                 |
+| `DEVICE_LOCATION`              | `READ` M/A, `CREATE` M, `DELETE` M/A                                                                   |
+| `REGISTRY`                     | `READ` M/A                                                                                             |
+| `USER`                         | `READ` A, `CREATE` A, `EDIT` M/A, `DELETE` A                                                           |
+| `CONFIG`, `TRANSLATION`        | `READ` A, `EDIT` A                                                                                     |
+| `PUSH`                         | `SEND` A, `BROADCAST` A                                                                                |
+| `NFC`, `DESIGN`, `DEVICE_FILE` | `USE` A                                                                                                |
 
 * **Scopes.** `ALL` covers every row and includes `MINE`. `MINE` covers the rows that hold the account's user (tasks, time punches, device locations, registries, files, the user itself) and the buildings and equipments linked to that user. Reading files in `MINE` also covers every public file.
 * **Links grant nothing by themselves.** A building user or equipment user link only says who is in a building or uses an equipment; a permission may use it as its `MINE` scope. Linking users is `ALL` only, since it decides who sees the row.
@@ -1837,7 +1845,7 @@ Declarations that resolve to a distinct implementation per source set:
 
 * **database**: **adapter** type adapters, `DatabaseFactory` (builds `AppDatabase`), `Database` schema aliases and helpers.
 * **resource**: `AudioResource`, `ImageResource`, `JsonResource`, `ResourceLoader`.
-* **storage**: `Files` (every app file) and the `AppFile` index.
+* **storage**: `Files` (every app file), the `AppFile` index and the `AppDirectory` index.
 
 **domain**
 

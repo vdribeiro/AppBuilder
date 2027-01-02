@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 enum class PermissionType {
     CONFIG,
     DESIGN,
+    DEVICE_FILE,
     REGISTRY,
     PUSH,
     TRANSLATION,
@@ -86,7 +87,7 @@ enum class PermissionType {
                 PermissionAction.BROADCAST to all,
             )
 
-            NFC, DESIGN -> mapOf(PermissionAction.USE to all)
+            NFC, DESIGN, DEVICE_FILE -> mapOf(PermissionAction.USE to all)
         }
 
     /** Permissions that grant every action of this permission type, each in the widest scope the action has. */

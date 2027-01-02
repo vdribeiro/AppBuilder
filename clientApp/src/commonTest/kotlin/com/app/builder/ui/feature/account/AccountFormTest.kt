@@ -27,7 +27,7 @@ class AccountFormTest: TestCase() {
             PermissionType.BUILDING, PermissionType.EQUIPMENT, PermissionType.MATERIAL, PermissionType.TASK, PermissionType.TIME_PUNCH, PermissionType.DEVICE_LOCATION,
             PermissionType.USER, PermissionType.ACCOUNT,
             PermissionType.NFC, PermissionType.PUSH, PermissionType.FILE,
-            PermissionType.REGISTRY, PermissionType.CONFIG, PermissionType.TRANSLATION, PermissionType.DESIGN
+            PermissionType.REGISTRY, PermissionType.CONFIG, PermissionType.TRANSLATION, PermissionType.DESIGN, PermissionType.DEVICE_FILE
         )
 
         assertEquals(expected = PermissionType.entries.toSet(), actual = order.toSet())

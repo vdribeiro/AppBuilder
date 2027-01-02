@@ -167,6 +167,7 @@
         "permissions": {
           "CONFIG": { "READ": "ALL" },
           "DESIGN": { "USE": "ALL" },
+          "DEVICE_FILE": { "USE": "ALL" },
           "TRANSLATION": { "READ": "ALL", "EDIT": "ALL" },
           "ACCOUNT": { "READ": "ALL" },
           "USER": { "READ": "ALL" },
@@ -350,6 +351,7 @@
         "permissions": {
           "CONFIG": { "READ": "ALL", "EDIT": "ALL" },
           "DESIGN": { "USE": "ALL" },
+          "DEVICE_FILE": { "USE": "ALL" },
           "REGISTRY": { "READ": "ALL" },
           "PUSH": { "SEND": "ALL", "BROADCAST": "ALL" },
           "TRANSLATION": { "READ": "ALL", "EDIT": "ALL" },
@@ -449,6 +451,7 @@
         "permissions": {
           "CONFIG": { "READ": "ALL", "EDIT": "ALL" },
           "DESIGN": { "USE": "ALL" },
+          "DEVICE_FILE": { "USE": "ALL" },
           "REGISTRY": { "READ": "ALL" },
           "TRANSLATION": { "READ": "ALL", "EDIT": "ALL" }
         }

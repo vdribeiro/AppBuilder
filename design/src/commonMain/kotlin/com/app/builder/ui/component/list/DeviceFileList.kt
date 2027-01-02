@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Cached
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -22,7 +25,7 @@ import com.app.builder.ui.core.list.LazyColumn
 import com.app.builder.ui.getDateTime
 
 /**
- * File list.
+ * File list. Each item shows the icon of its kind. A [DeviceFileKind.SYSTEM] item cannot be selected and has no delete button.
  *
  * @param modifier The [Modifier] to be applied to the root layout.
  * @param items An [ImmutableList] of [DeviceFileItem]s.
@@ -43,16 +46,17 @@ fun DeviceFileList(
         horizontalAlignment = Alignment.Start
     ) {
         itemsIndexed(items = items, key = { _, item -> item.path }) { index, item ->
+            val locked = item.kind == DeviceFileKind.SYSTEM
             EntityRow(
                 modifier = Modifier
                     .testTag(tag = "file_item_$index")
-                    .then(other = onClick?.let { Modifier.clickable { it(item) } } ?: Modifier),
+                    .then(other = onClick?.takeUnless { locked }?.let { Modifier.clickable { it(item) } } ?: Modifier),
                 headline = item.name,
                 headlineOverflow = TextOverflow.MiddleEllipsis,
                 supporting = item.size,
                 metadata = listOf(item.modifiedAt?.let { getDateTime(utc = it) }),
-                leadingContent = { Icon(imageVector = Icons.AutoMirrored.Filled.InsertDriveFile) },
-                trailingContent = onDelete?.let {
+                leadingContent = { Icon(imageVector = item.kind.icon, contentDescription = item.kind.name.lowercase()) },
+                trailingContent = onDelete?.takeUnless { locked }?.let {
                     {
                         Button(
                             modifier = Modifier.testTag(tag = "file_delete_$index"),
@@ -68,21 +72,38 @@ fun DeviceFileList(
     }
 }
 
+/** The icon of the kind of file. */
+private val DeviceFileKind.icon: ImageVector
+    get() = when (this) {
+        DeviceFileKind.FILE -> Icons.AutoMirrored.Filled.InsertDriveFile
+        DeviceFileKind.CACHE -> Icons.Filled.Cached
+        DeviceFileKind.SYSTEM -> Icons.Filled.Settings
+    }
+
 @PreviewLightDark
 @Composable
 private fun DeviceFileListPreview() = Preview {
     DeviceFileList(
         items = persistentListOf(
             DeviceFileItem(
-                path = "/cache/photo_1.jpg",
-                name = "photo_1.jpg",
+                path = "/data/uploads/1",
+                name = "1",
+                kind = DeviceFileKind.FILE,
                 size = "1.2 MB",
                 modifiedAt = "2026-11-09T10:00:00Z"
             ),
             DeviceFileItem(
                 path = "/cache/video_1.mp4",
-                name = "video_1.mp4"
+                name = "video_1.mp4",
+                kind = DeviceFileKind.CACHE
+            ),
+            DeviceFileItem(
+                path = "/data/app.db",
+                name = "app.db",
+                kind = DeviceFileKind.SYSTEM
             )
-        )
+        ),
+        onClick = {},
+        onDelete = {}
     )
 }
