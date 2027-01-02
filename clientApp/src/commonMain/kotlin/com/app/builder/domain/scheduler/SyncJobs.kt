@@ -205,6 +205,7 @@ internal suspend inline fun <reified T> HttpClient.syncItem(
  * @param database The database the answer is saved to.
  * @param url The URL of the collection the item belongs to.
  * @param validate Returns why the decoded item may not be posted, or `null` when it may.
+ * @param send Posts the item, or `null` to post it as JSON.
  * @param save Saves the answer, inside a transaction.
  * @return The [JobResult] of the upsert.
  */
@@ -215,6 +216,7 @@ internal suspend inline fun <reified T> HttpClient.postItem(
     database: SuspendingTransacter,
     url: URL,
     noinline validate: (T) -> Throwable? = { null },
+    noinline send: (suspend (HttpRequest, T) -> HttpResult<T>)? = null,
     noinline save: suspend (T) -> Unit
 ): JobResult {
     val item = job.payload?.let { decode<T>(value = it) } ?: run {
@@ -224,7 +226,8 @@ internal suspend inline fun <reified T> HttpClient.postItem(
     }
     validate(item)?.let { return it.toJobResult() }
 
-    return when (val result = post<T, T>(request = HttpRequest(url = url, headerMap = job.toHeaderMap()), body = item)) {
+    val request = HttpRequest(url = url, headerMap = job.toHeaderMap())
+    return when (val result = send?.invoke(request, item) ?: post<T, T>(request = request, body = item)) {
         is HttpResult.Error -> {
             Telemetry.error(tag = tag, message = "Unable to post $name", throwable = result.error)
             result.error.toJobResult()
