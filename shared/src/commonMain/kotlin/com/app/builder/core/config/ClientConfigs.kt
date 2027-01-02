@@ -18,6 +18,8 @@ data class ClientConfigs(
     val httpSocketTimeoutMillis: Long,
     /** Maximum total time in milliseconds allowed to process an HTTP call from request to response. */
     val httpRequestTimeoutMillis: Long,
+    /** Maximum total time in milliseconds allowed to upload or download the content of a file, which replaces [httpRequestTimeoutMillis] for those requests. */
+    val httpContentTimeoutMillis: Long,
     /** Maximum milliseconds the device clock may drift from the server clock before it is flagged as untrustworthy. Keep in range of the server's [ServerConfigs.timestampFutureTolerance]. If the client trusts a drift the server won't tolerate, its requests start failing timestamp validation. */
     val clockDriftTolerance: Long,
     /** Delay in milliseconds between clock recalibration probes while the client's clock is untrusted. The first probe fires immediately on distrust. The loop stops once trust is regained. */
@@ -68,6 +70,7 @@ data class ClientConfigs(
             httpConnectTimeoutMillis = 20_000L,
             httpSocketTimeoutMillis = 50_000L,
             httpRequestTimeoutMillis = 120_000L,
+            httpContentTimeoutMillis = 3_600_000L,
             clockDriftTolerance = 60_000L,
             clockProbeInterval = 30_000L,
             schedulerMaxAttempts = 5,

@@ -1801,6 +1801,7 @@ Declarations that resolve to a distinct implementation per source set:
     * `Network`: Network status helpers.
     * `RequiredUpdate`: The update asked for by a server that refused the app version.
     * `Http`, `HttpResult`: Type-safe requests returning a sealed `Success`/`Error`.
+    * `MultipartContent`: The request body that sends a JSON and a content together.
 * **database**: `SqlDriver`, `NoOpSqlDriver`, `SqlIO` query helpers.
 * **storage**
     * `File`: File models and file functions, with what the platforms with a file system share.

@@ -9,25 +9,32 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.sse.ClientSSESession
 import io.ktor.client.plugins.sse.serverSentEvents
+import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.request.get
 import io.ktor.client.request.head
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.URLProtocol
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLPath
 import io.ktor.http.encodeURLQueryComponent
 import io.ktor.sse.ServerSentEvent
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.ByteWriteChannel
 import io.ktor.websocket.Frame
 import com.app.builder.ServerConfig
+import com.app.builder.core.config.ClientConfigs
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.coroutine.runSuspendCatching
 import com.app.builder.core.platform.developmentMode
 import com.app.builder.data.http.URL.Companion.DEV_HOST
+import com.app.builder.data.serializer.encode
 
 /**
  * Executes a type-safe HTTP HEAD request.
@@ -104,9 +111,9 @@ suspend inline fun <reified T> HttpClient.get(
 suspend inline fun <reified T> HttpClient.getPaginated(
     request: HttpRequest,
     pageSize: Int,
-    cursorOf: (T) -> Pair<String, String>,
-    onPage: suspend (List<T>) -> HttpResult<Unit>
-): HttpResult<Unit> {
+    crossinline cursorOf: (T) -> Pair<String, String>,
+    crossinline onPage: suspend (List<T>) -> HttpResult<Unit>
+): HttpResult<Unit> = withContext(context = Dispatcher.IO) {
     var cursorUtc: String? = null
     var cursorUuid: String? = null
 
@@ -118,11 +125,11 @@ suspend inline fun <reified T> HttpClient.getPaginated(
             put(key = Query.PageSize, value = pageSize.toString())
         }
         val items = when (val result = get<List<T>>(request = request.copy(queryMap = queryMap))) {
-            is HttpResult.Error -> return HttpResult.Error(error = result.error)
+            is HttpResult.Error -> return@withContext HttpResult.Error(error = result.error)
             is HttpResult.Success -> result.data
         }
         when (val result = onPage(items)) {
-            is HttpResult.Error -> return result
+            is HttpResult.Error -> return@withContext result
             is HttpResult.Success -> Unit
         }
         items.lastOrNull()?.let { last ->
@@ -132,7 +139,7 @@ suspend inline fun <reified T> HttpClient.getPaginated(
         }
     } while (items.size == pageSize)
 
-    return HttpResult.Success(data = Unit)
+    HttpResult.Success(data = Unit)
 }
 
 /**
@@ -155,6 +162,61 @@ suspend inline fun <reified B, reified T> HttpClient.post(
             request.queryMap.forEach { url.parameters.append(name = it.key.parameter, value = it.value) }
             contentType(type = ContentType.Application.Json)
             setBody(body = body)
+        }
+        HttpResult.Success(data = response.body<T>())
+    }.getOrElse { HttpResult.Error(error = it) }
+}
+
+/**
+ * Downloads the content of an entity, addressed by [uuid], without holding it in memory. The request may take up to [ClientConfigs.httpContentTimeoutMillis] in total.
+ *
+ * @param T The type of the value returned by [onContent].
+ * @param request The request data.
+ * @param uuid The unique identifier of the entity, appended to [request]'s path.
+ * @param onContent Reads the content, which is only available while it runs.
+ * @return A [HttpResult.Success] containing the value of [onContent] on success, or a [HttpResult.Error] encapsulating the caught exception.
+ * @throws CancellationException If the calling coroutine is canceled.
+ */
+suspend fun <T> HttpClient.getContent(
+    request: HttpRequest,
+    uuid: Uuid,
+    onContent: suspend (ByteReadChannel) -> T
+): HttpResult<T> = withContext(context = Dispatcher.IO) {
+    runSuspendCatching {
+        val data = prepareGet(urlString = "$baseUrl${request.url.path.encodeURLPath()}/$uuid/content") {
+            request.headerMap.forEach { header(key = it.key.header, value = it.value) }
+            timeout { requestTimeoutMillis = ClientConfigs.value.httpContentTimeoutMillis }
+        }.execute { onContent(it.bodyAsChannel()) }
+        HttpResult.Success(data = data)
+    }.getOrElse { HttpResult.Error(error = it) }
+}
+
+/**
+ * Executes a type-safe HTTP POST request carrying a body and a content in one `multipart/form-data` request, without holding the content in memory.
+ * The JSON of the body comes first, so the server can check it before reading the content. The request may take up to [ClientConfigs.httpContentTimeoutMillis] in total.
+ *
+ * @param B The type of the serialized body.
+ * @param T The expected response model type.
+ * @param request The request data.
+ * @param body The body, sent as JSON.
+ * @param size The size of the content, in bytes.
+ * @param onSend Writes the content to the channel. It runs again when the request is sent again.
+ * @return A [HttpResult.Success] containing [T] on success, or a [HttpResult.Error] encapsulating the caught exception.
+ * @throws CancellationException If the calling coroutine is canceled.
+ */
+suspend inline fun <reified B, reified T> HttpClient.postContent(
+    request: HttpRequest,
+    body: B,
+    size: Long,
+    noinline onSend: suspend (ByteWriteChannel) -> Unit
+): HttpResult<T> = withContext(context = Dispatcher.IO) {
+    runSuspendCatching {
+        val json = encode(value = body) ?: error(message = "Unable to encode the body")
+        val response = post(urlString = "$baseUrl${request.url.path.encodeURLPath()}") {
+            request.headerMap.forEach { header(key = it.key.header, value = it.value) }
+            request.queryMap.forEach { url.parameters.append(name = it.key.parameter, value = it.value) }
+            timeout { requestTimeoutMillis = ClientConfigs.value.httpContentTimeoutMillis }
+            setBody(body = MultipartContent(json = json, size = size, onSend = onSend))
         }
         HttpResult.Success(data = response.body<T>())
     }.getOrElse { HttpResult.Error(error = it) }
