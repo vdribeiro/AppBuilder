@@ -21,9 +21,9 @@ import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionService
 import com.app.builder.domain.permission.PermissionType
-import com.app.builder.domain.permission.UserAccess
 import com.app.builder.domain.permission.granted
 import com.app.builder.domain.permission.scope
+import com.app.builder.domain.permission.toUserAccess
 import com.app.builder.domain.registry.Registry
 import com.app.builder.domain.route.getAccess
 import com.app.builder.domain.route.getOrRespond
@@ -160,7 +160,7 @@ fun Route.accountRoutes(
                     conflict = "The username is taken",
                     error = "Error upserting account"
                 ) ?: return@post
-                permissionService.set(userUuid = account.userUuid, access = UserAccess(permissions = account.permissions, deletedAt = account.deletedAt))
+                permissionService.set(userUuid = account.userUuid, access = account.toUserAccess())
 
                 call.respondSafely(status = HttpStatusCode.OK, message = account)
                 Telemetry.info(tag = TAG, message = "Upserted the account of user ${account.userUuid}")

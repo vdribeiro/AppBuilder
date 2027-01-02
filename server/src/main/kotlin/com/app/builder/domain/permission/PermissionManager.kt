@@ -81,7 +81,7 @@ class PermissionManager(
      */
     private suspend fun load(userUuid: Uuid): Outcome<UserAccess> = when (val outcome = accountUseCases.getAccount(userUuid = userUuid)) {
         is Outcome.Success -> {
-            val access = UserAccess(permissions = outcome.data.permissions, deletedAt = outcome.data.deletedAt)
+            val access = outcome.data.toUserAccess()
             Outcome.Success(data = cache.putIfAbsent(userUuid, access) ?: access)
         }
 

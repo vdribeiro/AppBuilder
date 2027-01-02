@@ -2,6 +2,7 @@ package com.app.builder.domain.permission
 
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
+import com.app.builder.domain.account.Account
 
 /**
  * The authorization state of a user.
@@ -14,3 +15,10 @@ data class UserAccess(
     val permissions: Permissions,
     val deletedAt: Instant?
 )
+
+/**
+ * Maps an [Account] to the [UserAccess] of its user.
+ *
+ * @return The corresponding [UserAccess] instance.
+ */
+fun Account.toUserAccess(): UserAccess = UserAccess(permissions = permissions, deletedAt = deletedAt)
