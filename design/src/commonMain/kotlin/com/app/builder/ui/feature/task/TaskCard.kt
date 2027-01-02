@@ -102,10 +102,10 @@ fun TaskCard(
                     )
                     Chip(
                         modifier = Modifier.testTag(tag = "task_user_pick"),
-                        text = item?.userName,
+                        text = item.userName,
                         onClick = onUserClick
                     )
-                } else item?.userName?.let {
+                } else item.userName?.let {
                     FieldValue(
                         modifier = Modifier.testTag(tag = "task_user_name"),
                         label = "task_user_name",

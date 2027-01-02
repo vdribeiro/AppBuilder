@@ -75,7 +75,6 @@ data class Registry(
         }
     }
 
-
     /** Enumerates the [Registry] fields, the name of its user, its item and its device, that map to a localized display label. */
     @Serializable
     enum class Property {

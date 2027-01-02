@@ -65,6 +65,7 @@ fun ListItem(
                 overlineContentColor = colorScheme.onSecondaryContainer,
                 supportingContentColor = colorScheme.onSecondaryContainer,
             )
+
             else -> ListItemDefaults.colors()
         },
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
