@@ -29,8 +29,8 @@ import com.app.builder.ui.navigation.equipment.equipmentProvider
 import com.app.builder.ui.navigation.error.errorProvider
 import com.app.builder.ui.navigation.file.fileProvider
 import com.app.builder.ui.navigation.help.helpProvider
-import com.app.builder.ui.navigation.job.jobsProvider
 import com.app.builder.ui.navigation.home.homeProvider
+import com.app.builder.ui.navigation.job.jobsProvider
 import com.app.builder.ui.navigation.login.authenticationProvider
 import com.app.builder.ui.navigation.material.materialProvider
 import com.app.builder.ui.navigation.nfc.nfcProvider

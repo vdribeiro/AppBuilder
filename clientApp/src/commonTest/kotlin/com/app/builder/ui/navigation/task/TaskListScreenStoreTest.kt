@@ -68,7 +68,15 @@ class TaskListScreenStoreTest: TestCase() {
         authenticatedUseCases.taskUseCases.upsertTask(task = gamma)
         AppFile.taskPreferences.save { preferences }
 
-        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val store = store {
+            TaskListScreenStore(
+                state = TaskListScreenState(),
+                router = router,
+                taskUseCases = authenticatedUseCases.taskUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
         return store.stateFlow.first { it.tasks.size == count }
     }
 
@@ -84,7 +92,15 @@ class TaskListScreenStoreTest: TestCase() {
         authenticatedUseCases.taskUseCases.upsertTask(task = beta)
         AppFile.taskPreferences.save { ActionBarFile.Data(sortProperty = Property.TITLE.name, sortAscending = true, searchableProperties = allProperties, visibleProperties = allProperties) }
 
-        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val store = store {
+            TaskListScreenStore(
+                state = TaskListScreenState(),
+                router = router,
+                taskUseCases = authenticatedUseCases.taskUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
         val listed = store.stateFlow.first { state -> state.tasks.size == 2 && state.tasks.any { it.userName != null } }.tasks
         assertEquals(expected = listOf(TaskItem(task = assigned, userName = FakeData.adminUser.name), TaskItem(task = beta)), actual = listed)
 
@@ -208,7 +224,15 @@ class TaskListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.TaskList)
         router.navigate(screen = Screen.TaskDetail(uuid = alpha.uuid.toString()))
 
-        val store = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val store = store {
+            TaskListScreenStore(
+                state = TaskListScreenState(),
+                router = router,
+                taskUseCases = authenticatedUseCases.taskUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
         val state = store.stateFlow.first { it.selectedTaskUuid != null }
 
         assertEquals(expected = alpha.uuid.toString(), actual = state.selectedTaskUuid)

@@ -64,7 +64,15 @@ class TaskListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val taskListScreenStore = store {
+            TaskListScreenStore(
+                state = TaskListScreenState(),
+                router = router,
+                taskUseCases = authenticatedUseCases.taskUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         setUI {
             TaskListScreen(
@@ -122,7 +130,15 @@ class TaskListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val taskListScreenStore = store {
+            TaskListScreenStore(
+                state = TaskListScreenState(),
+                router = router,
+                taskUseCases = authenticatedUseCases.taskUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         setUI {
             TaskListScreen(
@@ -179,7 +195,15 @@ class TaskListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val taskListScreenStore = store {
+            TaskListScreenStore(
+                state = TaskListScreenState(),
+                router = router,
+                taskUseCases = authenticatedUseCases.taskUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         setUI {
             TaskListScreen(
@@ -209,7 +233,15 @@ class TaskListScreenTest: TestCase() {
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
-        val taskListScreenStore = store { TaskListScreenStore(state = TaskListScreenState(), router = router, taskUseCases = authenticatedUseCases.taskUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val taskListScreenStore = store {
+            TaskListScreenStore(
+                state = TaskListScreenState(),
+                router = router,
+                taskUseCases = authenticatedUseCases.taskUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         setUI {
             TaskListScreen(

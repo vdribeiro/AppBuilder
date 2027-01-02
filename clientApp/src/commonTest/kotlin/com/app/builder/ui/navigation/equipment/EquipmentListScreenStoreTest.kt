@@ -64,7 +64,16 @@ class EquipmentListScreenStoreTest: TestCase() {
         authenticatedUseCases.equipmentUseCases.upsertEquipment(equipment = gamma)
         AppFile.equipmentPreferences.save { preferences }
 
-        val store = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val store = store {
+            EquipmentListScreenStore(
+                state = EquipmentListScreenState(),
+                router = router,
+                equipmentUseCases = authenticatedUseCases.equipmentUseCases,
+                buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases,
+                equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
         return store.stateFlow.first { it.equipments.size == count }
     }
 
@@ -184,7 +193,16 @@ class EquipmentListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.EquipmentList)
         router.navigate(screen = Screen.EquipmentDetail(uuid = alpha.uuid.toString()))
 
-        val store = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val store = store {
+            EquipmentListScreenStore(
+                state = EquipmentListScreenState(),
+                router = router,
+                equipmentUseCases = authenticatedUseCases.equipmentUseCases,
+                buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases,
+                equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
         val state = store.stateFlow.first { it.selectedEquipmentUuid != null }
 
         assertEquals(expected = alpha.uuid.toString(), actual = state.selectedEquipmentUuid)

@@ -76,7 +76,15 @@ class FileListScreenStoreTest: TestCase() {
         authenticatedUseCases.fileUseCases.upsertFile(file = gamma)
         AppFile.filePreferences.save { preferences }
 
-        val store = store { FileListScreenStore(state = FileListScreenState(), router = router, fileUseCases = authenticatedUseCases.fileUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val store = store {
+            FileListScreenStore(
+                state = FileListScreenState(),
+                router = router,
+                fileUseCases = authenticatedUseCases.fileUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
         return store.stateFlow.first { it.files.size == count }
     }
 
@@ -92,7 +100,15 @@ class FileListScreenStoreTest: TestCase() {
         authenticatedUseCases.fileUseCases.upsertFile(file = beta)
         AppFile.filePreferences.save { ActionBarFile.Data(sortProperty = Property.NAME.name, sortAscending = true, searchableProperties = allProperties, visibleProperties = allProperties) }
 
-        val store = store { FileListScreenStore(state = FileListScreenState(), router = router, fileUseCases = authenticatedUseCases.fileUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val store = store {
+            FileListScreenStore(
+                state = FileListScreenState(),
+                router = router,
+                fileUseCases = authenticatedUseCases.fileUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
         val listed = store.stateFlow.first { state -> state.files.size == 2 && state.files.any { it.userName != null } }.files
         assertEquals(expected = listOf(FileItem(file = owned, userName = FakeData.adminUser.name), FileItem(file = beta)), actual = listed)
 
@@ -216,7 +232,15 @@ class FileListScreenStoreTest: TestCase() {
         router.navigate(screen = Screen.FileList)
         router.navigate(screen = Screen.FileDetail(uuid = alpha.uuid.toString()))
 
-        val store = store { FileListScreenStore(state = FileListScreenState(), router = router, fileUseCases = authenticatedUseCases.fileUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val store = store {
+            FileListScreenStore(
+                state = FileListScreenState(),
+                router = router,
+                fileUseCases = authenticatedUseCases.fileUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
         val state = store.stateFlow.first { it.selectedFileUuid != null }
 
         assertEquals(expected = alpha.uuid.toString(), actual = state.selectedFileUuid)

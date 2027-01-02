@@ -191,6 +191,7 @@ class ConfigsScreenStore(
                 ServerConfigs::updateLinkMac.name,
                 ServerConfigs::updateLinkWindows.name,
                 ServerConfigs::updateLinkLinux.name -> value.value.isEmpty() || value.value.isHttpsUri()
+
                 else -> value.value.toDoubleOrNull() != null
             }
         }

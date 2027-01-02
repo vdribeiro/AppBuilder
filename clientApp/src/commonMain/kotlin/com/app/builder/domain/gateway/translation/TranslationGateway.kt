@@ -219,8 +219,8 @@ class TranslationGateway(
         translations.forEach { translation ->
             val localTranslation = localTranslationsMap[translation.languageIso to translation.key]
             val isChanged = localTranslation == null ||
-                translation.modifiedAt > localTranslation.modifiedAt ||
-                (translation.modifiedAt == localTranslation.modifiedAt && translation.value != localTranslation.value_)
+                    translation.modifiedAt > localTranslation.modifiedAt ||
+                    (translation.modifiedAt == localTranslation.modifiedAt && translation.value != localTranslation.value_)
             if (isChanged) upsertTranslationInDatabase(translation = translation)
         }
     }

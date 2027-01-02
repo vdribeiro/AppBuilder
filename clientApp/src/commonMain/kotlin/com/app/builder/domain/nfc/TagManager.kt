@@ -195,6 +195,7 @@ class TagManager(
             EntityType.TASK -> useCases.authenticationUseCases.observeCurrentUser().first()?.let { user ->
                 useCases.taskUseCases.upsertTask(task = Task(uuid = uuid, title = dateTime, userUuid = user.uuid))
             }
+
             EntityType.BUILDING -> useCases.buildingUseCases.upsertBuilding(building = Building(uuid = uuid, name = dateTime))
             EntityType.EQUIPMENT -> useCases.equipmentUseCases.upsertEquipment(equipment = Equipment(uuid = uuid, name = dateTime))
             EntityType.MATERIAL -> useCases.materialUseCases.upsertMaterial(material = Material(uuid = uuid, name = dateTime))

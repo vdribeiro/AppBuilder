@@ -82,7 +82,18 @@ private fun JobsScreenPreview() = Preview {
         store = previewStore(
             initialState = JobsScreenState(
                 waiting = persistentListOf(JobItem(uuid = uuid(), action = "POST", entityType = EntityType.TASK, entityName = "Replace the lobby lights", utc = Instant.parse(input = "2026-12-19T09:30:00Z"))),
-                failed = persistentListOf(JobItem(uuid = uuid(), action = "POST", entityType = EntityType.TASK, entityName = "Check the boiler", utc = Instant.parse(input = "2026-12-18T16:05:00Z"), state = JobItemState.FAILED, attempt = 5, retriable = true)),
+                failed = persistentListOf(
+                    JobItem(
+                        uuid = uuid(),
+                        action = "POST",
+                        entityType = EntityType.TASK,
+                        entityName = "Check the boiler",
+                        utc = Instant.parse(input = "2026-12-18T16:05:00Z"),
+                        state = JobItemState.FAILED,
+                        attempt = 5,
+                        retriable = true
+                    )
+                ),
             )
         )
     )

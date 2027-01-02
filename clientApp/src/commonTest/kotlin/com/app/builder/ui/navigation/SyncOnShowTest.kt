@@ -70,15 +70,45 @@ class SyncOnShowTest: TestCase() {
     /** Every screen that syncs when shown. */
     private val screens = listOf(
         SyncingScreen(name = "User", entityTypes = setOf(EntityType.USER, EntityType.ACCOUNT, EntityType.ROLE, EntityType.BUILDING_USER, EntityType.EQUIPMENT_USER)) { useCases ->
-            store { UserListScreenStore(state = UserListScreenState(), router = router, userUseCases = useCases.userUseCases, accountUseCases = useCases.accountUseCases, roleUseCases = useCases.roleUseCases, buildingUserUseCases = useCases.buildingUserUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases, authenticationUseCases = useCases.authenticationUseCases) }
+            store {
+                UserListScreenStore(
+                    state = UserListScreenState(),
+                    router = router,
+                    userUseCases = useCases.userUseCases,
+                    accountUseCases = useCases.accountUseCases,
+                    roleUseCases = useCases.roleUseCases,
+                    buildingUserUseCases = useCases.buildingUserUseCases,
+                    equipmentUserUseCases = useCases.equipmentUserUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases
+                )
+            }
                 .send(action = UserListScreenAction.SyncUsers)
         },
         SyncingScreen(name = "Building", entityTypes = setOf(EntityType.BUILDING, EntityType.BUILDING_EQUIPMENT, EntityType.BUILDING_MATERIAL, EntityType.BUILDING_USER)) { useCases ->
-            store { BuildingListScreenStore(state = BuildingListScreenState(), router = router, buildingUseCases = useCases.buildingUseCases, buildingEquipmentUseCases = useCases.buildingEquipmentUseCases, buildingMaterialUseCases = useCases.buildingMaterialUseCases, buildingUserUseCases = useCases.buildingUserUseCases, authenticationUseCases = useCases.authenticationUseCases) }
+            store {
+                BuildingListScreenStore(
+                    state = BuildingListScreenState(),
+                    router = router,
+                    buildingUseCases = useCases.buildingUseCases,
+                    buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                    buildingMaterialUseCases = useCases.buildingMaterialUseCases,
+                    buildingUserUseCases = useCases.buildingUserUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases
+                )
+            }
                 .send(action = BuildingListScreenAction.SyncBuildings)
         },
         SyncingScreen(name = "Equipment", entityTypes = setOf(EntityType.EQUIPMENT, EntityType.BUILDING_EQUIPMENT, EntityType.EQUIPMENT_USER)) { useCases ->
-            store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = useCases.equipmentUseCases, buildingEquipmentUseCases = useCases.buildingEquipmentUseCases, equipmentUserUseCases = useCases.equipmentUserUseCases, authenticationUseCases = useCases.authenticationUseCases) }
+            store {
+                EquipmentListScreenStore(
+                    state = EquipmentListScreenState(),
+                    router = router,
+                    equipmentUseCases = useCases.equipmentUseCases,
+                    buildingEquipmentUseCases = useCases.buildingEquipmentUseCases,
+                    equipmentUserUseCases = useCases.equipmentUserUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases
+                )
+            }
                 .send(action = EquipmentListScreenAction.SyncEquipments)
         },
         SyncingScreen(name = "Material", entityTypes = setOf(EntityType.MATERIAL, EntityType.BUILDING_MATERIAL)) { useCases ->
@@ -94,11 +124,28 @@ class SyncOnShowTest: TestCase() {
                 .send(action = FileListScreenAction.SyncFiles)
         },
         SyncingScreen(name = "TimePunch", entityTypes = setOf(EntityType.TIME_PUNCH)) { useCases ->
-            store { TimePunchListScreenStore(state = TimePunchListScreenState(), router = router, timePunchUseCases = useCases.timePunchUseCases, deviceLocationUseCases = useCases.deviceLocationUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases) }
+            store {
+                TimePunchListScreenStore(
+                    state = TimePunchListScreenState(),
+                    router = router,
+                    timePunchUseCases = useCases.timePunchUseCases,
+                    deviceLocationUseCases = useCases.deviceLocationUseCases,
+                    userUseCases = useCases.userUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases
+                )
+            }
                 .send(action = TimePunchListScreenAction.SyncTimePunches)
         },
         SyncingScreen(name = "DeviceLocation", entityTypes = setOf(EntityType.DEVICE_LOCATION)) { useCases ->
-            store { DeviceLocationListScreenStore(state = DeviceLocationListScreenState(), router = router, deviceLocationUseCases = useCases.deviceLocationUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases) }
+            store {
+                DeviceLocationListScreenStore(
+                    state = DeviceLocationListScreenState(),
+                    router = router,
+                    deviceLocationUseCases = useCases.deviceLocationUseCases,
+                    userUseCases = useCases.userUseCases,
+                    authenticationUseCases = useCases.authenticationUseCases
+                )
+            }
                 .send(action = DeviceLocationListScreenAction.SyncDeviceLocations)
         },
         SyncingScreen(name = "Registry", entityTypes = setOf(EntityType.REGISTRY)) { useCases ->

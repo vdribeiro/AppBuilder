@@ -60,7 +60,16 @@ class EquipmentListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val equipmentListScreenStore = store {
+            EquipmentListScreenStore(
+                state = EquipmentListScreenState(),
+                router = router,
+                equipmentUseCases = authenticatedUseCases.equipmentUseCases,
+                buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases,
+                equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         setUI {
             EquipmentListScreen(
@@ -114,7 +123,16 @@ class EquipmentListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val equipmentListScreenStore = store {
+            EquipmentListScreenStore(
+                state = EquipmentListScreenState(),
+                router = router,
+                equipmentUseCases = authenticatedUseCases.equipmentUseCases,
+                buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases,
+                equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         setUI {
             EquipmentListScreen(
@@ -171,7 +189,16 @@ class EquipmentListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val equipmentListScreenStore = store { EquipmentListScreenStore(state = EquipmentListScreenState(), router = router, equipmentUseCases = authenticatedUseCases.equipmentUseCases, buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases, equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val equipmentListScreenStore = store {
+            EquipmentListScreenStore(
+                state = EquipmentListScreenState(),
+                router = router,
+                equipmentUseCases = authenticatedUseCases.equipmentUseCases,
+                buildingEquipmentUseCases = authenticatedUseCases.buildingEquipmentUseCases,
+                equipmentUserUseCases = authenticatedUseCases.equipmentUserUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         setUI {
             EquipmentListScreen(

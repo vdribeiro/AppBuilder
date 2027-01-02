@@ -33,7 +33,14 @@ class PushScreenTest: TestCase() {
             .useCases
         authenticatedUseCases.authenticationUseCases.login(credentials = FakeData.adminCredentials)
 
-        val pushScreenStore = store { PushScreenStore(state = PushScreenState(), pushUseCases = authenticatedUseCases.pushUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val pushScreenStore = store {
+            PushScreenStore(
+                state = PushScreenState(),
+                pushUseCases = authenticatedUseCases.pushUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
 

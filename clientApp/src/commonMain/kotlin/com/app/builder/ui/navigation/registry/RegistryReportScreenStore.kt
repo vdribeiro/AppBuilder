@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.map
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.telemetry.Telemetry
 import com.app.builder.domain.gateway.authentication.AuthenticationUseCases
-import com.app.builder.domain.gateway.registry.RegistryUseCases
 import com.app.builder.domain.gateway.registry.RegistryEntry
+import com.app.builder.domain.gateway.registry.RegistryUseCases
 import com.app.builder.domain.gateway.registry.accountEvent
 import com.app.builder.domain.gateway.registry.toActivity
 import com.app.builder.domain.gateway.registry.toNewDeviceRequests

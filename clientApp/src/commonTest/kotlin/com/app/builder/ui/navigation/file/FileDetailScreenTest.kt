@@ -71,7 +71,16 @@ class FileDetailScreenTest: TestCase() {
      * @return The [FileDetailScreenStore] and the [SessionStore] rendered.
      */
     private fun ComposeUiTest.setFileDetailScreen(useCases: UseCases, fileUuid: Uuid = FakeData.file.uuid): Pair<FileDetailScreenStore, SessionStore> {
-        val store = store { FileDetailScreenStore(state = FileDetailScreenState(), router = router, fileUseCases = useCases.fileUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases, fileUuid = fileUuid.toString()) }
+        val store = store {
+            FileDetailScreenStore(
+                state = FileDetailScreenState(),
+                router = router,
+                fileUseCases = useCases.fileUseCases,
+                userUseCases = useCases.userUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                fileUuid = fileUuid.toString()
+            )
+        }
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
 
@@ -91,7 +100,16 @@ class FileDetailScreenTest: TestCase() {
     fun fileDetailScreen() = runUITest {
         val useCases = storedFileUseCases()
 
-        val store = store { FileDetailScreenStore(state = FileDetailScreenState(), router = router, fileUseCases = useCases.fileUseCases, userUseCases = useCases.userUseCases, authenticationUseCases = useCases.authenticationUseCases, fileUuid = FakeData.file.uuid.toString()) }
+        val store = store {
+            FileDetailScreenStore(
+                state = FileDetailScreenState(),
+                router = router,
+                fileUseCases = useCases.fileUseCases,
+                userUseCases = useCases.userUseCases,
+                authenticationUseCases = useCases.authenticationUseCases,
+                fileUuid = FakeData.file.uuid.toString()
+            )
+        }
         val sessionStore = store { SessionStore(state = SessionState(), authenticationUseCases = useCases.authenticationUseCases) }
         val filtersStore = store { FiltersStore(state = FiltersState()) }
 

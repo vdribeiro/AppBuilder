@@ -59,7 +59,15 @@ class FileListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val fileListScreenStore = store { FileListScreenStore(state = FileListScreenState(), router = router, fileUseCases = authenticatedUseCases.fileUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val fileListScreenStore = store {
+            FileListScreenStore(
+                state = FileListScreenState(),
+                router = router,
+                fileUseCases = authenticatedUseCases.fileUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         setUI {
             FileListScreen(
@@ -118,7 +126,15 @@ class FileListScreenTest: TestCase() {
                 defaults = defaults
             )
         }
-        val fileListScreenStore = store { FileListScreenStore(state = FileListScreenState(), router = router, fileUseCases = authenticatedUseCases.fileUseCases, userUseCases = authenticatedUseCases.userUseCases, authenticationUseCases = authenticatedUseCases.authenticationUseCases) }
+        val fileListScreenStore = store {
+            FileListScreenStore(
+                state = FileListScreenState(),
+                router = router,
+                fileUseCases = authenticatedUseCases.fileUseCases,
+                userUseCases = authenticatedUseCases.userUseCases,
+                authenticationUseCases = authenticatedUseCases.authenticationUseCases
+            )
+        }
 
         setUI {
             FileListScreen(

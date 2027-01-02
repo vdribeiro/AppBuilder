@@ -22,13 +22,13 @@ import com.app.builder.data.storage.AppFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
-import com.app.builder.domain.scheduler.Job
-import com.app.builder.domain.scheduler.JobResult
+import com.app.builder.domain.buildinguser.BuildingUser
+import com.app.builder.domain.gateway.buildinguser.toBuildingUserSchema
 import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
-import com.app.builder.domain.buildinguser.BuildingUser
-import com.app.builder.domain.gateway.buildinguser.toBuildingUserSchema
+import com.app.builder.domain.scheduler.Job
+import com.app.builder.domain.scheduler.JobResult
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 

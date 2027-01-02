@@ -57,7 +57,6 @@ import com.app.builder.ui.component.link.LinkPickerState
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
 import com.app.builder.ui.core.button.Button
-import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.core.button.ButtonStyle
 import com.app.builder.ui.core.button.Chip
 import com.app.builder.ui.core.button.FloatingActionButtonPadding
@@ -66,6 +65,7 @@ import com.app.builder.ui.core.navigation.Tab
 import com.app.builder.ui.core.navigation.Tabs
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.core.text.Text
+import com.app.builder.ui.devicelocation.LocalDeviceLocationProvider
 import com.app.builder.ui.feature.account.SessionState
 import com.app.builder.ui.feature.building.BuildingItem
 import com.app.builder.ui.feature.building.BuildingLinkPicker

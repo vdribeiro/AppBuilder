@@ -17,8 +17,8 @@ import com.app.builder.data.http.PASSWORD_ONLY_USER_UUID
 import com.app.builder.data.http.TAG_SECRET
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.authentication.UserCredentials
-import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.registeredcode.RegisteredCode
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.link.Link

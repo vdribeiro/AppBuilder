@@ -31,10 +31,10 @@ import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.building.Building
 import com.app.builder.domain.equipment.Equipment
 import com.app.builder.domain.gateway.UseCases
-import com.app.builder.domain.user.User
 import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
+import com.app.builder.domain.user.User
 import com.app.builder.test.FakeData
 import com.app.builder.test.TestCase
 import com.app.builder.ui.component.filters.FiltersState

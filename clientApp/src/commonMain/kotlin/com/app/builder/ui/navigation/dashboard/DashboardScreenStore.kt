@@ -28,7 +28,6 @@ import com.app.builder.domain.gateway.timepunch.TimePunchUseCases
 import com.app.builder.domain.gateway.timepunch.toWorkingHours
 import com.app.builder.domain.permission.PermissionType
 import com.app.builder.domain.permission.shows
-import com.app.builder.domain.scheduler.Job as SchedulerJob
 import com.app.builder.domain.task.Task
 import com.app.builder.domain.timepunch.TimePunch
 import com.app.builder.ui.feature.dashboard.DashboardSync
@@ -41,6 +40,7 @@ import com.app.builder.ui.feature.timepunch.timePunchFilterDefaults
 import com.app.builder.ui.navigation.Router
 import com.app.builder.ui.navigation.Screen
 import com.app.builder.ui.store.Store
+import com.app.builder.domain.scheduler.Job as SchedulerJob
 
 /**
  * Store backing the Dashboard Screen, following the current user's time worked, tasks to do, linked equipments and sync status.

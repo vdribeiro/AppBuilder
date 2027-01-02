@@ -1,7 +1,6 @@
 package com.app.builder.ui.navigation.job
 
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.Job as CoroutinesJob
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -14,6 +13,7 @@ import com.app.builder.domain.scheduler.Job
 import com.app.builder.ui.feature.job.JobItem
 import com.app.builder.ui.feature.job.JobItemState
 import com.app.builder.ui.store.Store
+import kotlinx.coroutines.Job as CoroutinesJob
 
 /**
  * Store backing the Jobs Screen, splitting the current user's jobs into the ones waiting or being sent and the ones that failed.
