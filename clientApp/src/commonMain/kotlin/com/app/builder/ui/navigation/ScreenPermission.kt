@@ -14,6 +14,7 @@ internal val Screen.permissionType: PermissionType?
     get() = when (this) {
         Screen.Translations -> PermissionType.TRANSLATION
         Screen.DesignComponents, Screen.DesignFeatures, Screen.DesignColors, Screen.DesignShapes, Screen.DesignTypography -> PermissionType.DESIGN
+        Screen.DeviceFiles -> PermissionType.DEVICE_FILE
         Screen.Push -> PermissionType.PUSH
         Screen.Configs -> PermissionType.CONFIG
         Screen.NFC -> PermissionType.NFC
@@ -66,6 +67,7 @@ internal val PermissionType.translationKey: String
     get() = when (this) {
         PermissionType.CONFIG -> "permission_config"
         PermissionType.DESIGN -> "permission_design"
+        PermissionType.DEVICE_FILE -> "permission_device_file"
         PermissionType.REGISTRY -> "permission_registry"
         PermissionType.PUSH -> "permission_push"
         PermissionType.TRANSLATION -> "permission_translation"

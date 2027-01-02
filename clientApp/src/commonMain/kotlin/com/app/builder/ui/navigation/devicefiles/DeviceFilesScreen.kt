@@ -1,8 +1,5 @@
 package com.app.builder.ui.navigation.devicefiles
 
-import kotlinx.collections.immutable.toImmutableList
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,8 +13,6 @@ import com.app.builder.ui.component.actionbar.ActionBar
 import com.app.builder.ui.component.list.DeviceFileList
 import com.app.builder.ui.component.navigation.Navigation
 import com.app.builder.ui.component.navigation.NavigationRoute
-import com.app.builder.ui.core.navigation.Tab
-import com.app.builder.ui.core.navigation.Tabs
 import com.app.builder.ui.core.overlay.Dialog
 import com.app.builder.ui.core.overlay.Snackbar
 import com.app.builder.ui.feature.account.SessionState
@@ -29,9 +24,8 @@ import com.app.builder.ui.store.Store
 import com.app.builder.ui.store.previewStore
 
 /**
- * The Device Files Screen, listing the files the application holds on the device.
- * The files tab lists the files the application saved for the user in the cache directory, each opening with the platform's own handler and with a button that deletes it once confirmed.
- * The system tab lists the other files of the cache directory and the files of the data directory, which cannot be opened or deleted.
+ * The Device Files Screen, listing the files the application holds on the device, each with the icon of its kind.
+ * A file opens with the platform's own handler and has a button that deletes it once confirmed, except the system files, which cannot be opened or deleted.
  *
  * @param sessionStore The session store shared by every screen.
  * @param store Provides the stored files state and receives its actions.
@@ -57,31 +51,11 @@ fun DeviceFilesScreen(
             }
         }
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Tabs(
-                modifier = Modifier.testTag(tag = "device_file_tabs"),
-                selectedTabIndex = DeviceFilesTab.entries.indexOf(element = state.tab),
-                items = DeviceFilesTab.entries.map { entry ->
-                    Tab(
-                        text = getTranslation(key = entry.translationKey),
-                        onClick = { store.send(action = DeviceFilesScreenAction.ChangeTab(tab = entry)) }
-                    )
-                }.toImmutableList()
-            )
-            when (state.tab) {
-                DeviceFilesTab.FILES -> DeviceFileList(
-                    modifier = Modifier.weight(weight = 1f),
-                    items = state.files,
-                    onClick = { store.send(action = DeviceFilesScreenAction.OpenFile(path = it.path)) },
-                    onDelete = { store.send(action = DeviceFilesScreenAction.ChangeDeleting(file = it)) }
-                )
-
-                DeviceFilesTab.SYSTEM -> DeviceFileList(
-                    modifier = Modifier.weight(weight = 1f),
-                    items = state.systemFiles
-                )
-            }
-        }
+        DeviceFileList(
+            items = state.files,
+            onClick = { store.send(action = DeviceFilesScreenAction.OpenFile(path = it.path)) },
+            onDelete = { store.send(action = DeviceFilesScreenAction.ChangeDeleting(file = it)) }
+        )
     }
 
     state.deleting?.let {

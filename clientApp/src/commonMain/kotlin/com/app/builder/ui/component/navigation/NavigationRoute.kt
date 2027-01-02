@@ -82,7 +82,7 @@ enum class NavigationRoute(
     NFC(text = "navigation_nfc", icon = Icons.Filled.Nfc, screen = Screen.NFC, section = NavigationSection.SYSTEM, permissionType = PermissionType.NFC, enabled = { it.nfc }),
     CAMERA(text = "navigation_camera", icon = Icons.Filled.Camera, screen = Screen.Camera, section = NavigationSection.SYSTEM, enabled = { it.camera }),
     AUDIO(text = "navigation_audio", icon = Icons.Filled.MusicNote, screen = Screen.Audio, section = NavigationSection.SYSTEM, enabled = { it.audio }),
-    DEVICE_FILE(text = "navigation_device_file", icon = Icons.Filled.Folder, screen = Screen.DeviceFiles, section = NavigationSection.SYSTEM, enabled = { it.deviceFiles }),
+    DEVICE_FILE(text = "navigation_device_file", icon = Icons.Filled.Folder, screen = Screen.DeviceFiles, section = NavigationSection.SYSTEM, permissionType = PermissionType.DEVICE_FILE, enabled = { it.deviceFiles }),
 
     DESIGN_COLORS(text = "navigation_design_colors", icon = Icons.Filled.Colorize, screen = Screen.DesignColors, section = NavigationSection.DESIGN, permissionType = PermissionType.DESIGN, enabled = { it.design }),
     DESIGN_SHAPES(text = "navigation_design_shapes", icon = Icons.Filled.FormatShapes, screen = Screen.DesignShapes, section = NavigationSection.DESIGN, permissionType = PermissionType.DESIGN, enabled = { it.design }),

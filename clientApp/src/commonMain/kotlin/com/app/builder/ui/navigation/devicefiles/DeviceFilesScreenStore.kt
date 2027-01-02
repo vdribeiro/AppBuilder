@@ -8,16 +8,19 @@ import com.app.builder.core.locale.toInstant
 import com.app.builder.core.platform.appCachePath
 import com.app.builder.core.platform.appDataPath
 import com.app.builder.core.telemetry.Telemetry
+import com.app.builder.data.storage.AppDirectory
 import com.app.builder.data.storage.DeviceFile
 import com.app.builder.data.storage.deleteCacheFile
+import com.app.builder.data.storage.deleteFile
 import com.app.builder.data.storage.listFiles
 import com.app.builder.data.storage.openFile
 import com.app.builder.domain.file.toReadableSize
 import com.app.builder.ui.component.list.DeviceFileItem
+import com.app.builder.ui.component.list.DeviceFileKind
 import com.app.builder.ui.store.Store
 
 /**
- * Store backing the device files screen, listing the application's own files, and handing over to the platform or deleting only the ones it saved for the user in the cache directory.
+ * Store backing the device files screen, listing the application's own files, and handing over to the platform or deleting the ones that are not system files.
  *
  * @param state The initial [DeviceFilesScreenState].
  */
@@ -33,74 +36,85 @@ class DeviceFilesScreenStore(
         when (action) {
             is DeviceFilesScreenAction.Refresh -> setup()
             is DeviceFilesScreenAction.OpenFile -> openDeviceFile(state = state, action = action)
-            is DeviceFilesScreenAction.ChangeTab -> updateState { it.copy(tab = action.tab) }
             is DeviceFilesScreenAction.ChangeDeleting -> updateState { it.copy(deleting = action.file) }
-            is DeviceFilesScreenAction.DeleteFile -> deleteDeviceFile(file = state.deleting)
+            is DeviceFilesScreenAction.DeleteFile -> deleteDeviceFile(state = state)
             is DeviceFilesScreenAction.DismissMessage -> updateState { it.copy(message = null) }
         }
     }
 
     /**
-     * Lists the files the application saved for the user in its cache directory, and the other files of that directory together with the ones of its data directory, each newest first.
+     * Lists the files of the application's cache and data directories.
      *
      * @return The [Job] representing this execution.
      */
     private fun setup(): Job = launch(id = "setup", context = Dispatcher.IO) {
         Telemetry.info(tag = TAG, message = "Setup")
 
-        val [userFiles, libraryFiles] = listFiles(path = appCachePath).partition { it.isUserFile() }
-        val files = userFiles.toDeviceFileItems()
-        val systemFiles = (libraryFiles + listFiles(path = appDataPath)).toDeviceFileItems()
+        val files = listDeviceFiles()
 
-        updateState { it.copy(files = files, systemFiles = systemFiles) }
+        updateState { it.copy(files = files) }
     }
 
     /**
-     * Deletes a file from the cache directory and lists the files again, reporting back when it could not be deleted.
+     * Lists the files of the cache directory as cache files, the files of [AppDirectory.uploads] as files, and the other files of the data directory as system files.
      *
-     * @param file The file to delete, or `null` to only stop asking for confirmation.
+     * @return The [DeviceFileItem] of each file, newest first.
+     */
+    private suspend fun listDeviceFiles(): PersistentList<DeviceFileItem> {
+        val cacheFiles = listFiles(path = appCachePath)
+        val uploadFiles = listFiles(path = AppDirectory.uploads)
+        val known = (cacheFiles + uploadFiles).map { it.path }.toSet()
+        val systemFiles = listFiles(path = appDataPath).filter { it.path !in known }
+
+        val files = cacheFiles.map { it to DeviceFileKind.CACHE } + uploadFiles.map { it to DeviceFileKind.FILE } + systemFiles.map { it to DeviceFileKind.SYSTEM }
+        return files.sortedByDescending { it.first.modifiedAt ?: 0L }
+            .map { [file, kind] -> file.toDeviceFileItem(kind = kind) }
+            .toPersistentList()
+    }
+
+    /**
+     * Deletes the file waiting for confirmation and lists the files again, reporting back when it is a system file, is no longer listed or could not be deleted.
+     *
+     * @param state The state holding the file to delete and the files that can be deleted.
      * @return The [Job] representing this execution.
      */
-    private fun deleteDeviceFile(file: DeviceFileItem?): Job = launch(id = "deleteFile", context = Dispatcher.IO) {
+    private fun deleteDeviceFile(state: DeviceFilesScreenState): Job = launch(id = "deleteFile", context = Dispatcher.IO) {
         updateState { it.copy(deleting = null) }
-        if (file == null) return@launch
+        val file = state.deleting ?: return@launch
         Telemetry.info(tag = TAG, message = "Delete file ${file.name}")
 
-        val deleted = deleteCacheFile(path = file.path)
-        val files = listFiles(path = appCachePath).filter { it.isUserFile() }.toDeviceFileItems()
+        val deleted = when (state.files.firstOrNull { it.path == file.path }?.kind) {
+            DeviceFileKind.CACHE -> deleteCacheFile(path = file.path)
+            DeviceFileKind.FILE -> deleteFile(path = file.path)
+            DeviceFileKind.SYSTEM, null -> false
+        }
+        val files = listDeviceFiles()
 
         updateState { it.copy(files = files, message = if (deleted) null else "device_file_unable_to_delete") }
     }
 
     /**
-     * Converts the files of a directory into the items rendered by the list.
-     *
-     * @return The [DeviceFileItem] of each file, newest first.
-     */
-    private fun List<DeviceFile>.toDeviceFileItems(): PersistentList<DeviceFileItem> = sortedByDescending { it.modifiedAt ?: 0L }
-        .map { it.toDeviceFileItem() }
-        .toPersistentList()
-
-    /**
-     * Hands the selected file over to the platform when it is one of the files the application saved for the user, reporting back when it is not or when no handler took it.
+     * Hands the selected file over to the platform when it is listed and is not a system file, reporting back when it is not or when no handler took it.
      *
      * @param state The state holding the files that can be opened.
      * @param action The action carrying the path of the file to open.
      * @return The [Job] representing this execution.
      */
     private fun openDeviceFile(state: DeviceFilesScreenState, action: DeviceFilesScreenAction.OpenFile): Job = launch(id = "openFile") {
-        val opened = state.files.any { it.path == action.path } && openFile(path = action.path)
+        val opened = state.files.any { it.path == action.path && it.kind != DeviceFileKind.SYSTEM } && openFile(path = action.path)
         updateState { it.copy(message = if (opened) null else "device_file_unable_to_open") }
     }
 
     /**
      * Converts a [DeviceFile] into the item rendered by the list.
      *
+     * @param kind The kind of file.
      * @return The [DeviceFileItem] describing this file.
      */
-    private fun DeviceFile.toDeviceFileItem(): DeviceFileItem = DeviceFileItem(
+    private fun DeviceFile.toDeviceFileItem(kind: DeviceFileKind): DeviceFileItem = DeviceFileItem(
         path = path,
         name = name,
+        kind = kind,
         size = size.toReadableSize(),
         modifiedAt = modifiedAt?.toInstant()?.toString()
     )

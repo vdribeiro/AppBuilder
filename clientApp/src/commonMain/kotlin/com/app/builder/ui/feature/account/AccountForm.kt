@@ -54,6 +54,7 @@ private val permissionMatrixOrder: List<PermissionType> = listOf(
     PermissionType.CONFIG,
     PermissionType.TRANSLATION,
     PermissionType.DESIGN,
+    PermissionType.DEVICE_FILE,
 ).let { ordered -> ordered + (PermissionType.entries - ordered.toSet()) }
 
 /**
