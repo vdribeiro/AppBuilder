@@ -13,7 +13,6 @@ import kotlinx.coroutines.withContext
 import io.ktor.client.HttpClient
 import io.ktor.utils.io.writeFully
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import com.app.builder.core.config.ServerConfigs
 import com.app.builder.core.coroutine.Dispatcher
 import com.app.builder.core.platform.appCachePath
 import com.app.builder.core.platform.appDataPath
@@ -36,10 +35,12 @@ import com.app.builder.data.storage.deleteFile
 import com.app.builder.data.storage.file.SyncFile
 import com.app.builder.data.storage.getContentSize
 import com.app.builder.data.storage.readContent
+import com.app.builder.data.storage.toSafeFileName
 import com.app.builder.data.storage.writeContent
 import com.app.builder.domain.EntityType
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.file.FileMetadata
+import com.app.builder.domain.file.exceedsMaxFileSize
 import com.app.builder.domain.gateway.account.flatMapPermissions
 import com.app.builder.domain.gateway.account.validateAnyPermission
 import com.app.builder.domain.gateway.account.validatePermission
@@ -140,14 +141,14 @@ class FileGateway(
 
     override suspend fun addFile(file: PickedFile): AddFileResult = withContext(context = Dispatcher.IO) {
         account.validateWrite(tag = TAG, permissionType = PermissionType.FILE, stored = false, deleted = false, storedDeleted = false, mine = true)?.let { return@withContext AddFileResult.Failed }
-        if (file.size.isTooLarge()) return@withContext AddFileResult.TooLarge
+        if (file.size.exceedsMaxFileSize()) return@withContext AddFileResult.TooLarge
 
         val uuid = uuid()
         val path = getUploadPath(uuid = uuid)
         var added = false
         try {
             if (!file.copyTo(path = path)) return@withContext AddFileResult.Failed
-            if (getContentSize(path = path).isTooLarge()) return@withContext AddFileResult.TooLarge
+            if (getContentSize(path = path).exceedsMaxFileSize()) return@withContext AddFileResult.TooLarge
             val checksum = hashContent(path = path) ?: return@withContext AddFileResult.Failed
             upsertFile(file = file.toFileMetadata(uuid = uuid, checksum = checksum, userUuid = account.userUuid))
             added = true
@@ -164,7 +165,7 @@ class FileGateway(
     override suspend fun getContent(file: FileMetadata): String? = withContext(context = Dispatcher.IO) {
         account.validatePermission(tag = TAG, permissionType = PermissionType.FILE, action = PermissionAction.READ, scope = PermissionScope.MINE)?.let { return@withContext null }
 
-        val path = "$appCachePath/files/${file.uuid}/${file.name.toFileName()}"
+        val path = "$appCachePath/files/${file.uuid}/${file.name.toSafeFileName()}"
         if (getContentSize(path = path) != null && hashContent(path = path) == file.checksum) return@withContext path
 
         val uploadPath = getUploadPath(uuid = file.uuid)
@@ -298,26 +299,6 @@ class FileGateway(
     private fun getUploadPath(uuid: Uuid): String = "$appDataPath/uploads/$uuid"
 
     /**
-     * Checks a size against [ServerConfigs.maxFileSize].
-     *
-     * @receiver The size in bytes, or `null` when it is unknown.
-     * @return `true` if the server refuses a content of this size.
-     */
-    private fun Long?.isTooLarge(): Boolean = this != null && this > ServerConfigs.value.maxFileSize
-
-    /**
-     * Turns the name of a file into one that is safe to save on every platform and stays inside its directory, keeping its extension.
-     *
-     * @receiver The name of the file.
-     * @return The safe name.
-     */
-    private fun String.toFileName(): String = map { if (it.isISOControl() || it in RESERVED_CHARACTERS) '_' else it }
-        .joinToString(separator = "")
-        .takeLast(n = MAX_NAME_LENGTH)
-        .trim { it == '.' || it.isWhitespace() }
-        .ifEmpty { "file" }
-
-    /**
      * Saves the files that have no local row, or that are not older than it.
      *
      * @param files The files to save.
@@ -341,10 +322,5 @@ class FileGateway(
 
     companion object {
         private const val TAG = "FileGateway"
-
-        /** The characters some file system does not allow in a name. */
-        private const val RESERVED_CHARACTERS = "/\\:*?\"<>|"
-        /** The most characters kept of the name of a file. */
-        private const val MAX_NAME_LENGTH = 80
     }
 }

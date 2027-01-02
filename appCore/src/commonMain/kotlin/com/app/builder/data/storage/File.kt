@@ -18,6 +18,12 @@ import com.app.builder.core.telemetry.Telemetry
 
 private const val TAG = "File"
 
+/** The characters some file system does not allow in a name. */
+private const val RESERVED_CHARACTERS = "/\\:*?\"<>|"
+
+/** The most characters [toSafeFileName] keeps of the name of a file. */
+private const val MAX_NAME_LENGTH = 80
+
 /** The size, in bytes, of the chunks a content is read and written in. */
 internal const val CHUNK_SIZE = 64 * 1024
 
@@ -79,6 +85,18 @@ abstract class PickedFile(
         const val UNKNOWN_CONTENT_TYPE = "application/octet-stream"
     }
 }
+
+/**
+ * Turns the name of a file into one that is safe to save on every platform and stays inside its directory, keeping its extension.
+ *
+ * @receiver The name of the file.
+ * @return The safe name.
+ */
+fun String.toSafeFileName(): String = map { if (it.isISOControl() || it in RESERVED_CHARACTERS) '_' else it }
+    .joinToString(separator = "")
+    .takeLast(n = MAX_NAME_LENGTH)
+    .trim { it == '.' || it.isWhitespace() }
+    .ifEmpty { "file" }
 
 /**
  * Saves a small text under [path], replacing what it holds.
