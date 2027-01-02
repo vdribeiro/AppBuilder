@@ -3,8 +3,8 @@ package com.app.builder.domain.scheduler
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
@@ -512,7 +512,6 @@ class JobSchedulerTest: TestCase() {
         jobStore.jobs.first { jobs -> jobs.size == 2 && jobs.all { it.state == Job.State.COMPLETE } }
         scheduler.stop()
     }
-
 
     @Test
     fun startTwiceIsSafe() = runUnitTest {

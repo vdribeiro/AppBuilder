@@ -71,7 +71,13 @@ class PushServiceTest: TestCase() {
      * @param failedTokenStatus The status the server refuses those registrations with.
      * @return The fixture [PushService] instance.
      */
-    private fun pushService(user: User, ticketStatus: HttpStatusCode = HttpStatusCode.OK, sessionActive: Flow<Boolean> = flowOf(value = true), failedTokenRequests: Int = 0, failedTokenStatus: HttpStatusCode = HttpStatusCode.InternalServerError): PushService = PushManager(
+    private fun pushService(
+        user: User,
+        ticketStatus: HttpStatusCode = HttpStatusCode.OK,
+        sessionActive: Flow<Boolean> = flowOf(value = true),
+        failedTokenRequests: Int = 0,
+        failedTokenStatus: HttpStatusCode = HttpStatusCode.InternalServerError
+    ): PushService = PushManager(
         userUuid = user.uuid,
         sessionActive = sessionActive,
         httpClient = HttpClientFactory(engine = TestEngine { request ->

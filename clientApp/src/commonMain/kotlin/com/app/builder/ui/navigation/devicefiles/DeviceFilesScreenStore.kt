@@ -56,15 +56,18 @@ class DeviceFilesScreenStore(
     }
 
     /**
-     * Lists the files of the cache directory as cache files, the files of [AppDirectory.uploads] as files, and the other files of the data directory as system files.
+     * Lists the files of the application's directories by kind.
+     * The photos and videos of the camera and the files of [AppDirectory.files] are cache files, and the files of [AppDirectory.uploads] are files.
+     * The other files of the cache directory and of the data directory are system files.
      *
      * @return The [DeviceFileItem] of each file, newest first.
      */
     private suspend fun listDeviceFiles(): PersistentList<DeviceFileItem> {
-        val cacheFiles = listFiles(path = appCachePath)
+        val downloaded = listFiles(path = AppDirectory.files).map { it.path }.toSet()
+        val [cacheFiles, libraryFiles] = listFiles(path = appCachePath).partition { file -> file.path in downloaded || cameraFilePrefixes.any { file.name.startsWith(prefix = it) } }
         val uploadFiles = listFiles(path = AppDirectory.uploads)
-        val known = (cacheFiles + uploadFiles).map { it.path }.toSet()
-        val systemFiles = listFiles(path = appDataPath).filter { it.path !in known }
+        val known = (cacheFiles + libraryFiles + uploadFiles).map { it.path }.toSet()
+        val systemFiles = libraryFiles + listFiles(path = appDataPath).filter { it.path !in known }
 
         val files = cacheFiles.map { it to DeviceFileKind.CACHE } + uploadFiles.map { it to DeviceFileKind.FILE } + systemFiles.map { it to DeviceFileKind.SYSTEM }
         return files.sortedByDescending { it.first.modifiedAt ?: 0L }
@@ -121,5 +124,8 @@ class DeviceFilesScreenStore(
 
     companion object {
         private const val TAG = "DeviceFilesScreenStore"
+
+        /** The prefixes of the names of the photos and videos the camera saves in the cache directory. */
+        private val cameraFilePrefixes = listOf("photo_", "video_")
     }
 }

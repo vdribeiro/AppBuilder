@@ -699,11 +699,11 @@ The files users add, like photos and documents, never go through `JsonFile`, whi
 
 Their content is not encrypted by the app, unlike a `JsonFile`.
 
-The **Device Files** screen lists every file of the data and cache directories, each with an icon for its kind:
+The **Device Files** screen lists every file of the data and cache directories, each with an icon for its kind.
 
 * **File**: a file in `AppDirectory.uploads`.
-* **Cache file**: any file of the cache directory.
-* **System file**: the rest of the data directory, like the `JsonFile`s and, on desktop, the database. It cannot be opened or deleted.
+* **Cache file**: a photo or video of the camera, or a file in `AppDirectory.files`.
+* **System file**: everything else in both directories, like the `JsonFile`s and what libraries keep there. It cannot be opened or deleted.
 
 The screen shows the files of every user of the device, so besides the `deviceFiles` client flag an account needs `USE` on the `DEVICE_FILE` permission to open it.
 

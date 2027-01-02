@@ -6,7 +6,7 @@ import androidx.compose.runtime.Stable
 enum class DeviceFileKind {
     /** A file the application saved for the user in the data directory. */
     FILE,
-    /** A file of the cache directory. */
+    /** A file the application saved for the user in the cache directory. */
     CACHE,
     /** A file the application needs to work, which cannot be opened or deleted. */
     SYSTEM

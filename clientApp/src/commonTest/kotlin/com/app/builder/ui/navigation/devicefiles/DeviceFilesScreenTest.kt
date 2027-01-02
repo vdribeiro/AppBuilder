@@ -122,17 +122,19 @@ class DeviceFilesScreenTest: TestCase() {
         onNodeWithText(text = "device_file_unable_to_open").assertDoesNotExist()
     }
 
-    /** Verifies that a file of the cache directory is listed as a cache file, a file waiting to be uploaded as a file and a file of the data directory as a system file, and that the first two are deleted once confirmed. */
+    /** Verifies that a photo of the camera is listed as a cache file, a file waiting to be uploaded as a file, and a file a library keeps in the cache directory or a file of the data directory as a system file, and that the first two are deleted once confirmed. */
     @Test
     fun filesAreListedByKindAndDeleted() = runUITest {
         val authenticationUseCases = dependency.get()
             .userGraph
             .useCases
             .authenticationUseCases
-        val cachePath = "$appCachePath/device_file_${uuid()}.txt"
+        val cachePath = "$appCachePath/photo_${uuid()}.jpg"
+        val libraryPath = "$appCachePath/journal_${uuid()}"
         val uploadPath = "${AppDirectory.uploads}/${uuid()}"
         AppFile.taskPreferences.save { ActionBarFile.Data(search = "query") }
         assertTrue(actual = saveText(path = cachePath, content = "cache"))
+        assertTrue(actual = saveText(path = libraryPath, content = "library"))
         // Creates the uploads directory, which saving a text does not
         assertTrue(actual = writeContent(path = uploadPath, content = ByteReadChannel(content = "upload".encodeToByteArray())))
         assertTrue(actual = saveText(path = uploadPath, content = "upload"))
@@ -145,6 +147,7 @@ class DeviceFilesScreenTest: TestCase() {
 
         assertEquals(expected = DeviceFileKind.CACHE, actual = store.state.files.first { it.path == cachePath }.kind)
         assertEquals(expected = DeviceFileKind.FILE, actual = store.state.files.first { it.path == uploadPath }.kind)
+        assertEquals(expected = DeviceFileKind.SYSTEM, actual = store.state.files.first { it.path == libraryPath }.kind)
         assertEquals(expected = DeviceFileKind.SYSTEM, actual = store.state.files.first { it.name == AppFile.taskPreferences.path }.kind)
         assertEquals(expected = store.state.files.size, actual = store.state.files.map { it.path }.toSet().size)
 
