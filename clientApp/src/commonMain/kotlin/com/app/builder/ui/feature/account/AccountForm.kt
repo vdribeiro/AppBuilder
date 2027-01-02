@@ -1,9 +1,11 @@
 package com.app.builder.ui.feature.account
 
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import com.app.builder.core.kotlin.toEnumOrNull
+import com.app.builder.domain.account.Account
 import com.app.builder.domain.permission.PermissionAction
 import com.app.builder.domain.permission.PermissionScope
 import com.app.builder.domain.permission.PermissionType
@@ -109,3 +111,17 @@ private val PermissionAction.translationKey: String
         PermissionAction.BROADCAST -> "permission_action_broadcast"
         PermissionAction.USE -> "permission_action_use"
     }
+
+/**
+ * Maps this form to the [Account] it creates. The password is not part of it.
+ *
+ * @param userUuid The UUID of the user the account belongs to.
+ * @param modifiedAt When the account is created.
+ * @return The corresponding [Account] instance.
+ */
+internal fun AccountForm.toAccount(userUuid: Uuid, modifiedAt: Instant): Account = Account(
+    userUuid = userUuid,
+    modifiedAt = modifiedAt,
+    username = username,
+    permissions = permissions
+)

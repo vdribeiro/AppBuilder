@@ -146,14 +146,7 @@ class TranslationsScreenStore(
         return launch(id = "update-$languageIso-${action.key}") {
             delay(timeMillis = ClientConfigs.value.inputDebounceMillis)
 
-            translationUseCases.updateTranslation(
-                translation = Translation(
-                    languageIso = languageIso,
-                    key = action.key,
-                    modifiedAt = now(),
-                    value = action.value
-                )
-            )
+            translationUseCases.updateTranslation(translation = action.toTranslation(languageIso = languageIso))
             updateState { current ->
                 current.copy(translations = current.translations.map { if (it.translation.key == action.key) it.copy(pending = false) else it }.toPersistentList())
             }
@@ -172,6 +165,19 @@ class TranslationsScreenStore(
             translationUseCases.syncTranslations()
         }
     }
+
+    /**
+     * Maps a changed value to the [Translation] that saves it, modified now.
+     *
+     * @param languageIso The language of the translation.
+     * @return The corresponding [Translation] instance.
+     */
+    private fun TranslationsScreenAction.UpdateValue.toTranslation(languageIso: String): Translation = Translation(
+        languageIso = languageIso,
+        key = key,
+        modifiedAt = now(),
+        value = value
+    )
 
     companion object {
         private const val TAG = "TranslationsScreenStore"

@@ -109,7 +109,7 @@ class TagManager(
                 when (record) {
                     is NfcRecord.Open -> {
                         check(tag = tag, instruction = RegisteredCode.Instruction.OPEN, entityType = record.entityType, entityUuid = record.entityUuid)
-                        DeepLink.send(deepLink = DeepLink.Entity(entityUuid = record.entityUuid, entityType = record.entityType))
+                        DeepLink.send(deepLink = record.toDeepLink())
                     }
 
                     is NfcRecord.Upsert -> {
@@ -119,15 +119,7 @@ class TagManager(
 
                     is NfcRecord.Login -> {
                         val location = if (ClientFlags.value.registeredCodes) lastKnownLocation() else null
-                        DeepLink.send(
-                            deepLink = DeepLink.Login(
-                                userUuid = record.userUuid,
-                                secret = record.secret,
-                                identifier = tag.id.takeIf { ClientFlags.value.registeredCodes && it.isNotBlank() },
-                                latitude = location?.latitude,
-                                longitude = location?.longitude
-                            )
-                        )
+                        DeepLink.send(deepLink = record.toDeepLink(identifier = tag.id.takeIf { ClientFlags.value.registeredCodes && it.isNotBlank() }, location = location))
                     }
 
                     is NfcRecord.Raw -> Unit
@@ -247,6 +239,28 @@ class TagManager(
      * @return A [Repositories] instance.
      */
     private suspend fun Dependency.AppGraph.getRepositories(): Repositories = getCurrentUserGraph().repositories
+
+    /**
+     * Maps a record that opens an entity to its [DeepLink.Entity].
+     *
+     * @return The corresponding [DeepLink.Entity] instance.
+     */
+    private fun NfcRecord.Open.toDeepLink(): DeepLink.Entity = DeepLink.Entity(entityUuid = entityUuid, entityType = entityType)
+
+    /**
+     * Maps a record that logs a user in to its [DeepLink.Login].
+     *
+     * @param identifier The identifier of the tag the record was read from, or `null` when it is not sent.
+     * @param location Where the tag was read, or `null` when it is not sent.
+     * @return The corresponding [DeepLink.Login] instance.
+     */
+    private fun NfcRecord.Login.toDeepLink(identifier: String?, location: DeviceLocationFix?): DeepLink.Login = DeepLink.Login(
+        userUuid = userUuid,
+        secret = secret,
+        identifier = identifier,
+        latitude = location?.latitude,
+        longitude = location?.longitude
+    )
 
     companion object {
         private const val TAG = "TagManager"

@@ -9,7 +9,6 @@ import com.app.builder.core.config.ClientFlags
 import com.app.builder.core.locale.now
 import com.app.builder.core.security.toUuid
 import com.app.builder.core.telemetry.Telemetry
-import com.app.builder.domain.account.Account
 import com.app.builder.domain.authentication.RegistrationForm
 import com.app.builder.domain.buildinguser.BuildingUser
 import com.app.builder.domain.equipmentuser.EquipmentUser
@@ -29,6 +28,7 @@ import com.app.builder.ui.component.link.linkChanges
 import com.app.builder.ui.component.link.linkPermissions
 import com.app.builder.ui.feature.account.AccountForm
 import com.app.builder.ui.feature.account.active
+import com.app.builder.ui.feature.account.toAccount
 import com.app.builder.ui.feature.account.toMessage
 import com.app.builder.ui.feature.account.withPermission
 import com.app.builder.ui.feature.user.toUserItem
@@ -187,7 +187,7 @@ class UserDetailScreenStore(
         if (accountForm != null && state.accountWritable && state.account == null) {
             val registrationForm = RegistrationForm(
                 user = user,
-                account = Account(userUuid = user.uuid, modifiedAt = modifiedAt, username = accountForm.username, permissions = accountForm.permissions),
+                account = accountForm.toAccount(userUuid = user.uuid, modifiedAt = modifiedAt),
                 password = accountForm.password
             )
             val result = accountUseCases.createAccount(registrationForm = registrationForm)

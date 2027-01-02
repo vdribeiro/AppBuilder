@@ -11,7 +11,9 @@ import com.app.builder.data.serializer.decode
 import com.app.builder.data.serializer.encode
 import com.app.builder.domain.account.Account
 import com.app.builder.domain.account.LoginMethod
+import com.app.builder.domain.authentication.Authentication
 import com.app.builder.domain.authentication.BearerToken
+import com.app.builder.domain.authentication.TemporaryPasswordChange
 import com.app.builder.domain.authentication.UserCredentials
 import com.app.builder.domain.permission.Permissions
 import com.app.builder.domain.user.User
@@ -156,3 +158,30 @@ fun BearerToken.toBearerTokens(): BearerTokens = BearerTokens(
  */
 suspend fun UserCredentials.deriveVerifier(salt: String): String? =
     deriveKey(password = password, salt = salt)?.takeIf { it.isNotBlank() }
+
+/**
+ * Maps a successful [Authentication] to a [UserSession].
+ *
+ * @param salt The salt of the session.
+ * @param bearer The encrypted access and refresh tokens.
+ * @return The corresponding [UserSession] instance.
+ */
+fun Authentication.toUserSession(salt: String, bearer: BearerToken): UserSession = UserSession(
+    user = user,
+    account = account,
+    salt = salt,
+    accessToken = bearer.accessToken,
+    refreshToken = bearer.refreshToken
+)
+
+/**
+ * Maps [UserCredentials] holding a temporary password to the [TemporaryPasswordChange] that replaces it.
+ *
+ * @param newPassword The password that replaces the temporary one.
+ * @return The corresponding [TemporaryPasswordChange] instance.
+ */
+fun UserCredentials.toTemporaryPasswordChange(newPassword: String): TemporaryPasswordChange = TemporaryPasswordChange(
+    username = username,
+    temporaryPassword = password,
+    newPassword = newPassword
+)

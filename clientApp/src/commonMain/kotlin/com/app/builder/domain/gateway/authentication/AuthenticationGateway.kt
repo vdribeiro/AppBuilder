@@ -210,11 +210,7 @@ class AuthenticationGateway(
     override suspend fun changeTemporaryPassword(credentials: UserCredentials, newPassword: String): LoginResult = withContext(context = Dispatcher.IO) {
         when (val result = httpClient.post<TemporaryPasswordChange, String>(
             request = HttpRequest(url = URL.SetPassword),
-            body = TemporaryPasswordChange(
-                username = credentials.username,
-                temporaryPassword = credentials.password,
-                newPassword = newPassword
-            )
+            body = credentials.toTemporaryPasswordChange(newPassword = newPassword)
         )) {
             is HttpResult.Error -> {
                 Telemetry.error(tag = TAG, message = "Unable to replace the temporary password", throwable = result.error)
@@ -655,13 +651,7 @@ class AuthenticationGateway(
             Telemetry.error(tag = TAG, message = "Unable to encrypt tokens")
             return null
         }
-        return UserSession(
-            user = result.user,
-            account = result.account,
-            salt = salt,
-            accessToken = encryptedBearer.accessToken,
-            refreshToken = encryptedBearer.refreshToken
-        )
+        return result.toUserSession(salt = salt, bearer = encryptedBearer)
     }
 
     /**
